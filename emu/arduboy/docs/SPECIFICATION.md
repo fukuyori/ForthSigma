@@ -375,6 +375,8 @@ AB-LOAD/headlessはEEPROMをFFとしdiskへ触れない。AB-PLAYだけがパス
 | AB-RESET | `( -- )` | 3章のreset |
 | AB-STEP | `( -- cycles )` | 1命令と完了境界IRQ、追加cycle込み。sleepは次イベントまで |
 | AB-RUN-CYCLES | `( budget -- actual )` | 非負budget以上になる最初の命令境界まで、0なら何もしない |
+| AB-RUN-INSTRUCTIONS | `( limit -- actual )` | 非負limit命令まで実行し、実行した命令数を返す。IRQ受付・sleep中の時間進行は命令数に含めない。イベントのないsleepでは途中でも戻る。0なら何もしない |
+| AB-RUN-UNTIL | `( limit predicate-xt -- actual )` | 非負limit命令を上限に、各STEP前のpredicate `( -- flag )` が真になるまで実行し、命令数を返す。sleep・IRQの数え方はAB-RUN-INSTRUCTIONSと同じ。limit=0ではpredicateも呼ばない |
 | AB-HEADLESS | `( addr u budget -- actual )` | LOAD→有界実行、disk保存なし |
 | AB-BUTTONS! | `( mask -- )` | bits0..5、1=押下、現在cycleへ投入 |
 | AB-SEED! | `( seed -- )` | 次reset用の非0 seed |

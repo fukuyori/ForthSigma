@@ -40,3 +40,11 @@ Git操作をせず2026-11-28に読んだファイルを識別するため、SHA2
 - [Arduboy2Core.h](https://github.com/MLXXXp/Arduboy2/blob/master/src/Arduboy2Core.h)：通常ARDUBOY_10のボタン、OLED、speaker PC6/PC7、RGBのactive-lowを照合した。ライブラリ本文は取り込んでいない。
 
 参照日は2026-11-28である。Web上のmain/masterは可変であり、ここでは参照箇所と照合結果を仕様書に残す。将来コードを取り込む場合は、その版とライセンス全文を別途固定する。
+
+## 1484 の Forth 実装（2026-11-28）
+
+`state.fs`、`bus.fs`、`cpu.fs`、`loader.fs`、`arduboy.fs` と検査は、本リポジトリの
+SPECIFICATION.md と1483のForth最適化試作を基に作成した。Rustソース本文、Rustの検査、
+依存crate、外部ゲームROMを新たに読み込んだりコピーしたりしていない。
+opcode分類など既存仕様の参照元については上記の通知と LICENSE-MIT-RUST.txt を維持する。
+検査ROMは `tests/roms/sum.md` の独自の手組みプログラムである。
