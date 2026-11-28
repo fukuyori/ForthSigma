@@ -86,6 +86,17 @@ CASES = {
     "plus-loop": ": BENCH-RUN 0 BENCH-ITERATIONS 0 DO I 7 AND + 2 +LOOP ;",
     "extended": ": BENCH-RUN 1 BENCH-ITERATIONS 0 DO 2* 1+ DUP 3 RSHIFT XOR 65535 AND LOOP ;",
     "float": ": BENCH-RUN 0e BENCH-ITERATIONS 0 DO 1e F+ 1e F* LOOP F>S ;",
+    # Additional VM diagnostics (tque 1497). Keep the original cases above intact.
+    "empty-loop": ": BENCH-RUN BENCH-ITERATIONS 0 DO LOOP 0 ;",
+    "execute": ": BENCH-A 1+ ; : BENCH-RUN 0 ['] BENCH-A SWAP BENCH-ITERATIONS 0 DO OVER EXECUTE LOOP NIP ;",
+    "value-fetch": "7 VALUE BENCH-V : BENCH-RUN 0 BENCH-ITERATIONS 0 DO BENCH-V + LOOP ;",
+    "value-to": "0 VALUE BENCH-V : BENCH-RUN BENCH-ITERATIONS 0 DO I TO BENCH-V LOOP BENCH-V ;",
+    "value-plus-to": "0 VALUE BENCH-V : BENCH-RUN 0 TO BENCH-V BENCH-ITERATIONS 0 DO 1 +TO BENCH-V LOOP BENCH-V ;",
+    "locals-read": ": BENCH-A {: a b :} a b + ; : BENCH-RUN 0 BENCH-ITERATIONS 0 DO 3 7 BENCH-A + LOOP ;",
+    "locals-uninitialized": ": BENCH-A {: a b | c :} a b + TO c c ; : BENCH-RUN 0 BENCH-ITERATIONS 0 DO 3 7 BENCH-A + LOOP ;",
+    "variable-traffic": "VARIABLE BENCH-V : BENCH-RUN 0 BENCH-V ! BENCH-ITERATIONS 0 DO BENCH-V @ 1+ BENCH-V ! 2 BENCH-V +! LOOP BENCH-V @ ;",
+    "constant-literal": "12345 CONSTANT BENCH-K : BENCH-RUN 0 BENCH-ITERATIONS 0 DO BENCH-K 15 AND + LOOP ;",
+    "emulator-like": "VARIABLE BENCH-PORT VARIABLE BENCH-DDR VARIABLE BENCH-PIN VARIABLE BENCH-TMP : BENCH-A BENCH-PORT @ BENCH-DDR @ AND BENCH-TMP ! 4 0 DO BENCH-PIN @ I XOR 255 AND BENCH-PIN ! LOOP BENCH-TMP @ 3 AND CASE 0 OF 1 ENDOF 1 OF 2 ENDOF 2 OF 4 ENDOF 8 SWAP ENDCASE BENCH-PORT @ XOR 255 AND BENCH-PORT ! BENCH-PORT @ BENCH-PIN @ XOR BENCH-DDR ! ; : BENCH-RUN 0 BENCH-PORT ! 15 BENCH-DDR ! 85 BENCH-PIN ! BENCH-ITERATIONS 0 DO BENCH-A LOOP BENCH-PORT @ BENCH-DDR @ + BENCH-PIN @ + ;",
 }
 
 
@@ -218,8 +229,8 @@ def main():
     args = parser.parse_args()
     engines = [(label, path, False) for label, path in args.sigma]
     engines += [(label, path, True) for label, path in args.gforth]
-    if len(engines) < 2 or args.iterations < 2 or args.rounds < 1:
-        parser.error("need at least two engines, iterations >= 2 and rounds >= 1")
+    if len(engines) < 1 or args.iterations < 2 or args.rounds < 1:
+        parser.error("need at least one engine, iterations >= 2 and rounds >= 1")
     if len({label for label, _, _ in engines}) != len(engines):
         parser.error("engine labels must be unique")
     report = {"schema_version": 2,
@@ -255,7 +266,7 @@ def main():
         print(name + ": " + ", ".join(f"{label}={row['median_us'] / 1000:.3f}ms"
                                      for label, row in rows.items()), flush=True)
     if args.output:
-        args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":
