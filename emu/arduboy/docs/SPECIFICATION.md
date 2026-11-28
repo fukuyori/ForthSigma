@@ -301,7 +301,7 @@ GDDRAMは1024byte、index=page×128+column、bit0がpage上側。向き等を適
 
 | command（16進） | 引数byte | 動作 |
 | --- | ---: | --- |
-| 00..0F / 10..1F | 0 | page modeのcolumn下位/上位nibble |
+| 00..0F / 10..17 | 0 | page modeのcolumn下位/上位nibble |
 | 20 | 1 | 0 horizontal / 1 vertical / 2 page、3はエラー |
 | 21 / 22 | 2 | column0..127 / page0..7のstart,end、start<=end |
 | B0..B7 | 0 | page |
@@ -318,6 +318,8 @@ GDDRAMは1024byte、index=page×128+column、bit0がpage上側。向き等を適
 | D5 / D9 / DA / DB | 1 | clock/precharge/COM/VCOMHを保持する近似 |
 | E3 | 0 | NOP |
 
+上位column指定18..1Fは128..255を指すため、128columnの本モデルでは範囲外診断とする。
+
 引数待ちはbyte間・CS解除を越えて保持する。引数待ちにDC=1が来たらエラー。未知command、scroll26..2F、範囲外引数はbyteとparser位置を示して停止。D5/D9/DA/DBは1byte保持だけで電気的効果なしと明示した例外である。
 
 horizontalはcolumn増加、end後startへ戻しpage増加。verticalはpageを先に増加。page modeはcolumnだけ0..127でwrap。画素(x,y)はA1ならc=127−x、A0ならc=x、C8ならv=63−y、C0ならv=y、r=(v+start-line−offset) mod64を読む。all-onでRAMの代わりに1、次にinvert、offなら最終0。この順序を期待式とする。contrast/pumpでRAMを消さない。
@@ -331,7 +333,7 @@ PC6/PC7の実効出力からlevel=PC6−PC7（−1/0/+1）をmono値とする。
 
 標本nの区間は仮想cycleの[n×16000000/48000,(n+1)×16000000/48000)。端子変化ごとの面積を整数有理数で積分し、平均level×16384を0方向丸めでs16LEにする。端数位相を持ち越し1仮想秒で48000標本を生成する。端子変更時刻までの旧level区間を先に積分してから新levelへ切り替える。無音でも位相を進める。DC除去・アナログfilter・実スピーカー特性は対象外。
 
-headlessはメモリsinkをAB-PCM-READで有界chunkごとに回収する。長時間runnerはsinkが満杯になる前にhash/標本数を更新して排出し、無断破棄しない。UIは`48000 1 4096 PCM-OPEN`。`PCM-WRITE ( addr frames pcm -- written ior )`のpartial分だけ消費し残りを保持する。満杯ならPCM-QUEUED/PCM-WAITで短く待ちEsc/closeを確認する。有限buffer上限9600標本（200ms）、古い音を捨てずCPUを止め送出待ちする。PCM-UNDERRUNS/最大queueを記録。reset/終了はPCM-STOPで破棄後PCM-CLOSEしhandle無効化。失敗を黙って無音へ変えず、明示AB-MUTEだけが無音sinkへ切り替える。
+headlessはメモリsinkをAB-PCM-READで有界chunkごとに回収する。長時間runnerはsinkが満杯になる前にhash/標本数を更新して排出し、無断破棄しない。headlessの自動回収は9600標本のchunk単位とし、再使用前に全s16LE byteをFNV-1a32（初期2166136261、乗数16777619）へ加え、回収標本数を記録する。AB-PCM-READは未回収分だけを返し、取り出した分は呼出側が所有する。queue上限9600、最大queue・満杯chunk回収回数もsnapshotへ含める。headlessには再生装置がないためunderrunは常に0、空queueのREADは0標本を返す。UIは`48000 1 4096 PCM-OPEN`。`PCM-WRITE ( addr frames pcm -- written ior )`のpartial分だけ消費し残りを保持する。満杯ならPCM-QUEUED/PCM-WAITで短く待ちEsc/closeを確認する。有限buffer上限9600標本（200ms）、古い音を捨てずCPUを止め送出待ちする。PCM-UNDERRUNS/最大queueを記録。reset/終了はPCM-STOPで破棄後PCM-CLOSEしhandle無効化。失敗を黙って無音へ変えず、明示AB-MUTEだけが無音sinkへ切り替える。
 
 ### 6.6 USB serial最小状態
 
@@ -399,7 +401,7 @@ AB-LOAD/headlessはEEPROMをFFとしdiskへ触れない。AB-PLAYだけがパス
 
 AB-SCALEは1..16/既定4、AB-MUTEは既定偽の変数。キー設定はAB-KEY!方式とし初期版に設定ファイルparserを加えない。同じキーを複数ボタンへ割当可、Esc/F5はゲームへ割当不可。
 
-snapshotはversion=1、整数little endian。固定順はversion u32、PC/SP u16、SREG/sleep/stop u8、cycle u64、R32byte、I/O224byte、SRAM2560byte、flash32768byte、EEPROM1024byte、GDDRAM1024byte、各周辺のtag u16/length u32/payload列。payloadのfield順/幅は最初の比較実装時にdocs/STATE_FORMAT.mdへ固定し同versionで変更しない。未知tagは比較エラー。snapshotへhost handleを入れない。
+snapshotはversion=1、整数little endian。固定順はversion u32、PC/SP u16、SREG/sleep/stop u8（stopは停止中1／通常0、具体的な停止理由は周辺payloadのs64）、cycle u64、R32byte、I/O224byte、SRAM2560byte、flash32768byte、EEPROM1024byte、GDDRAM1024byte、各周辺のtag u16/length u32/payload列。payloadのfield順/幅は最初の比較実装時にdocs/STATE_FORMAT.mdへ固定し同versionで変更しない。未知tagは比較エラー。snapshotへhost handleを入れない。
 
 ### 8.2 窓・入力・終了
 

@@ -48,3 +48,10 @@ SPECIFICATION.md と1483のForth最適化試作を基に作成した。Rustソ�
 依存crate、外部ゲームROMを新たに読み込んだりコピーしたりしていない。
 opcode分類など既存仕様の参照元については上記の通知と LICENSE-MIT-RUST.txt を維持する。
 検査ROMは `tests/roms/sum.md` の独自の手組みプログラムである。
+
+## 1486 の Forth 実装（2026-11-28）
+
+GPIO、SSD1306、PCM、snapshotと検査は同梱SPECIFICATION.mdから独自に作成した。
+外部コード・ゲームROM・ライブラリ本文の取込みはない。このタスクではGitHub/Webや他リポジトリを参照していない。
+配線とcommandの根拠は仕様書内に既に記録された資料と仕様選択である。
+自作ROMと手計算は `tests/roms/devices.fs`、`tests/roms/display-sound.md` に置く。

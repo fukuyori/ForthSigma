@@ -24,10 +24,15 @@ VARIABLE AB@TEST-NAME VARIABLE AB@TEST-NAME-N
  DUP 15 AND SWAP 240 AND 4 LSHIFT OR SWAP 16 - 4 LSHIFT OR OR ;
 : AB@TEST-SREG! AB@STATE-SREG! ;
 : AB@TEST-ERROR ( xt expected -- ) >R CATCH R> AB@TEST-EQ ;
+\ Earlier unit suites replace time hooks; disable unrelated output adapters.
+' AB@STATE-NOTHING AB@BUS-OUTPUT-XT !
+' AB@STATE-NOTHING AB@IRQ-OUTPUT-XT !
 INCLUDE emu/arduboy/tests/test-cpu.fs
 INCLUDE emu/arduboy/tests/test-loader.fs
 INCLUDE emu/arduboy/tests/test-peripherals.fs
 INCLUDE emu/arduboy/tests/test-timer-oracle.fs
+INCLUDE emu/arduboy/tests/test-devices.fs
+INCLUDE emu/arduboy/tests/test-snapshot.fs
 DEPTH 0 AB@TEST-EQ
 ." passed " AB@TEST-PASSED @ . ." failed " AB@TEST-FAILED @ . ." skipped 0" CR
 :NONAME AB@TEST-FAILED @ IF QUIT THEN ; EXECUTE
