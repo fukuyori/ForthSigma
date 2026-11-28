@@ -1,0 +1,162 @@
+[
+  {
+    "path": "emu/roms/ArduboyCollection/Arcade/1943/1943.hex",
+    "title": "1943",
+    "source": "ArduboyCollection",
+    "genre": "Arcade",
+    "author": "Simon Holmes (filmote)",
+    "license": "MIT"
+  },
+  {
+    "path": "emu/roms/ArduboyCollection/Action/Bangi/Bangi.hex",
+    "title": "Bangi",
+    "source": "ArduboyCollection",
+    "genre": "Action",
+    "author": "Ignacio Viña (igvina)",
+    "license": "Apache-2.0"
+  },
+  {
+    "path": "emu/roms/ArduboyCollection/Action/Choplifter/Choplifter.hex",
+    "title": "Choplifter",
+    "source": "ArduboyCollection",
+    "genre": "Action",
+    "author": "Simon Holmes (filmote)",
+    "license": "BSD-3-Clause"
+  },
+  {
+    "path": "emu/roms/ArduboyCollection/Action/Fire/FirePanic.hex",
+    "title": "Fire",
+    "source": "ArduboyCollection",
+    "genre": "Action",
+    "author": "Simon Holmes (filmote) and Stephane C (vampirics)",
+    "license": "MIT"
+  },
+  {
+    "path": "emu/roms/ArduboyCollection/Action/Helii/Helii.hex",
+    "title": "Helii",
+    "source": "ArduboyCollection",
+    "genre": "Action",
+    "author": "BHSPitMonkey",
+    "license": "MIT"
+  },
+  {
+    "path": "emu/roms/ArduboyCollection/Arcade/1944/Nineteen44.hex",
+    "title": "1944",
+    "source": "ArduboyCollection",
+    "genre": "Arcade",
+    "author": "Press Play On Tape (Filmote and Vampirics)",
+    "license": "MIT"
+  },
+  {
+    "path": "emu/roms/ArduboyCollection/Arcade/Ardu-man/Ardu-man.hex",
+    "title": "Ardu-man",
+    "source": "ArduboyCollection",
+    "genre": "Arcade",
+    "author": "Seth Robinson",
+    "license": "MIT"
+  },
+  {
+    "path": "emu/roms/ArduboyCollection/Arcade/Pong/Pong.hex",
+    "title": "Pong",
+    "source": "ArduboyCollection",
+    "genre": "Arcade",
+    "author": "Taylor Hansen (CrazyGuy108)",
+    "license": "MIT"
+  },
+  {
+    "path": "emu/roms/ArduboyCollection/Platformer/CastleBoy/CastleBoy.hex",
+    "title": "CastleBoy",
+    "source": "ArduboyCollection",
+    "genre": "Platformer",
+    "author": "jlauener",
+    "license": "MIT"
+  },
+  {
+    "path": "emu/roms/ArduboyCollection/Platformer/Nohzdyve/Nohzdyve.ino.hex",
+    "title": "Nohzdyve",
+    "source": "ArduboyCollection",
+    "genre": "Platformer",
+    "author": "Daniel C (Electro L.I.B)",
+    "license": "MIT"
+  },
+  {
+    "path": "emu/roms/ArduboyCollection/Puzzle/ARDecipher/ARDecipher.hex",
+    "title": "ARDecipher",
+    "source": "ArduboyCollection",
+    "genre": "Puzzle",
+    "author": "databhor",
+    "license": "MIT"
+  },
+  {
+    "path": "emu/roms/ArduboyCollection/Puzzle/ArduLO/ArduLO.hex",
+    "title": "ArduLO",
+    "source": "ArduboyCollection",
+    "genre": "Puzzle",
+    "author": "Jon Thysell",
+    "license": "MIT"
+  },
+  {
+    "path": "emu/roms/ArduboyCollection/Puzzle/Minesweeper/Minesweeper.EN-GB.hex",
+    "title": "Minesweeper",
+    "source": "ArduboyCollection",
+    "genre": "Puzzle",
+    "author": "Pharap",
+    "license": "Apache-2.0"
+  },
+  {
+    "path": "emu/roms/ArduboyCollection/Puzzle/Reversi/reversi_v0.10.hex",
+    "title": "Reversi",
+    "source": "ArduboyCollection",
+    "genre": "Puzzle",
+    "author": "obono",
+    "license": "MIT"
+  },
+  {
+    "path": "emu/roms/ArduboyCollection/Racing/Ard-Drivin/Ard-Drivin.hex",
+    "title": "Ard-Drivin",
+    "source": "ArduboyCollection",
+    "genre": "Racing",
+    "author": "Rem and LP",
+    "license": "MIT"
+  },
+  {
+    "path": "emu/roms/ArduboyCollection/Racing/Ardu-Racer/ArduRacer.hex",
+    "title": "Ardu-Racer",
+    "source": "ArduboyCollection",
+    "genre": "Racing",
+    "author": "tonym128",
+    "license": "MIT"
+  },
+  {
+    "path": "emu/roms/ArduboyCollection/RPG/Dark And Under/Dark-And-Under.hex",
+    "title": "Dark & Under",
+    "source": "ArduboyCollection",
+    "genre": "RPG",
+    "author": "Garage Collective (Cyril Guichard (Luxregina), Simon Holmes (Filmote), Pharap)",
+    "license": "BSD-3-Clause"
+  },
+  {
+    "path": "emu/roms/ArduboyCollection/RPG/Rogue/Rogue121.hex",
+    "title": "Rogue",
+    "source": "ArduboyCollection",
+    "genre": "RPG",
+    "author": "BlueMax",
+    "license": "MIT"
+  },
+  {
+    "path": "emu/roms/ArduboyCollection/Shooter/Galaxion/Galaxion.hex",
+    "title": "Galaxion",
+    "source": "ArduboyCollection",
+    "genre": "Shooter",
+    "author": "tako2",
+    "license": "MIT"
+  },
+  {
+    "path": "emu/roms/ArduboyCollection/Shooter/Night Raid/Night Raid.hex",
+    "title": "Night Raid",
+    "source": "ArduboyCollection",
+    "genre": "Shooter",
+    "author": "Evan Barger",
+    "license": "MIT"
+  }
+]

@@ -55,3 +55,15 @@ GPIO、SSD1306、PCM、snapshotと検査は同梱SPECIFICATION.mdから独自に
 外部コード・ゲームROM・ライブラリ本文の取込みはない。このタスクではGitHub/Webや他リポジトリを参照していない。
 配線とcommandの根拠は仕様書内に既に記録された資料と仕様選択である。
 自作ROMと手計算は `tests/roms/devices.fs`、`tests/roms/display-sound.md` に置く。
+
+## Task 1487
+
+`peripherals/usb.fs`、USB/WDT回帰テストとゲームrunnerは仕様6.6に基づく独自Forth実装。
+USB ready値は仕様で承認された起動用近似であり、実USB列挙を実装した意味ではない。
+2026-11-28にGitHub上の[avr-libc iom32u4.h](https://github.com/avrdudes/avr-libc/blob/main/include/avr/iom32u4.h)
+を読取り、WDTCSRの番地とWDE/WDCE/WDIEのbit番号、SMCRのSE/SM bit、TWCR=BC、TCCR4AのPWM4A/COM4Aのbitを確認した。
+header本文の取込みはない。その他のWeb参照・Rustエミュレータ実行は行っていない。
+ゲームのライセンスは利用者提供の各game.iniに記載された値を記録する。
+ROMの複製・テストへの埋込み・再配布は行わない。
+
+1487のregister名/bitfield照合では[Atmel ATDFのGitHubミラー](https://github.com/avr-rust/avr-mcu/blob/40d15c1c56c34926f0ee3a00cff2ceda491d8389/packs/atmega/ATmega32U4.atdf)も読取り。本文の取込みはない。

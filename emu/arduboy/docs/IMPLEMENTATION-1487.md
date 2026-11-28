@@ -1,0 +1,209 @@
+# 1487：実ゲーム起動のUSB対応と互換性検証
+
+実装日：2026-11-28。**タスク全体は未完了。** 以下は実測済みの範囲と未実施を区別した記録。
+すべてのAVR実行・周辺処理・入力・画面取得は外部Forthで行う。
+Sigma本体の変更・再ビルド、Git操作、Rust版の実行、ROMの複製・再配布は行っていない。
+書込みは`emu/arduboy/`と`.work/arduboy/`内だけ。
+
+## 実装とファイル
+
+- `peripherals/usb.fs`：仕様6.6のホスト未接続USB起動用近似、endpoint選択、ready応答、送信記録。
+- `arduboy.fs`：USB読込みとreset接続。
+- `snapshot.fs`：tag10へ件数とcycle/endpoint/byteの送信記録を格納。既定version1の形式を維持。
+- `bus.fs`：data範囲外の診断addressを、直前の正常アクセスではなく要求された番地にする。
+- `peripherals/irq.fs` / `tools/generate-peripherals.py`：対象外のwatchdog IRQ有効化を診断停止し、TWCRの無効状態だけを受理する。
+- `tests/test-usb.fs`：ROMを含まない手組みAVRのUSB初期化/poll、WDT無効化、ready/config、endpoint、送信上限/reset、snapshot。
+- `tools/game-runner.fs`：AB-LOAD、AB-RUN-CYCLES、cycle指定AB-BUTTONS!、8192byteのframebuffer、短い診断行。
+- `tools/run-games.ps1`：fast版を1件ずつ逐次実行、ゲームごとのcheckpoint・exit・wall時間・結果JSON。重い実行を並列化しない。
+- `tools/core-set.json`：game.iniの記載から選んだ許容的ライセンス20本。ROM内容は含まない。
+- `tools/framebuffer-png.py`：Forthが書いた8192byte画面だけをPNGへ変換。AVR実行には使わない。
+- `preflight.fs`、`tools/preflight.py`：新しい予約語の衝突確認。
+
+## 根拠と仕様変更
+
+主根拠は同梱SPECIFICATION.mdの6.6（承認済み起動用近似）。
+GitHubの[avr-libc iom32u4.h](https://github.com/avrdudes/avr-libc/blob/main/include/avr/iom32u4.h)を読取り、
+WDTCSRの60、WDE/WDCE/WDIEのbit番号、SMCRのSE/SMを確認した。header本文の取込みはない。TWCR=BC、TCCR4AのPWM4A/COM4Aのbitも同headerで照合。
+[Atmel ATDFのGitHubミラー](https://github.com/avr-rust/avr-mcu/blob/40d15c1c56c34926f0ee3a00cff2ceda491d8389/packs/atmega/ATmega32U4.atdf)もregister名/bitfield確認に読取り、本文は取り込んでいない。
+USB ready固定値を実機datasheetの正確な状態と扱わない。その他のWeb参照はしていない。
+
+SPECIFICATION.md 6.6へ登録番地と近似の限界を補足した。
+
+| register（16進） | 動作 |
+| --- | --- |
+| UHWCON D7、USBINT DA | 状態保持 |
+| USBCON D8 | USBE/FRZCLK/OTGPADE（B0）保持 |
+| USBSTA D9 | 08固定 |
+| UDCON E0、UDINT E1、UDIEN E2 | 状態保持。USB IRQなし |
+| UDADDR E3 | 書込み値 OR 80を返す |
+| UEINTX E8 | A1固定、clear受理後もready |
+| UENUM E9 | 下位3bit、0..6受理、7は-4304 |
+| UERST EA、UECONX EB、UECFG0X/1X EC/ED、UEIENX F0 | 共通の状態保持latch。実endpoint bank/FIFOなし |
+| UESTA0X/1X EE/EF | 61/00固定 |
+| UEDATX F1 | read=0。ep>=3 writeは最大65536件のcycle/ep/byte記録とhexログ |
+| UEBCLX/HX F2/F3 | 40/00固定 |
+
+TWCR=BCはread=0/write=0だけを追加し、TWI通信やIRQは生成しない。非0 writeは-4304。
+
+PLLCSRの既存PLLE即PLOCKを使用。USB時計/実列挙/ホスト接続/受信を実装した意味ではない。
+USB ready値はPLL/attachによらない起動用近似である。
+WDTCSRは無効化準備/無効化のみ受理しread=0。WDCEなしWDEとWDIEは-4304。
+watchdog reset、idle以外のsleep、その他対象外のアクセスは診断停止を維持する。
+STATE_FORMAT.mdにもtag10の必要容量189034+10×件数を追記した。
+
+## 回帰テスト
+
+初回USB実装時：
+
+| コマンド | 最終行 | 終了状態 |
+| --- | --- | ---: |
+| `.\.work\arduboy\fast\bin\sigma.exe emu/arduboy/tests/run.fs` | `passed 5170432 failed 0 skipped 0` | 0 |
+| `.\zig-out\bin\sigma.exe emu/arduboy/tests/run.fs` | `passed 5170432 failed 0 skipped 0` | 0 |
+
+使用した既存実行体（再ビルドなし）：
+
+| path | byte | SHA256 |
+| --- | ---: | --- |
+| `.work/arduboy/fast/bin/sigma.exe` | 2610688 | `a341ee9e6b1a979c487d3dfe4eb7d4cc1ac0dc1850189fb84eae702dfe552e8f` |
+| `zig-out/bin/sigma.exe` | 15864320 | `744def2a4252e6dfc77765fe292176c233baa49db472cb608af8659441f451f1` |
+
+ログは`.work/arduboy/1487/fast-test.log`と`standard-test.log`。
+WDIE負例・診断address・TWCR無効状態を含む最終fast結果は
+`passed 5170449 failed 0 skipped 0`、終了0（`fast-final.log`）。通常版も同じ最終行、終了0（`standard-final.log`）。
+手組みsum ROMのcycle10/20でA押下/解放するrunner検査も`RUNNER PASS`、終了0。
+PowerShell逐次scriptも手組み43cycle HEXでprocess終了0・checkpoint生成を確認した。
+負例のARDUBOY errorは意図した診断である。
+
+## 変更前の全件調査（指定どおり3仮想秒予算）
+
+ArduboyCollectionの実際の.hex件数は317。入力なし、48000000cycle予算。
+全件が予算到達前に診断停止。batchのprocess終了状態は0（各ゲームの例外をrunnerが捕捉）。
+`.work/arduboy/1487/before.log`に全結果。
+
+| 結果 | 本数 |
+| --- | ---: |
+| ok | 0 |
+| -4304 / D8 USBCON write | 312 |
+| -4304 / 4E SPDR write | 2 |
+| -4304 / C0 TCCR4A write | 1 |
+| -4304 / BC read | 1 |
+| -4303 / data範囲外 | 1 |
+| 合計 | 317 |
+
+範囲外の旧ログaddress=07B3は直前のアクセスが残っており、失敗要求番地を示さない。
+1487でbusの診断更新順を修正した。原因の確定は修正後の再実行とtraceで行う。
+USBCON以外の5件はUSB実装前から現れていた停止であり、USB修正の効果とは別に扱う。
+
+## 起動の追加診断と時間
+
+1943（作者・ライセンスは下表）は
+1600000cycle=仮想0.1秒を停止なしで実行。
+code=0、cycle=1600000、点灯979画素、PCM4800標本、process終了0、wall=44.1337378秒。
+`.work/arduboy/1487/pilot.log`、`pilot.raw`、`pilot.png`に記録。
+PNGを目視すると白い輪郭の大きな文字の一部が画面外へ続く。起動表示の途中であり、タイトルやゲーム画面の合格判定には使わない。
+
+※推計：この1回の速度を単純に延長すると、317本×3秒は約116時間、
+20本×10秒×入力あり/なし2条件は約49時間。ROMごとの速度差や停止により実際の時間は変わる。
+32,000cycleの全件起動診断を追加で実施するが、これは**3仮想秒の調査の代用ではない**。
+変更後の3秒調査件数・20本の合格数は未確定であり、起動成功数をそのまま合格数にしない。
+
+32,000cycle（仮想0.002秒）の全317本追加診断は完了し、process終了0。
+
+| 追加診断の結果 | 本数 |
+| --- | ---: |
+| 32,000cycle以上へ到達 | 314 |
+| -4304 / 4E | 2 |
+| -4303 / data範囲外 | 1 |
+| 合計 | 317 |
+
+`.work/arduboy/1487/startup.log`。最終番地修正前の実行体なので範囲外addressは旧値07B3。
+この表は上の3秒予算表と実行条件が異なる。互換性の修正前後比較や3秒完走とは扱わない。
+
+### 個別traceで確認した残りの停止
+
+`.work/arduboy/1487/probe.log`に400,000cycle予算と各停止時の直近256traceを記録。
+
+| title/source | 確認した停止条件 | 残件 |
+| --- | --- | --- |
+| Evade 2 / ArduboyCollection | cycle172588、TCCR4A=C0へ42を書込み。PWM4AとCOM4A=1 | 仕様6.1で初期非対応のPWM COM=1。datasheetの出力表と照合して拡張を判断する |
+| Pipe Boy / ArduboyCollection | cycle351658、TWCR=BC読出し | TWCRのread=0/write=0だけを追加後、400,000cycleへ到達。非0 writeは-4304を維持 |
+| Ardynia / ArduboyCollection | cycle11001、data 18C6へSTS | data上限0AFFを越えることを確認。対象機種/ビルドの確認が必要で、RAM拡大では回避しない |
+| Starduino / ArduboyCollection | cycle12661、SPCR=5C（master/MSB/SPI mode3）でSPDR write | 仕様6.2はmode0だけ。SSD1306のclock条件を一次資料で確認してから拡張する |
+
+StarduinoTurboも変更前は同じPC/opcode/addressの停止。今回の個別traceはStarduinoのみ。
+これらの未確認部分を推測で実装したり、対象外と断定して除外したりしていない。
+
+## Core set（7ジャンル、20本）
+
+game.iniの記載をそのまま使用し、ライセンス本文の再監査や作者名の推測はしない。
+受入条件は入力なし10秒と、3秒A/5秒B/7秒Rightを各0.5秒押す10秒を同じseedで比較する。
+両条件が無停止、最終画面が非空、入力あり/なしの最終画面が異なること、PNG目視を要求する。
+単なる時間変化を入力反応と誤認しないため同cycleの対照実行を置く。
+
+| title | author | license | genre | 結果 | 画面 |
+| --- | --- | --- | --- | --- | --- |
+| 1943 | Simon Holmes (filmote) | MIT | Arcade | 未検証（10秒条件） | 未確認 |
+| Bangi | Ignacio Viña (igvina) | Apache-2.0 | Action | 未検証（10秒条件） | 未確認 |
+| Choplifter | Simon Holmes (filmote) | BSD-3-Clause | Action | 未検証（10秒条件） | 未確認 |
+| Fire | Simon Holmes (filmote) and Stephane C (vampirics) | MIT | Action | 未検証（10秒条件） | 未確認 |
+| Helii | BHSPitMonkey | MIT | Action | 未検証（10秒条件） | 未確認 |
+| 1944 | Press Play On Tape (Filmote and Vampirics) | MIT | Arcade | 未検証（10秒条件） | 未確認 |
+| Ardu-man | Seth Robinson | MIT | Arcade | 未検証（10秒条件） | 未確認 |
+| Pong | Taylor Hansen (CrazyGuy108) | MIT | Arcade | 未検証（10秒条件） | 未確認 |
+| CastleBoy | jlauener | MIT | Platformer | 未検証（10秒条件） | 未確認 |
+| Nohzdyve | Daniel C (Electro L.I.B) | MIT | Platformer | 未検証（10秒条件） | 未確認 |
+| ARDecipher | databhor | MIT | Puzzle | 未検証（10秒条件） | 未確認 |
+| ArduLO | Jon Thysell | MIT | Puzzle | 未検証（10秒条件） | 未確認 |
+| Minesweeper | Pharap | Apache-2.0 | Puzzle | 未検証（10秒条件） | 未確認 |
+| Reversi | obono | MIT | Puzzle | 未検証（10秒条件） | 未確認 |
+| Ard-Drivin | Rem and LP | MIT | Racing | 未検証（10秒条件） | 未確認 |
+| Ardu-Racer | tonym128 | MIT | Racing | 未検証（10秒条件） | 未確認 |
+| Dark & Under | Garage Collective (Cyril Guichard (Luxregina), Simon Holmes (Filmote), Pharap) | BSD-3-Clause | RPG | 未検証（10秒条件） | 未確認 |
+| Rogue | BlueMax | MIT | RPG | 未検証（10秒条件） | 未確認 |
+| Galaxion | tako2 | MIT | Shooter | 未検証（10秒条件） | 未確認 |
+| Night Raid | Evan Barger | MIT | Shooter | 未検証（10秒条件） | 未確認 |
+
+## 再実行
+
+リポジトリ直下のPowerShellから、既存fast版だけを用いる。保存先は新規ディレクトリを指定する。
+
+```powershell
+.\emu\arduboy\tools\run-games.ps1 -Mode survey -Output .work/arduboy/1487/after
+.\emu\arduboy\tools\run-games.ps1 -Mode core -Output .work/arduboy/1487/core
+python emu/arduboy/tools/framebuffer-png.py .work/arduboy/1487/core
+```
+
+`-Resume`は同じForthソース・runner・fast実行体・ROM hash・設定で完了したゲームを飛ばす。中断中の1本は最初から実行する。
+実行結果は各`NNN.log`/`NNN-status.json`、集計は`results.json`。process exit=0だけでゲーム合格としない。
+HEXは元のパスをAB-LOADへ渡し、ROMファイルや隣接EEPROMを書き換えない。
+FX collection/NoIntroは今回まだ実行していない。FXの.binは対象外。ライセンス不明ROMはtitle/sourceだけを記録する。
+
+## 残件と推奨
+
+- 変更後の317本×3秒の完走、停止原因histogramと修正前後比較。
+- 20本×10秒の対照/入力実行、入力反応とPNG目視。現在の合格数は未確定。
+- SPDR、Timer4、data範囲外の追加根拠の照合。TWCR修正後のPipeBoyの長時間確認。原因を確認してから対象内の不足を修正する。
+- USBホスト/実CDC接続、watchdog reset、FX flashは対象外。無操作で握り潰さない。
+- FX collectionの任意調査は通常版の受入れ後とする。
+
+推奨はForthのまま上記の逐次検証を継続し、長時間実行のcheckpointを次回調査にも使うこと。
+本記録は1487完了や全ゲーム互換を宣言するものではない。
+
+## 一次資料へのアクセスの残件
+
+SPI mode3とTimer4 PWM COM=1の意味を実装へ反映するには、一次資料のclock/output表を確認する必要がある。
+GitHubで[SSD1306 datasheetのファイル](https://github.com/libdriver/ssd1306/blob/main/datasheet/ssd1306_datasheet.pdf)を特定したが、
+GitHub connectorはPDFをunsupported/too largeとして取得できず、Web取得もcache miss、PowerShellのGitHub通信も接続拒否で本文未読。
+SPI/Timer4を推測で拡張せず、現状の診断を維持した。
+推奨は仕様書に載っているMicrochip/AtmelとSSD1306の公式資料PDFへの読取りアクセスを許可して照合すること。
+
+## 長時間検証の実行状態
+
+`.work/arduboy/1487/long-run.ps1`で、まず`after-usb-twi/`へ317本×3秒を逐次実行し、
+終了後に`core/`へ20本×10秒の対照/入力条件を逐次実行するジョブを開始した。
+現在のphaseは`.work/arduboy/1487/long-run-state.txt`、完了した本数と結果は各`results.json`で確認する。
+ジョブ開始時点では変更後3秒調査の完了本数0、coreの実行本数0。
+この実行中状態を合格・作業完了と扱わない。
+途中でForth/runner/fast実行体/ROMが変われば、次のゲームへ進む前に停止し、異なる条件を混ぜない。
+再実行時は新しい出力先を使うか、条件が同一の場合だけ`-Resume`を使う。
+自動実行後もPNGの目視・停止原因の修正・必要な再調査・本記録の最終表は残る。

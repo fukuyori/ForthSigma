@@ -33,6 +33,7 @@ INCLUDE emu/arduboy/tests/test-peripherals.fs
 INCLUDE emu/arduboy/tests/test-timer-oracle.fs
 INCLUDE emu/arduboy/tests/test-devices.fs
 INCLUDE emu/arduboy/tests/test-snapshot.fs
+INCLUDE emu/arduboy/tests/test-usb.fs
 DEPTH 0 AB@TEST-EQ
 ." passed " AB@TEST-PASSED @ . ." failed " AB@TEST-FAILED @ . ." skipped 0" CR
 :NONAME AB@TEST-FAILED @ IF QUIT THEN ; EXECUTE

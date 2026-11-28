@@ -266,6 +266,8 @@ Rust版の単純wrapやTimer4の「WGM=1はCTC」をコピーしない。Timer4�
 
 PRR0はADC/SPI/Timer0/1、PRR1はTimer3/4の停止を反映する。GPIOR0/1/2=3E/4A/4Bは読書き保持、ACSR=50は比較器無効化と状態保持のみ受理しACIE/ACICの有効化で停止する。未対応USART/TWIの電源断bitは保持だけを許す。CLKPRは保護解除窓と除数1だけを扱い16MHz以外への変更は停止する。MCUSRはreset時0で保持、MCUCRのJTD/PUDは保持とpull-up制御、vector移設は非対応。SPMCSRは0保持のみ。WDTCSRは保護解除と無効化だけを受理し有効化は停止する。Arduino初期化のための限定対応である。
 
+1487でTWCR=BCの無効状態だけを追加した。read=0、write=0だけを受理する限定状態であり、非0 writeは-4304。ゲームが未使用TWIの停止処理でread/clearを行うための近似であり、TWI通信・IRQや他のTWI registerを実装した意味ではない。
+
 ### 6.2 PLL、ADC、SPI、EEPROM
 
 PLLCSRのPLLEで同じI/O完了時にPLOCK=1、解除時0。PINDIV/PLLFRQは保持する。PLLFRQのPLLTM1:0=0ならTimer4は16MHz、非0なら固定64MHz（CPUの4倍）とする機能近似を選ぶ。後者でPLL無効ならtimerは停止する。PCKEという32u4にないbitを作らない。実周波数調整・発振安定時間・USB時計は再現しない。比率残余を保持してdelta分割で時刻がずれないようにする。
@@ -340,6 +342,12 @@ headlessはメモリsinkをAB-PCM-READで有界chunkごとに回収する。長�
 ホストUSBへ接続しない。USBCON=D8はUSBE保持、USBSTA=D9は08、UDADDR=E3は80 OR書込み値。UENUM=E9は下位3bitでendpoint0..6、UEINTX=E8は送信readyのA1、UESTA0X/1X=EE/EFは61/00、UEBCLX/HX=F2/F3は40/00を返す。Rustと同じ起動用近似であり実機register全意味ではない。
 
 UDCON=E0、UDINT/UDIEN=E1/E2、UERST=EA、UECONX=EB、UECFG0X/1X=EC/ED、UEIENX=F0、UHWCON=D7、USBINT=DAは状態保持専用。UDINT/UEINTXのclearは受理するがready近似値を次readでも返す。UEDATX=F1 writeはendpoint>=3ならcycle/ep/byteを送信記録へ追加、readは0（受信なし）。USB IRQ/受信packetを生成しない。
+
+1487では上記の起動用近似をForthの`peripherals/usb.fs`へ接続した。追加登録はD7〜DA、E0〜E3、E8〜F3。D8はUSBE/FRZCLK/OTGPADE（mask B0）を保持し、D9は08固定、E3はbit7を立てて返す。E9は0..6を受理し7は-4304。状態保持専用のendpoint設定は選択別bank・実FIFOを再現せず共通latchとする。ready値はUSBE/PLL/attachの状態にかかわらず固定であり、USB時計や実列挙の成功を示さない。PLLCSRのPLLE/PLOCKは6.2の即時近似を引き続き用い、USB IRQ・CDC接続確立・受信packetは生成しない。USBホスト接続を必要とするゲームの機能は対象外である。
+
+WDTCSR(60)はWDCEを伴う無効化準備と無効化書込みを受理し、read=0とする従来の起動用近似を維持する。WDCEなしのWDE、またはWDIEの有効化は-4304。watchdog reset/interruptを無操作として続行しない。WDRは無効状態で1cycleの無操作。idle以外のsleepは従来どおり診断停止する。
+
+USB送信記録はresetで0件に戻す。snapshot tag10は既定形式のcount u32と各10byte（cycle u64/endpoint u8/byte u8）を格納し、必要容量は189034+10×件数byteとする。
 
 ログは`ARDUBOY serial cycle=... ep=... byte=HH`とし診断へ無加工の文字列を混ぜない。headlessは64KiB送信byte上限、満杯は資源エラー。UIは逐次出力し蓄積を抑える。待機が解けないROMはPC/I/O traceで原因を確かめ、根拠なくready bitを増やさない。
 
