@@ -245,7 +245,7 @@ IN/OUTはI/O addressへ20を加え、LDS/STS/LD/STも同じbusへ通す。以下
 | SPI | SPCR/SPSR/SPDR=4C/4D/4E |
 | EEPROM | EECR/EEDR/EEARL/H=3F/40/41/42 |
 
-Timer0は8bit、1/3は16bit、4は10bit。0/1/3のCS=0停止、1..5は1/8/64/256/1024分周、6/7外部時計は非対応。Timer4のCS=0停止、1..15は1,2,4,...16384分周。変更時は同期して残余を0へ戻す。GTCCRのTSMは同期停止、PSRSYNC/PSRASYは対象分周残余を0へ戻す近似とする。
+Timer0は8bit、1/3は16bit、4は10bit。0/1/3のCS=0停止、1..5は1/8/64/256/1024分周、6/7外部時計は非対応。Timer4のCS=0停止、1..15は1,2,4,...16384分周。変更時は同期して残余を0へ戻す。GTCCRのTSMは同期停止、PSRSYNC/PSRASYは対象分周残余を0へ戻す近似とする。対象が未指定だったため、本近似ではPSRSYNCはTimer0/1/3、PSRASYはTimer4とし、TCCR4BのPSR4もTimer4の残余を0へ戻す。
 
 | timer | 受入れWGM | TOPと数え方 |
 | --- | --- | --- |

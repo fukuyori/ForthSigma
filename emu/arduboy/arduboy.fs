@@ -20,6 +20,11 @@ INCLUDE emu/arduboy/state.fs
 INCLUDE emu/arduboy/bus.fs
 INCLUDE emu/arduboy/cpu.fs
 INCLUDE emu/arduboy/loader.fs
+INCLUDE emu/arduboy/peripherals/timers.fs
+INCLUDE emu/arduboy/peripherals/pll-adc.fs
+INCLUDE emu/arduboy/peripherals/spi.fs
+INCLUDE emu/arduboy/peripherals/eeprom.fs
+INCLUDE emu/arduboy/peripherals/irq.fs
 \ Predicate ( -- flag ), true means stop before STEP. IRQ/wake is not an
 \ instruction. No-event sleep returns the count already executed.
 : AB@MAIN-RUN-INSTRUCTIONS { limit | count sleeping -- actual }
@@ -34,7 +39,7 @@ INCLUDE emu/arduboy/loader.fs
  sleeping 0= IF count 1+ TO count THEN REPEAT count ;
 : AB-RUN-INSTRUCTIONS AB@MAIN-RUN-INSTRUCTIONS ;
 : AB-RUN-UNTIL AB@MAIN-UNTIL ;
-: AB-SEED! DUP 0= IF -4300 THROW THEN AB@STATE-SEED ! ;
+: AB-SEED! DUP 0<= OVER 4294967295 > OR IF -4300 THROW THEN DUP AB@STATE-SEED ! AB@ADC-RANDOM ! ;
 : AB-BUTTONS! DUP 0< OVER 63 > OR IF -4300 THROW THEN AB@BUS-SYNC AB@STATE-BUTTONS ! ;
 : AB-DISPOSE ;
 ALSO ARDUBOY TRUE AB@MAIN-LOAD-DONE ! PREVIOUS

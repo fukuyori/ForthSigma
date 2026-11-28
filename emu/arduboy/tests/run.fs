@@ -26,6 +26,8 @@ VARIABLE AB@TEST-NAME VARIABLE AB@TEST-NAME-N
 : AB@TEST-ERROR ( xt expected -- ) >R CATCH R> AB@TEST-EQ ;
 INCLUDE emu/arduboy/tests/test-cpu.fs
 INCLUDE emu/arduboy/tests/test-loader.fs
+INCLUDE emu/arduboy/tests/test-peripherals.fs
+INCLUDE emu/arduboy/tests/test-timer-oracle.fs
 DEPTH 0 AB@TEST-EQ
 ." passed " AB@TEST-PASSED @ . ." failed " AB@TEST-FAILED @ . ." skipped 0" CR
 :NONAME AB@TEST-FAILED @ IF QUIT THEN ; EXECUTE
