@@ -11,6 +11,7 @@ import queue
 import shutil
 import statistics
 import subprocess
+import sys
 import threading
 import time
 from pathlib import Path
@@ -129,6 +130,34 @@ def process_clock(pid):
     return clock_id.value
 
 
+def darwin_process_cpu(pid):
+    """macOS has no clock_getcpuclockid; read the child's CPU time with proc_pid_rusage.
+
+    rusage_info_v0 starts with a 16-byte UUID, then ri_user_time and ri_system_time
+    (uint64). On Apple Silicon these count Mach absolute time units, so convert them
+    with mach_timebase_info (numer/denom is 1/1 on Intel).
+    """
+    libc = ctypes.CDLL(None, use_errno=True)
+    function = libc.proc_pid_rusage
+    function.argtypes = [ctypes.c_int, ctypes.c_int, ctypes.c_void_p]
+    function.restype = ctypes.c_int
+
+    class Timebase(ctypes.Structure):
+        _fields_ = [("numer", ctypes.c_uint32), ("denom", ctypes.c_uint32)]
+
+    timebase = Timebase()
+    libc.mach_timebase_info(ctypes.byref(timebase))
+    buffer = (ctypes.c_uint64 * 64)()
+
+    def read_ns():
+        if function(pid, 0, buffer) != 0:
+            error = ctypes.get_errno()
+            raise OSError(error, os.strerror(error))
+        return (buffer[2] + buffer[3]) * timebase.numer // timebase.denom
+
+    return read_ns
+
+
 def sample(path, gforth, source):
     command = [*(path if isinstance(path, list) else [path]), "-e", source]
     start = resource.getrusage(resource.RUSAGE_CHILDREN) if os.name != "nt" else None
@@ -169,6 +198,8 @@ def sample(path, gforth, source):
             if os.name == "nt":
                 windows_clock = WindowsProcessClock(child.pid)
                 read_cpu = windows_clock.read_ns
+            elif sys.platform == "darwin":
+                read_cpu = darwin_process_cpu(child.pid)
             else:
                 clock_id = process_clock(child.pid)
                 read_cpu = lambda: time.clock_gettime_ns(clock_id)
