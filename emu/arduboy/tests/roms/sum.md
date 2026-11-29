@@ -2,7 +2,9 @@
 
 外部 ROM・AVR assembler は使わない。`tools/fixtures.py` が以下の word を
 little endian byte にし、レコードの byte 和から独立して checksum を付ける。
-生成先は `.work/arduboy/1484/sum.hex`。
+このスクリプトの生成先は `.work/arduboy/1484/sum.hex`。
+通常の試験は `loader-fixtures.fs` が同じ HEX バイト列を
+`.work/arduboy/tests/` に生成するため、Python の事前実行は不要。
 
 | word PC | word | 命令 | cycle |
 | --- | --- | --- | --- |

@@ -135,10 +135,25 @@ VARIABLE LG@TEST-LOG-N ( -- addr )
 ;
 LG@TEST-START
 
+\ HOST-OS is provided by the existing EXTENSION vocabulary.
+ALSO EXTENSION HOST-OS S" windows" COMPARE 0= PREVIOUS
+CONSTANT LG@TEST-WINDOWS
+CREATE LG@TEST-COMMAND 512 ALLOT
+: LG@TEST-SYSTEM { a u b v -- }
+   u 512 U> v 512 u - U> OR ABORT" LG@TEST-SYSTEM command exceeds 512 bytes"
+   a LG@TEST-COMMAND u MOVE b LG@TEST-COMMAND u + v MOVE
+   LG@TEST-COMMAND u v + SYSTEM ;
+: LG@TEST-SIGMA ( -- a u )
+   LG@TEST-WINDOWS IF S" zig-out\bin\sigma.exe" ELSE S" ./zig-out/bin/sigma" THEN ;
+: LG@TEST-HEADLESS ( -- a u )
+   LG@TEST-WINDOWS IF S" .work\1479\HEADLESS.EXE" ELSE S" ./.work/1479/headless" THEN ;
+: LG@TEST-LOGO ( -- a u )
+   LG@TEST-WINDOWS IF S" .work\1479\LOGO.EXE" ELSE S" ./.work/1479/logo" THEN ;
+
 \ Build in a separate Sigma so the saved state contains no test resources.
-S" zig-out\bin\sigma.exe emu/logo/test-savesys.fs > .work/1479/savesys-build.log 2>&1" SYSTEM
+LG@TEST-SIGMA S"  emu/logo/test-savesys.fs > .work/1479/savesys-build.log 2>&1" LG@TEST-SYSTEM
 $? 0 S" SAVESYS build exits successfully" LG@TEST-CHECK
-S" .work\1479\HEADLESS.EXE > .work/1479/diagnostic.txt 2>&1" SYSTEM
+LG@TEST-HEADLESS S"  > .work/1479/diagnostic.txt 2>&1" LG@TEST-SYSTEM
 $? 0 S" SAVESYS headless square exits successfully" LG@TEST-CHECK
 LG@TEST-LOG-READ
 S" SAVESYS square pixels OK" LG@TEST-CONTAINS
@@ -160,16 +175,16 @@ S" SAVESYS square pixels OK" LG@TEST-CONTAINS
       2DROP FALSE TRUE S" LOGO diagnostic present" LG@TEST-CHECK
    THEN
 ;
-S" zig-out\bin\sigma.exe emu/logo/logo.fs .work/1479/not-found.lg > .work/1479/diagnostic.txt 2>&1" SYSTEM
+LG@TEST-SIGMA S"  emu/logo/logo.fs .work/1479/not-found.lg > .work/1479/diagnostic.txt 2>&1" LG@TEST-SYSTEM
 LG@TEST-CLI-FAILURE
 S" .work/1479/not-found.lg:?: runtime:" LG@TEST-CONTAINS
 S" : runtime:" LG@TEST-ONCE
 S" BOGUS" LG@TEST-WRITE
-S" zig-out\bin\sigma.exe emu/logo/logo.fs .work/1479/case.lg > .work/1479/diagnostic.txt 2>&1" SYSTEM
+LG@TEST-SIGMA S"  emu/logo/logo.fs .work/1479/case.lg > .work/1479/diagnostic.txt 2>&1" LG@TEST-SYSTEM
 LG@TEST-CLI-FAILURE
 S" .work/1479/case.lg:1: translation:" LG@TEST-CONTAINS
 S" : translation:" LG@TEST-ONCE
-S" .work\1479\LOGO.EXE > .work/1479/diagnostic.txt 2>&1" SYSTEM
+LG@TEST-LOGO S"  > .work/1479/diagnostic.txt 2>&1" LG@TEST-SYSTEM
 LG@TEST-CLI-FAILURE
 S" <command-line>:?: usage:" LG@TEST-CONTAINS
 S" Usage: LOGO [--emit-forth output.fs] input.lg" LG@TEST-CONTAINS
