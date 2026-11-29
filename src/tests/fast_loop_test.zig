@@ -63,11 +63,18 @@ test "fast loop kernels calls recursion handoff and errors" {
         ": REC RECURSE ; : RUN REC ;",
         ": RUN 7 . 8 ;",
         ": RUN 7 2 0 DO I LOOP ;",
+        ": RUN 100 0 DO LOOP 0 ;",
+        ": INNER 7 0 DO LOOP ; : RUN 5 0 DO INNER LOOP 0 ;",
+        ": RUN -9223372036854775808 9223372036854775807 DO LOOP 0 ;",
         ": REC DUP IF 1- RECURSE THEN ; : RUN 10 REC ;",
         ": INNER DUP . ; : RUN 7 INNER 2 + ;",
         ": RUN 1 + ;",
         ": RUN 1 -1 ! ;",
         ": RUN I ;",
+        ": RUN @ ;",
+        ": RUN 9 + ;",
+        ": INNER 1 2 + ; : MID INNER ; : RUN MID MID + ;",
+        ": OK 7 ; : RUN ['] OK CATCH ;",
         ": BAD 1 + ; : RUN ['] BAD CATCH ;",
         ": INNER { X } X ; : RUN 7 INNER 2 + ;",
     };
@@ -100,7 +107,7 @@ test "fast loop inline guards and forgotten data words" {
     }
 }
 test "fast loop natural ends branch handoff and current data dictionary" {
-    for (0..6) |variant| {
+    for (0..7) |variant| {
         var oa = support.Output{};
         var ob = support.Output{};
         const p = try Pair.init(&oa, &ob, "7 CONSTANT K VARIABLE V CREATE C : INNER 3 ; : RUN 0 ;");
@@ -120,12 +127,12 @@ test "fast loop natural ends branch handoff and current data dictionary" {
             } else {
                 try m.interpretLine(": BR 1 0 DO LOOP ;");
                 const br = m.words[try m.lookupOrFail("BR")];
-                m.code[br.code_end - 2].value = br.code_end;
+                m.code[br.code_end - 2].value = if (variant == 5) br.code_end else br.code_start - 1;
                 // 実行後の分岐先 end_pc で引き渡す。ループを継続させる。
                 m.code[br.code_start].value = 2;
             }
         }
-        try p.run(&oa, &ob, if (variant == 5) "BR" else "RUN");
+        try p.run(&oa, &ob, if (variant >= 5) "BR" else "RUN");
         if (variant >= 3) try std.testing.expect(p.a.fast_loop_test_handoffs != 0);
     }
 }
@@ -211,4 +218,15 @@ test "fast halted and output error hand off without repeating operations" {
         try p.run(&oa, &ob, "RUN");
         try std.testing.expect(p.a.fast_loop_test_handoffs != 0);
     }
+}
+
+// CATCH の正常復帰で 0 を積めない場合も、復帰済み PC と深さを比較する。
+test "fast loop CATCH return overflow preserves restored state" {
+    var oa = support.Output{};
+    var ob = support.Output{};
+    const p = try Pair.init(&oa, &ob, ": FULL 1 2 ; : RUN ['] FULL CATCH ;");
+    defer p.deinit();
+    p.a.data_depth = p.a.data_stack.len - 2;
+    p.b.data_depth = p.b.data_stack.len - 2;
+    try p.run(&oa, &ob, "RUN");
 }

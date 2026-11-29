@@ -6,7 +6,7 @@ const loops = @import("words_loops.zig");
 const calls = @import("inline_calls.zig");
 const Cell = map.Cell;
 const Error = forth.RuntimeError;
-pub const Result = enum { complete, handoff };
+pub const Result = enum(u16) { complete, handoff };
 fn handoff(self: *forth.State) Result {
     if (@import("builtin").is_test) self.fast_loop_test_handoffs += 1;
     return .handoff;
@@ -17,15 +17,14 @@ fn eligible(self: *forth.State, running: forth.State.Running, start: usize) bool
 inline fn next(self: *forth.State, pc: usize) ?defs.OpKind {
     return if (self.halted) null else self.code[pc].kind;
 }
-inline fn pop(stack: []Cell, depth: *usize) Error!Cell {
-    if (depth.* == 0) return error.StackUnderflow;
-    depth.* -= 1;
-    return stack[depth.*];
+inline fn pop(stack: []Cell, depth: usize) Error!struct { value: Cell, depth: usize } {
+    if (depth == 0) return error.StackUnderflow;
+    return .{ .value = stack[depth - 1], .depth = depth - 1 };
 }
-inline fn push(stack: []Cell, depth: *usize, value: Cell) Error!void {
-    if (depth.* == stack.len) return error.StackOverflow;
-    stack[depth.*] = value;
-    depth.* += 1;
+inline fn push(stack: []Cell, depth: usize, value: Cell) Error!usize {
+    if (depth == stack.len) return error.StackOverflow;
+    stack[depth] = value;
+    return depth + 1;
 }
 
 // 低頻度のフレーム情報は、命令ディスパッチの局所値から分離する。
@@ -36,170 +35,227 @@ const Boundary = struct {
     entry_frames: usize,
 };
 
-noinline fn enterColon(self: *forth.State, boundary: *Boundary, id: u16, pc: *usize) Error!bool {
+const Entered = struct { pc: usize, eligible: bool };
+
+noinline fn enterColon(self: *forth.State, boundary: *Boundary, id: u16, pc: usize) Error!Entered {
     if (self.call_depth == self.frames.len) return error.ReturnStackOverflow;
     self.call_depth += 1;
-    boundary.running.pc = @intCast(pc.*);
+    boundary.running.pc = @intCast(pc);
     self.frames[self.frame_depth] = boundary.running.*;
     self.frame_depth += 1;
     // コロン定義だと判定してからコード範囲を読む。
     const word = &self.words[id];
     boundary.running.* = .{ .pc = word.code_start, .end_pc = word.code_end, .defining_word = id };
-    pc.* = boundary.running.pc;
-    boundary.range_start = pc.*;
-    return eligible(self, boundary.running.*, boundary.range_start);
+    boundary.range_start = boundary.running.pc;
+    return .{ .pc = boundary.running.pc, .eligible = eligible(self, boundary.running.*, boundary.range_start) };
 }
 
 const Return = enum { complete, resume_loop, handoff };
 
-noinline fn leaveColon(self: *forth.State, boundary: *Boundary, pc: *usize, depth: *usize, loop_depth: *usize) Error!Return {
-    boundary.running.pc = @intCast(pc.*);
-    self.data_depth = depth.*;
-    self.loop_depth = loop_depth.*;
-    defer {
-        depth.* = self.data_depth;
-        loop_depth.* = self.loop_depth;
-        pc.* = boundary.running.pc;
+// エラー時も returnToCaller が更新した値を呼出し側へ返す。
+const Left = struct {
+    result: Return = .complete,
+    err: ?Error = null,
+    pc: usize,
+    depth: usize,
+    loop_depth: usize,
+};
+noinline fn leaveColon(self: *forth.State, boundary: *Boundary, pc: usize, depth: usize, loop_depth: usize) Left {
+    boundary.running.pc = @intCast(pc);
+    self.data_depth = depth;
+    self.loop_depth = loop_depth;
+    const resumed = self.returnToCaller(boundary.running, boundary.entry_frames) catch |err| {
+        return .{ .err = err, .pc = boundary.running.pc, .depth = self.data_depth, .loop_depth = self.loop_depth };
+    };
+    var result: Return = .complete;
+    if (resumed) {
+        boundary.range_start = if (boundary.running.defining_word) |id| self.words[id].code_start else boundary.initial_start;
+        result = if (eligible(self, boundary.running.*, boundary.range_start)) .resume_loop else .handoff;
+        if (result == .handoff) _ = handoff(self);
     }
-    if (!try self.returnToCaller(boundary.running, boundary.entry_frames)) return .complete;
-    boundary.range_start = if (boundary.running.defining_word) |id| self.words[id].code_start else boundary.initial_start;
-    if (!eligible(self, boundary.running.*, boundary.range_start)) {
-        _ = handoff(self);
-        return .handoff;
-    }
-    return .resume_loop;
+    return .{ .result = result, .pc = boundary.running.pc, .depth = self.data_depth, .loop_depth = self.loop_depth };
 }
 
 pub fn run(self: *forth.State, saved: *forth.State.Running, entry_frames: usize) Error!Result {
     var boundary = Boundary{ .running = saved, .initial_start = saved.pc, .range_start = saved.pc, .entry_frames = entry_frames };
     if (@import("builtin").is_test) self.fast_loop_test_entries += 1;
     if (!eligible(self, saved.*, boundary.range_start)) return handoff(self);
-    return runHot(self, &boundary);
+    const hot = runHot(self, &boundary);
+    if (hot.failure != 0) return @errorCast(@errorFromInt(hot.failure));
+    return hot.result;
 }
 
-noinline fn runHot(self: *forth.State, boundary: *Boundary) Error!Result {
+// 小さな値として返し、Windows ABI の戻り値用ポインターをホット経路から除く。
+const HotResult = packed struct(u32) { failure: u16 = 0, result: Result = .complete };
+inline fn failed(self: *forth.State, pc: usize, err: Error) HotResult {
+    if (defs.debug_enabled) self.failed_pc = @intCast(pc);
+    return .{ .failure = @intFromError(err) };
+}
+inline fn hotHandoff(self: *forth.State) HotResult {
+    return .{ .result = handoff(self) };
+}
+inline fn finish(self: *forth.State, boundary: *Boundary, pc: usize, depth: usize, loop_depth: usize, result: HotResult) HotResult {
+    self.data_depth = depth;
+    self.loop_depth = loop_depth;
+    boundary.running.pc = @intCast(pc);
+    return result;
+}
+noinline fn runHot(self: *forth.State, boundary: *Boundary) HotResult {
     var pc: usize = boundary.running.pc;
-    var end_pc: usize = boundary.running.end_pc;
+    var range_start = boundary.range_start;
+    var range_len = boundary.running.end_pc - range_start;
     const stack = self.data_stack;
     var depth = self.data_depth;
     var loop_depth = self.loop_depth;
-    defer {
-        self.data_depth = depth;
-        self.loop_depth = loop_depth;
-        boundary.running.pc = @intCast(pc);
-    }
-    errdefer if (defs.debug_enabled) {
-        self.failed_pc = @intCast(pc);
-    };
-    dispatch: switch (next(self, pc) orelse return handoff(self)) {
+    dispatch: switch (next(self, pc) orelse return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self))) {
         .literal => {
             const value = self.code[pc].value;
             pc += 1;
-            try push(stack, &depth, value);
-            continue :dispatch (next(self, pc) orelse return handoff(self));
+            depth = push(stack, depth, value) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+            continue :dispatch (next(self, pc) orelse return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self)));
         },
         .index => {
             pc += 1;
-            if (loop_depth == 0) return error.LoopMismatch;
-            try push(stack, &depth, self.loop_stack[loop_depth - 1].index);
-            continue :dispatch (next(self, pc) orelse return handoff(self));
+            if (loop_depth == 0) return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, error.LoopMismatch));
+            depth = push(stack, depth, self.loop_stack[loop_depth - 1].index) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+            continue :dispatch (next(self, pc) orelse return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self)));
         },
         .do_loop => {
             const op = self.code[pc];
             pc += 1;
-            const first = try pop(stack, &depth);
-            const limit = try pop(stack, &depth);
-            if (loop_depth == self.loop_stack.len) return error.StackOverflow;
+            const first_pop = pop(stack, depth) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+            depth = first_pop.depth;
+            const first = first_pop.value;
+            const limit_pop = pop(stack, depth) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+            depth = limit_pop.depth;
+            const limit = limit_pop.value;
+            if (loop_depth == self.loop_stack.len) return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, error.StackOverflow));
             self.loop_stack[loop_depth] = .{ .index = first, .limit = limit, .exit_pc = @intCast(loops.target(op.value)), .leave_keeps_frame = op.value & loops.done_flag != 0 };
             loop_depth += 1;
-            continue :dispatch (next(self, pc) orelse return handoff(self));
+            continue :dispatch (next(self, pc) orelse return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self)));
         },
         .loop => {
             const op = self.code[pc];
-            pc += 1;
-            if (loop_depth == 0) return error.LoopMismatch;
-            if (self.loop_stack[loop_depth - 1].mode != .normal) {
-                pc -= 1;
-                return handoff(self);
+            if (loop_depth == 0) {
+                pc += 1;
+                return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, error.LoopMismatch));
             }
             const frame = &self.loop_stack[loop_depth - 1];
+            if (frame.mode != .normal) return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self));
             frame.index +%= 1;
-            if (frame.index != frame.limit) pc = @intCast(op.value) else loop_depth -= 1;
-            if (pc < boundary.range_start or pc >= end_pc) return handoff(self);
-            continue :dispatch (next(self, pc) orelse return handoff(self));
+            if (frame.index != frame.limit) {
+                pc = @intCast(op.value);
+            } else {
+                pc += 1;
+                loop_depth -= 1;
+            }
+            if (pc -% range_start >= range_len) return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self));
+            continue :dispatch (next(self, pc) orelse return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self)));
         },
         .fetch => {
             pc += 1;
-            const address = try pop(stack, &depth);
-            try push(stack, &depth, try self.readCell(address));
-            continue :dispatch (next(self, pc) orelse return handoff(self));
+            const address_pop = pop(stack, depth) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+            depth = address_pop.depth;
+            const address = address_pop.value;
+            const value = self.readCell(address) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+            depth = push(stack, depth, value) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+            continue :dispatch (next(self, pc) orelse return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self)));
         },
         .add => {
             pc += 1;
-            const b = try pop(stack, &depth);
-            const a = try pop(stack, &depth);
-            try push(stack, &depth, a +% b);
-            continue :dispatch (next(self, pc) orelse return handoff(self));
+            const b_pop = pop(stack, depth) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+            depth = b_pop.depth;
+            const b = b_pop.value;
+            const a_pop = pop(stack, depth) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+            depth = a_pop.depth;
+            const a = a_pop.value;
+            depth = push(stack, depth, a +% b) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+            continue :dispatch (next(self, pc) orelse return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self)));
         },
         .mul => {
             pc += 1;
-            const b = try pop(stack, &depth);
-            const a = try pop(stack, &depth);
-            try push(stack, &depth, a *% b);
-            continue :dispatch (next(self, pc) orelse return handoff(self));
+            const b_pop = pop(stack, depth) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+            depth = b_pop.depth;
+            const b = b_pop.value;
+            const a_pop = pop(stack, depth) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+            depth = a_pop.depth;
+            const a = a_pop.value;
+            depth = push(stack, depth, a *% b) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+            continue :dispatch (next(self, pc) orelse return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self)));
         },
         .bit_and => {
             pc += 1;
-            const b = try pop(stack, &depth);
-            const a = try pop(stack, &depth);
-            try push(stack, &depth, a & b);
-            continue :dispatch (next(self, pc) orelse return handoff(self));
+            const b_pop = pop(stack, depth) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+            depth = b_pop.depth;
+            const b = b_pop.value;
+            const a_pop = pop(stack, depth) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+            depth = a_pop.depth;
+            const a = a_pop.value;
+            depth = push(stack, depth, a & b) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+            continue :dispatch (next(self, pc) orelse return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self)));
         },
         .store => {
             pc += 1;
-            const address = try pop(stack, &depth);
-            const value = try pop(stack, &depth);
-            try self.writeCell(address, value);
-            continue :dispatch (next(self, pc) orelse return handoff(self));
+            const address_pop = pop(stack, depth) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+            depth = address_pop.depth;
+            const address = address_pop.value;
+            const value_pop = pop(stack, depth) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+            depth = value_pop.depth;
+            const value = value_pop.value;
+            self.writeCell(address, value) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+            continue :dispatch (next(self, pc) orelse return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self)));
         },
         .add_store => {
             pc += 1;
-            const address = try pop(stack, &depth);
-            const value = try pop(stack, &depth);
-            try self.writeCell(address, (try self.readCell(address)) +% value);
-            continue :dispatch (next(self, pc) orelse return handoff(self));
+            const address_pop = pop(stack, depth) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+            depth = address_pop.depth;
+            const address = address_pop.value;
+            const value_pop = pop(stack, depth) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+            depth = value_pop.depth;
+            const value = value_pop.value;
+            const old = self.readCell(address) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+            self.writeCell(address, old +% value) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+            continue :dispatch (next(self, pc) orelse return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self)));
         },
         .call, .call_colon => {
             const op = self.code[pc];
             pc += 1;
             if (op.kind == .call_colon and calls.isInline(op)) {
-                if (calls.wordId(op.value) >= self.word_count) return error.InvalidExecutionToken;
-                if (self.call_depth + calls.depth(op.value) > self.frames.len) return error.ReturnStackOverflow;
-                continue :dispatch (next(self, pc) orelse return handoff(self));
+                if (calls.wordId(op.value) >= self.word_count) return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, error.InvalidExecutionToken));
+                if (self.call_depth + calls.depth(op.value) > self.frames.len) return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, error.ReturnStackOverflow));
+                continue :dispatch (next(self, pc) orelse return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self)));
             }
-            const id = try self.wordId(op.value);
+            const id = self.wordId(op.value) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
             const word = &self.words[id];
             if (op.kind == .call_colon) @import("std").debug.assert(word.kind == .colon);
             if (op.kind == .call and (word.kind == .constant or word.kind == .array or ((word.kind == .variable or word.kind == .created) and !word.has_does))) {
-                try push(stack, &depth, word.value);
-                continue :dispatch (next(self, pc) orelse return handoff(self));
+                depth = push(stack, depth, word.value) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+                continue :dispatch (next(self, pc) orelse return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self)));
             }
             if (word.kind != .colon) {
                 pc -= 1;
-                return handoff(self);
+                return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self));
             }
-            if (!try enterColon(self, boundary, id, &pc)) return handoff(self);
-            end_pc = boundary.running.end_pc;
-            continue :dispatch (next(self, pc) orelse return handoff(self));
+            const entered = enterColon(self, boundary, id, pc) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+            pc = entered.pc;
+            if (!entered.eligible) return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self));
+            range_start = boundary.range_start;
+            range_len = boundary.running.end_pc - range_start;
+            continue :dispatch (next(self, pc) orelse return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self)));
         },
         .exit => {
             pc += 1;
-            const result = try leaveColon(self, boundary, &pc, &depth, &loop_depth);
-            if (result == .complete) return .complete;
-            if (result == .handoff) return .handoff;
-            end_pc = boundary.running.end_pc;
-            continue :dispatch (next(self, pc) orelse return handoff(self));
+            const left = leaveColon(self, boundary, pc, depth, loop_depth);
+            pc = left.pc;
+            depth = left.depth;
+            loop_depth = left.loop_depth;
+            if (left.err) |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+            if (left.result == .complete) return finish(self, boundary, pc, depth, loop_depth, .{});
+            if (left.result == .handoff) return finish(self, boundary, pc, depth, loop_depth, .{ .result = .handoff });
+            range_start = boundary.range_start;
+            range_len = boundary.running.end_pc - range_start;
+            continue :dispatch (next(self, pc) orelse return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self)));
         },
-        else => return handoff(self),
+        else => return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self)),
     }
 }
