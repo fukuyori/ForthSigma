@@ -293,3 +293,16 @@ CATCHは既存ループでもfast loopでも同じenterCatchを使う。CatchCon
 DOの通常fallthroughとLOOP終了時は、入口で末尾EXITを確認しており、現在の命令の次も同じ範囲内にある。これらのfallthroughで重複していた範囲検査を省き、実際にjumpする場合の検査は維持した。LOOPの後方jumpでは正本コードを試験で書換え可能なので範囲検査を削除しない。loop frameの特殊modeのhandoffも維持する。
 
 Linuxのempty-loopでは通常LOOP反復の後方jump検査は残る。Windowsの逆アセンブルはLinuxの分岐配置・レジスター割当てを証明しない。callsは呼出し境界の修正対象だが、variablesの既存の直接push経路には削除できる汎用復帰処理がない。Linuxの+24%/+6.4%/+8.0%の原因を特定したとは扱わず、修正後のClaudeの測定で再評価する。
+
+
+## 14. Stage 8：colon と CATCH の通常経路
+
+`runOperationsLoop` の switch は変更しない。`enterColon` と `leaveColon` は fast loop にインライン展開する。コード配列そのものは呼出し前後で同じであり、callee ごとにスライスを作り直さない。分岐先の検証に使う word 単位の start/end は更新する。範囲外 PC、末尾 EXIT のない定義、容量不足は引き続き既存のエラー／handoff 経路へ渡す。
+
+通常復帰は `returnToCaller` と同じ順序で locals を解放し、frame/call 深さと Running を復元する。ただし data/loop 深さは dispatch のローカル値を保持する。CATCH の復帰も continuation を外し、backtrace suppression と call 深さを戻して、ローカル data 深さに対して容量検査付きで 0 を push する。push が失敗した場合は復帰済み Running と未増加の data 深さを finish へ渡す。通常復帰では halted/counted に影響する処理はない。
+
+直接 colon xt の CATCH/CATCH-NOBT は `fastSlowOperation` を経由せず、共通 `enterCatch` を呼ぶ。dynamic xt、容量不足などの経路は既存処理を維持し、その経路から入った colon の正常復帰も上記のインライン処理を使う。共通 `enterCatch` では、直接 colon で容量がある場合、CatchContext を continuation の保存先に直接構築する。next_name は長さの外側も含めて全配列を保存する。ローカル context から continuation へのコピーを不要にするための変更であり、既存ループにも適用する。その他の xt や容量エラーでは従来の context とエラー処理を使用する。
+
+float 二項演算は演算中の float 深さをローカルに置く。２回の pop と push の各検査を残し、成功時の深さ書戻しを最後の１回にする。２回目の pop で underflow になった場合も、先に消費した１要素を復元しない。float_literal は従来の容量検査付き fpush をインライン実行する。cell VALUE の add_value は readCell→ローカル pop→writeCell とし、型別のその他の VALUE は既存 addToValue を使う。除外 builtin、wordId、メモリー範囲、書込み通知も維持する。
+
+DO/LOOP のジャンプ先検証、loop mode の判定、および fetch/store の論理メモリー検証は削除しない。Linux のコード配置やレジスター割当てが実測悪化の原因かどうかは、逆アセンブルだけでは確定しない。Stage 8 の生成コード、差分試験、検証ログの詳細は `.work/vm-speed/e2/S8-notes.md` に記録する。速度の合否は別途測定する。

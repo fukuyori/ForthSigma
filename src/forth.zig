@@ -1734,9 +1734,55 @@ pub const State = struct {
 
     /// A CATCH of compiled code enters the existing loop, rather than nesting a host
     /// interpreter call (whose Debug stack frame alone can take several kilobytes).
-    fn enterCatch(self: *State, comptime counted: bool, running: *Running, nobt: bool) RuntimeError!bool {
+    pub fn enterCatch(self: *State, comptime counted: bool, running: *Running, nobt: bool) RuntimeError!bool {
         const xt = try self.pop();
         var id = self.synonymTarget(try self.wordId(xt));
+        // Construct the snapshot in its final slot for the common colon case.
+        // Keep the complete next_name array, including bytes beyond its length.
+        if (self.words[id].kind == .colon and self.call_depth < self.frames.len) {
+            // Keep this fast path and CatchContext.init in step when fields change.
+            comptime {
+                if (@typeInfo(@FieldType(words_system.CatchContext, "frame")).@"struct".field_names.len != 16)
+                    @compileError("update the CATCH fast path and CatchContext.init for CatchFrame fields");
+                if (@typeInfo(words_system.CatchContext).@"struct".field_names.len != 4)
+                    @compileError("update the CATCH fast path and CatchContext.init for CatchContext fields");
+                if (@typeInfo(@TypeOf(self.catches[0])).@"struct".field_names.len != 4)
+                    @compileError("update the CATCH fast path for catch entry fields");
+            }
+            const word = self.words[id];
+            // Assign fields in place so next_name needs only one full copy.
+            const continuation = &self.catches[self.catch_depth];
+            continuation.context.frame.data_depth = self.data_depth;
+            continuation.context.frame.float_depth = self.float_depth;
+            continuation.context.frame.return_depth = self.return_depth;
+            continuation.context.frame.loop_depth = self.loop_depth;
+            continuation.context.frame.control_depth = self.control_depth;
+            continuation.context.frame.interpret_loop_depth = self.interpret_loop_depth;
+            continuation.context.frame.pending = self.pending;
+            continuation.context.frame.compiling = self.compiling;
+            continuation.context.frame.defining = self.defining;
+            continuation.context.frame.local_count = self.local_count;
+            continuation.context.frame.noname_next = self.noname_next;
+            continuation.context.frame.postponing = self.postponing;
+            continuation.context.frame.quote_depth = self.quote_depth;
+            continuation.context.frame.quote_word = self.current_word;
+            continuation.context.frame.next_name_len = self.next_name_len;
+            continuation.context.frame.next_name = self.next_name;
+            continuation.context.backtrace_suppression = self.backtrace_suppression;
+            continuation.context.trace_depth = self.trace_depth;
+            continuation.context.profile_depth = if (self.profile) |profile| profile.depth else 0;
+            continuation.frame_depth = self.frame_depth;
+            continuation.call_depth = self.call_depth;
+            continuation.locals_top = self.locals_top;
+            self.catch_depth += 1;
+            if (nobt) self.backtrace_suppression += 1;
+            self.frames[self.frame_depth] = running.*;
+            self.frame_depth += 1;
+            self.call_depth += 1;
+            running.* = .{ .pc = word.code_start, .end_pc = word.code_end, .defining_word = id };
+            if (counted) self.traceRunning(running.*, true);
+            return true;
+        }
         const context = words_system.CatchContext.init(self);
         var handed = false;
         if (nobt) self.backtrace_suppression += 1;

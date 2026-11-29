@@ -1059,3 +1059,66 @@ test "S7 builtin VALUE reads retain excluded CSV checks" {
         try p.run(&oa, &ob, "RUN");
     }
 }
+
+// Pair checks partial stacks, failed_pc and the full recorded backtrace.
+test "S8 inline colon returns and dynamic CATCH continuations" {
+    const cases = [_][]const u8{
+        ": LEAF 1+ ; : MID LEAF ; : RUN 0 20 0 DO MID LOOP ;",
+        ": LEAF 1+ ; : MID ['] LEAF EXECUTE ; : RUN 0 20 0 DO MID LOOP ;",
+        ": REC RECURSIVE RECURSE ; : RUN REC ;",
+        ": LEAF R> DROP ; : MID LEAF ; : RUN MID ;",
+        ": LEAF 1 >R ; : MID LEAF ; : RUN MID ;",
+        ": LEAF DROP ; : MID LEAF ; : RUN MID ;",
+        ": B-NEST RECURSIVE DUP IF 1- ['] B-NEST CATCH THROW ELSE DROP THEN ; : RUN 64 ['] B-NEST CATCH ;",
+        ": LEAF -77 THROW ; : MID LEAF ; : TOP MID ; : RUN ['] TOP CATCH ;",
+        ": LEAF 7 ; : RUN ['] LEAF ['] CATCH EXECUTE ;",
+        "DEFER DC ' CATCH IS DC : LEAF 7 ; : RUN ['] LEAF DC ;",
+        "SYNONYM SC CATCH : LEAF 7 ; : RUN ['] LEAF SC ;",
+        ": LEAF 7 ; SYNONYM SL LEAF : RUN ['] SL CATCH ;",
+        "DEFER DL : LEAF 7 ; ' LEAF IS DL : RUN ['] DL CATCH ;",
+    };
+    for (cases) |source| for (0..3) |variant| {
+        var oa = support.Output{};
+        var ob = support.Output{};
+        const p = try Pair.init(&oa, &ob, source);
+        defer p.deinit();
+        for ([_]*forth.State{ p.a, p.b }) |m| {
+            if (variant == 1) m.call_depth = m.frames.len - 2;
+            if (variant == 2) {
+                @memset(m.return_stack, 0);
+                m.return_depth = m.return_stack.len;
+            }
+        }
+        try p.run(&oa, &ob, "RUN");
+    };
+}
+
+test "S8 cell add VALUE partial stack and invalid address" {
+    for (0..4) |variant| {
+        var oa = support.Output{};
+        var ob = support.Output{};
+        const p = try Pair.init(&oa, &ob, "10 VALUE VAL : RUN +TO VAL ;");
+        defer p.deinit();
+        for ([_]*forth.State{ p.a, p.b }) |m| {
+            if (variant & 1 != 0) try m.push(5);
+            if (variant & 2 != 0) m.words[try m.lookupOrFail("VAL")].value = -1;
+        }
+        try p.run(&oa, &ob, "RUN");
+    }
+}
+
+test "S8 float binary local depth preserves partial underflow" {
+    if (!@import("build_options").float) return;
+    for ([_][]const u8{ ": RUN F+ ;", ": RUN F- ;", ": RUN F* ;", ": RUN F/ ;" }) |source| {
+        for (0..4) |count| {
+            var oa = support.Output{};
+            var ob = support.Output{};
+            const p = try Pair.init(&oa, &ob, source);
+            defer p.deinit();
+            for ([_]*forth.State{ p.a, p.b }) |m| {
+                for (0..count) |_| try m.fpush(2.0);
+            }
+            try p.run(&oa, &ob, "RUN");
+        }
+    }
+}

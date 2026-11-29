@@ -52,6 +52,11 @@ class WindowsProcessClock:
 def cpu_affinity(cpu=None):
     """Optionally pin this runner; children inherit its processor affinity."""
     if os.name != "nt":
+        if not hasattr(os, "sched_getaffinity"):
+            # macOS has no way to pin a process to one CPU.
+            if cpu is not None:
+                raise ValueError("--cpu is not supported on this platform")
+            return None
         if cpu is not None:
             os.sched_setaffinity(0, {cpu})
         return sorted(os.sched_getaffinity(0))
