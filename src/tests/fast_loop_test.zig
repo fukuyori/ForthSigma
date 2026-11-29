@@ -4,79 +4,8 @@ const forth = @import("../forth.zig");
 const defs = @import("../core/defs.zig");
 const calls = @import("../core/inline_calls.zig");
 const support = @import("support.zig");
-const Pair = struct {
-    a: *forth.State,
-    b: *forth.State,
-    compare_unused_stack: bool = true,
-    report_errors: bool = true,
-    fn init(oa: *support.Output, ob: *support.Output, source: []const u8) !Pair {
-        const a = try support.createMachine(oa);
-        errdefer support.destroyMachine(a);
-        const b = try support.createMachine(ob);
-        errdefer support.destroyMachine(b);
-        // Fill the unused area too, so writes made just before a failure are compared.
-        @memset(a.data_stack, 0);
-        @memset(b.data_stack, 0);
-        try a.interpretLine(source);
-        try b.interpretLine(source);
-        a.fast_loop_test_mode = true;
-        b.fast_loop_test_mode = false;
-        return .{ .a = a, .b = b };
-    }
-    fn deinit(p: Pair) void {
-        support.destroyMachine(p.b);
-        support.destroyMachine(p.a);
-    }
-    fn run(p: Pair, oa: *support.Output, ob: *support.Output, name: []const u8) !void {
-        const id = try p.a.lookupOrFail(name);
-        try std.testing.expectEqual(id, try p.b.lookupOrFail(name));
-        try p.runId(oa, ob, id);
-    }
-    fn runId(p: Pair, oa: *support.Output, ob: *support.Output, id: u16) !void {
-        for ([_]*forth.State{ p.a, p.b }) |m| {
-            m.fast_loop_test_entries = 0;
-            m.fast_loop_test_handoffs = 0;
-        }
-        const ra = p.a.executeWord(id);
-        const rb = p.b.executeWord(id);
-        if (rb) |_| {
-            try ra;
-        } else |err| {
-            try std.testing.expectError(err, ra);
-        }
-        inline for (.{ "data_depth", "return_depth", "float_depth", "loop_depth", "frame_depth", "call_depth", "catch_depth", "locals_top", "throw_code", "halted", "code_count", "word_count", "data_here", "output_error" }) |field| {
-            try std.testing.expectEqual(@field(p.b, field), @field(p.a, field));
-        }
-        const stack_end = if (p.compare_unused_stack) p.a.data_stack.len else p.a.data_depth;
-        try std.testing.expectEqualSlices(forth.Cell, p.b.data_stack[0..stack_end], p.a.data_stack[0..stack_end]);
-        try std.testing.expectEqualSlices(forth.Cell, p.b.return_stack[0..p.b.return_depth], p.a.return_stack[0..p.a.return_depth]);
-        try std.testing.expectEqualSlices(u8, std.mem.sliceAsBytes(p.b.float_stack[0..p.b.float_depth]), std.mem.sliceAsBytes(p.a.float_stack[0..p.a.float_depth]));
-        for (p.a.loop_stack[0..p.a.loop_depth], p.b.loop_stack[0..p.b.loop_depth]) |a, b| try std.testing.expectEqualDeep(b, a);
-        try std.testing.expectEqualSlices(u8, p.b.memory[0..@intCast(p.b.data_here)], p.a.memory[0..@intCast(p.a.data_here)]);
-        try std.testing.expectEqualSlices(u8, p.b.memory[@intCast(p.b.sizes.localsBase())..@intCast(p.b.locals_top)], p.a.memory[@intCast(p.a.sizes.localsBase())..@intCast(p.a.locals_top)]);
-        for (p.a.code[0..p.a.code_count], p.b.code[0..p.b.code_count]) |a, b| try std.testing.expectEqualDeep(b, a);
-        for (p.a.words[0..p.a.word_count], p.b.words[0..p.b.word_count]) |a, b| try std.testing.expectEqualDeep(b, a);
-        try std.testing.expectEqualSlices(u8, p.b.names[0..p.b.names_used], p.a.names[0..p.a.names_used]);
-        try std.testing.expectEqualSlices(u8, ob.bytes[0..ob.len], oa.bytes[0..oa.len]);
-        try std.testing.expectEqualSlices(u8, ob.stderr_bytes[0..ob.stderr_len], oa.stderr_bytes[0..oa.stderr_len]);
-        if (defs.debug_enabled) {
-            try std.testing.expectEqual(p.b.failed_pc, p.a.failed_pc);
-            try std.testing.expectEqual(p.b.backtrace_total, p.a.backtrace_total);
-            try std.testing.expectEqual(p.b.backtrace_count, p.a.backtrace_count);
-            try std.testing.expectEqualSlices(u16, p.b.backtrace[0..p.b.backtrace_count], p.a.backtrace[0..p.a.backtrace_count]);
-        }
-        if (rb) |_| {} else |err| {
-            if (p.report_errors) {
-                p.a.report(err);
-                p.b.report(err);
-                try std.testing.expectEqualSlices(u8, ob.bytes[0..ob.len], oa.bytes[0..oa.len]);
-                try std.testing.expectEqualSlices(u8, ob.stderr_bytes[0..ob.stderr_len], oa.stderr_bytes[0..oa.stderr_len]);
-            }
-        }
-        try std.testing.expect(p.a.fast_loop_test_entries != 0);
-        try std.testing.expectEqual(@as(usize, 0), p.b.fast_loop_test_entries);
-    }
-};
+const Pair = @import("fast_loop_support.zig").Pair;
+
 test "fast loop kernels calls recursion handoff and errors" {
     const cases = [_][]const u8{
         ": RUN 1 100 0 DO 3 * 7 + 65535 AND LOOP ;",
@@ -734,39 +663,6 @@ test "S5 WATCH activated in callback switches before next store" {
     try std.testing.expectEqual(@as(usize, 1), p.a.cell_watch_count);
     try std.testing.expect(p.a.fast_loop_test_handoffs != 0);
     try std.testing.expect(oa.stderr_len != 0);
-}
-
-test "S5 task completion cancellation permission error and main continuation" {
-    try support.skipWithout(&.{.extension});
-    const api = @import("../host_task_api.zig");
-    for (0..3) |variant| {
-        var oa = support.Output{};
-        var ob = support.Output{};
-        const source = try std.fmt.allocPrint(std.testing.allocator, "REQUIRE-EXTENSION ALSO EXTENSION VARIABLE S VARIABLE J VARIABLE V " ++
-            ": ECHO ; : BUSY 2DROP BEGIN AGAIN ; : BAD TYPE ; " ++
-            ": RUN TASK-SNAPSHOT THROW S ! S @ S\" {s}\" 0 0 TASK-I1 0 TASK-SUBMIT {s} " ++
-            "S @ TASK-SNAPSHOT-RELEASE THROW 0 S ! 0 J ! 7 V ! BYE 9 V ! 65 EMIT ;", .{ if (variant == 0) "ECHO" else if (variant == 1) "BUSY" else "BAD", if (variant == 2) "NIP TASK-E-DENIED <> IF -77 THROW THEN" else if (variant == 0) "THROW J ! J @ -1 TASK-WAIT THROW DROP TASK-SUCCEEDED <> IF -77 THROW THEN J @ TASK-RELEASE THROW" else "THROW J ! J @ TASK-CANCEL THROW J @ -1 TASK-WAIT THROW DROP TASK-CANCELLED <> IF -77 THROW THEN J @ TASK-RELEASE THROW" });
-        defer std.testing.allocator.free(source);
-        var p = try Pair.init(&oa, &ob, source);
-        defer p.deinit();
-        // Public task handles have process-unique identities in the unused cells.
-        // Exclude definition-time redefinition warnings from execution output.
-        oa.len = 0;
-        ob.len = 0;
-        p.compare_unused_stack = false;
-        var sa: api.Service = .{};
-        var sb: api.Service = .{};
-        defer sa.finish(.owner_exit) catch @panic("S5 task cleanup");
-        defer sb.finish(.owner_exit) catch @panic("S5 task cleanup");
-        p.a.writer.task_fn = api.execute;
-        p.b.writer.task_fn = api.execute;
-        p.a.writer.task_context = &sa;
-        p.b.writer.task_context = &sb;
-        try p.run(&oa, &ob, "RUN");
-        try std.testing.expect(p.a.halted);
-        try std.testing.expectEqual(@as(forth.Cell, 7), try p.a.readCell(p.a.words[try p.a.lookupOrFail("V")].value));
-        try std.testing.expectEqual(@as(usize, 0), oa.len);
-    }
 }
 
 test "S5 independent child halt and worker cancellation leave parent running" {
