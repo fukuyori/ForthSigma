@@ -26,8 +26,17 @@ const Pair = struct {
         support.destroyMachine(p.a);
     }
     fn run(p: Pair, oa: *support.Output, ob: *support.Output, name: []const u8) !void {
-        const ra = p.a.executeWord(try p.a.lookupOrFail(name));
-        const rb = p.b.executeWord(try p.b.lookupOrFail(name));
+        const id = try p.a.lookupOrFail(name);
+        try std.testing.expectEqual(id, try p.b.lookupOrFail(name));
+        try p.runId(oa, ob, id);
+    }
+    fn runId(p: Pair, oa: *support.Output, ob: *support.Output, id: u16) !void {
+        for ([_]*forth.State{ p.a, p.b }) |m| {
+            m.fast_loop_test_entries = 0;
+            m.fast_loop_test_handoffs = 0;
+        }
+        const ra = p.a.executeWord(id);
+        const rb = p.b.executeWord(id);
         if (rb) |_| {
             try ra;
         } else |err| {
@@ -43,11 +52,21 @@ const Pair = struct {
         try std.testing.expectEqualSlices(u8, p.b.memory[0..@intCast(p.b.data_here)], p.a.memory[0..@intCast(p.a.data_here)]);
         try std.testing.expectEqualSlices(u8, p.b.memory[@intCast(p.b.sizes.localsBase())..@intCast(p.b.locals_top)], p.a.memory[@intCast(p.a.sizes.localsBase())..@intCast(p.a.locals_top)]);
         for (p.a.code[0..p.a.code_count], p.b.code[0..p.b.code_count]) |a, b| try std.testing.expectEqualDeep(b, a);
+        for (p.a.words[0..p.a.word_count], p.b.words[0..p.b.word_count]) |a, b| try std.testing.expectEqualDeep(b, a);
+        try std.testing.expectEqualSlices(u8, p.b.names[0..p.b.names_used], p.a.names[0..p.a.names_used]);
         try std.testing.expectEqualSlices(u8, ob.bytes[0..ob.len], oa.bytes[0..oa.len]);
+        try std.testing.expectEqualSlices(u8, ob.stderr_bytes[0..ob.stderr_len], oa.stderr_bytes[0..oa.stderr_len]);
         if (defs.debug_enabled) {
             try std.testing.expectEqual(p.b.failed_pc, p.a.failed_pc);
             try std.testing.expectEqual(p.b.backtrace_total, p.a.backtrace_total);
+            try std.testing.expectEqual(p.b.backtrace_count, p.a.backtrace_count);
             try std.testing.expectEqualSlices(u16, p.b.backtrace[0..p.b.backtrace_count], p.a.backtrace[0..p.a.backtrace_count]);
+        }
+        if (rb) |_| {} else |err| {
+            p.a.report(err);
+            p.b.report(err);
+            try std.testing.expectEqualSlices(u8, ob.bytes[0..ob.len], oa.bytes[0..oa.len]);
+            try std.testing.expectEqualSlices(u8, ob.stderr_bytes[0..ob.stderr_len], oa.stderr_bytes[0..oa.stderr_len]);
         }
         try std.testing.expect(p.a.fast_loop_test_entries != 0);
         try std.testing.expectEqual(@as(usize, 0), p.b.fast_loop_test_entries);
@@ -246,4 +265,193 @@ test "runtime no-fast-loop disables fast entry" {
     try machine.executeWord(try machine.lookupOrFail("RUN"));
     try std.testing.expectEqual(@as(usize, 0), machine.fast_loop_test_entries);
     try std.testing.expectEqual(@as(forth.Cell, 45), try machine.pop());
+}
+test "S2 early exits quotations anonymous DOES and inline ranges" {
+    const cases = [_][]const u8{
+        ": RUN 3 EXIT 9 10 + ;",
+        ": TARGET 7 ; : RUN ['] TARGET EXECUTE-EXIT 99 ;",
+        ": RUN 1 ?EXIT 9 10 + ;",
+        ": RUN 0 ?EXIT 9 10 + ;",
+        ": RUN [: 7 EXIT 99 ;] EXECUTE 8 ;",
+        ": RUN [: [: 7 ;] ;] EXECUTE EXECUTE 8 ;",
+        ":NONAME 7 EXIT 99 ; CONSTANT ACTION : RUN ACTION EXECUTE 8 ;",
+        ": MK CREATE , DOES> @ 1+ ; 41 MK ITEM : RUN ITEM 8 ;",
+        "CREATE LATE : USE-LATE LATE ; : ATTACH DOES> DROP 99 ; : RUN ATTACH USE-LATE ;",
+        ": SMALL 1 2 + ; : RUN SMALL 4 + ;",
+        ": BAD 1 + ; : RUN [: BAD ;] EXECUTE ;",
+        ":NONAME 1 + ; CONSTANT ACTION : RUN ACTION EXECUTE ;",
+        ": MK CREATE DOES> DROP 1 + ; MK ITEM : RUN ITEM ;",
+    };
+    for (cases) |source| {
+        var oa = support.Output{};
+        var ob = support.Output{};
+        const p = try Pair.init(&oa, &ob, source);
+        defer p.deinit();
+        try p.run(&oa, &ob, "RUN");
+    }
+}
+
+test "S2 empty natural branch and LEAVE boundaries" {
+    for (0..10) |variant| {
+        var oa = support.Output{};
+        var ob = support.Output{};
+        const p = try Pair.init(&oa, &ob, ": INNER 3 4 + ; : RUN 0 ;");
+        defer p.deinit();
+        for ([_]*forth.State{ p.a, p.b }) |m| {
+            const id = try m.lookupOrFail("INNER");
+            const inner = m.words[id];
+            const run = m.words[try m.lookupOrFail("RUN")];
+            m.code[run.code_start] = .{ .kind = .call, .value = id };
+            switch (variant) {
+                0 => m.words[id].code_end = inner.code_start,
+                1 => m.code[inner.code_end - 1] = .{ .kind = .literal, .value = 8 },
+                2, 3, 4, 5 => {
+                    m.code[inner.code_start] = .{ .kind = if (variant < 4) .branch else .branch_zero, .value = @intCast(inner.code_end + (variant % 2)) };
+                    if (variant >= 4) try m.push(0);
+                },
+                6, 7 => {
+                    // LEAVE uses the frame's destination, including destinations beyond the range.
+                    m.code[inner.code_start] = .{ .kind = .leave };
+                    m.loop_stack[0] = .{ .index = 0, .limit = 2, .exit_pc = inner.code_end + @as(u16, @intCast(variant % 2)) };
+                    m.loop_depth = 1;
+                },
+                8 => {
+                    // A taken LOOP updates its frame before handing over at end_pc.
+                    m.code[inner.code_start] = .{ .kind = .loop, .value = inner.code_end };
+                    m.loop_stack[0] = .{ .index = 0, .limit = 2, .exit_pc = inner.code_end };
+                    m.loop_depth = 1;
+                },
+                9 => {
+                    // An unfinished range with an end beyond code_count remains a slow range.
+                    m.code_count = inner.code_end - 1;
+                },
+                else => unreachable,
+            }
+        }
+        try p.run(&oa, &ob, "RUN");
+        try std.testing.expect(p.a.fast_loop_test_handoffs != 0);
+    }
+}
+
+test "S2 mutation during execution FORGET MARKER reuse and caller overwrite" {
+    const cases = [_][]const u8{
+        ": A 1+ ; : RUN S\" FORGET A\" EVALUATE 10 A . ;",
+        "MARKER M : A 1+ ; : RUN M 10 A . ;",
+        ": A 1+ ; : BODY A A ; : RUN S\" FORGET A\" EVALUATE 10 BODY . ;",
+        "MARKER M : A 1+ ; : BODY A A ; : RUN M 10 BODY . ;",
+        ": A 1+ ; : RUN S\" FORGET A 23 CONSTANT NEW\" EVALUATE 10 A ;",
+        ": A 1+ ; : RUN S\" FORGET A : NEW 42 ; : OTHER 43 ;\" EVALUATE 10 A ;",
+        ": A 1+ ; : RUN S\" FORGET A : NEW 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 ;\" EVALUATE 10 A ;",
+    };
+    for (cases) |source| {
+        var oa = support.Output{};
+        var ob = support.Output{};
+        const p = try Pair.init(&oa, &ob, source);
+        defer p.deinit();
+        try p.run(&oa, &ob, "RUN");
+        try std.testing.expect(p.a.fast_loop_test_handoffs != 0);
+    }
+}
+
+test "S2 u16 edge explicit and natural return" {
+    for (0..3) |ending| {
+        for ([_]forth.Cell{ 0, 1 }) |flag| {
+            var oa = support.Output{};
+            var ob = support.Output{};
+            const p = try Pair.init(&oa, &ob, ": EDGE DUP IF DROP 41 ELSE DROP 42 THEN ; : RUN 0 ;");
+            defer p.deinit();
+            for ([_]*forth.State{ p.a, p.b }) |m| {
+                const id = try m.lookupOrFail("EDGE");
+                const edge = m.words[id];
+                const caller = m.words[try m.lookupOrFail("RUN")];
+                const end = @import("../core/memory_map.zig").max_code;
+                const start: u16 = @intCast(end - (edge.code_end - edge.code_start));
+                @memcpy(m.code[start..end], m.code[edge.code_start..edge.code_end]);
+                for (m.code[start..end]) |*op| {
+                    if (op.kind == .branch or op.kind == .branch_zero) op.value += start - edge.code_start;
+                }
+                m.words[id].code_start = start;
+                m.words[id].code_end = end;
+                m.code_count = end;
+                m.code[caller.code_start] = .{ .kind = .call, .value = id };
+                if (ending == 1) m.code[end - 1] = .{ .kind = .literal, .value = 7 };
+                if (ending == 2) {
+                    m.code[end - 2] = .{ .kind = .add };
+                    m.data_depth = 0;
+                }
+                try m.push(flag);
+            }
+            try p.run(&oa, &ob, "RUN");
+        }
+    }
+}
+
+test "S2 restored SAVESYS payload ranges" {
+    try support.skipWithout(&.{.image});
+    for (0..4) |variant| {
+        var oa = support.Output{};
+        var ob = support.Output{};
+        const p = try Pair.init(&oa, &ob, "");
+        defer p.deinit();
+        var saved_output = support.Output{};
+        const source = try support.createMachine(&saved_output);
+        defer support.destroyMachine(source);
+        try source.interpretLine(": INNER 3 4 + 5 + 6 + ; : RUN INNER [: 8 ;] EXECUTE ;");
+        source.fast_loop_test_mode = true;
+        try source.executeWord(try source.lookupOrFail("RUN"));
+        try std.testing.expect(source.fast_loop_test_entries != 0);
+        try source.interpretLine("SAVESYS s2.exe");
+        const inner = try source.lookupOrFail("INNER");
+        const word = source.words[inner];
+        switch (variant) {
+            0 => {},
+            1 => source.words[inner].code_end = word.code_start,
+            2 => source.code[word.code_end - 1] = .{ .kind = .literal, .value = 9 },
+            3 => source.code[word.code_start] = .{ .kind = .branch, .value = word.code_end },
+            else => unreachable,
+        }
+        const image = try std.testing.allocator.alloc(u8, forth.State.imageCapacity(.small));
+        defer std.testing.allocator.free(image);
+        const length = try source.encodeImage(image);
+        try p.a.restoreImage(image[0..length]);
+        try p.b.restoreImage(image[0..length]);
+        try p.run(&oa, &ob, "RUN");
+    }
+}
+
+test "S2 live backtrace output at nested boundaries" {
+    try support.skipWithout(&.{.debug});
+    for ([_][]const u8{
+        ": INNER ~~BT ; : OUTER INNER ; : RUN 5 OUTER ;",
+        ": RUN [: ~~BT ;] EXECUTE ;",
+        ":NONAME ~~BT ; CONSTANT ACTION : RUN ACTION EXECUTE ;",
+        ": MK CREATE DOES> DROP ~~BT ; MK ITEM : RUN ITEM ;",
+        ": SMALL 1 2 + ; : RUN SMALL ~~BT ;",
+        ": INNER ~~BT ; : RUN S\" INNER\" EVALUATE ;",
+    }) |source| {
+        var oa = support.Output{};
+        var ob = support.Output{};
+        const p = try Pair.init(&oa, &ob, source);
+        defer p.deinit();
+        try p.run(&oa, &ob, "RUN");
+        try std.testing.expect(oa.stderr_len != 0);
+    }
+}
+
+test "S2 quotation and anonymous bodies enter fast independently" {
+    for ([_][]const u8{
+        ": RUN [: 7 EXIT 99 ;] DROP 8 ;",
+        ": RUN [: 0 ?EXIT 9 ;] DROP 8 ;",
+        ":NONAME 7 EXIT 99 ; CONSTANT ACTION : RUN ACTION EXECUTE ;",
+        ": RUN [: 1 + ;] DROP 8 ;",
+    }) |source| {
+        var oa = support.Output{};
+        var ob = support.Output{};
+        const p = try Pair.init(&oa, &ob, source);
+        defer p.deinit();
+        // Every colon range is entered directly, including the anonymous inner ranges.
+        for (p.a.builtin_count..p.a.word_count) |index| {
+            if (p.a.words[index].kind == .colon) try p.runId(&oa, &ob, @intCast(index));
+        }
+    }
 }
