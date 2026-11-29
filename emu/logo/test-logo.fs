@@ -138,6 +138,10 @@ LG@TEST-START
 \ HOST-OS is provided by the existing EXTENSION vocabulary.
 ALSO EXTENSION HOST-OS S" windows" COMPARE 0= PREVIOUS
 CONSTANT LG@TEST-WINDOWS
+\ Decode POSIX wait status; signal termination is not an exit code.
+: LG@TEST-EXIT-CODE ( -- code )
+   $? LG@TEST-WINDOWS IF EXIT THEN
+   DUP 127 AND 0= IF 8 RSHIFT 255 AND ELSE DROP -1 THEN ;
 CREATE LG@TEST-COMMAND 512 ALLOT
 : LG@TEST-SYSTEM { a u b v -- }
    u 512 U> v 512 u - U> OR ABORT" LG@TEST-SYSTEM command exceeds 512 bytes"
@@ -152,15 +156,15 @@ CREATE LG@TEST-COMMAND 512 ALLOT
 
 \ Build in a separate Sigma so the saved state contains no test resources.
 LG@TEST-SIGMA S"  emu/logo/test-savesys.fs > .work/1479/savesys-build.log 2>&1" LG@TEST-SYSTEM
-$? 0 S" SAVESYS build exits successfully" LG@TEST-CHECK
+LG@TEST-EXIT-CODE 0 S" SAVESYS build exits successfully" LG@TEST-CHECK
 LG@TEST-HEADLESS S"  > .work/1479/diagnostic.txt 2>&1" LG@TEST-SYSTEM
-$? 0 S" SAVESYS headless square exits successfully" LG@TEST-CHECK
+LG@TEST-EXIT-CODE 0 S" SAVESYS headless square exits successfully" LG@TEST-CHECK
 LG@TEST-LOG-READ
 S" SAVESYS square pixels OK" LG@TEST-CONTAINS
 
 \ CLI failures run in children because LOGO-MAIN uses QUIT.
 : LG@TEST-CLI-FAILURE ( -- )
-   $? 1 S" CLI failure exits with status 1" LG@TEST-CHECK
+   LG@TEST-EXIT-CODE 1 S" CLI failure exits with status 1" LG@TEST-CHECK
    LG@TEST-LOG-READ
    LG@TEST-LOG-TEXT LG@TEST-LOG-N @ S" BACKTRACE" SEARCH NIP NIP
    FALSE S" no Sigma backtrace" LG@TEST-CHECK
