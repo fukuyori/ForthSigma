@@ -2550,6 +2550,8 @@ const StartOptions = struct {
     /// --max-steps: how many operations compiled code may run for each argument and each
     /// line of input; 0 is any number.
     max_steps: u64 = 0,
+    // --no-fast-loop: not in --help or the user documents until it is decided to keep it.
+    no_fast_loop: bool = false,
     /// --trace and --trace-limit: whether the words are shown as they start and end, and
     /// how many lines of that are shown; 0 is any number.
     trace: bool = false,
@@ -2714,6 +2716,11 @@ fn parseStartOptionsPolicy(args: []const []const u8, failed: *[]const u8, strict
         if (std.mem.eql(u8, argument, "--")) {
             index += 1;
             break;
+        }
+        if (std.mem.eql(u8, argument, "--no-fast-loop")) {
+            options.no_fast_loop = true;
+            index += 1;
+            continue;
         }
         // --max-steps N or --max-steps=N, and --trace-limit: a decimal number, not a
         // size. --trace and --profile take no value. A build without the debugging features
@@ -3903,6 +3910,7 @@ fn run(init: std.process.Init.Minimal) !u8 {
         _ = writeStandardError("error: runtime shutdown notification failed\n");
     };
     // Before the image: with the trace, its short definitions stay calls.
+    machine.no_fast_loop = start.no_fast_loop;
     machine.step_limit = start.max_steps;
     machine.tracing = start.trace;
     machine.trace_limit = start.trace_limit;
@@ -4350,6 +4358,17 @@ test "parseSize reads sizes as gforth does" {
     for ([_][]const u8{ "1K", "1m", "1g", "1.5k", "abc", "", "-5", "1kb" }) |bad| {
         try std.testing.expectEqual(@as(?usize, null), parseSize(bad, 8));
     }
+}
+
+test "no-fast-loop is accepted independently of build options" {
+    var failed: []const u8 = "";
+    try std.testing.expect(!(try parseStartOptions(&.{"sigma"}, &failed)).no_fast_loop);
+    const parsed = try parseStartOptions(&.{ "sigma", "--no-fast-loop", "--no-fast-loop", "-d", "1000", "-e", "BYE" }, &failed);
+    try std.testing.expect(parsed.no_fast_loop);
+    try std.testing.expectEqual(@as(usize, 5), parsed.next);
+    try std.testing.expectEqual(@as(?usize, 1000), parsed.data_stack);
+    try std.testing.expect((try parseStartOptionsPolicy(&.{ "sigma", "--no-app", "--no-fast-loop" }, &failed, true)).no_fast_loop);
+    try std.testing.expect(!(try parseStartOptions(&.{ "sigma", "--", "--no-fast-loop" }, &failed)).no_fast_loop);
 }
 
 test "the size options are read at the start of the arguments" {

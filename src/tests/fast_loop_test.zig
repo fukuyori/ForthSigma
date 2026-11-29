@@ -1,4 +1,4 @@
-//! 高速・従来の非 counted 経路を独立した State で強制比較する。
+//! Runs the fast loop and the existing uncounted loop on separate States and compares them.
 const std = @import("std");
 const forth = @import("../forth.zig");
 const defs = @import("../core/defs.zig");
@@ -12,7 +12,7 @@ const Pair = struct {
         errdefer support.destroyMachine(a);
         const b = try support.createMachine(ob);
         errdefer support.destroyMachine(b);
-        // 未使用領域も決定的に初期化し、失敗直前の書込みを比較する。
+        // Fill the unused area too, so writes made just before a failure are compared.
         @memset(a.data_stack, 0);
         @memset(b.data_stack, 0);
         try a.interpretLine(source);
@@ -128,7 +128,7 @@ test "fast loop natural ends branch handoff and current data dictionary" {
                 try m.interpretLine(": BR 1 0 DO LOOP ;");
                 const br = m.words[try m.lookupOrFail("BR")];
                 m.code[br.code_end - 2].value = if (variant == 5) br.code_end else br.code_start - 1;
-                // 実行後の分岐先 end_pc で引き渡す。ループを継続させる。
+                // The branch lands on end_pc and is handed over; the loop goes on.
                 m.code[br.code_start].value = 2;
             }
         }
@@ -220,7 +220,7 @@ test "fast halted and output error hand off without repeating operations" {
     }
 }
 
-// CATCH の正常復帰で 0 を積めない場合も、復帰済み PC と深さを比較する。
+// When CATCH returns normally but cannot push 0, compare the returned PC and depths.
 test "fast loop CATCH return overflow preserves restored state" {
     var oa = support.Output{};
     var ob = support.Output{};
@@ -229,4 +229,21 @@ test "fast loop CATCH return overflow preserves restored state" {
     p.a.data_depth = p.a.data_stack.len - 2;
     p.b.data_depth = p.b.data_stack.len - 2;
     try p.run(&oa, &ob, "RUN");
+}
+
+// Without forcing a loop: the entry chooses as the product does.
+test "runtime no-fast-loop disables fast entry" {
+    var output = support.Output{};
+    const machine = try support.createMachine(&output);
+    defer support.destroyMachine(machine);
+    try machine.interpretLine(": RUN 0 10 0 DO I + LOOP ;");
+    machine.fast_loop_test_entries = 0;
+    try machine.executeWord(try machine.lookupOrFail("RUN"));
+    try std.testing.expectEqual(@import("build_options").fast_loop, machine.fast_loop_test_entries != 0);
+    try std.testing.expectEqual(@as(forth.Cell, 45), try machine.pop());
+    machine.no_fast_loop = true;
+    machine.fast_loop_test_entries = 0;
+    try machine.executeWord(try machine.lookupOrFail("RUN"));
+    try std.testing.expectEqual(@as(usize, 0), machine.fast_loop_test_entries);
+    try std.testing.expectEqual(@as(forth.Cell, 45), try machine.pop());
 }

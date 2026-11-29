@@ -1,4 +1,5 @@
-//! 正本 PC と局所スタック深さを使う段階1の高速ループ。
+//! The fast run loop (stage 1): it runs the canonical code at its own PCs,
+//! with the PC and the stack depths in locals.
 const forth = @import("../forth.zig");
 const defs = @import("defs.zig");
 const map = @import("memory_map.zig");
@@ -27,7 +28,7 @@ inline fn push(stack: []Cell, depth: usize, value: Cell) Error!usize {
     return depth + 1;
 }
 
-// 低頻度のフレーム情報は、命令ディスパッチの局所値から分離する。
+// Frame values used only at calls and returns, kept apart from the dispatch locals.
 const Boundary = struct {
     running: *forth.State.Running,
     initial_start: usize,
@@ -43,7 +44,7 @@ noinline fn enterColon(self: *forth.State, boundary: *Boundary, id: u16, pc: usi
     boundary.running.pc = @intCast(pc);
     self.frames[self.frame_depth] = boundary.running.*;
     self.frame_depth += 1;
-    // コロン定義だと判定してからコード範囲を読む。
+    // Read the code range only once the word is known to be a colon definition.
     const word = &self.words[id];
     boundary.running.* = .{ .pc = word.code_start, .end_pc = word.code_end, .defining_word = id };
     boundary.range_start = boundary.running.pc;
@@ -52,7 +53,7 @@ noinline fn enterColon(self: *forth.State, boundary: *Boundary, id: u16, pc: usi
 
 const Return = enum { complete, resume_loop, handoff };
 
-// エラー時も returnToCaller が更新した値を呼出し側へ返す。
+// On an error too, hand back what returnToCaller changed.
 const Left = struct {
     result: Return = .complete,
     err: ?Error = null,
@@ -85,7 +86,7 @@ pub fn run(self: *forth.State, saved: *forth.State.Running, entry_frames: usize)
     return hot.result;
 }
 
-// 小さな値として返し、Windows ABI の戻り値用ポインターをホット経路から除く。
+// A small value, so the Windows ABI needs no result pointer on the hot path.
 const HotResult = packed struct(u32) { failure: u16 = 0, result: Result = .complete };
 inline fn failed(self: *forth.State, pc: usize, err: Error) HotResult {
     if (defs.debug_enabled) self.failed_pc = @intCast(pc);

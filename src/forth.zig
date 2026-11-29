@@ -483,6 +483,8 @@ pub const State = struct {
     /// Output activity marker: byte counts for known STDOUT writes and one tick
     /// for external output of unknown length. SHOW reuses its image only when equal.
     output_count: u64 = 0,
+    /// --no-fast-loop, for comparing the two loops in one executable; read only where the fast loop is chosen.
+    no_fast_loop: bool = false,
     fast_loop_test_mode: if (@import("builtin").is_test) ?bool else void = if (@import("builtin").is_test) null else {},
     fast_loop_test_entries: if (@import("builtin").is_test) usize else void = if (@import("builtin").is_test) 0 else {},
     fast_loop_test_handoffs: if (@import("builtin").is_test) usize else void = if (@import("builtin").is_test) 0 else {},
@@ -1976,6 +1978,7 @@ pub const State = struct {
         if (@import("builtin").is_test) if (self.fast_loop_test_mode) |forced| {
             use_fast = !counted and !worker and forced;
         };
+        use_fast = use_fast and !self.no_fast_loop;
         while (true) {
             const result: RuntimeError!@import("core/fast_loop.zig").Result = if (use_fast) @import("core/fast_loop.zig").run(self, &running, entry_frames) else slow: {
                 self.runOperationsLoop(counted, worker, running, entry_frames, entry_catches) catch |err| break :slow err;

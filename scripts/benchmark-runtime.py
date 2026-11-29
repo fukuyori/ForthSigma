@@ -104,7 +104,10 @@ def engine(value):
     label, separator, path = value.partition("=")
     if not separator or not label or not path:
         raise argparse.ArgumentTypeError("expected LABEL=EXECUTABLE")
-    return label, path
+    path, _, arguments = path.partition("|")
+    if not path:
+        raise argparse.ArgumentTypeError("expected LABEL=EXECUTABLE[|ARGUMENTS]")
+    return label, [path, *arguments.split()]
 
 
 def process_clock(pid):
@@ -205,11 +208,12 @@ def sample(path, gforth, source):
 
 
 def metadata(label, executable, gforth):
+    executable, *arguments = executable
     found = shutil.which(executable)
     if found is None:
         raise FileNotFoundError(executable)
     path = Path(found).resolve()
-    result = {"label": label, "path": str(path), "kind": "gforth" if gforth else "sigma"}
+    result = {"label": label, "path": str(path), "kind": "gforth" if gforth else "sigma", "arguments": arguments}
     if gforth:
         version = subprocess.run([str(path), "--version"], capture_output=True, text=True, check=True)
         result["version"] = (version.stdout + version.stderr).strip()
