@@ -73,14 +73,16 @@ const Entered = struct { pc: usize, eligible: bool };
 noinline fn enterColon(self: *forth.State, boundary: *Boundary, id: u16, pc: usize) Error!Entered {
     if (self.call_depth == self.frames.len) return error.ReturnStackOverflow;
     self.call_depth += 1;
-    boundary.running.pc = @intCast(pc);
-    self.frames[self.frame_depth] = boundary.running.*;
+    var saved = boundary.running.*;
+    saved.pc = @intCast(pc);
+    self.frames[self.frame_depth] = saved;
     self.frame_depth += 1;
     // Read the code range only once the word is known to be a colon definition.
     const word = &self.words[id];
-    boundary.running.* = .{ .pc = word.code_start, .end_pc = word.code_end, .defining_word = id };
-    boundary.range_start = boundary.running.pc;
-    return .{ .pc = boundary.running.pc, .eligible = eligible(self, boundary.running.*, boundary.range_start) };
+    const entered: forth.State.Running = .{ .pc = word.code_start, .end_pc = word.code_end, .defining_word = id };
+    boundary.running.* = entered;
+    boundary.range_start = entered.pc;
+    return .{ .pc = entered.pc, .eligible = eligible(self, entered, entered.pc) };
 }
 
 const Return = enum { complete, resume_loop, handoff };
@@ -94,19 +96,21 @@ const Left = struct {
     loop_depth: usize,
 };
 noinline fn leaveColon(self: *forth.State, boundary: *Boundary, pc: usize, depth: usize, loop_depth: usize) Left {
-    boundary.running.pc = @intCast(pc);
+    var running = boundary.running.*;
+    running.pc = @intCast(pc);
+    defer boundary.running.* = running;
     self.data_depth = depth;
     self.loop_depth = loop_depth;
-    const resumed = self.returnToCaller(boundary.running, boundary.entry_frames) catch |err| {
-        return .{ .err = err, .pc = boundary.running.pc, .depth = self.data_depth, .loop_depth = self.loop_depth };
+    const resumed = self.returnToCaller(&running, boundary.entry_frames) catch |err| {
+        return .{ .err = err, .pc = running.pc, .depth = self.data_depth, .loop_depth = self.loop_depth };
     };
     var result: Return = .complete;
     if (resumed) {
-        boundary.range_start = if (boundary.running.defining_word) |id| self.words[id].code_start else boundary.initial_start;
-        result = if (eligible(self, boundary.running.*, boundary.range_start)) .resume_loop else .handoff;
+        boundary.range_start = if (running.defining_word) |id| self.words[id].code_start else boundary.initial_start;
+        result = if (eligible(self, running, boundary.range_start)) .resume_loop else .handoff;
         if (result == .handoff) _ = handoff(self);
     }
-    return .{ .result = result, .pc = boundary.running.pc, .depth = self.data_depth, .loop_depth = self.loop_depth };
+    return .{ .result = result, .pc = running.pc, .depth = self.data_depth, .loop_depth = self.loop_depth };
 }
 
 pub const Class = enum { direct, slow, control, handoff };
@@ -142,12 +146,6 @@ inline fn finish(self: *forth.State, boundary: *Boundary, pc: usize, depth: usiz
     boundary.running.pc = @intCast(pc);
     return result;
 }
-fn slowOperation(self: *forth.State, op: defs.Op, running: *forth.State.Running) Error!void {
-    switch (op.kind) {
-        inline .to_r, .from_r, .r_fetch, .cfetch, .cstore, .f_add, .f_sub, .f_mul, .f_div, .f_dup, .f_drop, .f_swap, .f_over => |kind| try self.fastPrimitive(kind),
-        else => try self.fastSlowOperation(op, running),
-    }
-}
 pub fn countedActive(self: *forth.State) bool {
     return defs.debug_enabled and (self.step_limit != 0 or self.tracing or self.profile != null or self.keep_counting or self.cell_watch_count != 0 or self.stepper != .off or @import("execution_control.zig").active(self));
 }
@@ -164,6 +162,34 @@ noinline fn runHot(self: *forth.State, boundary: *Boundary) HotResult {
             const value = self.code[pc].value;
             pc += 1;
             depth = push(stack, depth, value) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+            continue :dispatch (next(self, pc));
+        },
+        inline .f_add, .f_sub, .f_mul, .f_div, .f_dup, .f_drop, .f_swap, .f_over => |kind| {
+            pc += 1;
+            self.fastPrimitive(kind) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+            continue :dispatch (next(self, pc));
+        },
+        .float_literal => {
+            const value = self.code[pc].value;
+            pc += 1;
+            self.fpush(defs.bitsFloat(value)) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+            continue :dispatch (next(self, pc));
+        },
+        inline .to_r, .from_r, .r_fetch, .cfetch, .cstore => |kind| {
+            pc += 1;
+            self.data_depth = depth;
+            const result = self.fastPrimitive(kind);
+            depth = self.data_depth;
+            result catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+            continue :dispatch (next(self, pc));
+        },
+        .execution_token, .counted_string, .string_literal, .store_value, .add_value => {
+            const op = self.code[pc];
+            pc += 1;
+            self.data_depth = depth;
+            const result = self.fastSlowOperation(op, boundary.running);
+            depth = self.data_depth;
+            result catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
             continue :dispatch (next(self, pc));
         },
         .branch, .branch_zero => |kind| {
@@ -227,8 +253,10 @@ noinline fn runHot(self: *forth.State, boundary: *Boundary) HotResult {
             if (loop_depth == self.loop_stack.len) return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, error.StackOverflow));
             self.loop_stack[loop_depth] = .{ .index = first, .limit = limit, .exit_pc = exit_pc, .leave_keeps_frame = keep };
             loop_depth += 1;
-            if (op.kind == .q_do_loop and first == limit) pc = exit_pc;
-            if (pc -% range_start >= range_len) return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self));
+            if (op.kind == .q_do_loop and first == limit) {
+                pc = exit_pc;
+                if (pc -% range_start >= range_len) return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self));
+            }
             continue :dispatch (next(self, pc));
         },
         inline .loop, .plus_loop => |kind| {
@@ -251,10 +279,10 @@ noinline fn runHot(self: *forth.State, boundary: *Boundary) HotResult {
             const again = if (kind == .loop) frame.index != frame.limit else !crossed;
             if (again) {
                 pc = @intCast(op.value);
+                if (pc -% range_start >= range_len) return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self));
             } else {
                 loop_depth -= 1;
             }
-            if (pc -% range_start >= range_len) return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self));
             continue :dispatch (next(self, pc));
         },
         .leave => {
@@ -392,6 +420,22 @@ noinline fn runHot(self: *forth.State, boundary: *Boundary) HotResult {
                 depth = push(stack, depth, word.value) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
                 continue :dispatch (next(self, pc));
             }
+            if (op.kind == .call and word.kind == .value) {
+                if (comptime defs.isExcludedBuiltin(.csv_quote)) {
+                    if (id < self.builtin_count and (word.builtin == .csv_quote or word.builtin == .csv_separator)) return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, error.InvalidExecutionToken));
+                }
+                const value = self.readCell(word.value) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+                depth = push(stack, depth, value) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+                continue :dispatch (next(self, pc));
+            }
+            if (op.kind == .call and (word.kind == .fconstant or word.kind == .fvalue)) {
+                if (comptime defs.isExcludedBuiltin(.csv_quote)) {
+                    if (id < self.builtin_count and (word.builtin == .csv_quote or word.builtin == .csv_separator)) return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, error.InvalidExecutionToken));
+                }
+                const value = if (word.kind == .fconstant) defs.bitsFloat(word.value) else self.readFloat(word.value) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+                self.fpush(value) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+                continue :dispatch (next(self, pc));
+            }
             if (word.kind != .colon) {
                 boundary.running.pc = @intCast(pc);
                 self.data_depth = depth;
@@ -433,10 +477,35 @@ noinline fn runHot(self: *forth.State, boundary: *Boundary) HotResult {
             if (classify(kind) != .slow) return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self));
             const op = self.code[pc];
             pc += 1;
+            // A direct CATCH of a colon xt has no callback or dictionary mutation.
+            const builtin: ?defs.Builtin = switch (op.kind) {
+                .builtin => @fromBackingInt(@intCast(op.value)),
+                .call_builtin => if (op.value >= 0 and op.value < self.builtin_count) self.words[@intCast(op.value)].builtin else null,
+                else => null,
+            };
+            if (builtin != null and (builtin.? == .catch_word or builtin.? == .catch_nobt) and depth != 0 and self.call_depth < self.frames.len) {
+                const xt = stack[depth - 1];
+                if (xt >= 0 and xt < self.word_count and self.words[self.synonymTarget(@intCast(xt))].kind == .colon) {
+                    var running = boundary.running.*;
+                    running.pc = @intCast(pc);
+                    self.data_depth = depth;
+                    self.loop_depth = loop_depth;
+                    const result = self.fastSlowOperation(op, &running);
+                    boundary.running.* = running;
+                    pc = running.pc;
+                    depth = self.data_depth;
+                    result catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+                    boundary.range_start = self.words[running.defining_word.?].code_start;
+                    if (!eligible(self, running, boundary.range_start)) return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self));
+                    range_start = boundary.range_start;
+                    range_len = running.end_pc - range_start;
+                    continue :dispatch (next(self, pc));
+                }
+            }
             boundary.running.pc = @intCast(pc);
             self.data_depth = depth;
             self.loop_depth = loop_depth;
-            const result = slowOperation(self, op, boundary.running);
+            const result = self.fastSlowOperation(op, boundary.running);
             pc = boundary.running.pc;
             depth = self.data_depth;
             loop_depth = self.loop_depth;

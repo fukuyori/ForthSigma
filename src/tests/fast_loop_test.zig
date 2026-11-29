@@ -913,3 +913,149 @@ test "S4 locals nested recursive catch early exit and typed handoff" {
         try std.testing.expect(p.a.fast_loop_test_handoffs != 0);
     }
 }
+
+// Pair compares partial stacks, error kinds, failed_pc and complete backtraces.
+test "S7 light operations partial failures and capacities" {
+    const kinds = [_]defs.OpKind{ .to_r, .from_r, .r_fetch, .cfetch, .cstore, .f_add, .f_sub, .f_mul, .f_div, .f_dup, .f_drop, .f_swap, .f_over, .float_literal, .execution_token, .counted_string, .string_literal, .store_value, .add_value };
+    for (kinds) |kind| for (0..9) |variant| {
+        var oa = support.Output{};
+        var ob = support.Output{};
+        const p = try Pair.init(&oa, &ob, "VARIABLE V 10 VALUE VAL : INNER 0 ; : RUN INNER ;");
+        defer p.deinit();
+        for ([_]*forth.State{ p.a, p.b }) |m| {
+            const w = m.words[try m.lookupOrFail("INNER")];
+            const address = m.words[try m.lookupOrFail("V")].value;
+            const operand: forth.Cell = switch (kind) {
+                .store_value, .add_value => if (variant == 7) -1 else try m.lookupOrFail("VAL"),
+                .string_literal, .counted_string => if (variant == 7) -1 else address,
+                .float_literal => defs.floatBits(1.5),
+                else => 42,
+            };
+            m.code[w.code_start] = .{ .kind = kind, .value = operand };
+            if (variant != 0) try m.push(if (variant == 7) -1 else address);
+            if (variant >= 2) try m.push(if (variant == 7) -1 else address);
+            if (variant == 3 or variant == 4) {
+                m.data_depth = m.data_stack.len - (variant - 3);
+                @memset(m.data_stack, address);
+            }
+            if (@import("build_options").float) {
+                const count: usize = if (variant == 0) 0 else if (variant == 1) 1 else if (variant == 5) m.float_stack.len else if (variant == 6) m.float_stack.len - 1 else 2;
+                for (0..count) |_| try m.fpush(2);
+            }
+            m.return_depth = if (variant == 0) 0 else if (variant == 8) m.return_stack.len else 1;
+            @memset(m.return_stack, 7);
+            if (variant == 8 and (kind == .store_value or kind == .add_value)) m.words[try m.lookupOrFail("VAL")].value = -1;
+        }
+        try p.run(&oa, &ob, "RUN");
+        try std.testing.expectEqual(@as(usize, 0), p.a.fast_loop_test_handoffs);
+    };
+}
+
+test "S7 VALUE and floating data words read checks and capacities" {
+    for (0..3) |kind| {
+        if (kind != 0 and !@import("build_options").float) continue;
+        for (0..4) |variant| {
+            var oa = support.Output{};
+            var ob = support.Output{};
+            const p = try Pair.init(&oa, &ob, if (kind == 0) "12 VALUE VAL : INNER VAL ; : RUN INNER ;" else if (kind == 1) "2E FVALUE VAL : INNER VAL ; : RUN INNER ;" else "3E FCONSTANT VAL : INNER VAL ; : RUN INNER ;");
+            defer p.deinit();
+            for ([_]*forth.State{ p.a, p.b }) |m| {
+                if (variant == 1) m.words[try m.lookupOrFail("VAL")].value = -1;
+                if (variant >= 2) {
+                    @memset(m.data_stack, 0);
+                    m.data_depth = m.data_stack.len;
+                    @memset(m.float_stack, 0);
+                    m.float_depth = m.float_stack.len;
+                    if (variant == 3) m.words[try m.lookupOrFail("VAL")].value = -1;
+                }
+            }
+            try p.run(&oa, &ob, "RUN");
+        }
+    }
+}
+
+test "S7 CATCH success THROW nested locals execute and boundary errors" {
+    const cases = [_][]const u8{
+        ": B-WORK 1+ ; : RUN 0 10 0 DO ['] B-WORK CATCH DROP LOOP ;",
+        ": BAD -77 THROW ; : RUN ['] BAD CATCH ;",
+        ": LEAF { X } X 1+ ; : INNER 7 ['] LEAF CATCH ; : RUN ['] INNER CATCH ;",
+        ": BAD DROP ; : INNER ['] BAD CATCH-NOBT ; : RUN ['] INNER CATCH ;",
+        ": LEAF 7 ; : INNER ['] LEAF EXECUTE ; : RUN INNER ;",
+        ": BAD -77 THROW ; : INNER ['] BAD EXECUTE ; : RUN INNER ;",
+        ": INNER ; : RUN ['] INNER CATCH ;",
+    };
+    for (cases) |source| for (0..3) |variant| {
+        var oa = support.Output{};
+        var ob = support.Output{};
+        const p = try Pair.init(&oa, &ob, source);
+        defer p.deinit();
+        for ([_]*forth.State{ p.a, p.b }) |m| {
+            if (variant == 1) m.call_depth = m.frames.len - 1;
+            if (variant == 2) {
+                @memset(m.data_stack, 0);
+                m.data_depth = m.data_stack.len - 1;
+            }
+        }
+        try p.run(&oa, &ob, "RUN");
+    };
+}
+
+test "S7 typed VALUE stores and additions preserve checks" {
+    for (0..3) |kind| {
+        if (kind == 1 and !@import("build_options").float) continue;
+        for ([_]defs.OpKind{ .store_value, .add_value }) |op| for (0..5) |variant| {
+            var oa = support.Output{};
+            var ob = support.Output{};
+            const p = try Pair.init(&oa, &ob, if (kind == 0) "10 VALUE VAL : INNER 0 ; : RUN INNER ;" else if (kind == 1) "2E FVALUE VAL : INNER 0 ; : RUN INNER ;" else "1 2 2VALUE VAL : INNER 0 ; : RUN INNER ;");
+            defer p.deinit();
+            for ([_]*forth.State{ p.a, p.b }) |m| {
+                const w = m.words[try m.lookupOrFail("INNER")];
+                const id = try m.lookupOrFail("VAL");
+                m.code[w.code_start] = .{ .kind = op, .value = if (variant == 4) -1 else id };
+                if (variant > 0) {
+                    try m.push(5);
+                    if (@import("build_options").float) try m.fpush(3);
+                }
+                if (variant > 1) try m.push(6);
+                if (variant == 3) m.words[id].value = -1;
+            }
+            try p.run(&oa, &ob, "RUN");
+        };
+    }
+}
+
+test "S7 string VALUE stores and additions stay within light boundary" {
+    const cases = [_][]const u8{
+        "S\" old\" $VALUE VAL : RUN S\" new\" TO VAL VAL ;",
+        "S\" old\" $VALUE VAL : RUN S\" new\" +TO VAL VAL ;",
+        "S\" old\" $VALUE VAL : INNER -1 2 TO VAL ; : RUN INNER ;",
+        "S\" old\" $VALUE VAL : INNER -1 2 +TO VAL ; : RUN INNER ;",
+        "S\" old\" $VALUE VAL : INNER TO VAL ; : RUN INNER ;",
+        "S\" old\" $VALUE VAL : INNER 1 +TO VAL ; : RUN INNER ;",
+    };
+    for (cases) |source| {
+        var oa = support.Output{};
+        var ob = support.Output{};
+        const p = try Pair.init(&oa, &ob, source);
+        defer p.deinit();
+        try p.run(&oa, &ob, "RUN");
+    }
+}
+
+test "S7 builtin VALUE reads retain excluded CSV checks" {
+    for ([_]defs.Builtin{ .csv_quote, .csv_separator }) |builtin| {
+        var oa = support.Output{};
+        var ob = support.Output{};
+        const p = try Pair.init(&oa, &ob, ": INNER 0 ; : RUN INNER ;");
+        defer p.deinit();
+        for ([_]*forth.State{ p.a, p.b }) |m| {
+            const w = m.words[try m.lookupOrFail("INNER")];
+            // Builtin VALUE entries retain their builtin tag but have kind .value.
+            const id: u16 = for (m.words[0..m.builtin_count], 0..) |entry, index| {
+                if (entry.builtin == builtin) break @intCast(index);
+            } else unreachable;
+            m.code[w.code_start] = .{ .kind = .call, .value = id };
+        }
+        try p.run(&oa, &ob, "RUN");
+    }
+}

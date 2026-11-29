@@ -248,3 +248,48 @@ Linux・macOS での E2 の速度・実行検証は未実施。クロスコン�
 **2026-11-29 レモンの決定（案 A）：** 遅くなったかどうかの判定は、高速ループを入れた同じ実行ファイルの中で、実行のときに高速ループを止める指定（`--no-fast-loop`）を使って on と off を比べ、この比較に上の「18カーネルの個別悪化」と CATCH の上限を当てはめる。高速ループのないビルドとの比較は記録するが、合否には使わない。理由：高速ループを通らない float が、ビルドを変えただけで 1.19倍から 0.89倍まで動いた（`.work/vm-speed/e2/s1-150m.json`、`s1b-150m.json`）。ビルドごとのコードの配置の揺らぎ（※推測）で判定がぶれるのを避ける。速くなる条件（arithmetic・loops の10%）と Arduboy の条件も、同じ実行ファイルの on と off で判定する。`--no-fast-loop` を製品に残すか、利用者向けの文書に載せるかは、別に決める。
 
 上の基準を承認したことは、製品採用の承認ではない。採否は E2-3 の測定結果で決める。今回行ったのはコードの静的確認と本書の改訂のみで、ビルド・差分試験・速度測定は未実施である。
+
+
+## 13. Stage 7：軽量命令と呼出し境界
+
+既存の `runOperationsLoop` の switch は変更しない。以下は `runHot` に限定した監査であり、実行後の `halted`・counted 状態・コード範囲・スタックスライスの再確認を省く根拠を示す。入口では従来どおり counted/worker を除外する。各操作の既存の検査と部分消費順序は維持し、失敗時は `finish` で深さと次 PC を同期して `failed_pc` とバックトレースを従来経路に引き渡す。
+
+| Op | 読むもの | 書くもの | 同期と再確認を省ける根拠 |
+| --- | --- | --- | --- |
+| `to_r` | データ頂上、return容量 | data/return深さ、return要素 | data_depthだけ同期。pop後のreturn容量検査も既存通り。ホスト呼出しなし |
+| `from_r` | return深さ・頂上、data容量 | return/data深さ、data要素 | data_depthだけ同期。returnを先に消費する順序も維持 |
+| `r_fetch` | return頂上、data容量 | data深さ・要素 | data_depthだけ同期。フレーム・コード・sliceは不変 |
+| `cfetch` | data頂上、論理メモリー範囲・1 byte | data深さ・要素 | data_depthだけ同期。既存memoryAddressを実行 |
+| `cstore` | dataのaddress/value、メモリー範囲 | data深さ、1 byte、アドレス登録情報 | data_depthだけ同期。登録通知はメタデータ更新のみでホスト呼出しなし |
+| `f_add` | float頂上2つ | float深さ・要素 | fastPrimitiveを直接呼ぶ。float以外の同期不要。pop順序と部分underflowを維持 |
+| `f_sub` | float頂上2つ | float深さ・要素 | 同上 |
+| `f_mul` | float頂上2つ | float深さ・要素 | 同上 |
+| `f_div` | float頂上2つ | float深さ・要素 | 同上。既存の浮動小数点除算の挙動をそのまま使用 |
+| `f_dup` | float頂上・容量 | float深さ・要素 | fpeek/fpushの検査を維持。他の状態は不変 |
+| `f_drop` | float深さ | float深さ | fpopの検査を維持。他の状態は不変 |
+| `f_swap` | float深さ・頂上2つ | float要素 | requireFloatDepthを維持。他の状態は不変 |
+| `f_over` | float深さ・上から2番目・容量 | float深さ・要素 | fpeek/fpushの検査を維持。他の状態は不変 |
+| `float_literal` | Opのビット列、float容量 | float深さ・要素 | bitsFloatとfpushを直接実行。data_depth同期不要 |
+| `execution_token` | Op.value、data容量 | data深さ・要素 | data_depthだけ同期。単なるセルpushでxtの追加検証は元々ない |
+| `counted_string` | Op.value、data容量 | data深さ・要素 | data_depthだけ同期。文字列アドレスの追加検証は元々ない |
+| `string_literal` | 長さbyte・メモリー範囲・data容量 | data深さ・要素 | data_depthだけ同期。address検査、address push、length pushの順序を維持 |
+| `store_value` | wordId/word、型別stack、address/容量 | 型別深さ、メモリー、アドレス登録情報、文字列heap管理情報 | data_depthだけ同期。除外builtin検査も既存実装を使用。string_valueのstoreはheap/登録情報を更新するが、words/code、Running、stack slice、counted設定、haltedを変更せず、ホスト呼出しなし |
+| `add_value` | wordId/word、既存値、型別stack | 型別深さ、メモリー、登録情報、文字列heap管理情報 | data_depthだけ同期。addToValueを使用して型・範囲・除外検査を維持。string_valueも上と同じ。失敗時のthrow_code更新は許容し、直ちに失敗経路へ戻す |
+
+監査元は `State.fastPrimitive`、`State.fastSlowOperation`、`words_stack`、`words_memory`、`words_float`、`string_values`、`dynamic_strings`、`heap_memory`、`address_registry`。これらの命令は `halted`、countedActiveの入力、code/words、Running、data_stack sliceを書かない。メモリーへの書込みとStateのコード配列は別の領域である。新しいホストコールを追加する際はこの監査をやり直す。
+
+### 呼出し・VALUE・CATCH
+
+`enterColon` はPCをRunningへ書く前の値から保存フレームを作り、calleeのRunning値をそのままeligibleへ渡す。`leaveColon` はローカル値に対して既存のreturnToCallerをインライン実行し、復帰した値を使って検査してからRunningへ戻す。returnToCallerはlocals_frameの読出し後にcallerのRunning全体で置き換えるため、変更前のRunning全体を読む必要はない。
+
+`.call` の VALUE はwordId検査後、readCellで範囲を検査してからpushする。FVALUEもreadFloat→fpush、FCONSTANTはbitsFloat→fpushで、既存executeWordModeと同じ順序を保つ。組込み番号がCSV-QUOTE/CSV-SEPARATORに当たる場合の機能除外検査も保持する。軽量primitiveはすべて専用caseで処理するため、残る汎用経路はfastSlowOperationを直接呼び、旧slowOperationのprimitive再振分けを除去する。
+
+CATCHは既存ループでもfast loopでも同じenterCatchを使う。CatchContextはnext_name配列を含むCatchFrameを値として保存するため、大きなコピーがある。これは双方で必要な共通費用であり、提示されたmemcpyの標本だけからfast loop固有の遅延原因とは断定できない。fast loop固有の追加処理は、入口でdata/loop深さとPCを同期し、汎用処理から戻るたびにRunning・data/loop深さ・sliceを読み直し、halted/counted/eligibleを検査して範囲を再計算すること、ならびにcallee EXITでleaveColonを呼ぶことである。
+
+直接colon xtのCATCH/CATCH-NOBTで呼出し容量がある場合だけ、既存fastSlowOperation→enterCatchを呼び、Runningのローカル値でcalleeを受け取る。ここではホスト呼出しも辞書変更もなく、loop深さ・stack slice・halted/countedを再確認する必要はない。eligible検査は残す。deferred xt、非colon、xt不正、容量不足は従来の汎用経路へ送る。CatchContextと復帰時の0 push、THROW処理は共通実装を維持する。各費用が実測の悪化にどの程度寄与したかは未確定であり、速度改善を達成したとは扱わない。
+
+### DO/LOOP と Linux
+
+DOの通常fallthroughとLOOP終了時は、入口で末尾EXITを確認しており、現在の命令の次も同じ範囲内にある。これらのfallthroughで重複していた範囲検査を省き、実際にjumpする場合の検査は維持した。LOOPの後方jumpでは正本コードを試験で書換え可能なので範囲検査を削除しない。loop frameの特殊modeのhandoffも維持する。
+
+Linuxのempty-loopでは通常LOOP反復の後方jump検査は残る。Windowsの逆アセンブルはLinuxの分岐配置・レジスター割当てを証明しない。callsは呼出し境界の修正対象だが、variablesの既存の直接push経路には削除できる汎用復帰処理がない。Linuxの+24%/+6.4%/+8.0%の原因を特定したとは扱わず、修正後のClaudeの測定で再評価する。
