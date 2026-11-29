@@ -30,7 +30,7 @@ pub const words = [_]Builtin{
     .du_less_equal,    .du_greater,       .du_greater_equal, .u_less_equal,    .u_greater_equal,   .u_max,            .u_min,
 };
 
-pub fn execute(self: *State, comptime builtin: Builtin) RuntimeError!void {
+pub fn execute(self: anytype, comptime builtin: Builtin) RuntimeError!void {
     switch (builtin) {
         .arshift => {
             const count: UCell = @bitCast(try self.pop());

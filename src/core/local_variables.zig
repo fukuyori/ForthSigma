@@ -28,7 +28,7 @@ pub fn findLocal(self: *State, name: []const u8) ?Local {
 }
 
 pub fn localOperand(local: Local) Cell {
-    return @as(Cell, local.offset) | (@as(Cell, @intFromEnum(local.kind)) << 32);
+    return @as(Cell, local.offset) | (@as(Cell, @backingInt(local.kind)) << 32);
 }
 
 pub fn compileLocalReference(self: *State, local: Local) RuntimeError!void {
@@ -80,9 +80,9 @@ pub fn compileLocals(self: *State, closing: []const u8) RuntimeError!void {
             continue;
         }
         const types = [_]struct { []const u8, LocalKind, bool }{
-            .{ "W:", .cell, false }, .{ "W^", .cell, true },  .{ "D:", .double, false }, .{ "D^", .double, true },
+            .{ "W:", .cell, false },  .{ "W^", .cell, true },  .{ "D:", .double, false }, .{ "D^", .double, true },
             .{ "F:", .float, false }, .{ "F^", .float, true }, .{ "C:", .char, false },   .{ "C^", .char, true },
-            .{ "XT:", .xt, false },  .{ "XT^", .xt, true },
+            .{ "XT:", .xt, false },   .{ "XT^", .xt, true },
         };
         const prefix = for (types) |entry| {
             if (!defs.float_enabled and entry[1] == .float) continue;
@@ -122,7 +122,7 @@ pub fn compileAnsLocals(self: *State) RuntimeError!void {
 
 pub fn storeLocal(self: *State, address: Cell, kind: LocalKind) RuntimeError!void {
     switch (kind) {
-        .cell, .xt => try self.writeCell(address, try self.pop()),
+        .cell, .xt => try storeCell(self, address),
         .double => try self.writeDouble(address, try self.popDouble()),
         .float => try self.writeFloat(address, try self.fpop()),
         .char => self.memory[try self.memoryAddress(address, 1)] = @truncate(@as(UCell, @bitCast(try self.pop()))),
@@ -131,9 +131,17 @@ pub fn storeLocal(self: *State, address: Cell, kind: LocalKind) RuntimeError!voi
 
 pub fn fetchLocal(self: *State, address: Cell, kind: LocalKind) RuntimeError!void {
     switch (kind) {
-        .cell, .xt => try self.push(try self.readCell(address)),
+        .cell, .xt => try fetchCell(self, address),
         .double => try self.pushDouble(try self.readDouble(address)),
         .float => try self.fpush(try self.readFloat(address)),
         .char => try self.push(self.memory[try self.memoryAddress(address, 1)]),
     }
+}
+
+// Shared cell kernels also accept a stack view with checked memory access.
+pub inline fn storeCell(self: anytype, address: Cell) RuntimeError!void {
+    try self.writeCell(address, try self.pop());
+}
+pub inline fn fetchCell(self: anytype, address: Cell) RuntimeError!void {
+    try self.push(try self.readCell(address));
 }

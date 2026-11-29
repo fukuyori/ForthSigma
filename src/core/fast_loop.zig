@@ -1,4 +1,4 @@
-//! The fast run loop (stage 1): it runs the canonical code at its own PCs,
+//! The fast run loop (stage 4): it runs the canonical code at its own PCs,
 //! with the PC and the stack depths in locals.
 const forth = @import("../forth.zig");
 const defs = @import("defs.zig");
@@ -27,6 +27,37 @@ inline fn push(stack: []Cell, depth: usize, value: Cell) Error!usize {
     stack[depth] = value;
     return depth + 1;
 }
+
+// A stack view keeps the dispatch-local depth and forwards checked memory access.
+const Data = struct {
+    state: *forth.State,
+    data_stack: []Cell,
+    data_depth: usize,
+    pub inline fn readCell(self: *Data, address: Cell) Error!Cell {
+        return self.state.readCell(address);
+    }
+    pub inline fn writeCell(self: *Data, address: Cell, value: Cell) Error!void {
+        try self.state.writeCell(address, value);
+    }
+    pub const binary = @import("integer_math.zig").binary;
+    pub inline fn pop(self: *Data) Error!Cell {
+        const value = try popValue(self.data_stack, self.data_depth);
+        self.data_depth = value.depth;
+        return value.value;
+    }
+    pub inline fn push(self: *Data, value: Cell) Error!void {
+        self.data_depth = try pushValue(self.data_stack, self.data_depth, value);
+    }
+    pub inline fn requireDepth(self: *Data, count: usize) Error!void {
+        if (self.data_depth < count) return error.StackUnderflow;
+    }
+    pub inline fn peek(self: *Data, offset: usize) Error!Cell {
+        if (offset >= self.data_depth) return error.StackUnderflow;
+        return self.data_stack[self.data_depth - offset - 1];
+    }
+};
+const popValue = pop;
+const pushValue = push;
 
 // Frame values used only at calls and returns, kept apart from the dispatch locals.
 const Boundary = struct {
@@ -80,10 +111,9 @@ noinline fn leaveColon(self: *forth.State, boundary: *Boundary, pc: usize, depth
 pub const Class = enum { direct, slow, control, handoff };
 pub fn classify(kind: defs.OpKind) Class {
     return switch (kind) {
-        .literal, .index, .do_loop, .loop, .fetch, .add, .mul, .bit_and, .store, .add_store, .call, .call_colon, .exit => .direct,
-        .compile_call, .builtin, .float_literal, .execution_token, .store_value, .add_value, .call_builtin, .print_string, .counted_string, .abort_string, .string_literal, .dup, .drop, .swap, .over, .rot, .nip, .tuck, .two_dup, .two_drop, .sub, .equal, .not_equal, .less, .greater, .zero_equal, .zero_less, .bit_or, .bit_xor, .bit_complement, .negate, .one_plus, .one_minus, .to_r, .from_r, .r_fetch, .cfetch, .cstore, .index_2, .cells, .cell_plus, .two_star, .two_slash, .lshift, .rshift, .f_add, .f_sub, .f_mul, .f_div, .f_dup, .f_drop, .f_swap, .f_over => .slow,
-        .branch, .branch_zero, .q_do_loop, .plus_loop, .leave, .does, .local_execute, .positive_do, .unsigned_positive_do, .negative_do, .unsigned_negative_do, .inclusive_negative_do, .unsigned_inclusive_negative_do, .for_loop, .memory_up_do, .memory_down_do, .negative_loop, .next_loop, .execute => .control,
-        .local_frame, .local_store, .local_fetch, .local_address => .handoff,
+        .branch, .branch_zero, .dup, .drop, .swap, .over, .rot, .nip, .tuck, .two_dup, .two_drop, .sub, .equal, .not_equal, .less, .greater, .zero_equal, .zero_less, .bit_or, .bit_xor, .bit_complement, .negate, .one_plus, .one_minus, .cells, .cell_plus, .two_star, .two_slash, .lshift, .rshift, .q_do_loop, .plus_loop, .leave, .index_2, .local_frame, .local_store, .local_fetch, .local_address, .literal, .index, .do_loop, .loop, .fetch, .add, .mul, .bit_and, .store, .add_store, .call, .call_colon, .exit => .direct,
+        .compile_call, .builtin, .float_literal, .execution_token, .store_value, .add_value, .call_builtin, .print_string, .counted_string, .abort_string, .string_literal, .to_r, .from_r, .r_fetch, .cfetch, .cstore, .f_add, .f_sub, .f_mul, .f_div, .f_dup, .f_drop, .f_swap, .f_over => .slow,
+        .does, .local_execute, .positive_do, .unsigned_positive_do, .negative_do, .unsigned_negative_do, .inclusive_negative_do, .unsigned_inclusive_negative_do, .for_loop, .memory_up_do, .memory_down_do, .negative_loop, .next_loop, .execute => .control,
     };
 }
 
@@ -113,7 +143,7 @@ inline fn finish(self: *forth.State, boundary: *Boundary, pc: usize, depth: usiz
 }
 fn slowOperation(self: *forth.State, op: defs.Op, running: *forth.State.Running) Error!void {
     switch (op.kind) {
-        inline .dup, .drop, .swap, .over, .rot, .nip, .tuck, .two_dup, .two_drop, .sub, .equal, .not_equal, .less, .greater, .zero_equal, .zero_less, .bit_or, .bit_xor, .bit_complement, .negate, .one_plus, .one_minus, .to_r, .from_r, .r_fetch, .cfetch, .cstore, .index_2, .cells, .cell_plus, .two_star, .two_slash, .lshift, .rshift, .f_add, .f_sub, .f_mul, .f_div, .f_dup, .f_drop, .f_swap, .f_over => |kind| try self.fastPrimitive(kind),
+        inline .to_r, .from_r, .r_fetch, .cfetch, .cstore, .f_add, .f_sub, .f_mul, .f_div, .f_dup, .f_drop, .f_swap, .f_over => |kind| try self.fastPrimitive(kind),
         else => try self.fastSlowOperation(op, running),
     }
 }
@@ -135,13 +165,49 @@ noinline fn runHot(self: *forth.State, boundary: *Boundary) HotResult {
             depth = push(stack, depth, value) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
             continue :dispatch (next(self, pc) orelse return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self)));
         },
-        .index => {
+        .branch, .branch_zero => |kind| {
+            const op = self.code[pc];
             pc += 1;
-            if (loop_depth == 0) return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, error.LoopMismatch));
-            depth = push(stack, depth, self.loop_stack[loop_depth - 1].index) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+            var take = kind == .branch;
+            if (kind == .branch_zero) {
+                const condition = pop(stack, depth) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+                depth = condition.depth;
+                take = condition.value == 0;
+            }
+            if (take) pc = @as(u16, @intCast(op.value));
+            if (pc -% range_start >= range_len) return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self));
             continue :dispatch (next(self, pc) orelse return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self)));
         },
-        .do_loop => {
+        inline .dup, .drop, .swap, .over, .rot, .nip, .tuck, .two_dup, .two_drop => |kind| {
+            pc += 1;
+            const builtin = comptime defs.primitiveBuiltin(kind);
+            if (comptime defs.isExcludedBuiltin(builtin)) return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, error.InvalidExecutionToken));
+            var data = Data{ .state = self, .data_stack = stack, .data_depth = depth };
+            const result = @call(.always_inline, @import("words_stack.zig").execute, .{ &data, builtin });
+            depth = data.data_depth;
+            result catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+            continue :dispatch (next(self, pc) orelse return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self)));
+        },
+        inline .sub, .equal, .not_equal, .less, .greater, .zero_equal, .zero_less, .bit_or, .bit_xor, .bit_complement, .negate, .one_plus, .one_minus, .cells, .cell_plus, .two_star, .two_slash, .lshift, .rshift => |kind| {
+            pc += 1;
+            const builtin = comptime defs.primitiveBuiltin(kind);
+            if (comptime defs.isExcludedBuiltin(builtin)) return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, error.InvalidExecutionToken));
+            var data = Data{ .state = self, .data_stack = stack, .data_depth = depth };
+            const module = if (kind == .cells or kind == .cell_plus) @import("words_memory.zig") else @import("words_arithmetic.zig");
+            const result = @call(.always_inline, module.execute, .{ &data, builtin });
+            depth = data.data_depth;
+            result catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+            continue :dispatch (next(self, pc) orelse return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self)));
+        },
+        inline .index, .index_2 => |kind| {
+            pc += 1;
+            if (kind == .index_2 and comptime defs.isExcludedBuiltin(.index_2)) return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, error.InvalidExecutionToken));
+            const offset: usize = if (kind == .index) 1 else 2;
+            if (loop_depth < offset) return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, error.LoopMismatch));
+            depth = push(stack, depth, self.loop_stack[loop_depth - offset].index) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+            continue :dispatch (next(self, pc) orelse return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self)));
+        },
+        .do_loop, .q_do_loop => {
             const op = self.code[pc];
             pc += 1;
             const first_pop = pop(stack, depth) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
@@ -150,12 +216,21 @@ noinline fn runHot(self: *forth.State, boundary: *Boundary) HotResult {
             const limit_pop = pop(stack, depth) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
             depth = limit_pop.depth;
             const limit = limit_pop.value;
+            const exit_pc: u16 = @intCast(loops.target(op.value));
+            const keep = op.value & loops.done_flag != 0;
+            if (op.kind == .q_do_loop and first == limit and !keep) {
+                pc = exit_pc;
+                if (pc -% range_start >= range_len) return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self));
+                continue :dispatch (next(self, pc) orelse return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self)));
+            }
             if (loop_depth == self.loop_stack.len) return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, error.StackOverflow));
-            self.loop_stack[loop_depth] = .{ .index = first, .limit = limit, .exit_pc = @intCast(loops.target(op.value)), .leave_keeps_frame = op.value & loops.done_flag != 0 };
+            self.loop_stack[loop_depth] = .{ .index = first, .limit = limit, .exit_pc = exit_pc, .leave_keeps_frame = keep };
             loop_depth += 1;
+            if (op.kind == .q_do_loop and first == limit) pc = exit_pc;
+            if (pc -% range_start >= range_len) return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self));
             continue :dispatch (next(self, pc) orelse return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self)));
         },
-        .loop => {
+        inline .loop, .plus_loop => |kind| {
             const op = self.code[pc];
             if (loop_depth == 0) {
                 pc += 1;
@@ -163,14 +238,64 @@ noinline fn runHot(self: *forth.State, boundary: *Boundary) HotResult {
             }
             const frame = &self.loop_stack[loop_depth - 1];
             if (frame.mode != .normal) return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self));
-            frame.index +%= 1;
-            if (frame.index != frame.limit) {
+            pc += 1;
+            var step: Cell = 1;
+            if (kind == .plus_loop) {
+                const step_pop = pop(stack, depth) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+                depth = step_pop.depth;
+                step = step_pop.value;
+            }
+            const crossed = if (kind == .plus_loop) @import("integer_math.zig").loopCrossed(frame.index, frame.limit, step) else false;
+            frame.index +%= step;
+            const again = if (kind == .loop) frame.index != frame.limit else !crossed;
+            if (again) {
                 pc = @intCast(op.value);
             } else {
-                pc += 1;
                 loop_depth -= 1;
             }
             if (pc -% range_start >= range_len) return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self));
+            continue :dispatch (next(self, pc) orelse return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self)));
+        },
+        .leave => {
+            if (loop_depth != 0 and self.loop_stack[loop_depth - 1].mode != .normal) return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self));
+            pc += 1;
+            if (loop_depth == 0) return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, error.LoopMismatch));
+            const frame = self.loop_stack[loop_depth - 1];
+            if (!frame.leave_keeps_frame) loop_depth -= 1;
+            pc = frame.exit_pc;
+            if (pc -% range_start >= range_len) return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self));
+            continue :dispatch (next(self, pc) orelse return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self)));
+        },
+        .local_frame => {
+            const op = self.code[pc];
+            pc += 1;
+            if (boundary.running.locals_frame == 0) {
+                const id = self.wordId(op.value) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+                const size = self.words[id].locals_size;
+                if (self.sizes.localsEnd() - self.locals_top < size) return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, error.ReturnStackOverflow));
+                const start: usize = @intCast(self.locals_top);
+                @memset(self.memory[start .. start + size], 0);
+                boundary.running.locals_frame = self.locals_top;
+                self.locals_top += size;
+            }
+            continue :dispatch (next(self, pc) orelse return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self)));
+        },
+        .local_store, .local_fetch, .local_address => |kind| {
+            const op = self.code[pc];
+            // Other local types retain the existing path, before consuming the op.
+            if (op.value >> 32 != @backingInt(defs.LocalKind.cell)) return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self));
+            pc += 1;
+            if (boundary.running.locals_frame == 0) return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, error.InvalidAddress));
+            const address: Cell = @as(Cell, boundary.running.locals_frame) + (op.value & 0xffff_ffff);
+            var data = Data{ .state = self, .data_stack = stack, .data_depth = depth };
+            const result = if (kind == .local_store)
+                @import("local_variables.zig").storeCell(&data, address)
+            else if (kind == .local_fetch)
+                @import("local_variables.zig").fetchCell(&data, address)
+            else
+                data.push(address);
+            depth = data.data_depth;
+            result catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
             continue :dispatch (next(self, pc) orelse return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self)));
         },
         .fetch => {

@@ -11,12 +11,12 @@ const State = forth.State;
 
 /// The built-in words this file executes; executeBuiltin dispatches by this list.
 pub const words = [_]Builtin{
-    .drop, .dup, .swap, .over, .rot, .minus_rot, .nip, .tuck, .pick, .roll, .two_dup, .two_drop,
-    .two_swap, .two_over, .depth, .to_r, .from_r, .r_fetch, .two_to_r, .two_r_from, .two_r_fetch,
-    .question_dup, .two_rot, .n_to_r, .n_r_from, .two_nip, .two_r_drop, .two_tuck, .fourth, .r_drop, .third,
+    .drop,     .dup,      .swap,       .over,     .rot,    .minus_rot, .nip,      .tuck,       .pick,        .roll,         .two_dup, .two_drop,
+    .two_swap, .two_over, .depth,      .to_r,     .from_r, .r_fetch,   .two_to_r, .two_r_from, .two_r_fetch, .question_dup, .two_rot, .n_to_r,
+    .n_r_from, .two_nip,  .two_r_drop, .two_tuck, .fourth, .r_drop,    .third,
 };
 
-pub fn execute(self: *State, comptime builtin: Builtin) RuntimeError!void {
+pub fn execute(self: anytype, comptime builtin: Builtin) RuntimeError!void {
     switch (builtin) {
         .drop => _ = try self.pop(),
         .dup => try self.push(try self.peek(0)),

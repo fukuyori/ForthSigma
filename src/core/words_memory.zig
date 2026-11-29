@@ -25,7 +25,7 @@ pub const words = [_]Builtin{
     .string_prefix_query, .plus_place,   .align_here,     .unused,    .dump,       .time_and_date, .allocate,    .free,        .resize, .two_comma,
 };
 
-pub fn execute(self: *State, comptime builtin: Builtin) RuntimeError!void {
+pub fn execute(self: anytype, comptime builtin: Builtin) RuntimeError!void {
     switch (builtin) {
         .blank => try self.push(' '),
         .cell => try self.push(cell_size),

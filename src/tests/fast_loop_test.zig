@@ -605,3 +605,193 @@ test "S3 counted activation at writer boundary charges the next operation" {
     try std.testing.expect(m.fast_loop_test_handoffs != 0);
     try std.testing.expect(!m.in_counted);
 }
+
+test "S4 branches conditions underflow and range handoff" {
+    for ([_]defs.OpKind{ .branch, .branch_zero }) |kind| {
+        for (0..6) |variant| {
+            var oa = support.Output{};
+            var ob = support.Output{};
+            const p = try Pair.init(&oa, &ob, ": BEFORE ; : RUN 11 22 ;");
+            defer p.deinit();
+            for ([_]*forth.State{ p.a, p.b }) |m| {
+                const w = m.words[try m.lookupOrFail("RUN")];
+                m.code[w.code_start] = .{ .kind = kind, .value = if (variant == 3) w.code_end else if (variant == 4) w.code_end + 1 else if (variant == 5) w.code_start - 1 else w.code_end - 1 };
+                if (kind == .branch_zero and variant != 0) try m.push(if (variant == 2) -1 else 0);
+            }
+            try p.run(&oa, &ob, "RUN");
+            if (variant >= 3) try std.testing.expect(p.a.fast_loop_test_handoffs != 0);
+        }
+    }
+}
+
+fn directStackCases(kinds: []const defs.OpKind) !void {
+    for (kinds) |kind| {
+        try std.testing.expectEqual(@import("../core/fast_loop.zig").Class.direct, @import("../core/fast_loop.zig").classify(kind));
+        for (0..6) |variant| {
+            var oa = support.Output{};
+            var ob = support.Output{};
+            const p = try Pair.init(&oa, &ob, ": RUN 0 ;");
+            defer p.deinit();
+            for ([_]*forth.State{ p.a, p.b }) |m| {
+                const w = m.words[try m.lookupOrFail("RUN")];
+                m.code[w.code_start] = .{ .kind = kind };
+                const depth = if (variant < 4) variant else m.data_stack.len - (5 - variant);
+                for (0..depth) |i| try m.push(@as(forth.Cell, @intCast(i)) - 2);
+            }
+            try p.run(&oa, &ob, "RUN");
+            try std.testing.expectEqual(@as(usize, 0), p.a.fast_loop_test_handoffs);
+        }
+    }
+}
+
+test "S4 cell stack kernels partial consumption and capacity" {
+    try directStackCases(&.{ .dup, .drop, .swap, .over, .rot, .nip, .tuck, .two_dup, .two_drop });
+}
+
+test "S4 cell arithmetic errors wrapping signed comparisons and shift edges" {
+    const kinds = [_]defs.OpKind{ .sub, .equal, .not_equal, .less, .greater, .zero_equal, .zero_less, .bit_or, .bit_xor, .bit_complement, .negate, .one_plus, .one_minus, .cells, .cell_plus, .two_star, .two_slash, .lshift, .rshift };
+    try directStackCases(&kinds);
+    const values = [_]forth.Cell{ 0, 1, -1, 63, 64, 65, std.math.minInt(forth.Cell), std.math.maxInt(forth.Cell) };
+    for (kinds) |kind| {
+        for (values) |a| {
+            for (values) |b| {
+                var oa = support.Output{};
+                var ob = support.Output{};
+                const p = try Pair.init(&oa, &ob, ": RUN 0 ;");
+                defer p.deinit();
+                for ([_]*forth.State{ p.a, p.b }) |m| {
+                    const w = m.words[try m.lookupOrFail("RUN")];
+                    m.code[w.code_start] = .{ .kind = kind };
+                    try m.push(a);
+                    try m.push(b);
+                }
+                try p.run(&oa, &ob, "RUN");
+                try std.testing.expectEqual(@as(usize, 0), p.a.fast_loop_test_handoffs);
+            }
+        }
+    }
+}
+
+test "S4 loop completion partial errors range handoff and special modes" {
+    const loops = @import("../core/words_loops.zig");
+    const values = [_]forth.Cell{ 0, 1, -1, std.math.minInt(forth.Cell), std.math.maxInt(forth.Cell) };
+    for ([_]defs.OpKind{ .q_do_loop, .plus_loop, .leave, .index_2 }) |kind| {
+        for (0..17) |variant| {
+            for (values) |step| {
+                var oa = support.Output{};
+                var ob = support.Output{};
+                const p = try Pair.init(&oa, &ob, ": BEFORE ; : RUN 0 ;");
+                defer p.deinit();
+                for ([_]*forth.State{ p.a, p.b }) |m| {
+                    const w = m.words[try m.lookupOrFail("RUN")];
+                    const target: u16 = if (variant == 5) w.code_end else if (variant == 6) w.code_start - 1 else w.code_end - 1;
+                    m.code[w.code_start] = .{ .kind = kind, .value = @as(forth.Cell, target) | (if (kind == .q_do_loop and variant % 2 == 0) loops.done_flag else @as(forth.Cell, 0)) };
+                    if (variant != 0 and variant != 14) {
+                        try m.push(step);
+                        if (variant != 1) try m.push(if (variant % 3 == 0 or variant >= 15) step else step -% 1);
+                    }
+                    m.loop_depth = if (variant == 0 or variant == 12) 0 else if (variant == 1 or variant == 14) 1 else if (variant == 4 or variant >= 15) m.loop_stack.len else 2;
+                    for (m.loop_stack) |*f| f.* = .{ .index = step, .limit = if (variant % 2 == 0) step +% 1 else 0, .exit_pc = target, .leave_keeps_frame = variant % 2 == 0 };
+                    if (variant >= 9 and variant <= 11) m.loop_stack[m.loop_depth - 1].mode = switch (variant) {
+                        9 => .countdown,
+                        10 => .memory_up,
+                        else => .memory_down,
+                    };
+                    if (variant == 13) {
+                        @memset(m.data_stack, 1);
+                        m.data_depth = m.data_stack.len;
+                    }
+                }
+                try p.run(&oa, &ob, "RUN");
+                if (variant >= 9 and variant <= 11 and (kind == .plus_loop or kind == .leave)) try std.testing.expect(p.a.fast_loop_test_handoffs != 0);
+            }
+        }
+    }
+}
+
+test "S4 plus loop signed wrapping boundaries" {
+    const values = [_]forth.Cell{ 0, 1, -1, std.math.minInt(forth.Cell), std.math.maxInt(forth.Cell) };
+    for (values) |index| for (values) |limit| for (values) |step| {
+        var oa = support.Output{};
+        var ob = support.Output{};
+        const p = try Pair.init(&oa, &ob, ": BEFORE ; : RUN 0 ;");
+        defer p.deinit();
+        for ([_]*forth.State{ p.a, p.b }) |m| {
+            const w = m.words[try m.lookupOrFail("RUN")];
+            m.code[w.code_start] = .{ .kind = .plus_loop, .value = w.code_end - 1 };
+            m.loop_stack[0] = .{ .index = index, .limit = limit, .exit_pc = w.code_end };
+            m.loop_depth = 1;
+            try m.push(step);
+        }
+        try p.run(&oa, &ob, "RUN");
+        try std.testing.expectEqual(@as(usize, 0), p.a.fast_loop_test_handoffs);
+    };
+}
+
+test "S4 cell locals zero fill capacity repeated frame invalid address and release" {
+    for ([_]defs.OpKind{ .local_store, .local_fetch, .local_address }) |kind| {
+        for (0..10) |variant| {
+            var oa = support.Output{};
+            var ob = support.Output{};
+            const p = try Pair.init(&oa, &ob, ": RUN 0 0 0 ;");
+            defer p.deinit();
+            for ([_]*forth.State{ p.a, p.b }) |m| {
+                const id = try m.lookupOrFail("RUN");
+                const w = m.words[id];
+                m.words[id].locals_size = if (variant == 8) 0 else 16;
+                @memset(m.memory[@intCast(m.sizes.localsBase())..@intCast(m.sizes.localsEnd())], 0xa5);
+                m.code[w.code_start] = .{ .kind = if (variant == 0) .branch else .local_frame, .value = if (variant == 0) w.code_start + 2 else if (variant == 1) -1 else id };
+                // A repeated frame must skip even an invalid word id.
+                m.code[w.code_start + 1] = .{ .kind = .local_frame, .value = -1 };
+                m.code[w.code_start + 2] = .{ .kind = kind, .value = if (variant == 7) 0xffff_ffff else 8 };
+                if (variant == 2 or variant == 3) m.locals_top = m.sizes.localsEnd() - (if (variant == 2) @as(forth.Cell, 8) else 16);
+                if (variant >= 5) try m.push(123);
+                if (variant == 6 or variant == 9) {
+                    @memset(m.data_stack, 17);
+                    m.data_depth = m.data_stack.len;
+                }
+                if (variant == 9) m.code[w.code_start + 2].value = 0xffff_ffff;
+            }
+            try p.run(&oa, &ob, "RUN");
+            try std.testing.expectEqual(@as(usize, 0), p.a.fast_loop_test_handoffs);
+            try std.testing.expectEqualSlices(u8, p.b.memory[@intCast(p.b.sizes.localsBase())..@intCast(p.b.sizes.localsEnd())], p.a.memory[@intCast(p.a.sizes.localsBase())..@intCast(p.a.sizes.localsEnd())]);
+        }
+    }
+}
+
+test "S4 locals nested recursive catch early exit and typed handoff" {
+    for ([_][]const u8{
+        ": F { n } n 2 < IF n ELSE n 1- RECURSE n 2 - RECURSE + THEN ; : RUN 8 F ;",
+        ": LEAF { x } x 1+ ; : MID { y } y LEAF y + ; : RUN 20 MID ;",
+        ": INNER { a | b } a TO b b EXIT 999 ; : RUN 7 INNER ;",
+        ": BAD { x } x DROP DROP ; : RUN 3 ' BAD CATCH ;",
+        ": RUN 3 { W^ x | y } x @ TO y y ;",
+        ": RUN 5000. { D: x } x ;",
+        ": RUN 321 { C: x } x ;",
+        ": RUN 12 { C^ x } x C@ ;",
+        ": RUN 1 2 ['] + { XT: x } x ;",
+    }, 0..) |source, index| {
+        var oa = support.Output{};
+        var ob = support.Output{};
+        const p = try Pair.init(&oa, &ob, source);
+        defer p.deinit();
+        try p.run(&oa, &ob, "RUN");
+        if (index >= 5) try std.testing.expect(p.a.fast_loop_test_handoffs != 0);
+    }
+    for (0..2) |variant| {
+        var oa = support.Output{};
+        var ob = support.Output{};
+        const p = try Pair.init(&oa, &ob, ": LEAF { x } x 1+ ; : MID { y } y LEAF y + ; : RUN 20 ['] MID CATCH ;");
+        defer p.deinit();
+        for ([_]*forth.State{ p.a, p.b }) |m| m.locals_top = m.sizes.localsEnd() - (if (variant == 0) @as(forth.Cell, 16) else 8);
+        try p.run(&oa, &ob, "RUN");
+    }
+    if (@import("build_options").float) {
+        var oa = support.Output{};
+        var ob = support.Output{};
+        const p = try Pair.init(&oa, &ob, ": RUN 3E { F: x } x ;");
+        defer p.deinit();
+        try p.run(&oa, &ob, "RUN");
+        try std.testing.expect(p.a.fast_loop_test_handoffs != 0);
+    }
+}
