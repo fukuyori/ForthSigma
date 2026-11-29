@@ -18,7 +18,10 @@ pub fn build(b: *std.Build) void {
     const audio = b.option(bool, "audio", "Include REQUIRE-AUDIO and the SND- words (default: on)") orelse true;
     const extension = b.option(bool, "extension", "Include REQUIRE-EXTENSION and the EXTENSION vocabulary (default: on)") orelse true;
     const debug = b.option(bool, "debug", "Include the debugging features: the backtrace after an error, --max-steps, --trace, --profile, --debug-log, --lint, --format, --coverage, and the debugging words (DBG, BREAK:, ~~BT and others) (default: on)") orelse true;
+    const FastLoop = enum { on, off };
+    const fast_loop = b.option(FastLoop, "fast-loop", "Use the fast operation loop (default: off until it is accepted)") orelse .off;
     const options = b.addOptions();
+    options.addOption(bool, "fast_loop", fast_loop == .on);
     options.addOption(bool, "task_acceptance", b.option(bool, "task-acceptance", "Enable acceptance clocks (default: off)") orelse false);
     options.addOption(bool, "task_reclaim_diagnostics", b.option(bool, "task-reclaim-diagnostics", "Measure retirement, handback, join and acceptance output (requires task-acceptance)") orelse false);
     options.addOption(bool, "task_main_diagnostics", b.option(bool, "task-main-diagnostics", "Record main host spans at exit (diagnostic only)") orelse false);

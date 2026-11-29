@@ -129,3 +129,7 @@ comptime {
     _ = @import("tests/image_append_typed_test.zig");
     _ = @import("tests/internal_pointer_test.zig");
 }
+
+test {
+    _ = @import("tests/fast_loop_test.zig");
+}

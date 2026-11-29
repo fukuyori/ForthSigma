@@ -483,6 +483,9 @@ pub const State = struct {
     /// Output activity marker: byte counts for known STDOUT writes and one tick
     /// for external output of unknown length. SHOW reuses its image only when equal.
     output_count: u64 = 0,
+    fast_loop_test_mode: if (@import("builtin").is_test) ?bool else void = if (@import("builtin").is_test) null else {},
+    fast_loop_test_entries: if (@import("builtin").is_test) usize else void = if (@import("builtin").is_test) 0 else {},
+    fast_loop_test_handoffs: if (@import("builtin").is_test) usize else void = if (@import("builtin").is_test) 0 else {},
 
     /// Sets up a State where it lies. The State is a few megabytes, so it is built in
     /// place rather than returned by value, which could need copies on the stack.
@@ -1718,7 +1721,7 @@ pub const State = struct {
     };
 
     /// The definition that is running and its callers' frames, as executeOperations keeps them.
-    const Running = CallFrame;
+    pub const Running = CallFrame;
 
     pub const CatchContinuation = struct {
         context: words_system.CatchContext,
@@ -1845,7 +1848,7 @@ pub const State = struct {
 
     /// Ends the running definition and goes on in its caller; false when the definition
     /// executeOperations started with ends.
-    inline fn returnToCaller(self: *State, running: *Running, entry_frames: usize) RuntimeError!bool {
+    pub inline fn returnToCaller(self: *State, running: *Running, entry_frames: usize) RuntimeError!bool {
         if (self.frame_depth == entry_frames) return false;
         if (running.locals_frame != 0) self.locals_top = running.locals_frame;
         self.frame_depth -= 1;
@@ -1969,8 +1972,17 @@ pub const State = struct {
             self.in_counted = was_counted;
         };
         if (counted) self.traceRunning(running, true);
+        var use_fast = !counted and !worker and @import("build_options").fast_loop;
+        if (@import("builtin").is_test) if (self.fast_loop_test_mode) |forced| {
+            use_fast = !counted and !worker and forced;
+        };
         while (true) {
-            self.runOperationsLoop(counted, worker, running, entry_frames, entry_catches) catch |err| {
+            const result: RuntimeError!@import("core/fast_loop.zig").Result = if (use_fast) @import("core/fast_loop.zig").run(self, &running, entry_frames) else slow: {
+                self.runOperationsLoop(counted, worker, running, entry_frames, entry_catches) catch |err| break :slow err;
+                return;
+            };
+            use_fast = false;
+            const outcome = result catch |err| {
                 var failure = err;
                 while (true) {
                     if (failure == error.Quit or failure == error.StepLimit or failure == error.TaskCancelled or self.catch_depth == entry_catches) {
@@ -1987,7 +1999,7 @@ pub const State = struct {
                 }
                 continue;
             };
-            return;
+            if (outcome == .complete) return;
         }
     }
 
