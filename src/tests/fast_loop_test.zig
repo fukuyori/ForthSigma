@@ -7,6 +7,8 @@ const support = @import("support.zig");
 const Pair = struct {
     a: *forth.State,
     b: *forth.State,
+    compare_unused_stack: bool = true,
+    report_errors: bool = true,
     fn init(oa: *support.Output, ob: *support.Output, source: []const u8) !Pair {
         const a = try support.createMachine(oa);
         errdefer support.destroyMachine(a);
@@ -45,7 +47,8 @@ const Pair = struct {
         inline for (.{ "data_depth", "return_depth", "float_depth", "loop_depth", "frame_depth", "call_depth", "catch_depth", "locals_top", "throw_code", "halted", "code_count", "word_count", "data_here", "output_error" }) |field| {
             try std.testing.expectEqual(@field(p.b, field), @field(p.a, field));
         }
-        try std.testing.expectEqualSlices(forth.Cell, p.b.data_stack, p.a.data_stack);
+        const stack_end = if (p.compare_unused_stack) p.a.data_stack.len else p.a.data_depth;
+        try std.testing.expectEqualSlices(forth.Cell, p.b.data_stack[0..stack_end], p.a.data_stack[0..stack_end]);
         try std.testing.expectEqualSlices(forth.Cell, p.b.return_stack[0..p.b.return_depth], p.a.return_stack[0..p.a.return_depth]);
         try std.testing.expectEqualSlices(u8, std.mem.sliceAsBytes(p.b.float_stack[0..p.b.float_depth]), std.mem.sliceAsBytes(p.a.float_stack[0..p.a.float_depth]));
         for (p.a.loop_stack[0..p.a.loop_depth], p.b.loop_stack[0..p.b.loop_depth]) |a, b| try std.testing.expectEqualDeep(b, a);
@@ -63,10 +66,12 @@ const Pair = struct {
             try std.testing.expectEqualSlices(u16, p.b.backtrace[0..p.b.backtrace_count], p.a.backtrace[0..p.a.backtrace_count]);
         }
         if (rb) |_| {} else |err| {
-            p.a.report(err);
-            p.b.report(err);
-            try std.testing.expectEqualSlices(u8, ob.bytes[0..ob.len], oa.bytes[0..oa.len]);
-            try std.testing.expectEqualSlices(u8, ob.stderr_bytes[0..ob.stderr_len], oa.stderr_bytes[0..oa.stderr_len]);
+            if (p.report_errors) {
+                p.a.report(err);
+                p.b.report(err);
+                try std.testing.expectEqualSlices(u8, ob.bytes[0..ob.len], oa.bytes[0..oa.len]);
+                try std.testing.expectEqualSlices(u8, ob.stderr_bytes[0..ob.stderr_len], oa.stderr_bytes[0..oa.stderr_len]);
+            }
         }
         try std.testing.expect(p.a.fast_loop_test_entries != 0);
         try std.testing.expectEqual(@as(usize, 0), p.b.fast_loop_test_entries);
@@ -566,6 +571,223 @@ const Reentry = struct {
         }
     }
 };
+
+test "S5 BYE routes suppress subsequent memory and output including nested catches" {
+    const routes = [_][]const u8{
+        "BYE",
+        "STOP",
+        "ACTION",
+        "['] BYE EXECUTE",
+        "['] STOP EXECUTE",
+        "['] STOP CATCH",
+        "['] MIDDLE CATCH",
+        "['] MIDDLE CATCH-NOBT",
+        "S\" STOP\" EVALUATE",
+        "ITEM",
+        "['] STOP LOCAL-CALL",
+    };
+    for (routes) |route| {
+        var oa = support.Output{};
+        var ob = support.Output{};
+        const source = try std.fmt.allocPrint(std.testing.allocator, "VARIABLE V : STOP BYE 1 V ! 65 EMIT ; DEFER ACTION ' BYE IS ACTION " ++
+            ": MIDDLE ['] STOP CATCH 2 V ! 66 EMIT ; " ++
+            ": MK CREATE DOES> DROP STOP ; MK ITEM : LOCAL-CALL {{ XT: F }} F ; " ++
+            ": RUN {s} 3 V ! 67 EMIT ;", .{route});
+        defer std.testing.allocator.free(source);
+        const p = try Pair.init(&oa, &ob, source);
+        defer p.deinit();
+        try p.run(&oa, &ob, "RUN");
+        try std.testing.expect(p.a.halted);
+        try std.testing.expectEqual(@as(forth.Cell, 0), try p.a.readCell(p.a.words[try p.a.lookupOrFail("V")].value));
+        try std.testing.expectEqual(@as(usize, 0), oa.len);
+    }
+}
+
+test "S5 halted entry and catch zero overflow preserve partial state" {
+    for (0..3) |variant| {
+        var oa = support.Output{};
+        var ob = support.Output{};
+        var p = try Pair.init(&oa, &ob, "VARIABLE V : STOP BYE ; : MIDDLE ['] STOP CATCH ; : RUN ['] MIDDLE CATCH 9 V ! 65 EMIT ;");
+        defer p.deinit();
+        p.report_errors = false;
+        for ([_]*forth.State{ p.a, p.b }) |m| {
+            if (variant == 0) m.halted = true;
+            if (variant != 0) m.data_depth = m.data_stack.len - variant;
+        }
+        try p.run(&oa, &ob, "RUN");
+        try std.testing.expectEqual(@as(usize, 0), oa.len);
+        try std.testing.expectEqual(@as(forth.Cell, 0), try p.a.readCell(p.a.words[try p.a.lookupOrFail("V")].value));
+    }
+}
+
+const S5Host = struct {
+    machine: *forth.State,
+    output: *support.Output,
+    action: u16,
+    fail: bool = false,
+    called: bool = false,
+    const file_ops: forth.FileOps = blk: {
+        var ops = support.fake_file_ops;
+        ops.write = fileWrite;
+        break :blk ops;
+    };
+    fn fileWrite(raw: ?*anyopaque, id: forth.Cell, bytes: []const u8) forth.Cell {
+        const c: *S5Host = @ptrCast(@alignCast(raw.?));
+        return support.fake_file_ops.write(c.output, id, bytes);
+    }
+    fn enter(c: *S5Host) forth.RuntimeError!void {
+        if (c.called) return;
+        c.called = true;
+        try c.machine.executeWord(c.action);
+        if (c.fail) return error.HostFailed;
+    }
+    fn write(raw: ?*anyopaque, bytes: []const u8) void {
+        const c: *S5Host = @ptrCast(@alignCast(raw.?));
+        support.Output.write(c.output, bytes);
+        c.enter() catch {};
+    }
+    fn sleep(raw: ?*anyopaque, _: forth.Cell) forth.RuntimeError!void {
+        const c: *S5Host = @ptrCast(@alignCast(raw.?));
+        try c.enter();
+    }
+};
+
+test "S5 output and host reentry BYE normal error locals frames and recovered catch" {
+    for ([_][]const u8{ "BYE", "['] BAD CATCH DROP BYE" }) |inner| {
+        for (0..3) |variant| {
+            var oa = support.Output{};
+            var ob = support.Output{};
+            const source = try std.fmt.allocPrint(std.testing.allocator, "VARIABLE V : BAD -77 THROW ; : INNER {s} 9 V ! 66 EMIT ; " ++
+                ": OUTER {{ X }} {s} 8 V ! 67 EMIT X ; : RUN 42 OUTER 7 V ! 68 EMIT ;", .{ inner, if (variant == 0) ".\" A\"" else "1 MS" });
+            defer std.testing.allocator.free(source);
+            var p = try Pair.init(&oa, &ob, source);
+            defer p.deinit();
+            // Inspect execution output before an explicit diagnostic report.
+            p.report_errors = false;
+            var ca = S5Host{ .machine = p.a, .output = &oa, .action = try p.a.lookupOrFail("INNER"), .fail = variant == 2 };
+            var cb = S5Host{ .machine = p.b, .output = &ob, .action = try p.b.lookupOrFail("INNER"), .fail = variant == 2 };
+            p.a.writer.context = &ca;
+            p.b.writer.context = &cb;
+            p.a.writer.write_fn = S5Host.write;
+            p.b.writer.write_fn = S5Host.write;
+            p.a.writer.sleep_fn = S5Host.sleep;
+            p.b.writer.sleep_fn = S5Host.sleep;
+            p.a.writer.file_ops = &S5Host.file_ops;
+            p.b.writer.file_ops = &S5Host.file_ops;
+            defer {
+                p.a.writer = oa.writer();
+                p.b.writer = ob.writer();
+            }
+            try p.run(&oa, &ob, "RUN");
+            try std.testing.expect(ca.called and cb.called);
+            try std.testing.expect(p.a.halted);
+            try std.testing.expectEqual(@as(forth.Cell, 0), try p.a.readCell(p.a.words[try p.a.lookupOrFail("V")].value));
+            try std.testing.expectEqualStrings(if (variant == 0) "A" else "", oa.written());
+        }
+    }
+}
+
+test "S5 exception formatter BYE rethrow and CATCH-NOBT restore halted" {
+    for ([_][]const u8{ "BYE", "-77 THROW", "['] BAD CATCH-NOBT DROP BYE" }) |body| {
+        for ([_]bool{ false, true }) |halted| {
+            var oa = support.Output{};
+            var ob = support.Output{};
+            const source = try std.fmt.allocPrint(std.testing.allocator, "VARIABLE V : BAD -77 THROW ; : MSG DROP {s} 9 V ! S\" custom\" ; ' MSG 1 EXCEPTIONS CONSTANT E : RUN 1 ;", .{body});
+            defer std.testing.allocator.free(source);
+            const p = try Pair.init(&oa, &ob, source);
+            defer p.deinit();
+            try p.run(&oa, &ob, "RUN");
+            for ([_]*forth.State{ p.a, p.b }) |m| {
+                m.halted = halted;
+                m.throw_code = m.words[try m.lookupOrFail("E")].value;
+                m.report(error.Thrown);
+                try std.testing.expectEqual(halted, m.halted);
+            }
+            try std.testing.expectEqualSlices(u8, ob.written(), oa.written());
+            try std.testing.expectEqual(@as(forth.Cell, 0), try p.a.readCell(p.a.words[try p.a.lookupOrFail("V")].value));
+            try std.testing.expectEqualSlices(forth.Cell, p.b.data_stack, p.a.data_stack);
+        }
+    }
+}
+
+test "S5 WATCH activated in callback switches before next store" {
+    try support.skipWithout(&.{.debug});
+    var oa = support.Output{};
+    var ob = support.Output{};
+    const p = try Pair.init(&oa, &ob, "VARIABLE V : INNER V WATCH ; : RUN .\" A\" 9 V ! 8 V +! ;");
+    defer p.deinit();
+    // The reference uses the existing counted loop to observe callback activation.
+    p.b.keep_counting = true;
+    var ca = S5Host{ .machine = p.a, .output = &oa, .action = try p.a.lookupOrFail("INNER") };
+    var cb = S5Host{ .machine = p.b, .output = &ob, .action = try p.b.lookupOrFail("INNER") };
+    p.a.writer.context = &ca;
+    p.b.writer.context = &cb;
+    p.a.writer.write_fn = S5Host.write;
+    p.b.writer.write_fn = S5Host.write;
+    p.a.writer.file_ops = &S5Host.file_ops;
+    p.b.writer.file_ops = &S5Host.file_ops;
+    defer {
+        p.a.writer = oa.writer();
+        p.b.writer = ob.writer();
+    }
+    try p.run(&oa, &ob, "RUN");
+    try std.testing.expectEqual(@as(usize, 1), p.a.cell_watch_count);
+    try std.testing.expect(p.a.fast_loop_test_handoffs != 0);
+    try std.testing.expect(oa.stderr_len != 0);
+}
+
+test "S5 task completion cancellation permission error and main continuation" {
+    try support.skipWithout(&.{.extension});
+    const api = @import("../host_task_api.zig");
+    for (0..3) |variant| {
+        var oa = support.Output{};
+        var ob = support.Output{};
+        const source = try std.fmt.allocPrint(std.testing.allocator, "REQUIRE-EXTENSION ALSO EXTENSION VARIABLE S VARIABLE J VARIABLE V " ++
+            ": ECHO ; : BUSY 2DROP BEGIN AGAIN ; : BAD TYPE ; " ++
+            ": RUN TASK-SNAPSHOT THROW S ! S @ S\" {s}\" 0 0 TASK-I1 0 TASK-SUBMIT {s} " ++
+            "S @ TASK-SNAPSHOT-RELEASE THROW 0 S ! 0 J ! 7 V ! BYE 9 V ! 65 EMIT ;", .{ if (variant == 0) "ECHO" else if (variant == 1) "BUSY" else "BAD", if (variant == 2) "NIP TASK-E-DENIED <> IF -77 THROW THEN" else if (variant == 0) "THROW J ! J @ -1 TASK-WAIT THROW DROP TASK-SUCCEEDED <> IF -77 THROW THEN J @ TASK-RELEASE THROW" else "THROW J ! J @ TASK-CANCEL THROW J @ -1 TASK-WAIT THROW DROP TASK-CANCELLED <> IF -77 THROW THEN J @ TASK-RELEASE THROW" });
+        defer std.testing.allocator.free(source);
+        var p = try Pair.init(&oa, &ob, source);
+        defer p.deinit();
+        // Public task handles have process-unique identities in the unused cells.
+        // Exclude definition-time redefinition warnings from execution output.
+        oa.len = 0;
+        ob.len = 0;
+        p.compare_unused_stack = false;
+        var sa: api.Service = .{};
+        var sb: api.Service = .{};
+        defer sa.finish(.owner_exit) catch @panic("S5 task cleanup");
+        defer sb.finish(.owner_exit) catch @panic("S5 task cleanup");
+        p.a.writer.task_fn = api.execute;
+        p.b.writer.task_fn = api.execute;
+        p.a.writer.task_context = &sa;
+        p.b.writer.task_context = &sb;
+        try p.run(&oa, &ob, "RUN");
+        try std.testing.expect(p.a.halted);
+        try std.testing.expectEqual(@as(forth.Cell, 7), try p.a.readCell(p.a.words[try p.a.lookupOrFail("V")].value));
+        try std.testing.expectEqual(@as(usize, 0), oa.len);
+    }
+}
+
+test "S5 independent child halt and worker cancellation leave parent running" {
+    var oa = support.Output{};
+    var ob = support.Output{};
+    const p = try Pair.init(&oa, &ob, ": RUN 7 ;");
+    defer p.deinit();
+    var child_output = support.Output{};
+    const child = try support.createMachine(&child_output);
+    defer support.destroyMachine(child);
+    try child.interpretLine(": STOP BYE ; : BUSY BEGIN AGAIN ; : BAD TYPE ;");
+    var token: @import("../core/runtime_base.zig").Cancellation = .{};
+    token.request();
+    try std.testing.expectError(error.TaskCancelled, child.runAsWorker(try child.lookupOrFail("BUSY"), &token));
+    try std.testing.expectError(error.InvalidExecutionToken, child.runAsWorker(try child.lookupOrFail("BAD"), &.{}));
+    try child.executeWord(try child.lookupOrFail("STOP"));
+    try std.testing.expect(child.halted);
+    try std.testing.expect(!p.a.halted and !p.b.halted);
+    try p.run(&oa, &ob, "RUN");
+    try support.expectStack(p.a, &.{7});
+}
 test "S3 writer reenters executeWord and resumes or halts" {
     for ([_][]const u8{ ": INNER 20 ;", ": INNER BYE ;", ": INNER -77 THROW ;" }) |inner| {
         var oa = support.Output{};
