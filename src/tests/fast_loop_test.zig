@@ -47,7 +47,7 @@ const Pair = struct {
         }
         try std.testing.expectEqualSlices(forth.Cell, p.b.data_stack, p.a.data_stack);
         try std.testing.expectEqualSlices(forth.Cell, p.b.return_stack[0..p.b.return_depth], p.a.return_stack[0..p.a.return_depth]);
-        try std.testing.expectEqualSlices(forth.Float, p.b.float_stack[0..p.b.float_depth], p.a.float_stack[0..p.a.float_depth]);
+        try std.testing.expectEqualSlices(u8, std.mem.sliceAsBytes(p.b.float_stack[0..p.b.float_depth]), std.mem.sliceAsBytes(p.a.float_stack[0..p.a.float_depth]));
         for (p.a.loop_stack[0..p.a.loop_depth], p.b.loop_stack[0..p.b.loop_depth]) |a, b| try std.testing.expectEqualDeep(b, a);
         try std.testing.expectEqualSlices(u8, p.b.memory[0..@intCast(p.b.data_here)], p.a.memory[0..@intCast(p.a.data_here)]);
         try std.testing.expectEqualSlices(u8, p.b.memory[@intCast(p.b.sizes.localsBase())..@intCast(p.b.locals_top)], p.a.memory[@intCast(p.a.sizes.localsBase())..@intCast(p.a.locals_top)]);
@@ -235,7 +235,7 @@ test "fast halted and output error hand off without repeating operations" {
             ob.host_fails = true;
         }
         try p.run(&oa, &ob, "RUN");
-        try std.testing.expect(p.a.fast_loop_test_handoffs != 0);
+        if (halted) try std.testing.expect(p.a.fast_loop_test_handoffs != 0);
     }
 }
 
@@ -454,4 +454,154 @@ test "S2 quotation and anonymous bodies enter fast independently" {
             if (p.a.words[index].kind == .colon) try p.runId(&oa, &ob, @intCast(index));
         }
     }
+}
+
+// Exercise every state-only tag through both dispatchers, including partial failures.
+test "S3 every classified slow tag populated and empty stacks" {
+    const fast = @import("../core/fast_loop.zig");
+    const kinds = comptime blk: {
+        const names = @typeInfo(defs.OpKind).@"enum".field_names;
+        var values: [names.len]defs.OpKind = undefined;
+        for (names, 0..) |name, i| values[i] = @field(defs.OpKind, name);
+        break :blk values;
+    };
+    for (kinds) |kind| {
+        if (fast.classify(kind) == .slow) {
+            for (0..4) |variant| {
+                var oa = support.Output{};
+                var ob = support.Output{};
+                const p = try Pair.init(&oa, &ob, "VARIABLE V 10 VALUE VAL : RUN 0 ;");
+                defer p.deinit();
+                for ([_]*forth.State{ p.a, p.b }) |m| {
+                    const run = m.words[try m.lookupOrFail("RUN")];
+                    const address = m.words[try m.lookupOrFail("V")].value;
+                    var value: forth.Cell = 0;
+                    switch (kind) {
+                        .call_builtin => value = m.builtinWord(.dup),
+                        .builtin => value = @backingInt(defs.Builtin.dup),
+                        .store_value, .add_value => value = try m.lookupOrFail("VAL"),
+                        .compile_call => value = m.builtinWord(.dup),
+                        .print_string, .string_literal, .counted_string => value = address,
+                        else => {},
+                    }
+                    if (variant == 2 and (kind == .print_string or kind == .string_literal or kind == .call_builtin or kind == .store_value or kind == .add_value)) value = -1;
+                    m.code[run.code_start] = .{ .kind = kind, .value = value };
+                    if (kind == .compile_call and variant == 1) m.compiling = true;
+                    if (variant == 1) {
+                        m.loop_stack[0] = .{ .index = 1, .limit = 3, .exit_pc = run.code_end };
+                        m.loop_stack[1] = .{ .index = 2, .limit = 4, .exit_pc = run.code_end };
+                        m.loop_depth = 2;
+                    }
+                    if (variant != 0) {
+                        try m.push(3);
+                        try m.push(4);
+                        try m.push(if (variant == 2) -1 else address);
+                        try m.push(if (variant == 2) -1 else address);
+                        if (@import("build_options").float) {
+                            try m.fpush(2);
+                            try m.fpush(3);
+                        }
+                        m.return_stack[0] = 7;
+                        m.return_depth = 1;
+                    }
+                    if (variant == 3) {
+                        m.data_depth = m.data_stack.len;
+                        m.float_depth = m.float_stack.len;
+                        m.return_depth = m.return_stack.len;
+                        @memset(m.float_stack, 0);
+                        @memset(m.return_stack, 0);
+                    }
+                }
+                try p.run(&oa, &ob, "RUN");
+                if (kind != .abort_string and variant == 1) try std.testing.expectEqual(@as(usize, 0), p.a.fast_loop_test_handoffs);
+            }
+        }
+    }
+}
+
+test "S3 boundaries resume stop throw output and dynamic calls" {
+    for ([_][]const u8{
+        ": RUN 1 DUP DROP 2 + ;",
+        ": RUN .\" hello\" 7 . 8 ;",
+        ": RUN BYE 99 ;",
+        ": STOP BYE ; : RUN ['] STOP CATCH 99 ;",
+        ": BAD -77 THROW ; : RUN ['] BAD CATCH 8 ;",
+        ": BAD DROP DROP ; : RUN ['] BAD CATCH 8 ;",
+        ": TARGET 7 ; DEFER ACTION ' TARGET IS ACTION : RUN ACTION 8 ;",
+        "DEFER ACTION ' DUP IS ACTION : RUN 7 ACTION 8 ;",
+        "DEFER ACTION : RUN ACTION 8 ;",
+        ": TARGET 7 ; : RUN ['] TARGET EXECUTE 8 ;",
+        ": RUN 7 ['] DUP EXECUTE 8 ;",
+        ": RUN -1 EXECUTE ;",
+        ": INNER 8 ; : RUN S\" INNER\" EVALUATE 9 ;",
+        ": A 1+ ; : RUN S\" FORGET A\" EVALUATE 10 A ;",
+    }) |source| {
+        var oa = support.Output{};
+        var ob = support.Output{};
+        const p = try Pair.init(&oa, &ob, source);
+        defer p.deinit();
+        try p.run(&oa, &ob, "RUN");
+    }
+}
+
+const Reentry = struct {
+    machine: *forth.State,
+    output: *support.Output,
+    id: u16,
+    entered: bool = false,
+    enable_counted: bool = false,
+    failure: ?forth.RuntimeError = null,
+    fn write(context: ?*anyopaque, bytes: []const u8) void {
+        const c: *Reentry = @ptrCast(@alignCast(context.?));
+        support.Output.write(c.output, bytes);
+        if (!c.entered) {
+            c.entered = true;
+            if (defs.debug_enabled and c.enable_counted) {
+                c.machine.step_limit = 1;
+                c.machine.steps_left = 1;
+            }
+            c.machine.executeWord(c.id) catch |err| {
+                c.failure = err;
+            };
+        }
+    }
+};
+test "S3 writer reenters executeWord and resumes or halts" {
+    for ([_][]const u8{ ": INNER 20 ;", ": INNER BYE ;", ": INNER -77 THROW ;" }) |inner| {
+        var oa = support.Output{};
+        var ob = support.Output{};
+        const p = try Pair.init(&oa, &ob, inner);
+        defer p.deinit();
+        try p.a.interpretLine(": RUN 3 . 8 ;");
+        try p.b.interpretLine(": RUN 3 . 8 ;");
+        var ca = Reentry{ .machine = p.a, .output = &oa, .id = try p.a.lookupOrFail("INNER") };
+        var cb = Reentry{ .machine = p.b, .output = &ob, .id = try p.b.lookupOrFail("INNER") };
+        p.a.writer.context = &ca;
+        p.a.writer.write_fn = Reentry.write;
+        p.b.writer.context = &cb;
+        p.b.writer.write_fn = Reentry.write;
+        defer {
+            p.a.writer = oa.writer();
+            p.b.writer = ob.writer();
+        }
+        try p.run(&oa, &ob, "RUN");
+        try std.testing.expect(ca.entered and cb.entered);
+        try std.testing.expectEqual(cb.failure, ca.failure);
+    }
+}
+
+test "S3 counted activation at writer boundary charges the next operation" {
+    try support.skipWithout(&.{.debug});
+    var output = support.Output{};
+    const m = try support.createMachine(&output);
+    defer support.destroyMachine(m);
+    try m.interpretLine(": INNER ; : RUN 3 . 8 9 ;");
+    m.fast_loop_test_mode = true;
+    var context = Reentry{ .machine = m, .output = &output, .id = try m.lookupOrFail("INNER"), .enable_counted = true };
+    m.writer.context = &context;
+    m.writer.write_fn = Reentry.write;
+    defer m.writer = output.writer();
+    try std.testing.expectError(error.StepLimit, m.executeWord(try m.lookupOrFail("RUN")));
+    try std.testing.expect(m.fast_loop_test_handoffs != 0);
+    try std.testing.expect(!m.in_counted);
 }

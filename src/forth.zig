@@ -1806,7 +1806,7 @@ pub const State = struct {
         return self.executeWordMode(false, id);
     }
 
-    fn wordInLoop(self: *State, comptime counted: bool, comptime worker: bool, id: u16, running: *Running) RuntimeError!void {
+    pub fn wordInLoop(self: *State, comptime counted: bool, comptime worker: bool, id: u16, running: *Running) RuntimeError!void {
         var target_id = self.synonymTarget(id);
         var deferred_depth: usize = 0;
         while (self.words[target_id].kind == .deferred) {
@@ -1981,6 +1981,16 @@ pub const State = struct {
         use_fast = use_fast and !self.no_fast_loop;
         while (true) {
             const result: RuntimeError!@import("core/fast_loop.zig").Result = if (use_fast) @import("core/fast_loop.zig").run(self, &running, entry_frames) else slow: {
+                if (comptime defs.debug_enabled and !counted and !worker) {
+                    if (@import("core/fast_loop.zig").countedActive(self)) {
+                        const previous = self.in_counted;
+                        self.in_counted = true;
+                        defer self.in_counted = previous;
+                        self.traceRunning(running, true);
+                        self.runOperationsLoop(true, false, running, entry_frames, entry_catches) catch |err| break :slow err;
+                        return;
+                    }
+                }
                 self.runOperationsLoop(counted, worker, running, entry_frames, entry_catches) catch |err| break :slow err;
                 return;
             };
@@ -2397,6 +2407,66 @@ pub const State = struct {
                 },
             }
         }
+    }
+
+    /// Executes one state-only operation using the same callees as the usual loop.
+    pub fn fastSlowOperation(self: *State, op: defs.Op, running: *Running) RuntimeError!void {
+        switch (op.kind) {
+            .compile_call => {
+                try self.requireCompiling();
+                try self.compileCall(try self.wordId(op.value));
+            },
+            .builtin => {
+                if (defs.debug_enabled) self.outer_pc = running.pc;
+                try self.builtinInLoop(false, false, @fromBackingInt(@intCast(op.value)), running);
+            },
+            .literal, .execution_token => try self.push(op.value),
+            .float_literal => try self.fpush(bitsFloat(op.value)),
+            .store_value => {
+                const word = self.words[try self.wordId(op.value)];
+                if (comptime defs.isExcludedBuiltin(.csv_quote)) {
+                    if (word.builtin == .csv_quote or word.builtin == .csv_separator) return error.InvalidExecutionToken;
+                }
+                switch (word.kind) {
+                    .fvalue => try self.writeFloat(word.value, try self.fpop()),
+                    .two_value => try self.writeDouble(word.value, try self.popDouble()),
+                    .string_value => try @import("core/string_values.zig").store(self, try self.wordId(op.value), false),
+                    else => try self.writeCell(word.value, try self.pop()),
+                }
+            },
+            .add_value => try self.addToValue(try self.wordId(op.value)),
+            .print_string => {
+                const address = try self.memoryAddress(op.value, 1);
+                const length = self.memory[address];
+                const start = try self.memoryAddress(op.value + 1, length);
+                self.write(self.memory[start .. start + length]);
+                try self.checkOutputError();
+            },
+            .counted_string => try self.push(op.value),
+            .abort_string => {
+                if (try self.pop() != 0) {
+                    self.abort_message = op.value;
+                    return self.throwCode(-2);
+                }
+            },
+            .string_literal => {
+                const address = try self.memoryAddress(op.value, 1);
+                try self.push(op.value + 1);
+                try self.push(self.memory[address]);
+            },
+            .call_builtin => {
+                if (op.value < 0 or op.value >= self.builtin_count) return error.InvalidExecutionToken;
+                if (defs.debug_enabled) self.outer_pc = running.pc;
+                try self.builtinInLoop(false, false, self.words[@intCast(op.value)].builtin, running);
+            },
+            else => unreachable,
+        }
+    }
+
+    pub fn fastPrimitive(self: *State, comptime kind: defs.OpKind) RuntimeError!void {
+        const hot = comptime defs.primitiveBuiltin(kind);
+        if (comptime defs.isExcludedBuiltin(hot)) return error.InvalidExecutionToken;
+        try @call(.always_inline, word_modules[word_owner[@backingInt(hot)]].execute, .{ self, hot });
     }
 
     /// Runs a built-in word: each `words_*` file in src/core lists the words it executes,
