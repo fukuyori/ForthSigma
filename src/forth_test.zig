@@ -142,4 +142,5 @@ comptime {
 
 comptime {
     _ = @import("tests/native_code_test.zig");
+    _ = @import("tests/native_calls_test.zig");
 }

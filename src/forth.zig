@@ -1909,12 +1909,17 @@ pub const State = struct {
         return caught.context;
     }
 
-    /// Ends the running definition and goes on in its caller; false when the definition
-    /// executeOperations started with ends.
+    /// Clear the native continuation for a frame consumed by the VM.
+    /// Native returns copy their continuation before restoring the VM caller.
+    pub inline fn invalidateNativeFrame(self: *State, index: usize) void {
+        if (self.native_cache) |cache| cache.continuations[index] = .{};
+    }
+
     pub inline fn returnToCaller(self: *State, running: *Running, entry_frames: usize) RuntimeError!bool {
         if (self.frame_depth == entry_frames) return false;
         if (running.locals_frame != 0) self.locals_top = running.locals_frame;
         self.frame_depth -= 1;
+        self.invalidateNativeFrame(self.frame_depth);
         running.* = self.frames[self.frame_depth];
         self.call_depth -= 1;
         if (self.catch_depth != 0 and self.catches[self.catch_depth - 1].frame_depth == self.frame_depth) {

@@ -138,12 +138,17 @@ pub fn tryRun(self: *forth.State, running: *forth.State.Running, entry_frames: u
     // Reentry and non-normal loop frames remain VM-only in this stage.
     if (cache.manager.stopped or cache.session.active or self.frame_depth != entry_frames or running.pc != unit.code.op_start or running.end_pc != unit.code.op_end or running.locals_frame != 0) return .resume_vm;
     for (self.loop_stack[0..self.loop_depth]) |frame| if (frame.mode != .normal) return .resume_vm;
-    cache.session = .{ .running = running.*, .entry_frames = entry_frames, .active = true, .serial = unit.code.serial };
+    cache.session = .{ .running = running.*, .entry_frames = entry_frames, .active = true, .serial = unit.code.serial, .unit = unit, .exit_address = @intFromPtr(unit.code.memory.?.ptr) + unit.map.host_exit };
     unit.code.references += 1;
     defer {
         running.* = cache.session.running;
         cache.session.active = false;
-        unit.code.references -= 1;
+        cache.session.unit.?.code.references -= 1;
+        // Failed callees leave VM frames for the existing backtrace owner.
+        for (cache.continuations[entry_frames..]) |*slot| {
+            if (slot.unit) |caller| caller.code.references -= 1;
+            slot.* = .{};
+        }
     }
     if (comptime options.native_code_proof) self.native_proof.entries += 1;
     const entry: *const fn (*forth.State) callconv(.c) void = @ptrCast(@alignCast(unit.code.memory.?.ptr));

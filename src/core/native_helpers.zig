@@ -15,6 +15,7 @@ pub fn helperFor(self: *const forth.State, op: defs.Op) Helper {
         else => &stepInteger,
     };
     return switch (op.kind) {
+        .call, .call_colon => &enterColon,
         .literal => &stepLiteral,
         .branch, .branch_zero, .exit => &stepBranch,
         .do_loop, .loop => &stepLoop,
@@ -43,6 +44,14 @@ fn checked(self: *forth.State, unit: *native.Unit, pc: u64) u32 {
         if (defs.debug_enabled) self.failed_pc = session.running.pc;
         return failure;
     };
+    if (op.kind == .call or op.kind == .call_colon) {
+        const cache = self.native_cache.?;
+        const target = unit.targets[@as(usize, @intCast(pc)) - unit.map.start_pc] orelse unit;
+        cache.continuations[self.frame_depth - 1] = .{ .serial = unit.code.serial, .offset = unit.map.entry(@intCast(pc + 1)).?, .unit = unit };
+        target.code.references += 1;
+        session.unit = target;
+        session.serial = target.code.serial;
+    }
     return if (done) complete else next;
 }
 const stdAssert = @import("std").debug.assert;
@@ -60,4 +69,24 @@ pub fn stepBranch(self: *forth.State, unit: *native.Unit, pc: u64) callconv(.c) 
 }
 pub fn stepLoop(self: *forth.State, unit: *native.Unit, pc: u64) callconv(.c) u32 {
     return checked(self, unit, pc);
+}
+
+pub fn enterColon(self: *forth.State, unit: *native.Unit, pc: u64) callconv(.c) u32 {
+    return checked(self, unit, pc);
+}
+/// All native returns share the VM frame restoration rules. The sidecar is
+/// copied first because returnToCaller invalidates the consumed VM slot.
+pub fn leaveColon(self: *forth.State) usize {
+    const cache = self.native_cache.?;
+    const session = &cache.session;
+    if (self.frame_depth == session.entry_frames) return session.exit_address;
+    const continuation = cache.continuations[self.frame_depth - 1];
+    const caller = continuation.unit.?;
+    stdAssert(caller.code.serial == continuation.serial);
+    const current = session.unit.?;
+    stdAssert(self.returnToCaller(&session.running, session.entry_frames) catch unreachable);
+    session.unit = caller;
+    session.serial = continuation.serial;
+    current.code.references -= 1;
+    return @intFromPtr(caller.code.memory.?.ptr) + continuation.offset;
 }

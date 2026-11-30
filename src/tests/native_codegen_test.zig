@@ -171,7 +171,7 @@ test "native zero limit no-native and off never generate" {
     }
 }
 
-test "native publication map partition and stage four colon rejection" {
+test "native publication map partition and static colon publication" {
     if (comptime !native.available) return error.SkipZigTest;
     var out: support.Output = .{};
     const m = try support.createMachine(&out);
@@ -185,8 +185,8 @@ test "native publication map partition and stage four colon rejection" {
     const unit = native.lookup(m, a) orelse return error.TestUnexpectedResult;
     try t.expectEqual(defs.OpKind.call_colon, m.code[m.words[b].code_start].kind);
     try t.expectEqual(@as(usize, 0), unit.dependencies.items.len);
-    try t.expect(native.lookup(m, b) == null);
-    try t.expect(native.lookup(m, m.lookup("NR").?) == null);
+    try t.expect(native.lookup(m, b) != null);
+    try t.expect(native.lookup(m, m.lookup("NR").?) != null);
     try t.expect(native.lookup(m, m.lookup("NL").?) != null);
     try t.expect(native.lookup(m, m.lookup("NJ").?) != null);
     try gen.buildPositionMap(&unit.map, unit.code.code_len);
@@ -199,7 +199,7 @@ test "native publication map partition and stage four colon rejection" {
     try t.expectEqual(unit.map.terminal, unit.map.entry(m.words[a].code_end).?);
     try m.interpretLine("NB");
     try support.expectStack(m, &.{2});
-    try t.expectEqual(@as(u16, 0), m.native_cache.?.session.running.pc);
+    try t.expectEqual(m.words[b].code_end, m.native_cache.?.session.running.pc);
     native.invalidateAll(m);
     try t.expect(native.lookup(m, a) == null);
     try m.interpretLine(": AFTER 5 ;");

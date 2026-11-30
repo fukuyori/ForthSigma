@@ -70,7 +70,9 @@ pub const Pair = struct {
         }
         if (p.require_native) {
             const unit = native.lookup(p.a, id) orelse return error.TestUnexpectedResult;
-            try std.testing.expectEqual(unit.code.serial, p.a.native_cache.?.session.serial);
+            const session = &p.a.native_cache.?.session;
+            const current = native.lookup(p.a, session.running.defining_word.?) orelse return error.TestUnexpectedResult;
+            try std.testing.expectEqual(current.code.serial, session.serial);
             try std.testing.expect(!p.a.native_cache.?.session.active);
             try std.testing.expectEqual(@as(usize, 0), unit.code.references);
             if (comptime proof_enabled) {

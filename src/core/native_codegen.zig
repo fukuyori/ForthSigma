@@ -35,13 +35,16 @@ pub const PositionMap = struct {
         return null;
     }
 };
-pub const Continuation = struct { serial: u64 = 0, offset: usize = 0 };
+pub const NativeFrame = struct { serial: u64 = 0, offset: usize = 0, unit: ?*native.Unit = null };
+pub const Continuation = NativeFrame;
 pub const Session = struct {
     running: forth.State.Running = .{ .pc = 0, .end_pc = 0, .defining_word = null },
     entry_frames: usize = 0,
     pending_error: ?forth.RuntimeError = null,
     active: bool = false,
     serial: u64 = 0,
+    unit: ?*native.Unit = null,
+    exit_address: usize = 0,
 };
 pub fn allowedBuiltin(b: defs.Builtin) bool {
     return switch (b) {
@@ -157,10 +160,6 @@ pub fn compileL0(self: *forth.State, id: u16, unit: *native.Unit, a: std.mem.All
     try analyzeClosure(self, id, a);
     const cache = self.native_cache.?;
     const w = self.words[id];
-    // Stage four executes only independent words, without colon edges.
-    for (self.code[w.code_start..w.code_end]) |op| {
-        if (op.kind == .call or op.kind == .call_colon) return error.Ineligible;
-    }
     const count: usize = w.code_end - w.code_start;
     // Two fixed-depth helper calls per Op, plus terminal and ABI metadata.
     const size = try std.math.add(usize, try std.math.mul(usize, count, 96), 128);
@@ -200,14 +199,20 @@ pub fn compileL0(self: *forth.State, id: u16, unit: *native.Unit, a: std.mem.All
         try e.emitMov(.rdx, @intFromPtr(unit));
         try e.emitMov(.r8, pc);
         try e.emitCallHelper(@intFromPtr(@import("native_helpers.zig").helperFor(self, self.code[pc])));
-        try e.emitMovRegister(.r9, .rax);
-        try abi.emitStateArgument(&e);
-        try e.emitMov(.rdx, @intFromPtr(unit));
-        try e.emitMov(.r8, pc);
-        try e.emitCallHelper(@intFromPtr(&step));
+        const op = self.code[pc];
+        const colon = op.kind == .call or op.kind == .call_colon;
+        if (!colon) {
+            try e.emitMovRegister(.r9, .rax);
+            try abi.emitStateArgument(&e);
+            try e.emitMov(.rdx, @intFromPtr(unit));
+            try e.emitMov(.r8, pc);
+            try e.emitCallHelper(@intFromPtr(&step));
+        }
         unit.map.ranges[1 + i * 3] = .{ .start = entry.*, .end = e.len, .op_pc = pc, .next_pc = pc + 1, .role = .helper };
         const at = e.len;
-        try e.emitJumpRegister(.rax);
+        if (colon) {
+            try emitColonJump(&e, unit.targets[i] orelse unit);
+        } else try emitExitJump(&e);
         unit.map.ranges[2 + i * 3] = .{ .start = at, .end = e.len, .op_pc = pc, .next_pc = pc + 1, .role = .dispatch };
         unit.map.errors[i] = e.len;
         try abi.emitHostExit(&e);
@@ -317,6 +322,16 @@ fn step(self: *forth.State, unit: *native.Unit, pc: u64, status: u32) callconv(.
     if (status == helpers.failure) {
         return address(unit, unit.map.errors[@as(usize, @intCast(pc)) - unit.map.start_pc]);
     }
-    if (status == helpers.complete) return address(unit, unit.map.host_exit);
+    if (status == helpers.complete) return helpers.leaveColon(self);
     return address(unit, unit.map.entry(self.native_cache.?.session.running.pc).?);
+}
+
+/// A failed enter falls through to its attributed error exit. Success jumps
+/// to a compile-time target, skipping its host prologue, without a resolver.
+pub fn emitColonJump(e: *x64.Encoder, target: *native.Unit) !void {
+    try e.emitBytes(&.{ 0x85, 0xc0, 0x75, 13 });
+    try e.emitJumpAbsolute(address(target, abi.internal_entry));
+}
+pub fn emitExitJump(e: *x64.Encoder) !void {
+    try e.emitJumpRegister(.rax);
 }

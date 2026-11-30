@@ -162,7 +162,7 @@ test "native L0 VM guards no native counted halted catch and colon rejection" {
         if (variant == 2 and !defs.debug_enabled) continue;
         var oa: support.Output = .{};
         var ob: support.Output = .{};
-        var p = try Pair.init(&oa, &ob, ": LEAF 1 2 + 3 + 4 + ; : RUN LEAF ;");
+        var p = try Pair.init(&oa, &ob, ": LEAF 1 2 + 3 + 4 + ; : RUN LEAF . ;");
         defer p.deinit();
         p.require_native = false;
         if (variant < 5) {
@@ -285,7 +285,7 @@ test "native worker counted reentry and non-normal loop entries stay in VM" {
 test "native stage four rejects VM handoff with a pending caller" {
     var oa: support.Output = .{};
     var ob: support.Output = .{};
-    var p = try Pair.init(&oa, &ob, ": LEAF 1 2 + 3 + ; : RUN LEAF 9 ;");
+    var p = try Pair.init(&oa, &ob, ": LEAF 1 2 + 3 + ; : RUN LEAF 9 1 1 / DROP ;");
     defer p.deinit();
     p.require_native = false;
     p.a.fast_loop_test_mode = true;
