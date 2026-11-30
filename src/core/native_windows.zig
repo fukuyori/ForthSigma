@@ -4,6 +4,19 @@ const types = @import("native_types.zig");
 const Error = @import("native_memory.zig").Error;
 pub const supported = builtin.os.tag == .windows and builtin.cpu.arch == .x86_64;
 const Win = if (supported) struct {
+    const SystemInfo = extern struct {
+        architecture: u32,
+        page_size: u32,
+        minimum: ?*anyopaque,
+        maximum: ?*anyopaque,
+        processor_mask: usize,
+        processor_count: u32,
+        processor_type: u32,
+        allocation_granularity: u32,
+        processor_level: u16,
+        processor_revision: u16,
+    };
+    extern "kernel32" fn GetSystemInfo(*SystemInfo) callconv(.winapi) void;
     extern "kernel32" fn VirtualAlloc(?*anyopaque, usize, u32, u32) callconv(.winapi) ?[*]u8;
     extern "kernel32" fn VirtualProtect(*anyopaque, usize, u32, *u32) callconv(.winapi) c_int;
     extern "kernel32" fn VirtualFree(*anyopaque, usize, u32) callconv(.winapi) c_int;
@@ -20,6 +33,13 @@ pub fn policyAllowed(flags: u32) bool {
 }
 
 pub const Api = struct {
+    pub fn pageSize(_: *@This()) Error!usize {
+        if (comptime !supported) return error.Unsupported;
+        var info: Win.SystemInfo = undefined;
+        Win.GetSystemInfo(&info);
+        if (info.page_size == 0) return error.InvalidLayout;
+        return info.page_size;
+    }
     pub fn queryPolicy(_: *@This()) Error!void {
         if (comptime !supported) return error.Unsupported;
         var flags: u32 = 0;

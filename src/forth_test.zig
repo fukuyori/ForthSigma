@@ -2,6 +2,7 @@
 
 comptime {
     _ = @import("tests/native_memory_test.zig");
+    _ = @import("tests/native_x64_test.zig");
     _ = @import("tests/task_exclusion_test.zig");
     _ = @import("tests/task_cancel_memory_test.zig");
     _ = @import("tests/task_wait_test.zig");

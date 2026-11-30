@@ -5,9 +5,13 @@ const windows = @import("../core/native_windows.zig");
 const types = @import("../core/native_types.zig");
 const Fake = struct {
     bytes: [4096]u8 = undefined,
+    page_size: usize = 4096,
     events: [32]u8 = undefined,
     count: usize = 0,
     fail: u8 = 0,
+    pub fn pageSize(self: *@This()) memory.Error!usize {
+        return self.page_size;
+    }
     fn event(self: *@This(), id: u8, err: memory.Error) memory.Error!void {
         self.events[self.count] = id;
         self.count += 1;
@@ -127,6 +131,7 @@ test "native unsupported targets reject every OS API at comptime" {
     var bytes: [8]u8 = undefined;
     var entry = unwind;
     try testing.expectError(error.Unsupported, api.queryPolicy());
+    try testing.expectError(error.Unsupported, api.pageSize());
     try testing.expectError(error.Unsupported, api.allocateRW(8));
     try testing.expectError(error.Unsupported, api.protectRX(&bytes));
     try testing.expectError(error.Unsupported, api.flush(&bytes));
@@ -165,4 +170,21 @@ test "native Windows dedicated pages publication and OS cleanup" {
 test "native CFG and unknown policy flags are rejected" {
     try testing.expect(windows.policyAllowed(0));
     for (0..32) |bit| try testing.expect(!windows.policyAllowed(@as(u32, 1) << @intCast(bit)));
+}
+
+test "native page accounting uses injected OS page size" {
+    var manager: Manager = .{ .api = .{ .page_size = 1024 }, .limit = 4096 };
+    var unit: types.CodeUnit = .{};
+    try manager.allocate(&unit, 1025);
+    try testing.expectEqual(@as(usize, 2048), manager.used);
+    try testing.expectEqual(@as(usize, 2048), unit.memory.?.len);
+    manager.retire(&unit);
+    try manager.release(&unit);
+    manager.api.page_size = 0;
+    try testing.expectError(error.InvalidLayout, manager.allocate(&unit, 1));
+    manager.api.page_size = 1536;
+    try manager.allocate(&unit, 1537);
+    try testing.expectEqual(@as(usize, 3072), manager.used);
+    manager.retire(&unit);
+    try manager.release(&unit);
 }

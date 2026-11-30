@@ -1,6 +1,8 @@
 //! OS-independent ownership of a dedicated native code allocation.
 pub const Level = enum { off, l0, l1 };
 pub const Phase = enum { building, published, retired, released };
+pub const Label = struct { index: usize };
+pub const Relocation = struct { displacement: usize, target: Label };
 pub const RuntimeFunction = extern struct {
     begin: u32,
     end: u32,

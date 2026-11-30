@@ -1,0 +1,38 @@
+//! Windows x64 fixed host frame. Internal colon entries never change RSP.
+const x64 = @import("native_x64.zig");
+const types = @import("native_types.zig");
+pub const frame_size = 56;
+pub const state_slot = 32;
+pub const result_slot = 40;
+pub const prologue_size = 4;
+pub const internal_entry = 12;
+
+/// Every unit starts with this prefix; cross-unit jumps skip it. This makes
+/// its internal body describe the same active frame even after a D22 jump.
+pub fn emitHostEntry(encoder: *x64.Encoder) x64.Error!void {
+    if (encoder.len != 0) return error.InvalidLabel;
+    if (encoder.buffer.len < internal_entry) return error.NoSpace;
+    try encoder.emitBytes(&.{ 0x48, 0x83, 0xec, frame_size });
+    try encoder.emitStore(.rsp, state_slot, .rcx);
+}
+
+pub fn emitStateArgument(encoder: *x64.Encoder) x64.Error!void {
+    try encoder.emitLoad(.rcx, .rsp, state_slot);
+}
+
+pub fn emitHostExit(encoder: *x64.Encoder) x64.Error!void {
+    try encoder.emitBytes(&.{ 0x48, 0x83, 0xc4, frame_size, 0xc3 });
+}
+
+/// Code must already be resolved. Metadata follows code, DWORD-aligned.
+/// One ALLOC_SMALL operation exactly matches sub rsp,56 at offset four.
+pub fn emitUnwind(encoder: *x64.Encoder) x64.Error!types.RuntimeFunction {
+    const code_len = encoder.len;
+    if (code_len < internal_entry or code_len > 0xfffffff0) return error.DisplacementOverflow;
+    const padding = (4 - code_len % 4) % 4;
+    if (encoder.buffer.len - encoder.len < padding + 8) return error.NoSpace;
+    for (0..padding) |_| try encoder.emitBytes(&.{0});
+    const offset = encoder.len;
+    try encoder.emitBytes(&.{ 1, prologue_size, 1, 0, prologue_size, 0x62, 0, 0 });
+    return .{ .begin = 0, .end = @intCast(code_len), .unwind = @intCast(offset) };
+}

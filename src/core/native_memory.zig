@@ -18,8 +18,10 @@ pub fn Manager(comptime Api: type) type {
             if (unit.phase != .released or unit.memory != null) return error.InvalidState;
             if (self.stopped) return error.Limit;
             if (size == 0) return error.InvalidLayout;
-            const rounded = std.math.add(usize, size, 4095) catch return error.Overflow;
-            const bytes = rounded & ~@as(usize, 4095);
+            const page_size = try self.api.pageSize();
+            if (page_size == 0) return error.InvalidLayout;
+            const rounded = std.math.add(usize, size, page_size - 1) catch return error.Overflow;
+            const bytes = rounded / page_size * page_size;
             const total = std.math.add(usize, self.used, bytes) catch return error.Overflow;
             if (total > self.limit or self.next_serial == std.math.maxInt(u64)) {
                 self.stopped = true;
