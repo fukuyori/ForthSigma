@@ -1122,3 +1122,213 @@ test "S8 float binary local depth preserves partial underflow" {
         }
     }
 }
+
+test "S9 direct token and cell TO preserve partial stack and error priority" {
+    for (0..8) |variant| {
+        var oa = support.Output{};
+        var ob = support.Output{};
+        const p = try Pair.init(&oa, &ob, "10 VALUE VAL : RUN 0 ;");
+        defer p.deinit();
+        for ([_]*forth.State{ p.a, p.b }) |m| {
+            const run = m.words[try m.lookupOrFail("RUN")];
+            const id = try m.lookupOrFail("VAL");
+            m.code[run.code_start] = if (variant < 2)
+                .{ .kind = .execution_token, .value = -123 }
+            else
+                .{ .kind = .store_value, .value = if (variant == 7) -1 else id };
+            if (variant == 1) {
+                @memset(m.data_stack, 42);
+                m.data_depth = m.data_stack.len;
+            }
+            if (variant >= 4) try m.push(77);
+            if (variant == 3 or variant == 5) m.words[id].value = -1;
+            // STORE-VALUE's cell fallback also applies to non-VALUE word kinds.
+            if (variant == 6) m.words[id].kind = .constant;
+        }
+        try p.run(&oa, &ob, "RUN");
+    }
+}
+
+test "S9 boundary value survives nested EXECUTE CATCH locals and handoff" {
+    const cases = [_][]const u8{
+        ": INC 1+ ; : RUN 0 12 0 DO ['] INC EXECUTE LOOP ;",
+        ": INNER {: x :} x 1+ ; : MID ['] INNER CATCH ; : RUN 40 ['] MID CATCH ;",
+        ": BAD {: x :} x -1 @ ; : MID ['] BAD CATCH ; : RUN 40 ['] MID CATCH ;",
+        ": STOP BYE ; : RUN ['] STOP CATCH -1 @ ;",
+        ": REC RECURSIVE DUP IF 1- ['] REC CATCH THROW ELSE DROP THEN ; : RUN 64 ['] REC CATCH ;",
+    };
+    for (cases) |source| {
+        var oa = support.Output{};
+        var ob = support.Output{};
+        const p = try Pair.init(&oa, &ob, source);
+        defer p.deinit();
+        try p.run(&oa, &ob, "RUN");
+    }
+}
+
+test "S9 zero THROW in nested success CATCH keeps later failures and halt" {
+    const cases = [_][]const u8{
+        ": RUN 0 THROW 42 ;",
+        ": RUN THROW ;",
+        ": RUN 0 THROW -1 @ ;",
+        ": INNER 0 THROW 7 ; : RUN ['] INNER CATCH ;",
+        ": INNER 0 THROW BYE ; : RUN ['] INNER CATCH -1 @ ;",
+        ": INNER 0 THROW 77 THROW ; : MID ['] INNER CATCH THROW ; : RUN ['] MID CATCH ;",
+        ": RUN 0 ['] THROW EXECUTE 42 ;",
+    };
+    for (cases) |source| {
+        var oa = support.Output{};
+        var ob = support.Output{};
+        const p = try Pair.init(&oa, &ob, source);
+        defer p.deinit();
+        try p.run(&oa, &ob, "RUN");
+    }
+}
+
+test "S9 zero THROW consumes pending output error after pop" {
+    for ([_][]const u8{ ": RUN 0 THROW 7 ;", ": INNER 0 THROW ; : RUN ['] INNER CATCH ;" }) |source| {
+        var oa = support.Output{};
+        var ob = support.Output{};
+        const p = try Pair.init(&oa, &ob, source);
+        defer p.deinit();
+        p.a.output_error = -37;
+        p.b.output_error = -37;
+        try p.run(&oa, &ob, "RUN");
+    }
+}
+
+test "S9 dynamic colon CATCH preserves deferred depth and fallback errors" {
+    const cases = [_][]const u8{
+        "DEFER D1 DEFER D2 ' CATCH IS D2 ' D2 IS D1 : LEAF 7 ; : RUN ['] LEAF D1 ;",
+        "DEFER D1 DEFER D2 ' CATCH-NOBT IS D2 ' D2 IS D1 : LEAF 77 THROW ; : RUN ['] LEAF D1 ;",
+        "SYNONYM SC CATCH : LEAF 7 ; : RUN ['] LEAF ['] SC EXECUTE ;",
+        "DEFER D1 DEFER D2 ' D2 IS D1 : LEAF 7 ; : RUN ['] LEAF D1 ;",
+        "DEFER D1 DEFER D2 ' D2 IS D1 ' D1 IS D2 : LEAF 7 ; : RUN ['] LEAF D1 ;",
+    };
+    for (cases) |source| for (0..4) |variant| {
+        var oa = support.Output{};
+        var ob = support.Output{};
+        const p = try Pair.init(&oa, &ob, source);
+        defer p.deinit();
+        for ([_]*forth.State{ p.a, p.b }) |m| {
+            if (variant == 1) m.call_depth = m.frames.len - 2;
+            if (variant == 2) m.call_depth = m.frames.len - 3;
+            if (variant == 3) {
+                if (m.lookup("D2")) |id| m.words[id].value = -1;
+            }
+        }
+        try p.run(&oa, &ob, "RUN");
+    };
+}
+
+test "S9 empty DO loop stays fast including wrap" {
+    const cases = [_][]const u8{
+        ": RUN 1 0 DO LOOP 7 ;",
+        ": RUN 100 0 DO LOOP 7 ;",
+        ": RUN 0 -3 DO LOOP 7 ;",
+        ": RUN -9223372036854775808 9223372036854775807 DO LOOP 7 ;",
+        ": INNER 3 0 DO LOOP ; : RUN 5 0 DO INNER LOOP 7 ;",
+    };
+    for (cases) |source| {
+        var oa = support.Output{};
+        var ob = support.Output{};
+        const p = try Pair.init(&oa, &ob, source);
+        defer p.deinit();
+        try p.run(&oa, &ob, "RUN");
+        try std.testing.expectEqual(@as(usize, 0), p.a.fast_loop_test_handoffs);
+    }
+    var oa = support.Output{};
+    var ob = support.Output{};
+    const p = try Pair.init(&oa, &ob, ": RUN 0 8 0 DO I + LOOP ;");
+    defer p.deinit();
+    try p.run(&oa, &ob, "RUN");
+    try std.testing.expectEqual(@as(usize, 0), p.a.fast_loop_test_handoffs);
+}
+
+test "S9 tiny dynamic colon stays fast preserving token and PC behavior" {
+    const cases = [_][]const u8{
+        ": LEAF 1+ ; : RUN 40 ['] LEAF EXECUTE ;",
+        ": LEAF 7 ; : RUN ['] LEAF EXECUTE ;",
+        ": LEAF ; : RUN ['] LEAF EXECUTE ;",
+        ": LEAF DROP ; : RUN ['] LEAF EXECUTE ;",
+        ": LEAF @ ; : RUN -1 ['] LEAF EXECUTE ;",
+        ": LEAF THROW ; : MID 77 ['] LEAF EXECUTE ; : RUN ['] MID CATCH ;",
+        ": LEAF BYE ; : RUN ['] LEAF EXECUTE -1 @ ;",
+        "SYNONYM PLUS 1+ : LEAF PLUS ; SYNONYM SL LEAF : RUN 40 ['] SL EXECUTE ;",
+    };
+    for (cases) |source| {
+        var oa = support.Output{};
+        var ob = support.Output{};
+        const p = try Pair.init(&oa, &ob, source);
+        defer p.deinit();
+        try p.run(&oa, &ob, "RUN");
+        if (!p.a.halted) try std.testing.expectEqual(@as(usize, 0), p.a.fast_loop_test_handoffs);
+    }
+    var oa = support.Output{};
+    var ob = support.Output{};
+    const p = try Pair.init(&oa, &ob, ": LEAF 1+ 1+ ; : RUN 40 ['] LEAF EXECUTE ;");
+    defer p.deinit();
+    try p.run(&oa, &ob, "RUN");
+    try std.testing.expectEqual(@as(usize, 0), p.a.fast_loop_test_handoffs);
+}
+
+test "S9 CATCH stays fast on every entry preserving argument behavior" {
+    const cases = [_][]const u8{
+        ": LEAF 1+ 1+ ; : RUN 40 ['] LEAF CATCH ;",
+        ": LEAF 1+ 1+ ; : RUN 40 ['] LEAF CATCH-NOBT ;",
+        ": LEAF 1+ 1+ ; : RUN 40 ['] LEAF ['] CATCH EXECUTE ;",
+        "SYNONYM SC CATCH : LEAF 1+ 1+ ; : RUN 40 ['] LEAF SC ;",
+        "DEFER DC ' CATCH IS DC : LEAF 1+ 1+ ; : RUN 40 ['] LEAF DC ;",
+        ": RUN CATCH ;",
+        ": RUN -1 CATCH ;",
+    };
+    for (cases) |source| {
+        var oa = support.Output{};
+        var ob = support.Output{};
+        const p = try Pair.init(&oa, &ob, source);
+        defer p.deinit();
+        try p.run(&oa, &ob, "RUN");
+        try std.testing.expectEqual(@as(usize, 0), p.a.fast_loop_test_handoffs);
+    }
+}
+
+test "S9 direct colon CATCH builtin tags stay in the fast loop" {
+    inline for (.{ defs.OpKind.builtin, defs.OpKind.call_builtin }) |kind| {
+        for ([_][]const u8{ "CATCH", "CATCH-NOBT" }) |name| {
+            var oa = support.Output{};
+            var ob = support.Output{};
+            const source = try std.fmt.allocPrint(std.testing.allocator, ": LEAF 1+ ; : RUN 40 ['] LEAF {s} ;", .{name});
+            defer std.testing.allocator.free(source);
+            const p = try Pair.init(&oa, &ob, source);
+            defer p.deinit();
+            for ([_]*forth.State{ p.a, p.b }) |m| {
+                const run = m.words[try m.lookupOrFail("RUN")];
+                const id = try m.lookupOrFail(name);
+                m.code[run.code_end - 2] = .{
+                    .kind = kind,
+                    .value = if (kind == .builtin) @backingInt(m.words[id].builtin) else id,
+                };
+            }
+            try p.run(&oa, &ob, "RUN");
+            try std.testing.expect(p.a.fast_loop_test_entries != 0);
+            try std.testing.expectEqual(@as(usize, 0), p.a.fast_loop_test_handoffs);
+        }
+    }
+}
+
+test "S9 combined float underflow preserves partial depth through a caller" {
+    if (!@import("build_options").float) return;
+    inline for (.{ "F+", "F-", "F*", "F/" }) |op| {
+        for (0..4) |count| {
+            var oa = support.Output{};
+            var ob = support.Output{};
+            const p = try Pair.init(&oa, &ob, ": INNER {: x :} " ++ op ++ " x ; : RUN 7 INNER ;");
+            defer p.deinit();
+            for ([_]*forth.State{ p.a, p.b }) |m| {
+                for (0..count) |i| try m.fpush(@floatFromInt(i + 1));
+            }
+            try p.run(&oa, &ob, "RUN");
+            if (count < 2) try std.testing.expectEqual(@as(usize, 0), p.a.float_depth);
+        }
+    }
+}

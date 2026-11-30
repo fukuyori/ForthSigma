@@ -306,3 +306,19 @@ Linuxのempty-loopでは通常LOOP反復の後方jump検査は残る。Windows�
 float 二項演算は演算中の float 深さをローカルに置く。２回の pop と push の各検査を残し、成功時の深さ書戻しを最後の１回にする。２回目の pop で underflow になった場合も、先に消費した１要素を復元しない。float_literal は従来の容量検査付き fpush をインライン実行する。cell VALUE の add_value は readCell→ローカル pop→writeCell とし、型別のその他の VALUE は既存 addToValue を使う。除外 builtin、wordId、メモリー範囲、書込み通知も維持する。
 
 DO/LOOP のジャンプ先検証、loop mode の判定、および fetch/store の論理メモリー検証は削除しない。Linux のコード配置やレジスター割当てが実測悪化の原因かどうかは、逆アセンブルだけでは確定しない。Stage 8 の生成コード、差分試験、検証ログの詳細は `.work/vm-speed/e2/S8-notes.md` に記録する。速度の合否は別途測定する。
+
+## 15. Stage 9：網羅的dispatchと境界の選択
+
+runHotの末尾はelseで残りのOpKindを受けていた。Linux x86_64の生成コードでは、この形が各命令末尾にタグ上限の比較・条件ジャンプと7bitマスクを残していた。残りの正当なタグをすべて明示してswitchを網羅的にすると、これらの余分な処理が消えた。正本OpKind、タグ番号、画像形式は変えない。未知のタグを追加すると網羅性のコンパイル検査で更新漏れを検出できる。分岐先PCの検証、stack/memoryの検査は別物であり維持する。
+
+セルstore_valueはwordId・除外builtin検査の後、ローカルpop→writeCellを行う。型付き・文字列VALUEは既存helperを使う。execution_tokenはliteralと同じ容量検査付きpushとし、xtの有効性検査をそのpushへ追加しない。
+
+float二項演算は深さ0/1のエラーをまとめて検査する。どちらも既存の2 popは深さ0で終わり、要素には書き込まないため、その結果を明示してFloatStackUnderflowを返す。深さ2以上は同じ順序のa/bと演算式で結果を書き、最終深さを1回保存する。部分消費、除外builtinの検査順序は変えない。
+
+空DO/?DO本体、長さ1〜2のcolon EXECUTE、CATCH/CATCH-NOBTの全入口を既存ループへ引き渡す方針は検討したが、採用しなかった。引き渡すと `src/forth.zig` の `use_fast = false;` により、その実行が終わるまで高速ループへ戻らず、後続の実プログラムでも高速ループの利点を失うためである。
+
+これらは段階⑧と同じ経路で実行する。空DO/?DOに専用のadmission判定を置かず、短いcolon EXECUTEも通常の高速colon呼出し・復帰を使う。CATCH/CATCH-NOBTの直接入口（builtin/call_builtin）では、colon xtかつ呼出し容量がある場合、段階⑧と同じ判定でfastSlowOperationを経由せずenterCatch(false, ...)を直接呼ぶ。eligibleでなければhotHandoffへ渡し、継続時にはrangeを更新する。その他の入口とcall/EXECUTE/SYNONYM/DEFER経由は既存の共通処理を利用して高速ループ内で継続する。共通enterCatchとCatchContextは変更しない。エラー、停止、範囲外PCなどに対する従来の境界検査は維持する。
+
+主な性能の合否基準は、Arduboyのゲームなど実際のプログラムで高速ループが速いこととする。EXECUTE・CATCHのマイクロベンチマークは従来の上限を超えてもよい。S9差分試験は既存ループとの状態・エラー比較を維持し、該当ケースでは引き渡し回数0も確認する。BYEによる停止境界は従来どおり扱う。
+
+runHot/runOperationsLoopの先頭を64バイト境界に指定する。後者は共通の配置変更であり、既存ループの命令本体は変えない。機械語、各単独試作の採否、試験、短縮計時は `.work/vm-speed/e2/S9-notes.md` に記録する。CPU内部の機構の寄与分解と正式な合否は未確認であり、短縮比較を正式測定に読み替えない。

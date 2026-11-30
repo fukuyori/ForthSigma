@@ -2071,7 +2071,7 @@ pub const State = struct {
         return result;
     }
 
-    fn runOperationsLoop(self: *State, comptime counted: bool, comptime worker: bool, initial_running: Running, entry_frames: usize, entry_catches: usize) RuntimeError!void {
+    fn runOperationsLoop(self: *State, comptime counted: bool, comptime worker: bool, initial_running: Running, entry_frames: usize, entry_catches: usize) align(64) RuntimeError!void {
         // The loop owns its current frame. After an error, the driver restores
         // its next input from the saved CATCH frame rather than this local.
         comptime {

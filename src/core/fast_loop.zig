@@ -63,24 +63,24 @@ const pushValue = push;
 // Publish the partial depth on errors, but only the final depth on success.
 inline fn floatBinary(self: *forth.State, comptime kind: defs.OpKind) Error!void {
     if (comptime defs.isExcludedBuiltin(defs.primitiveBuiltin(kind))) return error.InvalidExecutionToken;
-    var depth = self.float_depth;
-    defer self.float_depth = depth;
+    const depth = self.float_depth;
+    if (depth < 2) {
+        // Both failed pop sequences finish at zero without writing an element.
+        self.float_depth = 0;
+        return error.FloatStackUnderflow;
+    }
     const stack = self.float_stack;
-    if (depth == 0) return error.FloatStackUnderflow;
-    depth -= 1;
-    const b = stack[depth];
-    if (depth == 0) return error.FloatStackUnderflow;
-    depth -= 1;
-    const a = stack[depth];
-    // Popping two values leaves room for one result, so no overflow check is needed.
-    stack[depth] = switch (kind) {
+    const b = stack[depth - 1];
+    const a = stack[depth - 2];
+    // Two consumed values leave room for the single result.
+    stack[depth - 2] = switch (kind) {
         .f_add => a + b,
         .f_sub => a - b,
         .f_mul => a * b,
         .f_div => a / b,
         else => unreachable,
     };
-    depth += 1;
+    self.float_depth = depth - 1;
 }
 
 // Frame values used only at calls and returns, kept apart from the dispatch locals.
@@ -184,7 +184,7 @@ pub fn countedActive(self: *forth.State) bool {
     return defs.debug_enabled and (self.step_limit != 0 or self.tracing or self.profile != null or self.keep_counting or self.cell_watch_count != 0 or self.stepper != .off or @import("execution_control.zig").active(self));
 }
 
-noinline fn runHot(self: *forth.State, boundary: *Boundary) HotResult {
+noinline fn runHot(self: *forth.State, boundary: *Boundary) align(64) HotResult {
     var pc: usize = boundary.running.pc;
     var range_start = boundary.range_start;
     var range_len = boundary.running.end_pc - range_start;
@@ -192,7 +192,7 @@ noinline fn runHot(self: *forth.State, boundary: *Boundary) HotResult {
     var depth = self.data_depth;
     var loop_depth = self.loop_depth;
     dispatch: switch (next(self, pc)) {
-        .literal => {
+        .literal, .execution_token => {
             const value = self.code[pc].value;
             pc += 1;
             depth = push(stack, depth, value) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
@@ -243,7 +243,30 @@ noinline fn runHot(self: *forth.State, boundary: *Boundary) HotResult {
             }
             continue :dispatch (next(self, pc));
         },
-        .execution_token, .counted_string, .string_literal, .store_value => {
+        .store_value => {
+            const op = self.code[pc];
+            pc += 1;
+            const id = self.wordId(op.value) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+            const word = self.words[id];
+            if (comptime defs.isExcludedBuiltin(.csv_quote)) {
+                if (word.builtin == .csv_quote or word.builtin == .csv_separator) return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, error.InvalidExecutionToken));
+            }
+            switch (word.kind) {
+                .fvalue, .two_value, .string_value => {
+                    self.data_depth = depth;
+                    const result = self.fastSlowOperation(op, boundary.running);
+                    depth = self.data_depth;
+                    result catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+                },
+                else => {
+                    const value = pop(stack, depth) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+                    depth = value.depth;
+                    self.writeCell(word.value, value.value) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+                },
+            }
+            continue :dispatch (next(self, pc));
+        },
+        .counted_string, .string_literal => {
             const op = self.code[pc];
             pc += 1;
             self.data_depth = depth;
@@ -533,7 +556,8 @@ noinline fn runHot(self: *forth.State, boundary: *Boundary) HotResult {
             range_len = boundary.running.end_pc - range_start;
             continue :dispatch (next(self, pc));
         },
-        else => |kind| {
+        // Enumerate the remaining tags so dispatch is exhaustive over canonical ops.
+        .compile_call, .builtin, .call_builtin, .print_string, .abort_string, .does, .local_execute, .positive_do, .unsigned_positive_do, .negative_do, .unsigned_negative_do, .inclusive_negative_do, .unsigned_inclusive_negative_do, .for_loop, .memory_up_do, .memory_down_do, .negative_loop, .next_loop => |kind| {
             if (classify(kind) != .slow) return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self));
             const op = self.code[pc];
             pc += 1;
