@@ -257,7 +257,7 @@ test "native injected pre-publication failure never exposes a unit" {
     try t.expectEqual(@as(usize, 0), m.native_cache.?.manager.used);
     m.native_fail_before_publish = false;
     try m.interpretLine(": GOOD 23 ;");
-    try t.expect(native.lookup(m, m.lookup("GOOD").?) != null);
+    try t.expect(native.lookup(m, m.lookup("GOOD").?) == null);
 }
 
 test "native revocation before cache allocation is permanent" {

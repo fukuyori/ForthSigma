@@ -31,6 +31,7 @@ pub fn restoreFreshWorker(state: *forth.State, image: []const u8, plan: *preflig
     try control.check(.restore_applied);
 }
 fn apply(state: *forth.State, plan: *const preflight.Plan, memory_is_fresh: bool) void {
+    @import("native_code.zig").invalidateAll(state);
     state.task_structure_epoch +|= 1;
     state.image_generation +%= 1;
     state.standard_input = .{};
@@ -83,7 +84,6 @@ fn apply(state: *forth.State, plan: *const preflight.Plan, memory_is_fresh: bool
     }
     putCell(state, map.blk_address, 0);
     state.names_used = @intCast(plan.names_used);
-    @import("native_code.zig").invalidateAll(state);
     state.word_count = @intCast(h.word_count);
     state.code_count = @intCast(h.code_count);
     state.data_here = h.data_here;

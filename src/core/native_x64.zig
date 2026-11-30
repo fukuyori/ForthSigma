@@ -109,6 +109,20 @@ pub const Encoder = struct {
         } else try self.emitBytes(&.{ 0xff, 0xe0 | low(reg) });
     }
 
+    pub fn emitBinary(self: *@This(), opcode: u8, dst: Register, src: Register) Error!void {
+        try self.emitBytes(&.{ rex(src, dst), opcode, 0xc0 | (low(src) << 3) | low(dst) });
+    }
+    pub fn emitMultiply(self: *@This(), dst: Register, src: Register) Error!void {
+        try self.emitBytes(&.{ rex(dst, src), 0x0f, 0xaf, 0xc0 | (low(dst) << 3) | low(src) });
+    }
+    pub fn emitConditionalJump(self: *@This(), condition: u4, target: Label) Error!void {
+        if (target.index >= self.label_count) return error.InvalidLabel;
+        if (self.relocation_count == self.relocations.len or self.buffer.len - self.len < 6) return error.NoSpace;
+        self.relocations[self.relocation_count] = .{ .displacement = self.len + 2, .target = target };
+        self.relocation_count += 1;
+        try self.emitBytes(&.{ 0x0f, 0x80 + @as(u8, condition), 0, 0, 0, 0 });
+    }
+
     /// Validate everything before patching; failed resolution changes no bytes.
     pub fn finish(self: *@This()) Error![]const u8 {
         for (self.labels[0..self.label_count]) |label| if (label == null) return error.UnresolvedLabel;

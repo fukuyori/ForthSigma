@@ -45,6 +45,7 @@ pub const Session = struct {
     serial: u64 = 0,
     unit: ?*native.Unit = null,
     exit_address: usize = 0,
+    vm_callee: bool = false,
 };
 pub fn allowedBuiltin(b: defs.Builtin) bool {
     return switch (b) {
@@ -154,6 +155,12 @@ pub fn buildPositionMap(map: *const PositionMap, code_len: usize) Error!void {
     if (map.terminal >= map.host_exit or map.host_exit >= code_len) return error.Ineligible;
 }
 pub fn compileL0(self: *forth.State, id: u16, unit: *native.Unit, a: std.mem.Allocator) !void {
+    return compileLevel(self, id, unit, a, .l0);
+}
+pub fn compileL1(self: *forth.State, id: u16, unit: *native.Unit, a: std.mem.Allocator) !void {
+    return compileLevel(self, id, unit, a, .l1);
+}
+fn compileLevel(self: *forth.State, id: u16, unit: *native.Unit, a: std.mem.Allocator, level: @import("native_types.zig").Level) !void {
     if (comptime !native.available) return error.Ineligible;
     if (self.no_native_code or self.native_invalidated) return error.Ineligible;
     if (unit.code.phase != .released or unit.code.memory != null) return error.InvalidState;
@@ -162,7 +169,7 @@ pub fn compileL0(self: *forth.State, id: u16, unit: *native.Unit, a: std.mem.All
     const w = self.words[id];
     const count: usize = w.code_end - w.code_start;
     // Two fixed-depth helper calls per Op, plus terminal and ABI metadata.
-    const size = try std.math.add(usize, try std.math.mul(usize, count, 96), 128);
+    const size = try std.math.add(usize, try std.math.mul(usize, count, if (level == .l1) 768 else 96), 128);
     unit.map.start_pc = w.code_start;
     unit.map.entries = try a.alloc(usize, count);
     unit.map.errors = try a.alloc(usize, count);
@@ -171,7 +178,13 @@ pub fn compileL0(self: *forth.State, id: u16, unit: *native.Unit, a: std.mem.All
     unit.map.ranges = try a.alloc(Position, count * 3 + 3);
     for (self.code[w.code_start..w.code_end], 0..) |op, i| {
         if ((op.kind == .call or op.kind == .call_colon) and op.value != id) {
-            const dep = cache.record(@intCast(op.value)).?.unit orelse return error.MissingDependency;
+            const record = cache.record(@intCast(op.value)).?;
+            const dep = record.unit orelse {
+                if (comptime @import("builtin").is_test) {
+                    if (record.vm_only) continue;
+                }
+                return error.MissingDependency;
+            };
             if (dep.code.phase != .published) return error.MissingDependency;
             unit.targets[i] = dep;
             var found = false;
@@ -188,18 +201,27 @@ pub fn compileL0(self: *forth.State, id: u16, unit: *native.Unit, a: std.mem.All
     unit.code.word_id = id;
     unit.code.op_start = w.code_start;
     unit.code.op_end = w.code_end;
-    unit.code.level = .l0;
-    var e = x64.Encoder{ .buffer = unit.code.memory.?, .labels = &.{}, .relocations = &.{} };
+    unit.code.level = level;
+    const labels = try a.alloc(?usize, count * 2);
+    defer a.free(labels);
+    const relocations = try a.alloc(x64.Relocation, count * 2);
+    defer a.free(relocations);
+    var e = x64.Encoder{ .buffer = unit.code.memory.?, .labels = labels, .relocations = relocations };
     try abi.emitHostEntry(&e);
+    try e.emitCallHelper(@intFromPtr(&resumeAddress));
+    try e.emitJumpRegister(.rax);
     unit.map.ranges[0] = .{ .start = 0, .end = e.len, .op_pc = w.code_start, .next_pc = w.code_start, .role = .host_entry };
     for (unit.map.entries, 0..) |*entry, i| {
         const pc: u16 = @intCast(w.code_start + i);
         entry.* = e.len;
-        try abi.emitStateArgument(&e);
-        try e.emitMov(.rdx, @intFromPtr(unit));
-        try e.emitMov(.r8, pc);
-        try e.emitCallHelper(@intFromPtr(@import("native_helpers.zig").helperFor(self, self.code[pc])));
         const op = self.code[pc];
+        const direct = level == .l1 and try @import("native_l1.zig").emit(self, &e, unit, pc);
+        if (!direct) {
+            try abi.emitStateArgument(&e);
+            try e.emitMov(.rdx, @intFromPtr(unit));
+            try e.emitMov(.r8, pc);
+            try e.emitCallHelper(@intFromPtr(@import("native_helpers.zig").helperFor(self, op)));
+        }
         const colon = op.kind == .call or op.kind == .call_colon;
         if (!colon) {
             try e.emitMovRegister(.r9, .rax);
@@ -211,7 +233,9 @@ pub fn compileL0(self: *forth.State, id: u16, unit: *native.Unit, a: std.mem.All
         unit.map.ranges[1 + i * 3] = .{ .start = entry.*, .end = e.len, .op_pc = pc, .next_pc = pc + 1, .role = .helper };
         const at = e.len;
         if (colon) {
-            try emitColonJump(&e, unit.targets[i] orelse unit);
+            if (unit.targets[i] orelse if (op.value == id) unit else null) |target| {
+                try emitColonJump(&e, target);
+            } else try abi.emitHostExit(&e);
         } else try emitExitJump(&e);
         unit.map.ranges[2 + i * 3] = .{ .start = at, .end = e.len, .op_pc = pc, .next_pc = pc + 1, .role = .dispatch };
         unit.map.errors[i] = e.len;
@@ -312,6 +336,10 @@ fn directPrimitive(self: *forth.State, builtin: defs.Builtin) forth.RuntimeError
         else => return error.InvalidExecutionToken,
     }
 }
+fn resumeAddress(self: *forth.State) callconv(.c) usize {
+    const session = &self.native_cache.?.session;
+    return address(session.unit.?, session.unit.?.map.entry(session.running.pc).?);
+}
 fn address(unit: *const native.Unit, offset: usize) usize {
     return @intFromPtr(unit.code.memory.?.ptr) + offset;
 }
@@ -330,7 +358,7 @@ fn step(self: *forth.State, unit: *native.Unit, pc: u64, status: u32) callconv(.
 /// to a compile-time target, skipping its host prologue, without a resolver.
 pub fn emitColonJump(e: *x64.Encoder, target: *native.Unit) !void {
     try e.emitBytes(&.{ 0x85, 0xc0, 0x75, 13 });
-    try e.emitJumpAbsolute(address(target, abi.internal_entry));
+    try e.emitJumpAbsolute(address(target, target.map.entries[0]));
 }
 pub fn emitExitJump(e: *x64.Encoder) !void {
     try e.emitJumpRegister(.rax);

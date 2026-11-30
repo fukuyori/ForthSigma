@@ -118,6 +118,7 @@ const Probe = struct {
     max: usize = 0,
     max_depth: usize = 0,
     samples: usize = 0,
+    observer_site: usize = 0,
     invalid_frame: bool = false,
     failure_calls: usize = 0,
     failure_frames: usize = 0,
@@ -128,8 +129,14 @@ const Probe = struct {
         const sp = asm volatile ("movq %%rsp, %[out]"
             : [out] "=r" (-> usize),
         );
-        p.min = @min(p.min, sp);
-        p.max = @max(p.max, sp);
+        // L1 finished() and L0 checked() have different fixed helper frames.
+        // Compare the same observer call site across Forth recursion depths.
+        const site = @returnAddress();
+        if (p.observer_site == 0) p.observer_site = site;
+        if (p.observer_site == site) {
+            p.min = @min(p.min, sp);
+            p.max = @max(p.max, sp);
+        }
         p.max_depth = @max(p.max_depth, m.frame_depth);
         p.samples += 1;
         const cache = m.native_cache.?;
@@ -200,7 +207,7 @@ test "native D22 constant RSP across actual recursion and static jump bytes" {
             try t.expectEqualSlices(u8, &.{ 0x85, 0xc0, 0x75, 13, 0x49, 0xbb }, bytes[0..6]);
             try t.expectEqualSlices(u8, &.{ 0x41, 0xff, 0xe3 }, bytes[14..17]);
             const target = unit.targets[r.op_pc - unit.map.start_pc] orelse unit;
-            try t.expectEqual(@intFromPtr(target.code.memory.?.ptr) + abi.internal_entry, std.mem.readInt(u64, bytes[6..14], .little));
+            try t.expectEqual(@intFromPtr(target.code.memory.?.ptr) + target.map.entries[0], std.mem.readInt(u64, bytes[6..14], .little));
         }
     }
 }

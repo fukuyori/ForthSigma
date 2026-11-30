@@ -194,8 +194,8 @@ test "native proof counts executed operation kinds and single failure exit" {
     const p = try Pair.init(&oa, &ob, ": RUN 1 DUP + DROP 9 NIP 71 ;");
     defer p.deinit();
     try p.run(&oa, &ob, "RUN");
-    try t.expectEqual(@as(u64, 2), p.a.native_proof.l0[@backingInt(defs.OpKind.literal)]);
-    try t.expectEqual(@as(u64, 1), p.a.native_proof.l0[@backingInt(defs.OpKind.nip)]);
+    try t.expectEqual(@as(u64, 2), p.a.native_proof.l0[@backingInt(defs.OpKind.literal)] + p.a.native_proof.l1[@backingInt(defs.OpKind.literal)]);
+    try t.expectEqual(@as(u64, 1), p.a.native_proof.l0[@backingInt(defs.OpKind.nip)] + p.a.native_proof.l1[@backingInt(defs.OpKind.nip)]);
     try t.expectEqual(@as(u64, 6), p.a.native_proof.total());
     try t.expectEqual(@as(u64, 1), p.a.native_proof.vm[@backingInt(native.Reason.failure)]);
     try t.expectEqual(p.a.words[p.a.lookup("RUN").?].code_start + 6, p.a.native_proof.last_pc);
@@ -282,12 +282,12 @@ test "native worker counted reentry and non-normal loop entries stay in VM" {
     if (comptime proof) try t.expectEqual(@as(u64, 0), p.a.native_proof.total());
 }
 
-test "native stage four rejects VM handoff with a pending caller" {
+test "native VM pending caller accepts a natural-end native callee" {
     var oa: support.Output = .{};
     var ob: support.Output = .{};
     var p = try Pair.init(&oa, &ob, ": LEAF 1 2 + 3 + ; : RUN LEAF 9 1 1 / DROP ;");
     defer p.deinit();
-    p.require_native = false;
+    p.mixed = true;
     p.a.fast_loop_test_mode = true;
     const id = p.a.lookup("LEAF").?;
     for ([_]*forth.State{ p.a, p.b }) |m| {
@@ -297,5 +297,5 @@ test "native stage four rejects VM handoff with a pending caller" {
     native.onDefinition(p.a, id, true);
     try p.run(&oa, &ob, "RUN");
     try support.expectStack(p.a, &.{ 6, 8, 9 });
-    try t.expect(p.a.fast_loop_test_handoffs != 0);
+    try t.expectEqual(@as(usize, 0), p.a.fast_loop_test_handoffs);
 }

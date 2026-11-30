@@ -46,11 +46,16 @@ fn checked(self: *forth.State, unit: *native.Unit, pc: u64) u32 {
     };
     if (op.kind == .call or op.kind == .call_colon) {
         const cache = self.native_cache.?;
-        const target = unit.targets[@as(usize, @intCast(pc)) - unit.map.start_pc] orelse unit;
+        const target = unit.targets[@as(usize, @intCast(pc)) - unit.map.start_pc];
         cache.continuations[self.frame_depth - 1] = .{ .serial = unit.code.serial, .offset = unit.map.entry(@intCast(pc + 1)).?, .unit = unit };
-        target.code.references += 1;
-        session.unit = target;
-        session.serial = target.code.serial;
+        if (target orelse if (op.value == unit.code.word_id) unit else null) |callee| {
+            callee.code.references += 1;
+            session.unit = callee;
+            session.serial = callee.code.serial;
+        } else {
+            unit.code.references += 1;
+            session.vm_callee = true;
+        }
     }
     return if (done) complete else next;
 }
@@ -84,7 +89,17 @@ pub fn leaveColon(self: *forth.State) usize {
     const caller = continuation.unit.?;
     stdAssert(caller.code.serial == continuation.serial);
     const current = session.unit.?;
-    stdAssert(self.returnToCaller(&session.running, session.entry_frames) catch unreachable);
+    const returned = self.returnToCaller(&session.running, session.entry_frames) catch |err| {
+        // returnToCaller already consumed the frame, including on a failed
+        // CATCH result push. Transfer the execution root before leaving.
+        session.unit = caller;
+        session.serial = continuation.serial;
+        current.code.references -= 1;
+        session.pending_error = err;
+        if (defs.debug_enabled) self.failed_pc = session.running.pc;
+        return session.exit_address;
+    };
+    stdAssert(returned);
     session.unit = caller;
     session.serial = continuation.serial;
     current.code.references -= 1;

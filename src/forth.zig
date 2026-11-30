@@ -491,6 +491,10 @@ pub const State = struct {
     native_test_context: if (@import("builtin").is_test) ?*anyopaque else void = if (@import("builtin").is_test) null else {},
     native_proof: if (@import("build_options").native_code_proof) @import("core/native_code.zig").Proof else void = if (@import("build_options").native_code_proof) .{} else {},
     native_invalidated: bool = false,
+    native_blocked: if (@import("core/native_code.zig").available) bool else void = if (@import("core/native_code.zig").available) false else {},
+    native_run_depth: if (@import("core/native_code.zig").available) usize else void = if (@import("core/native_code.zig").available) 0 else {},
+    native_force_l0: if (@import("builtin").is_test) bool else void = if (@import("builtin").is_test) false else {},
+    native_omit_next: if (@import("builtin").is_test) bool else void = if (@import("builtin").is_test) false else {},
     native_limit: usize = 0,
     native_fail_before_publish: if (@import("builtin").is_test) bool else void = if (@import("builtin").is_test) false else {},
 
@@ -1657,6 +1661,13 @@ pub const State = struct {
             },
             .colon => try self.executeColon(worker, id, word),
             .deferred => {
+                const native_blocked = if (comptime @import("core/native_code.zig").available) self.native_blocked else {};
+                if (comptime @import("core/native_code.zig").available) {
+                    self.native_blocked = true;
+                }
+                defer if (comptime @import("core/native_code.zig").available) {
+                    self.native_blocked = native_blocked;
+                };
                 const action = try self.readCell(word.value);
                 // gforth warns and goes on when a DEFER has no action yet.
                 if (action == words_defining.uninitialized_defer) {
@@ -2001,6 +2012,16 @@ pub const State = struct {
         // and returns per call made word nesting slow. Whatever ends the loop, an error
         // included, leaves the nesting depth, the frames, and the local-variable area as
         // they were on entry, as the calls of their own did.
+        const native_blocked = if (comptime @import("core/native_code.zig").available) self.native_blocked else {};
+        if (comptime @import("core/native_code.zig").available) {
+            self.native_blocked = native_blocked or self.native_run_depth != 0 or
+                (if (defining_word) |id| self.words[id].quotation else true);
+            self.native_run_depth += 1;
+        }
+        defer if (comptime @import("core/native_code.zig").available) {
+            self.native_run_depth -= 1;
+            self.native_blocked = native_blocked;
+        };
         const entry_frames = self.frame_depth;
         const entry_call_depth = self.call_depth;
         const entry_locals_top = self.locals_top;
@@ -2047,8 +2068,14 @@ pub const State = struct {
         use_fast = use_fast and !self.no_fast_loop;
         while (true) {
             const result: RuntimeError!@import("core/fast_loop.zig").Result = native_entry: {
-                const outcome = @import("core/native_code.zig").tryRun(self, &running, entry_frames, counted, worker) catch |err| break :native_entry err;
-                if (outcome == .complete) return;
+                if (comptime @import("core/native_code.zig").available) {
+                    const outcome = @import("core/native_code.zig").tryRun(self, &running, entry_frames, counted, worker) catch |err| break :native_entry err;
+                    if (outcome == .complete) {
+                        const returned = self.returnToCaller(&running, entry_frames) catch |err| break :native_entry err;
+                        if (!returned) return;
+                        continue;
+                    }
+                }
                 break :native_entry if (use_fast) @import("core/fast_loop.zig").run(self, &running, entry_frames) else slow: {
                     if (comptime defs.debug_enabled and !counted and !worker) {
                         if (@import("core/fast_loop.zig").countedActive(self)) {
@@ -2064,8 +2091,8 @@ pub const State = struct {
                     return;
                 };
             };
-            use_fast = false;
             const outcome = result catch |err| {
+                use_fast = false;
                 var failure = err;
                 while (true) {
                     if (failure == error.Quit or failure == error.StepLimit or failure == error.TaskCancelled or self.catch_depth == entry_catches) {
@@ -2083,6 +2110,7 @@ pub const State = struct {
                 continue;
             };
             if (outcome == .complete) return;
+            if (outcome == .handoff) use_fast = false;
         }
     }
 
@@ -2101,6 +2129,13 @@ pub const State = struct {
         comptime {
             if (worker and counted) @compileError("workers must not use counted execution");
         }
+        const native_blocked = if (comptime @import("core/native_code.zig").available) self.native_blocked else {};
+        if (comptime @import("core/native_code.zig").available) {
+            self.native_blocked = true;
+        }
+        defer if (comptime @import("core/native_code.zig").available) {
+            self.native_blocked = native_blocked;
+        };
         var until_poll: usize = 0;
         var running = initial_running;
         // Between boundaries, running.pc/end_pc may be stale. Use only its
@@ -2555,6 +2590,16 @@ pub const State = struct {
     }
 
     pub fn executeBuiltin(self: *State, builtin: Builtin) RuntimeError!void {
+        // This also covers interpreted EXECUTE/CATCH and host callbacks that
+        // enter without an enclosing runOperations. Pure native helpers retain
+        // their existing eligibility; opaque builtins cannot start a session.
+        const native_blocked = if (comptime @import("core/native_code.zig").available) self.native_blocked else {};
+        if (comptime @import("core/native_code.zig").available) {
+            self.native_blocked = native_blocked or !@import("core/native_codegen.zig").allowedBuiltin(builtin);
+        }
+        defer if (comptime @import("core/native_code.zig").available) {
+            self.native_blocked = native_blocked;
+        };
         // The table of excluded words is computed while this switch is expanded.
         @setEvalBranchQuota(10_000);
         const result: RuntimeError!void = switch (builtin) {

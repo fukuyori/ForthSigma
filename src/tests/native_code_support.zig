@@ -13,6 +13,7 @@ pub const Pair = struct {
     compare_unused_stack: bool = true,
     report_errors: bool = true,
     require_native: bool = true,
+    mixed: bool = false,
     pub fn init(oa: *support.Output, ob: *support.Output, source: []const u8) !Pair {
         if (comptime !native.available) return error.SkipZigTest;
         const a = try support.createMachine(oa);
@@ -68,10 +69,12 @@ pub const Pair = struct {
                 try std.testing.expectEqualSlices(u8, ob.stderr_bytes[0..ob.stderr_len], oa.stderr_bytes[0..oa.stderr_len]);
             }
         }
-        if (p.require_native) {
+        if (p.mixed) {
+            if (comptime proof_enabled) try std.testing.expect(p.a.native_proof.total() != 0);
+        } else if (p.require_native) {
             const unit = native.lookup(p.a, id) orelse return error.TestUnexpectedResult;
             const session = &p.a.native_cache.?.session;
-            const current = native.lookup(p.a, session.running.defining_word.?) orelse return error.TestUnexpectedResult;
+            const current = if (session.vm_callee) session.unit.? else native.lookup(p.a, session.running.defining_word.?) orelse return error.TestUnexpectedResult;
             try std.testing.expectEqual(current.code.serial, session.serial);
             try std.testing.expect(!p.a.native_cache.?.session.active);
             try std.testing.expectEqual(@as(usize, 0), unit.code.references);
@@ -87,7 +90,7 @@ pub const Pair = struct {
             try std.testing.expectEqual(@as(u64, 0), p.a.native_proof.total());
         }
     }
-    fn compare(p: Pair, oa: *support.Output, ob: *support.Output) !void {
+    pub fn compare(p: Pair, oa: *support.Output, ob: *support.Output) !void {
         inline for (.{ "data_depth", "return_depth", "float_depth", "loop_depth", "frame_depth", "call_depth", "catch_depth", "locals_top", "throw_code", "halted", "code_count", "word_count", "data_here", "output_error", "control_depth", "interpret_loop_depth", "hold_depth", "include_depth", "block_depth", "quote_depth", "backtrace_suppression", "backtrace_level" }) |field| {
             try std.testing.expectEqual(@field(p.b, field), @field(p.a, field));
         }

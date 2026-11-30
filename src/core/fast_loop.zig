@@ -7,7 +7,7 @@ const loops = @import("words_loops.zig");
 const calls = @import("inline_calls.zig");
 const Cell = map.Cell;
 const Error = forth.RuntimeError;
-pub const Result = enum(u16) { complete, handoff };
+pub const Result = enum(u16) { complete, handoff, resume_native };
 fn handoff(self: *forth.State) Result {
     if (@import("builtin").is_test) self.fast_loop_test_handoffs += 1;
     return .handoff;
@@ -89,6 +89,7 @@ const Boundary = struct {
     initial_start: usize,
     range_start: usize,
     entry_frames: usize,
+    native_allowed: if (@import("native_code.zig").available) bool else void = if (@import("native_code.zig").available) true else {},
 };
 
 const Entered = struct { pc: usize, eligible: bool };
@@ -484,6 +485,10 @@ noinline fn runHot(self: *forth.State, boundary: *Boundary) align(64) HotResult 
                 continue :dispatch (next(self, pc));
             }
             var id: u16 = undefined;
+            if (comptime @import("native_code.zig").available) {
+                if (op.kind == .execute) boundary.native_allowed = false;
+            }
+            const static_colon = if (comptime @import("native_code.zig").available) op.kind != .execute and op.value >= 0 and op.value < self.word_count and self.words[@intCast(op.value)].kind == .colon else {};
             if (op.kind == .execute) {
                 const xt = pop(stack, depth) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
                 depth = xt.depth;
@@ -491,6 +496,9 @@ noinline fn runHot(self: *forth.State, boundary: *Boundary) align(64) HotResult 
             } else id = self.wordId(op.value) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
             var word = &self.words[id];
             if (op.kind == .call and word.kind == .deferred) {
+                if (comptime @import("native_code.zig").available) {
+                    boundary.native_allowed = false;
+                }
                 const action = self.readCell(word.value) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
                 const target: ?u16 = if (action < 0 or action >= self.word_count) null else self.synonymTarget(@intCast(action));
                 if (target != null and self.words[target.?].kind == .colon) {
@@ -520,11 +528,21 @@ noinline fn runHot(self: *forth.State, boundary: *Boundary) align(64) HotResult 
                 continue :dispatch (next(self, pc));
             }
             if (word.kind != .colon) {
+                if (comptime @import("native_code.zig").available) {
+                    boundary.native_allowed = false;
+                }
                 boundary.running.pc = @intCast(pc);
                 self.data_depth = depth;
                 self.loop_depth = loop_depth;
                 if (defs.debug_enabled) self.outer_pc = @intCast(pc);
+                const native_blocked = if (comptime @import("native_code.zig").available) self.native_blocked else {};
+                if (comptime @import("native_code.zig").available) {
+                    self.native_blocked = true;
+                }
                 const result = self.wordInLoop(false, false, id, boundary.running);
+                if (comptime @import("native_code.zig").available) {
+                    self.native_blocked = native_blocked;
+                }
                 pc = boundary.running.pc;
                 depth = self.data_depth;
                 loop_depth = self.loop_depth;
@@ -538,6 +556,10 @@ noinline fn runHot(self: *forth.State, boundary: *Boundary) align(64) HotResult 
             }
             const entered = enterColon(self, boundary, id, pc) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
             pc = entered.pc;
+            if (comptime @import("native_code.zig").available) {
+                if (boundary.native_allowed and static_colon and @import("native_code.zig").lookup(self, id) != null and self.catch_depth == 0 and !self.in_counted and !countedActive(self))
+                    return finish(self, boundary, pc, depth, loop_depth, .{ .result = .resume_native });
+            }
             if (!entered.eligible) return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self));
             range_start = boundary.range_start;
             range_len = boundary.running.end_pc - range_start;
@@ -585,6 +607,13 @@ noinline fn runHot(self: *forth.State, boundary: *Boundary) align(64) HotResult 
                     range_start = boundary.range_start;
                     range_len = running.end_pc - range_start;
                     continue :dispatch (next(self, pc));
+                }
+            }
+            // Unclassified builtins can execute callbacks or change Running.
+            // Keep the remainder of this VM run native-free in the prototype.
+            if (comptime @import("native_code.zig").available) {
+                if (builtin) |b| {
+                    if (!@import("native_codegen.zig").allowedBuiltin(b)) boundary.native_allowed = false;
                 }
             }
             boundary.running.pc = @intCast(pc);
