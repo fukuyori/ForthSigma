@@ -19,7 +19,7 @@ pub fn build(b: *std.Build) void {
     const extension = b.option(bool, "extension", "Include REQUIRE-EXTENSION and the EXTENSION vocabulary (default: on)") orelse true;
     const debug = b.option(bool, "debug", "Include the debugging features: the backtrace after an error, --max-steps, --trace, --profile, --debug-log, --lint, --format, --coverage, and the debugging words (DBG, BREAK:, ~~BT and others) (default: on)") orelse true;
     const FastLoop = enum { on, off };
-    const fast_loop = b.option(FastLoop, "fast-loop", "Use the fast operation loop (default: off until it is accepted)") orelse .off;
+    const fast_loop = b.option(FastLoop, "fast-loop", "Use the fast operation loop (default: on)") orelse .on;
     const options = b.addOptions();
     options.addOption(bool, "fast_loop", fast_loop == .on);
     options.addOption(bool, "task_acceptance", b.option(bool, "task-acceptance", "Enable acceptance clocks (default: off)") orelse false);
