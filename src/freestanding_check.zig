@@ -66,3 +66,10 @@ export fn sigma_check_image45_format(image: [*]const u8, length: usize, workspac
     _ = @import("core/image_format.zig").parse(image[0..length], workspace) catch return false;
     return true;
 }
+
+// Instantiate the native OS rejection path even before the VM uses native code.
+export fn sigma_native_unsupported() bool {
+    var api: @import("core/native_windows.zig").Api = .{};
+    api.queryPolicy() catch |err| return err == error.Unsupported;
+    return false;
+}

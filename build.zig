@@ -20,7 +20,11 @@ pub fn build(b: *std.Build) void {
     const debug = b.option(bool, "debug", "Include the debugging features: the backtrace after an error, --max-steps, --trace, --profile, --debug-log, --lint, --format, --coverage, and the debugging words (DBG, BREAK:, ~~BT and others) (default: on)") orelse true;
     const FastLoop = enum { on, off };
     const fast_loop = b.option(FastLoop, "fast-loop", "Use the fast operation loop (default: on)") orelse .on;
+    const NativeCode = enum { off, l0, l1 };
+    const native_code = b.option(NativeCode, "native-code", "Native code level (default: off)") orelse .off;
     const options = b.addOptions();
+    options.addOption(NativeCode, "native_code", native_code);
+    options.addOption(bool, "native_code_proof", b.option(bool, "native-code-proof", "Enable native execution proof (default: off)") orelse false);
     options.addOption(bool, "fast_loop", fast_loop == .on);
     options.addOption(bool, "task_acceptance", b.option(bool, "task-acceptance", "Enable acceptance clocks (default: off)") orelse false);
     options.addOption(bool, "task_reclaim_diagnostics", b.option(bool, "task-reclaim-diagnostics", "Measure retirement, handback, join and acceptance output (requires task-acceptance)") orelse false);
