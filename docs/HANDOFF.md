@@ -1,5 +1,63 @@
 # ForthSigma 作業引き継ぎ
 
+## 再開時の要点（2026-11-30、高速ループの採用と機械語の試作）
+
+### 状態（2026-11-30 22時台に確認）
+
+- main の最新のコミットは `d4e8385`（機械語の試作の段階④）。origin と一致し、push 済み。
+- **作業ツリーに未コミットの変更がある**：機械語の試作 1563 の段階⑤（D22 の colon の呼び出しと戻り）。codex の実装は済んでいる。変更したファイルは `src/core/native_code.zig`、`native_codegen.zig`、`native_helpers.zig`、`src/forth.zig`、`src/forth_test.zig`、`src/tests/native_code_support.zig`、`native_code_test.zig`、`native_codegen_test.zig`。新規は `src/tests/native_calls_test.zig`。codex の記録は `.work/1563/stage5-notes.md`。
+- Claude の段階⑤の検証は、利用者の指示で途中で止めた。新しいキャッシュ（`.work/1563/cache-claude-s5`）で `-Dnative-code=off` の3構成まで成功した（debug=true の on・off は 1737/1796、debug=false の on は 1659/1796）。残りは未実施（off の1構成、l0 の4構成、proof、float=false、core-check、エミュレーターの比較）。
+- `zig-out` は試作の構成（`-Dnative-code=l0 -Dnative-code-limit-mib=64`）でビルドされたまま。通常の構成で使う前にビルドし直す。
+
+### 再開の手順
+
+1. 段階⑤の検証を最初からやり直す。手順は段階④と同じ（`.work/1563/stage4-claude-tests.txt` の形）。debug×fast-loop の4構成をそれぞれ `-Dnative-code=off` と `l0` で実行し、さらに `l0` に proof を付けた構成と `-Dfloat=false` も実行する。そのほか core-check（x86_64-linux、aarch64-macos）、`-Dnative-code=l0 -Dnative-code-limit-mib=64` の製品でのエミュレーター4試験（機械語ありと `--no-native-code` で出力が一致すること）を確かめる。
+2. 成功したらコミットする。
+3. 段階⑥（VM との混在実行と無効化）を codex に依頼する。そのとき、レビューで見つかった持ち越しも一緒に直す。持ち越しは `native_helpers.zig` の `leaveColon` で、`returnToCaller(...) catch unreachable` になっている。これを、エラーを `pending_error` で返してエラーの出口へ進む形に直す。今は `catch_depth==0` なので到達しないが、1564 で CATCH を扱うと前提が崩れる。
+4. 段階⑦〜⑨（L1、切り替え、差分の網羅）の後、D19 の条件で Claude が速さを測る。実装計画は `.work/1563/plan.md`。
+
+### 2026-11-30 に決まったこと（詳細は DECISIONS.md）
+
+- **高速ループ（E2）**：段階⑨（`605b735`）を採用し、E2（1512）を完了した。合否の基準は、実際のプログラム（Arduboy）を主にする形に変えた。EXECUTE・CATCH の系統と empty-loop は、上限を超えても認めて数値を記録する。結果は Windows・Linux・macOS（参考）の3つで記録した（[VM_FAST_LOOP_DESIGN.md](VM_FAST_LOOP_DESIGN.md) 第16節）。Arduboy は Windows +33.7〜36.6%、Linux +35.7%、macOS +40.2〜43.1%。
+- `-Dfast-loop` の既定を on にした（`0f09bd4`）。`--no-fast-loop` を USER_MANUAL（英日）と CHANGELOG の `[Unreleased]` で公開した（`4241295`）。Sigma に `--help` はない。
+- **機械語へのコンパイル（1559）**：設計 D1〜D22 を承認した（[NATIVE_CODE_DESIGN.ja.md](NATIVE_CODE_DESIGN.ja.md)）。主な点は次のとおり。
+  - `;` の時点で生成する。quotation は、いちばん外側の `;` で生成する。
+  - 目標は L1。比較のため L0 も作る。
+  - Windows x86_64 → Linux x86_64 → aarch64 の順に作る。それ以外の環境は VM で動かす。
+  - 検査はすべて残し、VM と同じエラーにする。
+  - Op を正本にする。イメージに機械語は入れない。
+  - colon の呼び出しは直接ジャンプする（D22：ホストの call/ret を使わず、継続は State に置く）。
+  - 辞書を変えうる処理から戻ったときだけ、世代番号を確かめる。
+  - 試作の合否：arithmetic・loops が高速ループの 0.70 倍以下。対象外の命令を使うカーネルは 1.05 倍以下。両系列で δ≤2%。
+- **既存の高速化のタスク**：1492・1493・1495・1503・1513 は、機械語の試作の結果が出るまで保留（削除しない）。1494 は続ける。1505 は 1560 待ちに変えた。
+
+### 機械語の試作（1563）の進み具合
+
+| 段階 | 内容 | コミット |
+| --- | --- | --- |
+| D21 | Windows の前提の確認（`.work/1563/d21-notes.md`、`d21-probe/`）。CFG は無効、RW→RX→同期→実行が成功、unwind の登録でスタックをたどれる | 記録のみ |
+| ① | OS 層（確保・保護・解放、`-Dnative-code`） | `1c94ffe` |
+| ② | x86_64 のエンコーダーと固定のホスト入口 | `0c69a00` |
+| ③ | 生成の資格・L0・位置の対応表（`-Dnative-code-limit-mib`、既定 0＝生成しない、試作の測定専用） | `9c26c60` |
+| ④ | L0 の実行と VM の入口・エラーの出口、`--no-native-code`、proof のカウンター | `d4e8385` |
+| ⑤ | D22 の colon の呼び出しと戻り | **未コミット（上記）** |
+
+- 試作の段階では、巻き戻し・FORWARD の解決・切り戻し・イメージの読み込みが起きると、その State では以後、機械語を使わない。この制限は 1564 で世代番号を入れるまで残る。
+- `--no-native-code` は、利用者向けの文書にはまだ載せていない（試作の結果が出てから判断する）。
+
+### 未解決のこと
+
+- Windows では、段階⑨の絶対値が段階⑧より 6〜8% 遅い（emulator-like、Arduboy の off）。原因（align(64) か、測定時の機械の状態か）は未確認。
+- 今の Arduboy は約 40,000 サイクル/秒（16 MHz の約 0.25%）。DECISIONS.md 1481・1483 の試作の値（31〜38%）との差の原因は未確認（1561 の備考に記録）。
+- `RtlCaptureStackBackTrace` は、unwind を登録した後も2段で止まる。原因は未確認。
+- 1561（CPU エミュレーターの動的再コンパイルの共通の仕組み）の設計は、まだ始めていない。
+- 製品で使う機械語のメモリーの上限は、未決定（試作で使用量を測ってから利用者が決める）。
+
+### 作業の注意（今回分かったこと）
+
+- tque の親は、内容に合う最も具体的なタスクを選ぶ。機種をまたぐ確認は、機種ごとの子タスクにする。子が親に依存してはいけない。
+- 機械語の各段階の検証は、codex の結果を流用せず、Claude が新しいキャッシュで実行する（`cached` は結果に含めない）。
+- Linux・Mac への ssh は、PowerShell の ssh を使う。Git Bash から使う場合は `/c/Windows/System32/OpenSSH/ssh.exe` を使う。リモートで `pgrep -f <名前>` を使うと、呼び出したシェル自身が一致してしまう。
 ## 再開時の要点（2026-11-29、本体の実行の速さと Arduboy）
 
 ### 状態（2026-11-29 09時台に確認）
