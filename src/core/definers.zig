@@ -141,8 +141,10 @@ pub fn endDefinition(self: *State) RuntimeError!void {
     if (self.currentFileFrame()) |frame| {
         if (self.words[self.current_word].source_file == frame.file_index + 1) self.words[self.current_word].source_end_line = frame.line;
     }
+    const native_origin = @import("native_code.zig").definitionOrigin(self, self.current_word);
     @import("words_parsing.zig").resolve(self, self.current_word);
     try @import("words_value_extensions.zig").finishColon(self, self.current_word);
+    @import("native_code.zig").onDefinition(self, self.current_word, native_origin);
     if (self.current_word == self.hidden_word) self.hidden_word = @import("wordlists.zig").no_word;
     self.local_count = 0;
     self.setCompiling(false);

@@ -135,3 +135,7 @@ comptime {
 test {
     _ = @import("tests/fast_loop_test.zig");
 }
+
+comptime {
+    _ = @import("tests/native_codegen_test.zig");
+}

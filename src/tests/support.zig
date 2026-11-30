@@ -691,6 +691,7 @@ pub fn fillDictionary(machine: *forth.State, free: usize) !void {
 }
 
 pub fn destroyMachine(machine: *forth.State) void {
+    machine.deinitNative();
     forth.releaseImages(machine);
     machine.storage().free(std.testing.allocator);
     std.testing.allocator.destroy(machine);

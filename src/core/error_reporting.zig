@@ -54,6 +54,7 @@ pub fn report(self: *State, err: anyerror) void {
     self.local_count = 0;
     self.locals_top = self.sizes.localsBase();
     if (self.defining) {
+        @import("native_code.zig").invalidateAll(self);
         self.code_count = self.words[self.current_word].code_start;
         self.names_used = self.words[self.current_word].name_start;
         self.dropWordsFrom(self.current_word);
@@ -294,6 +295,7 @@ pub fn restoreCatchFrame(self: *State, frame: CatchFrame) void {
     // Closing the last quotation restores its parent before the THROW. Its saved
     // inner locals/controls must not be installed into that unfinished parent.
     if (self.defining and (!frame.defining or quote_changed)) {
+        @import("native_code.zig").invalidateAll(self);
         self.code_count = self.words[self.current_word].code_start;
         self.names_used = self.words[self.current_word].name_start;
         self.dropWordsFrom(self.current_word);

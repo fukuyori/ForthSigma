@@ -1,0 +1,331 @@
+//! Whole-word L0 eligibility, checked helpers and non-executed code generation.
+const std = @import("std");
+const defs = @import("defs.zig");
+const forth = @import("../forth.zig");
+const native = @import("native_code.zig");
+const x64 = @import("native_x64.zig");
+const abi = @import("native_abi.zig");
+pub const Error = error{ Ineligible, UnknownOrigin, MutualRecursion, InvalidBranch, MissingDependency };
+pub const Role = enum { host_entry, helper, dispatch, error_exit, terminal, host_exit };
+pub const Position = struct { start: usize, end: usize, op_pc: u16, next_pc: u16, role: Role };
+pub const PositionMap = struct {
+    start_pc: u16 = 0,
+    entries: []usize = &.{},
+    ranges: []Position = &.{},
+    errors: []usize = &.{},
+    terminal: usize = 0,
+    host_exit: usize = 0,
+    pub fn deinit(self: *@This(), a: std.mem.Allocator) void {
+        a.free(self.entries);
+        a.free(self.errors);
+        a.free(self.ranges);
+        self.* = .{};
+    }
+    pub fn entry(self: *const @This(), pc: u16) ?usize {
+        if (pc < self.start_pc) return null;
+        const i = @as(usize, pc) - self.start_pc;
+        if (i == self.entries.len) return self.terminal;
+        if (i > self.entries.len) return null;
+        return self.entries[i];
+    }
+    pub fn reverse(self: *const @This(), offset: usize, host_return: bool) ?Position {
+        if (host_return and offset == 0) return null;
+        const at = if (host_return) offset - 1 else offset;
+        for (self.ranges) |r| if (r.start <= at and at < r.end) return r;
+        return null;
+    }
+};
+pub const Continuation = struct { serial: u64 = 0, offset: usize = 0 };
+pub const Session = struct {
+    running: forth.State.Running = .{ .pc = 0, .end_pc = 0, .defining_word = null },
+    entry_frames: usize = 0,
+    pending_error: ?forth.RuntimeError = null,
+};
+pub fn allowedBuiltin(b: defs.Builtin) bool {
+    return switch (b) {
+        .dup, .drop, .swap, .over, .rot, .nip, .tuck, .two_dup, .two_drop, .add, .sub, .mul, .equal, .not_equal, .less, .greater, .zero_equal, .zero_less, .bit_and, .bit_or, .bit_xor, .bit_complement, .negate, .one_plus, .one_minus, .cells, .cell_plus, .two_star, .two_slash, .lshift, .rshift, .index, .index_2 => !defs.isExcludedBuiltin(b),
+        else => false,
+    };
+}
+pub fn builtinFor(self: *const forth.State, op: defs.Op) ?defs.Builtin {
+    const primitive: ?defs.Builtin = switch (op.kind) {
+        inline .dup, .drop, .swap, .over, .rot, .nip, .tuck, .two_dup, .two_drop, .add, .sub, .mul, .equal, .not_equal, .less, .greater, .zero_equal, .zero_less, .bit_and, .bit_or, .bit_xor, .bit_complement, .negate, .one_plus, .one_minus, .to_r, .from_r, .r_fetch, .fetch, .store, .cfetch, .cstore, .add_store, .index, .index_2, .cells, .cell_plus, .two_star, .two_slash, .lshift, .rshift, .f_add, .f_sub, .f_mul, .f_div, .f_dup, .f_drop, .f_swap, .f_over, .execute => |kind| (comptime defs.primitiveBuiltin(kind)),
+        else => null,
+    };
+    if (primitive) |b| return b;
+    if (op.kind == .builtin) {
+        if (op.value < 0 or op.value >= @typeInfo(defs.Builtin).@"enum".field_names.len) return null;
+        return @fromBackingInt(@intCast(op.value));
+    }
+    if (op.kind == .call_builtin) {
+        if (op.value < 0 or op.value >= self.builtin_count) return null;
+        const word = self.words[@intCast(op.value)];
+        if (word.kind != .builtin) return null;
+        return word.builtin;
+    }
+    return null;
+}
+pub fn analyzeWord(self: *const forth.State, id: u16) Error!void {
+    if (id >= self.word_count) return error.Ineligible;
+    const w = self.words[id];
+    if (w.kind != .colon or w.name_len == 0 or w.quotation or w.has_does or w.locals_size != 0 or
+        w.code_start >= w.code_end or w.code_end > self.code_count) return error.Ineligible;
+    const cache = self.native_cache orelse return error.UnknownOrigin;
+    if (cache.stopped or self.native_invalidated) return error.Ineligible;
+    const record = cache.record(id) orelse return error.UnknownOrigin;
+    if (!record.origin or record.start != w.code_start or record.end != w.code_end) return error.UnknownOrigin;
+    // Overlapping quotation/DOES ranges cannot be certified by an Op allowlist.
+    for (self.words[0..self.word_count], 0..) |other, other_id| {
+        if (other_id == id) continue;
+        if ((other.quotation and other.code_start < w.code_end and other.code_end > w.code_start) or
+            (other.has_does and other.does_code_start < w.code_end and other.does_code_end > w.code_start)) return error.Ineligible;
+        if (other.kind == .forward and other.value == id) return error.Ineligible;
+    }
+    for (self.code[w.code_start..w.code_end]) |op| {
+        if (builtinFor(self, op)) |b| {
+            if (!allowedBuiltin(b)) return error.Ineligible;
+            continue;
+        }
+        switch (op.kind) {
+            .literal, .exit => {},
+            .call, .call_colon => {
+                if (@import("inline_calls.zig").isInline(op)) return error.Ineligible;
+                if (op.value < 0 or op.value >= self.word_count or self.words[@intCast(op.value)].kind != .colon) return error.Ineligible;
+            },
+            .branch, .branch_zero, .loop, .do_loop => {
+                // DONE and other extended DO encodings are deliberately excluded.
+                if (op.value < w.code_start or op.value > w.code_end) return error.InvalidBranch;
+            },
+            else => return error.Ineligible,
+        }
+    }
+}
+pub fn analyzeClosure(self: *const forth.State, id: u16, a: std.mem.Allocator) !void {
+    const visits = try a.alloc(u8, self.word_count);
+    defer a.free(visits);
+    @memset(visits, 0);
+    if (id >= self.word_count) return error.Ineligible;
+    const Node = struct { id: u16, pc: u16 };
+    const stack = try a.alloc(Node, self.word_count);
+    defer a.free(stack);
+    try analyzeWord(self, id);
+    visits[id] = 1;
+    stack[0] = .{ .id = id, .pc = self.words[id].code_start };
+    var depth: usize = 1;
+    while (depth != 0) {
+        const node = &stack[depth - 1];
+        if (node.pc == self.words[node.id].code_end) {
+            visits[node.id] = 2;
+            depth -= 1;
+            continue;
+        }
+        const op = self.code[node.pc];
+        node.pc += 1;
+        if (op.kind != .call and op.kind != .call_colon) continue;
+        const target: u16 = @intCast(op.value);
+        if (target == node.id or visits[target] == 2) continue;
+        if (visits[target] == 1) return error.MutualRecursion;
+        try analyzeWord(self, target);
+        visits[target] = 1;
+        stack[depth] = .{ .id = target, .pc = self.words[target].code_start };
+        depth += 1;
+    }
+}
+/// Validate a complete partition, including entry, terminal and error/host exits.
+pub fn buildPositionMap(map: *const PositionMap, code_len: usize) Error!void {
+    var next: usize = 0;
+    for (map.ranges) |r| {
+        if (r.start != next or r.end <= r.start or r.end > code_len) return error.Ineligible;
+        next = r.end;
+    }
+    if (next != code_len) return error.Ineligible;
+    if (map.errors.len != map.entries.len) return error.Ineligible;
+    for (map.entries, 0..) |offset, i| {
+        const r = map.reverse(offset, false) orelse return error.Ineligible;
+        if (r.start != offset or r.role != .helper or r.op_pc != @as(usize, map.start_pc) + i) return error.Ineligible;
+        const failed = map.reverse(map.errors[i], false) orelse return error.Ineligible;
+        if (failed.start != map.errors[i] or failed.role != .error_exit or failed.op_pc != r.op_pc) return error.Ineligible;
+    }
+    if (map.terminal >= map.host_exit or map.host_exit >= code_len) return error.Ineligible;
+}
+pub fn compileL0(self: *forth.State, id: u16, unit: *native.Unit, a: std.mem.Allocator) !void {
+    if (comptime !native.available) return error.Ineligible;
+    if (self.no_native_code or self.native_invalidated) return error.Ineligible;
+    if (unit.code.phase != .released or unit.code.memory != null) return error.InvalidState;
+    try analyzeClosure(self, id, a);
+    const cache = self.native_cache.?;
+    const w = self.words[id];
+    const count: usize = w.code_end - w.code_start;
+    // Each operation uses at most 43 bytes; terminal and ABI metadata need 80.
+    const size = try std.math.add(usize, try std.math.mul(usize, count, 48), 96);
+    unit.map.start_pc = w.code_start;
+    unit.map.entries = try a.alloc(usize, count);
+    unit.map.errors = try a.alloc(usize, count);
+    unit.targets = try a.alloc(?*native.Unit, count);
+    @memset(unit.targets, null);
+    unit.map.ranges = try a.alloc(Position, count * 3 + 3);
+    for (self.code[w.code_start..w.code_end], 0..) |op, i| {
+        if ((op.kind == .call or op.kind == .call_colon) and op.value != id) {
+            const dep = cache.record(@intCast(op.value)).?.unit orelse return error.MissingDependency;
+            if (dep.code.phase != .published) return error.MissingDependency;
+            unit.targets[i] = dep;
+            var found = false;
+            for (unit.dependencies.items) |old| {
+                if (old == dep) found = true;
+            }
+            if (!found) {
+                try unit.dependencies.append(a, dep);
+                dep.code.references += 1;
+            }
+        }
+    }
+    try cache.manager.allocate(&unit.code, size);
+    unit.code.word_id = id;
+    unit.code.op_start = w.code_start;
+    unit.code.op_end = w.code_end;
+    unit.code.level = .l0;
+    var e = x64.Encoder{ .buffer = unit.code.memory.?, .labels = &.{}, .relocations = &.{} };
+    try abi.emitHostEntry(&e);
+    unit.map.ranges[0] = .{ .start = 0, .end = e.len, .op_pc = w.code_start, .next_pc = w.code_start, .role = .host_entry };
+    for (unit.map.entries, 0..) |*entry, i| {
+        const pc: u16 = @intCast(w.code_start + i);
+        entry.* = e.len;
+        try abi.emitStateArgument(&e);
+        try e.emitMov(.rdx, @intFromPtr(unit));
+        try e.emitMov(.r8, pc);
+        try e.emitCallHelper(@intFromPtr(&step));
+        unit.map.ranges[1 + i * 3] = .{ .start = entry.*, .end = e.len, .op_pc = pc, .next_pc = pc + 1, .role = .helper };
+        const at = e.len;
+        try e.emitJumpRegister(.rax);
+        unit.map.ranges[2 + i * 3] = .{ .start = at, .end = e.len, .op_pc = pc, .next_pc = pc + 1, .role = .dispatch };
+        unit.map.errors[i] = e.len;
+        try abi.emitHostExit(&e);
+        unit.map.ranges[3 + i * 3] = .{ .start = unit.map.errors[i], .end = e.len, .op_pc = pc, .next_pc = pc + 1, .role = .error_exit };
+    }
+    unit.map.terminal = e.len;
+    try abi.emitStateArgument(&e);
+    try e.emitMov(.rdx, @intFromPtr(unit));
+    try e.emitMov(.r8, w.code_end);
+    try e.emitCallHelper(@intFromPtr(&step));
+    try e.emitJumpRegister(.rax);
+    unit.map.ranges[count * 3 + 1] = .{ .start = unit.map.terminal, .end = e.len, .op_pc = w.code_end, .next_pc = w.code_end, .role = .terminal };
+    unit.map.host_exit = e.len;
+    try abi.emitHostExit(&e);
+    unit.map.ranges[count * 3 + 2] = .{ .start = unit.map.host_exit, .end = e.len, .op_pc = w.code_end, .next_pc = w.code_end, .role = .host_exit };
+    const code_len = e.len;
+    _ = try e.finish();
+    try buildPositionMap(&unit.map, code_len);
+    const unwind = try abi.emitUnwind(&e);
+    if (comptime @import("builtin").is_test) {
+        if (self.native_fail_before_publish) return error.InjectedFailure;
+    }
+    try cache.manager.finalize(&unit.code, code_len, unwind);
+}
+/// Checked operation semantics, independently testable without executing code.
+/// true means EXIT/natural end; the caller owns returnToCaller and native roots.
+pub fn perform(self: *forth.State, running: *forth.State.Running, op: defs.Op) forth.RuntimeError!bool {
+    if (builtinFor(self, op)) |b| {
+        if (!allowedBuiltin(b)) return error.InvalidExecutionToken;
+        if (defs.isPrimitiveOp(op.kind)) {
+            try directPrimitive(self, b);
+        } else {
+            if (defs.debug_enabled) self.outer_pc = running.pc;
+            try self.executeBuiltin(b);
+        }
+        return false;
+    }
+    switch (op.kind) {
+        .literal => try self.push(op.value),
+        .branch => running.pc = @intCast(op.value),
+        .branch_zero => {
+            if (try self.pop() == 0) running.pc = @intCast(op.value);
+        },
+        .do_loop => {
+            const start = try self.pop();
+            const limit = try self.pop();
+            if (self.loop_depth == self.loop_stack.len) return error.StackOverflow;
+            self.loop_stack[self.loop_depth] = .{ .index = start, .limit = limit, .exit_pc = @intCast(op.value) };
+            self.loop_depth += 1;
+        },
+        .loop => {
+            if (self.loop_depth == 0) return error.LoopMismatch;
+            if (self.loop_stack[self.loop_depth - 1].mode != .normal) {
+                if (try @import("words_loops.zig").finish(self, .loop)) running.pc = @intCast(op.value);
+            } else {
+                const frame = &self.loop_stack[self.loop_depth - 1];
+                frame.index +%= 1;
+                if (frame.index != frame.limit) running.pc = @intCast(op.value) else self.loop_depth -= 1;
+            }
+        },
+        .call, .call_colon => {
+            const target = try self.wordId(op.value);
+            const w = self.words[target];
+            if (w.kind != .colon) return error.InvalidExecutionToken;
+            if (self.call_depth == self.frames.len) return error.ReturnStackOverflow;
+            self.call_depth += 1;
+            self.frames[self.frame_depth] = running.*;
+            self.frame_depth += 1;
+            running.* = .{ .pc = w.code_start, .end_pc = w.code_end, .defining_word = target };
+        },
+        .exit => return true,
+        else => return error.InvalidExecutionToken,
+    }
+    return false;
+}
+// Match the VM primitive path: executeBuiltin also checks output_error and
+// can change error precedence, so only explicit builtin encodings use it.
+fn directPrimitive(self: *forth.State, builtin: defs.Builtin) forth.RuntimeError!void {
+    switch (builtin) {
+        inline .dup, .drop, .swap, .over, .rot, .nip, .tuck, .two_dup, .two_drop => |word| {
+            if (comptime defs.isExcludedBuiltin(word)) return error.InvalidExecutionToken;
+            try @import("words_stack.zig").execute(self, word);
+        },
+        inline .add, .sub, .mul, .equal, .not_equal, .less, .greater, .zero_equal, .zero_less, .bit_and, .bit_or, .bit_xor, .bit_complement, .negate, .one_plus, .one_minus, .two_star, .two_slash, .lshift, .rshift => |word| {
+            if (comptime defs.isExcludedBuiltin(word)) return error.InvalidExecutionToken;
+            try @import("words_arithmetic.zig").execute(self, word);
+        },
+        inline .cells, .cell_plus => |word| {
+            if (comptime defs.isExcludedBuiltin(word)) return error.InvalidExecutionToken;
+            try @import("words_memory.zig").execute(self, word);
+        },
+        inline .index, .index_2 => |word| {
+            if (comptime defs.isExcludedBuiltin(word)) return error.InvalidExecutionToken;
+            try @import("words_compiling.zig").execute(self, word);
+        },
+        else => return error.InvalidExecutionToken,
+    }
+}
+fn address(unit: *const native.Unit, offset: usize) usize {
+    return @intFromPtr(unit.code.memory.?.ptr) + offset;
+}
+/// Fixed-depth C ABI helper. No error union crosses the machine-code boundary.
+/// RAX is the next native label; Forth calls never consume host stack depth.
+fn step(self: *forth.State, unit: *native.Unit, pc: u64) callconv(.c) usize {
+    const cache = self.native_cache.?;
+    const session = &cache.session;
+    const running = &session.running;
+    const terminal = pc == unit.code.op_end;
+    if (!terminal) running.pc = @intCast(pc + 1);
+    const op: defs.Op = if (terminal) .{ .kind = .exit } else self.code[@intCast(pc)];
+    const old_depth = self.frame_depth;
+    const done = perform(self, running, op) catch |err| {
+        session.pending_error = err;
+        if (defs.debug_enabled) self.failed_pc = running.pc;
+        return address(unit, if (terminal) unit.map.host_exit else unit.map.errors[@as(usize, @intCast(pc)) - unit.map.start_pc]);
+    };
+    if (self.frame_depth > old_depth) cache.continuations[old_depth] = .{ .serial = unit.code.serial, .offset = unit.map.entry(@intCast(pc + 1)).? };
+    if (done) {
+        if (self.frame_depth == session.entry_frames) return address(unit, unit.map.host_exit);
+        const continuation = cache.continuations[self.frame_depth - 1];
+        _ = self.returnToCaller(running, session.entry_frames) catch unreachable;
+        for (cache.units.items) |caller| {
+            if (caller.code.serial == continuation.serial) return address(caller, continuation.offset);
+        }
+        unreachable;
+    }
+    const next = if (self.frame_depth > old_depth)
+        unit.targets[@as(usize, @intCast(pc)) - unit.map.start_pc] orelse unit
+    else
+        unit;
+    return address(next, next.map.entry(running.pc).?);
+}

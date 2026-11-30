@@ -83,6 +83,7 @@ fn apply(state: *forth.State, plan: *const preflight.Plan, memory_is_fresh: bool
     }
     putCell(state, map.blk_address, 0);
     state.names_used = @intCast(plan.names_used);
+    @import("native_code.zig").invalidateAll(state);
     state.word_count = @intCast(h.word_count);
     state.code_count = @intCast(h.code_count);
     state.data_here = h.data_here;

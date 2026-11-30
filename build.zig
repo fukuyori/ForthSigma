@@ -24,6 +24,7 @@ pub fn build(b: *std.Build) void {
     const native_code = b.option(NativeCode, "native-code", "Native code level (default: off)") orelse .off;
     const options = b.addOptions();
     options.addOption(NativeCode, "native_code", native_code);
+    options.addOption(usize, "native_code_limit_mib", b.option(usize, "native-code-limit-mib", "Prototype measurement only; the product limit is not decided (default: 0, disables generation)") orelse 0);
     options.addOption(bool, "native_code_proof", b.option(bool, "native-code-proof", "Enable native execution proof (default: off)") orelse false);
     options.addOption(bool, "fast_loop", fast_loop == .on);
     options.addOption(bool, "task_acceptance", b.option(bool, "task-acceptance", "Enable acceptance clocks (default: off)") orelse false);

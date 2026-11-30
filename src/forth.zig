@@ -485,6 +485,12 @@ pub const State = struct {
     output_count: u64 = 0,
     /// --no-fast-loop, for comparing the two loops in one executable; read only where the fast loop is chosen.
     no_fast_loop: bool = false,
+    native_cache: ?*@import("core/native_code.zig").Cache = null,
+    no_native_code: bool = false,
+    native_invalidated: bool = false,
+    native_limit: usize = 0,
+    native_fail_before_publish: if (@import("builtin").is_test) bool else void = if (@import("builtin").is_test) false else {},
+
     fast_loop_test_mode: if (@import("builtin").is_test) ?bool else void = if (@import("builtin").is_test) null else {},
     fast_loop_test_entries: if (@import("builtin").is_test) usize else void = if (@import("builtin").is_test) 0 else {},
     fast_loop_test_handoffs: if (@import("builtin").is_test) usize else void = if (@import("builtin").is_test) 0 else {},
@@ -529,7 +535,12 @@ pub const State = struct {
         self.finishInit(writer);
     }
 
+    pub fn deinitNative(self: *State) void {
+        @import("core/native_code.zig").deinit(self);
+    }
+
     fn finishInit(self: *State, writer: Writer) void {
+        self.native_limit = std.math.mul(usize, @import("build_options").native_code_limit_mib, 1024 * 1024) catch 0;
         // P00: use host epoch microseconds when available; a clockless/failing host uses 0.
         if (writer.utime_fn) |now| self.random_state = @truncate(@as(u128, @bitCast(now(writer.context) catch 0)));
         self.writeCell(base_address, 10) catch unreachable;
@@ -1216,6 +1227,7 @@ pub const State = struct {
 
     /// Removes word `id` and every later word, reclaiming their code and data areas.
     pub fn forgetFrom(self: *State, id: u16) void {
+        @import("core/native_code.zig").invalidateAll(self);
         self.task_structure_epoch +|= 1;
         @import("core/address_registry.zig").discardRange(self, self.words[id].data_here_before, self.data_here, .data, true);
         self.data_here = self.words[id].data_here_before;

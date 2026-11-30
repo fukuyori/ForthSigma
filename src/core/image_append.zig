@@ -115,6 +115,7 @@ fn apply(state: *forth.State, work: *Workspace) void {
     state.addresses.index_dirty = true;
     state.addresses.stable_writes = 0;
     state.names_used = @intCast(plan.name_base + new_names.len);
+    @import("native_code.zig").invalidateAll(state);
     state.word_count = @intCast(plan.word_base + h.word_count - h.builtin_count);
     state.code_count = @intCast(plan.code_base + h.code_count);
     state.data_here = plan.data_here;
