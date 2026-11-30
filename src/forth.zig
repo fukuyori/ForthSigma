@@ -487,6 +487,9 @@ pub const State = struct {
     no_fast_loop: bool = false,
     native_cache: ?*@import("core/native_code.zig").Cache = null,
     no_native_code: bool = false,
+    native_test_observer: if (@import("builtin").is_test) ?*const fn (*State, *anyopaque, bool) void else void = if (@import("builtin").is_test) null else {},
+    native_test_context: if (@import("builtin").is_test) ?*anyopaque else void = if (@import("builtin").is_test) null else {},
+    native_proof: if (@import("build_options").native_code_proof) @import("core/native_code.zig").Proof else void = if (@import("build_options").native_code_proof) .{} else {},
     native_invalidated: bool = false,
     native_limit: usize = 0,
     native_fail_before_publish: if (@import("builtin").is_test) bool else void = if (@import("builtin").is_test) false else {},
@@ -2038,19 +2041,23 @@ pub const State = struct {
         };
         use_fast = use_fast and !self.no_fast_loop;
         while (true) {
-            const result: RuntimeError!@import("core/fast_loop.zig").Result = if (use_fast) @import("core/fast_loop.zig").run(self, &running, entry_frames) else slow: {
-                if (comptime defs.debug_enabled and !counted and !worker) {
-                    if (@import("core/fast_loop.zig").countedActive(self)) {
-                        const previous = self.in_counted;
-                        self.in_counted = true;
-                        defer self.in_counted = previous;
-                        self.traceRunning(running, true);
-                        self.runOperationsLoop(true, false, running, entry_frames, entry_catches) catch |err| break :slow err;
-                        return;
+            const result: RuntimeError!@import("core/fast_loop.zig").Result = native_entry: {
+                const outcome = @import("core/native_code.zig").tryRun(self, &running, entry_frames, counted, worker) catch |err| break :native_entry err;
+                if (outcome == .complete) return;
+                break :native_entry if (use_fast) @import("core/fast_loop.zig").run(self, &running, entry_frames) else slow: {
+                    if (comptime defs.debug_enabled and !counted and !worker) {
+                        if (@import("core/fast_loop.zig").countedActive(self)) {
+                            const previous = self.in_counted;
+                            self.in_counted = true;
+                            defer self.in_counted = previous;
+                            self.traceRunning(running, true);
+                            self.runOperationsLoop(true, false, running, entry_frames, entry_catches) catch |err| break :slow err;
+                            return;
+                        }
                     }
-                }
-                self.runOperationsLoop(counted, worker, running, entry_frames, entry_catches) catch |err| break :slow err;
-                return;
+                    self.runOperationsLoop(counted, worker, running, entry_frames, entry_catches) catch |err| break :slow err;
+                    return;
+                };
             };
             use_fast = false;
             const outcome = result catch |err| {

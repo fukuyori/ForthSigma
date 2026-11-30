@@ -1,4 +1,4 @@
-//! Derived native metadata. No execution-loop entry exists in stage three.
+//! Derived native metadata and the guarded VM entry.
 const std = @import("std");
 const forth = @import("../forth.zig");
 const types = @import("native_types.zig");
@@ -91,7 +91,7 @@ pub fn onDefinition(self: *forth.State, id: u16, origin: bool) void {
     };
     cache.record(id).?.unit = unit;
 }
-pub fn lookup(self: *const forth.State, id: u16) ?*const Unit {
+pub fn lookup(self: *const forth.State, id: u16) ?*Unit {
     if (comptime !available) return null;
     if (self.no_native_code) return null;
     const cache = self.native_cache orelse return null;
@@ -100,6 +100,59 @@ pub fn lookup(self: *const forth.State, id: u16) ?*const Unit {
     const unit = r.unit orelse return null;
     if (unit.code.phase != .published) return null;
     return unit;
+}
+pub const Reason = enum { failure, halted, counted, context, disabled, unavailable };
+pub const Proof = struct {
+    l0: [@typeInfo(@import("defs.zig").OpKind).@"enum".field_names.len]u64 = @splat(0),
+    vm: [@typeInfo(Reason).@"enum".field_names.len]u64 = @splat(0),
+    rejected: [@typeInfo(Reason).@"enum".field_names.len]u64 = @splat(0),
+    last_pc: u16 = 0,
+    entries: u64 = 0,
+    pub fn total(self: *const @This()) u64 {
+        var sum: u64 = 0;
+        for (self.l0) |n| sum += n;
+        return sum;
+    }
+};
+fn resumeVM(self: *forth.State, reason: Reason, pc: u16) void {
+    if (comptime options.native_code_proof) {
+        self.native_proof.vm[@backingInt(reason)] += 1;
+        self.native_proof.last_pc = pc;
+    }
+}
+pub const Result = enum { complete, resume_vm };
+/// Called only with a complete Running, before fetching or advancing an Op.
+pub fn tryRun(self: *forth.State, running: *forth.State.Running, entry_frames: usize, comptime counted: bool, comptime worker: bool) forth.RuntimeError!Result {
+    if (comptime !available) return .resume_vm;
+    const reason: ?Reason = if (worker or self.catch_depth != 0 or self.in_counted) .context else if (counted or @import("fast_loop.zig").countedActive(self)) .counted else if (self.halted) .halted else if (self.no_native_code) .disabled else null;
+    if (reason) |r| {
+        if (comptime options.native_code_proof) self.native_proof.rejected[@backingInt(r)] += 1;
+        return .resume_vm;
+    }
+    const id = running.defining_word orelse return .resume_vm;
+    const unit = lookup(self, id) orelse {
+        if (comptime options.native_code_proof) self.native_proof.rejected[@backingInt(Reason.unavailable)] += 1;
+        return .resume_vm;
+    };
+    const cache = self.native_cache.?;
+    // Reentry and non-normal loop frames remain VM-only in this stage.
+    if (cache.manager.stopped or cache.session.active or self.frame_depth != entry_frames or running.pc != unit.code.op_start or running.end_pc != unit.code.op_end or running.locals_frame != 0) return .resume_vm;
+    for (self.loop_stack[0..self.loop_depth]) |frame| if (frame.mode != .normal) return .resume_vm;
+    cache.session = .{ .running = running.*, .entry_frames = entry_frames, .active = true, .serial = unit.code.serial };
+    unit.code.references += 1;
+    defer {
+        running.* = cache.session.running;
+        cache.session.active = false;
+        unit.code.references -= 1;
+    }
+    if (comptime options.native_code_proof) self.native_proof.entries += 1;
+    const entry: *const fn (*forth.State) callconv(.c) void = @ptrCast(@alignCast(unit.code.memory.?.ptr));
+    entry(self);
+    if (cache.session.pending_error) |err| {
+        resumeVM(self, .failure, cache.session.running.pc);
+        return err;
+    }
+    return .complete;
 }
 /// Conservative stage-three revocation. No subsequent generation in this State.
 pub fn invalidateAll(self: *forth.State) void {
@@ -112,7 +165,7 @@ pub fn invalidateAll(self: *forth.State) void {
 pub fn deinit(self: *forth.State) void {
     const cache = self.native_cache orelse return;
     invalidateAll(self);
-    // Dependencies are not execution roots in this stage: generated code is never run.
+    // Sessions own execution references until they leave the host entry.
     for (cache.units.items) |unit| {
         for (unit.dependencies.items) |dep| dep.code.references -= 1;
         unit.dependencies.clearRetainingCapacity();

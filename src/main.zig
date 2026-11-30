@@ -2552,6 +2552,7 @@ const StartOptions = struct {
     max_steps: u64 = 0,
     // --no-fast-loop is documented for users in docs/USER_MANUAL.md and docs/USER_MANUAL.ja.md.
     no_fast_loop: bool = false,
+    no_native_code: bool = false,
     /// --trace and --trace-limit: whether the words are shown as they start and end, and
     /// how many lines of that are shown; 0 is any number.
     trace: bool = false,
@@ -2716,6 +2717,11 @@ fn parseStartOptionsPolicy(args: []const []const u8, failed: *[]const u8, strict
         if (std.mem.eql(u8, argument, "--")) {
             index += 1;
             break;
+        }
+        if (std.mem.eql(u8, argument, "--no-native-code")) {
+            options.no_native_code = true;
+            index += 1;
+            continue;
         }
         if (std.mem.eql(u8, argument, "--no-fast-loop")) {
             options.no_fast_loop = true;
@@ -3912,6 +3918,7 @@ fn run(init: std.process.Init.Minimal) !u8 {
     };
     // Before the image: with the trace, its short definitions stay calls.
     machine.no_fast_loop = start.no_fast_loop;
+    machine.no_native_code = start.no_native_code;
     machine.step_limit = start.max_steps;
     machine.tracing = start.trace;
     machine.trace_limit = start.trace_limit;
@@ -5126,4 +5133,11 @@ test "1057 D2 full restoration keeps target native child and live pipes usable" 
     const content = result[0..@intCast(read.value)];
     try std.testing.expect(std.mem.indexOf(u8, content, "A") != null and std.mem.indexOf(u8, content, "B") != null);
     try std.testing.expectEqual(@as(forth.Cell, 0), procFree(context, id));
+}
+
+test "no-native-code is accepted independently of build options" {
+    var failed: []const u8 = "";
+    try std.testing.expect(!(try parseStartOptions(&.{"sigma"}, &failed)).no_native_code);
+    try std.testing.expect((try parseStartOptions(&.{ "sigma", "--no-native-code", "--no-native-code" }, &failed)).no_native_code);
+    try std.testing.expect(!(try parseStartOptions(&.{ "sigma", "--", "--no-native-code" }, &failed)).no_native_code);
 }

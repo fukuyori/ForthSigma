@@ -1,4 +1,4 @@
-//! Whole-word L0 eligibility, checked helpers and non-executed code generation.
+//! Whole-word L0 eligibility, checked semantics and code generation.
 const std = @import("std");
 const defs = @import("defs.zig");
 const forth = @import("../forth.zig");
@@ -40,6 +40,8 @@ pub const Session = struct {
     running: forth.State.Running = .{ .pc = 0, .end_pc = 0, .defining_word = null },
     entry_frames: usize = 0,
     pending_error: ?forth.RuntimeError = null,
+    active: bool = false,
+    serial: u64 = 0,
 };
 pub fn allowedBuiltin(b: defs.Builtin) bool {
     return switch (b) {
@@ -155,9 +157,13 @@ pub fn compileL0(self: *forth.State, id: u16, unit: *native.Unit, a: std.mem.All
     try analyzeClosure(self, id, a);
     const cache = self.native_cache.?;
     const w = self.words[id];
+    // Stage four executes only independent words, without colon edges.
+    for (self.code[w.code_start..w.code_end]) |op| {
+        if (op.kind == .call or op.kind == .call_colon) return error.Ineligible;
+    }
     const count: usize = w.code_end - w.code_start;
-    // Each operation uses at most 43 bytes; terminal and ABI metadata need 80.
-    const size = try std.math.add(usize, try std.math.mul(usize, count, 48), 96);
+    // Two fixed-depth helper calls per Op, plus terminal and ABI metadata.
+    const size = try std.math.add(usize, try std.math.mul(usize, count, 96), 128);
     unit.map.start_pc = w.code_start;
     unit.map.entries = try a.alloc(usize, count);
     unit.map.errors = try a.alloc(usize, count);
@@ -193,6 +199,11 @@ pub fn compileL0(self: *forth.State, id: u16, unit: *native.Unit, a: std.mem.All
         try abi.emitStateArgument(&e);
         try e.emitMov(.rdx, @intFromPtr(unit));
         try e.emitMov(.r8, pc);
+        try e.emitCallHelper(@intFromPtr(@import("native_helpers.zig").helperFor(self, self.code[pc])));
+        try e.emitMovRegister(.r9, .rax);
+        try abi.emitStateArgument(&e);
+        try e.emitMov(.rdx, @intFromPtr(unit));
+        try e.emitMov(.r8, pc);
         try e.emitCallHelper(@intFromPtr(&step));
         unit.map.ranges[1 + i * 3] = .{ .start = entry.*, .end = e.len, .op_pc = pc, .next_pc = pc + 1, .role = .helper };
         const at = e.len;
@@ -206,6 +217,7 @@ pub fn compileL0(self: *forth.State, id: u16, unit: *native.Unit, a: std.mem.All
     try abi.emitStateArgument(&e);
     try e.emitMov(.rdx, @intFromPtr(unit));
     try e.emitMov(.r8, w.code_end);
+    try e.emitMov(.r9, @import("native_helpers.zig").complete);
     try e.emitCallHelper(@intFromPtr(&step));
     try e.emitJumpRegister(.rax);
     unit.map.ranges[count * 3 + 1] = .{ .start = unit.map.terminal, .end = e.len, .op_pc = w.code_end, .next_pc = w.code_end, .role = .terminal };
@@ -298,34 +310,13 @@ fn directPrimitive(self: *forth.State, builtin: defs.Builtin) forth.RuntimeError
 fn address(unit: *const native.Unit, offset: usize) usize {
     return @intFromPtr(unit.code.memory.?.ptr) + offset;
 }
-/// Fixed-depth C ABI helper. No error union crosses the machine-code boundary.
-/// RAX is the next native label; Forth calls never consume host stack depth.
-fn step(self: *forth.State, unit: *native.Unit, pc: u64) callconv(.c) usize {
-    const cache = self.native_cache.?;
-    const session = &cache.session;
-    const running = &session.running;
-    const terminal = pc == unit.code.op_end;
-    if (!terminal) running.pc = @intCast(pc + 1);
-    const op: defs.Op = if (terminal) .{ .kind = .exit } else self.code[@intCast(pc)];
-    const old_depth = self.frame_depth;
-    const done = perform(self, running, op) catch |err| {
-        session.pending_error = err;
-        if (defs.debug_enabled) self.failed_pc = running.pc;
-        return address(unit, if (terminal) unit.map.host_exit else unit.map.errors[@as(usize, @intCast(pc)) - unit.map.start_pc]);
-    };
-    if (self.frame_depth > old_depth) cache.continuations[old_depth] = .{ .serial = unit.code.serial, .offset = unit.map.entry(@intCast(pc + 1)).? };
-    if (done) {
-        if (self.frame_depth == session.entry_frames) return address(unit, unit.map.host_exit);
-        const continuation = cache.continuations[self.frame_depth - 1];
-        _ = self.returnToCaller(running, session.entry_frames) catch unreachable;
-        for (cache.units.items) |caller| {
-            if (caller.code.serial == continuation.serial) return address(caller, continuation.offset);
-        }
-        unreachable;
+/// Resolve a small helper status to an immutable native label. This control
+/// helper never executes an Op and never creates a Forth or host call chain.
+fn step(self: *forth.State, unit: *native.Unit, pc: u64, status: u32) callconv(.c) usize {
+    const helpers = @import("native_helpers.zig");
+    if (status == helpers.failure) {
+        return address(unit, unit.map.errors[@as(usize, @intCast(pc)) - unit.map.start_pc]);
     }
-    const next = if (self.frame_depth > old_depth)
-        unit.targets[@as(usize, @intCast(pc)) - unit.map.start_pc] orelse unit
-    else
-        unit;
-    return address(next, next.map.entry(running.pc).?);
+    if (status == helpers.complete) return address(unit, unit.map.host_exit);
+    return address(unit, unit.map.entry(self.native_cache.?.session.running.pc).?);
 }

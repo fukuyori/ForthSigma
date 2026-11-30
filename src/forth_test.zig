@@ -139,3 +139,7 @@ test {
 comptime {
     _ = @import("tests/native_codegen_test.zig");
 }
+
+comptime {
+    _ = @import("tests/native_code_test.zig");
+}

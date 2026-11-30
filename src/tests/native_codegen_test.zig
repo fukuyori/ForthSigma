@@ -171,7 +171,7 @@ test "native zero limit no-native and off never generate" {
     }
 }
 
-test "native publication map partition dependencies and invalidation remain unreachable from VM" {
+test "native publication map partition and stage four colon rejection" {
     if (comptime !native.available) return error.SkipZigTest;
     var out: support.Output = .{};
     const m = try support.createMachine(&out);
@@ -182,11 +182,11 @@ test "native publication map partition dependencies and invalidation remain unre
     try m.interpretLine(": NA 1 0 + 0 + ; : NB NA IF 2 ELSE 3 THEN ; : NR RECURSE ; : NL 0 3 0 DO I + LOOP ; : NJ 2 0 DO 3 0 DO I J + DROP LOOP LOOP ;");
     const a = m.lookup("NA").?;
     const b = m.lookup("NB").?;
-    const unit = native.lookup(m, b) orelse return error.TestUnexpectedResult;
+    const unit = native.lookup(m, a) orelse return error.TestUnexpectedResult;
     try t.expectEqual(defs.OpKind.call_colon, m.code[m.words[b].code_start].kind);
-    try t.expectEqual(@as(usize, 1), unit.dependencies.items.len);
-    try t.expectEqual(native.lookup(m, a).?.code.serial, unit.dependencies.items[0].code.serial);
-    try t.expect(native.lookup(m, m.lookup("NR").?) != null);
+    try t.expectEqual(@as(usize, 0), unit.dependencies.items.len);
+    try t.expect(native.lookup(m, b) == null);
+    try t.expect(native.lookup(m, m.lookup("NR").?) == null);
     try t.expect(native.lookup(m, m.lookup("NL").?) != null);
     try t.expect(native.lookup(m, m.lookup("NJ").?) != null);
     try gen.buildPositionMap(&unit.map, unit.code.code_len);
@@ -196,7 +196,7 @@ test "native publication map partition dependencies and invalidation remain unre
         try t.expectEqual(range.op_pc, unit.map.reverse(range.end, true).?.op_pc);
     }
     try t.expect(unit.map.reverse(unit.code.code_len, false) == null);
-    try t.expectEqual(unit.map.terminal, unit.map.entry(m.words[b].code_end).?);
+    try t.expectEqual(unit.map.terminal, unit.map.entry(m.words[a].code_end).?);
     try m.interpretLine("NB");
     try support.expectStack(m, &.{2});
     try t.expectEqual(@as(u16, 0), m.native_cache.?.session.running.pc);
