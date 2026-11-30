@@ -11,10 +11,12 @@
 
 ### 再開の手順
 
-1. 段階⑤の検証を最初からやり直す。手順は段階④と同じ（`.work/1563/stage4-claude-tests.txt` の形）。debug×fast-loop の4構成をそれぞれ `-Dnative-code=off` と `l0` で実行し、さらに `l0` に proof を付けた構成と `-Dfloat=false` も実行する。そのほか core-check（x86_64-linux、aarch64-macos）、`-Dnative-code=l0 -Dnative-code-limit-mib=64` の製品でのエミュレーター4試験（機械語ありと `--no-native-code` で出力が一致すること）を確かめる。
+再開の手順は、下の「作業時間を短くする進め方」に従う。
+
+1. 段階⑤を、固定のキャッシュ `.work/1563/cache-claude` で代表の構成だけ検証する。`-Dnative-code=l0` の debug=true・fast-loop=on、同じ構成に proof を付けたもの、`-Dnative-code=off` の debug=false・fast-loop=off、`-Dnative-code=l0 -Dnative-code-limit-mib=64` の製品でのエミュレーター4試験（機械語ありと `--no-native-code` で出力が一致すること）。
 2. 成功したらコミットする。
-3. 段階⑥（VM との混在実行と無効化）を codex に依頼する。そのとき、レビューで見つかった持ち越しも一緒に直す。持ち越しは `native_helpers.zig` の `leaveColon` で、`returnToCaller(...) catch unreachable` になっている。これを、エラーを `pending_error` で返してエラーの出口へ進む形に直す。今は `catch_depth==0` なので到達しないが、1564 で CATCH を扱うと前提が崩れる。
-4. 段階⑦〜⑨（L1、切り替え、差分の網羅）の後、D19 の条件で Claude が速さを測る。実装計画は `.work/1563/plan.md`。
+3. 段階⑥（VM との混在実行と無効化）と段階⑦（L1）をまとめて codex に依頼する。そのとき、レビューで見つかった持ち越しも一緒に直す。持ち越しは `native_helpers.zig` の `leaveColon` で、`returnToCaller(...) catch unreachable` になっている。これを、エラーを `pending_error` で返してエラーの出口へ進む形に直す。今は `catch_depth==0` なので到達しないが、1564 で CATCH を扱うと前提が崩れる。
+4. 段階⑧と⑨（切り替え、差分の網羅）をまとめて codex に依頼する。その後、全構成を流してから、D19 の条件で Claude が速さを測る。実装計画は `.work/1563/plan.md`。
 
 ### 2026-11-30 に決まったこと（詳細は DECISIONS.md）
 
