@@ -1,8 +1,8 @@
-Approved by the user on 2026-11-30 (D1–D11).
+Approved by the user on 2026-11-30 (D1–D21).
 
 # Native compilation of Forth words — tque 1560
 
-English primary design; [Japanese version](NATIVE_CODE_DESIGN.ja.md). D1–D11 are user decisions approved on 2026-11-30. Implementation proposals and unverified evidence remain distinct from those decisions.
+English primary design; [Japanese version](NATIVE_CODE_DESIGN.ja.md). D1–D21 are user decisions approved on 2026-11-30. Implementation proposals and unverified evidence remain distinct from those decisions.
 
 ## 1. Goal and evidence boundary
 
@@ -49,19 +49,19 @@ THROW itself (`src/core/words_system.zig:275–285`) pops the code: zero returns
 
 `build.zig:214–229` compiles a thumb/freestanding/eabi Cortex-M0+ object and includes that check in tests. This establishes a compile check, not an executable-memory service or native compiler for that MCU.
 
-## 3. User decisions D1–D11
+## 3. User decisions D1–D11 (as interpreted by D12–D21)
 
 | Item | Decision (2026-11-30) |
 | --- | --- |
-| D1 Generation timing | Generate native code when a definition is completed (`;`). This matches Forth compilation, avoids building per-call entry checks, and suits 1561 words executed immediately after creation. Measure generation time in the first prototype; if loading is too slow, the user will reconsider first-execution generation. Consider SAVESYS pre-generation later. |
+| D1 Generation timing | Generate native code when a definition is completed (`;`). For quotations, inner completion stages work and the outermost `;` (or outermost quotation close in interpretation state) generates the unit (D14). This matches Forth compilation, avoids building per-call entry checks, and suits 1561 words executed immediately after creation. Measure generation time in the first prototype; if loading is too slow, the user will reconsider first-execution generation. Consider SAVESYS pre-generation later. |
 | D2 Compilation level | Target L1: inline frequent operations and call existing handlers for the rest. Prototype both L0 (all calls) and L1 to compare direct expansion. Decide on L2 (register-cached stack tops) after L1 results. |
 | D3 CPU and OS order | Windows x86_64 → Linux x86_64 → aarch64 (Linux → macOS). Use the current VM (fast loop) on unsupported environments, including Linux arm32 and Cortex-M0+, and when executable memory is denied. |
 | D4 Safety checks | Retain all checks and match VM error identity, failed_pc, backtrace and partially popped state. Combine provably redundant checks within a word only when error state also matches, verified by differential tests. No unchecked setting now; reconsider its need after L1 measurement. |
 | D5 Debug, stop and workers | Follow fast-loop eligibility: counted execution (trace, profile, step, WATCH and execution limits) and workers use VM. Other execution uses native code even with debug=true; map native positions to Op positions for VM-equivalent failed_pc and backtraces. Check halted at the same fast-loop boundaries. Reconsider native workers after cancellation checks and cache sharing are decided. |
 | D6 Canonical form and persistence | Keep Op canonical; native code and position maps are disposable derivatives. SAVESYS stores only Op as today; generate native code after loading. Images remain CPU/OS independent. Decide native image payloads later together with SAVESYS pre-generation. Include post-load generation time in D1 measurements. |
-| D7 Invalidation, lifetime and limit | Append native code in dictionary order; discard back to the corresponding position on FORGET, MARKER and image restoration. Use direct native calls between colon words (Forth static binding). Read DEFER, EXECUTE, VALUE and DOES> destinations at runtime on every use; never embed them. Keep executing bodies until they return. Limit native-code memory; definitions after the limit use VM. Lemon sets the limit after prototype memory measurements. |
+| D7 Invalidation, lifetime and limit | Append native code in dictionary order; discard back to the corresponding position on FORGET, MARKER and image restoration. Use direct native calls between colon words (Forth static binding), except mutable FORWARD sites resolved from current Op under D12. Check mutating returns and hand changed continuations to VM under D13. Read DEFER, EXECUTE, VALUE and DOES> destinations at runtime on every use; never embed them. Keep executing bodies until they return. Execution eligibility is withdrawn immediately; memory release waits until safe, with active code defined by D15 (D14). Limit native-code memory; definitions after the limit use VM. Lemon sets the limit after prototype memory measurements. |
 | D8 Generator | Write a small Zig encoder restricted to needed instructions; use no external generator, preserving one Zig-only executable without added dependencies, licenses or size. Verify emitted bytes by disassembly (for example llvm-objdump) in the prototype. |
-| D9 Acceptance | Compare against the fast loop in the same executable, using a native-disabled switch provisionally named `--no-native-code`. At every stage: zero unexplained differential mismatches, proof that target operations ran natively (VM-only success does not pass), and zero routes into stale native code after FORGET/MARKER. Prototype L1 must reduce CPU time by at least 30% in both arithmetic and loops; kernels using unsupported operations must not regress by more than 5%. Record L0 only. Record generation time and memory; Lemon sets limits from results. The user approved 30% and 5%; 30% has no empirical basis. If missed, Lemon decides between L2 and another approach. Production adoption primarily requires Arduboy faster than the fast loop; Lemon sets the required percentage after the prototype. Inherit E2 policy for microbenchmarks. |
+| D9 Acceptance | Compare against the fast loop in the same executable, using a native-disabled switch provisionally named `--no-native-code`. At every stage: zero unexplained differential mismatches, proof that target operations ran natively (VM-only success does not pass), and zero routes into stale native code after FORGET/MARKER. Under D13, this means zero new calls or Forth operations in invalidated code; a return solely for VM handoff is permitted and counted separately. Prototype L1 must reduce CPU time by at least 30% in both arithmetic and loops; kernels using unsupported operations must not regress by more than 5% (including EXECUTE, CATCH and THROW; D18). Record L0 only. Record generation time and memory; Lemon sets limits from results. The user approved 30% and 5%; 30% has no empirical basis. If missed, Lemon decides between L2 and another approach. Production adoption primarily requires Arduboy faster than the fast loop; Lemon sets the required percentage after the prototype. Inherit only E2 measurement methods and priority for real programs; E2 numerical exceptions apply only to fast-loop on versus `--no-fast-loop`, never native versus fast loop (D18). |
 | D10 Existing tasks | Hold 1492, 1493, 1495, 1503 and 1513 without deleting them: alternative plan if D9 fails; decide deletion per task after a successful prototype. Continue 1494 and remove its 1493 dependency. Make 1505 wait for 1560. Remove 1495 dependencies from 1496, 1501 and 1502. Recorded in task notes, according to the user-supplied record. |
 | D11 Runtime-created disposable words | Add no dedicated mechanism now; apply D1 and D7 like other words. Measure generation time and memory per small emulator-block-sized word in the prototype. Reflect requirements for individual disposal, delayed generation or other dedicated mechanisms after 1561 establishes them. |
 
@@ -69,15 +69,15 @@ Considered but not selected: the D1 draft recommended first-execution generation
 
 ## 4. Runtime contract (D1, D4–D7)
 
-D1/D7 decisions: generate at `;`, use direct calls between statically bound colon words, and append native code in dictionary order. FORGET, MARKER and image restoration discard to the corresponding position, retaining executing bodies until return. Read DEFER, EXECUTE, VALUE and DOES> destinations at runtime on every use. Definitions beyond the memory limit use VM. Whole-cache epoch checks and indirect entry cells are not the ordinary call contract.
+D1/D7 decisions: generate at `;`, use direct calls between statically bound colon words except D12 mutable FORWARD sites, and append native code in dictionary order. FORGET, MARKER and image restoration discard to the corresponding position, retaining executing bodies until return. For quotations, inner completion stages work and the outermost `;` (or outermost quotation close in interpretation state) generates the unit (D14). Execution eligibility is withdrawn immediately; memory release waits until safe, with active code defined by D15 (D14). Read DEFER, EXECUTE, VALUE and DOES> destinations at runtime on every use. Definitions beyond the memory limit use VM. Whole-cache epoch checks and indirect entry cells are not the ordinary call contract.
 
 D4–D6 decisions: preserve all checks and exact VM error state. Counted execution and workers use VM; other execution uses native code even with debug=true, mapping positions for failed_pc and backtraces. Keep halted observation boundaries unchanged. Op remains canonical, including persistence.
 
-The following are implementation proposals, not additional user decisions. Consider an internal ABI with State, explicit continuations and distinct return, resume-VM, error and stop results. Verify Windows and SysV conventions separately. Direct calls must preserve VM call-depth/frame/locals and CATCH/THROW semantics; the concrete ABI and host-stack handling remain unresolved. Map native positions to Op/continuation PCs and materialize state at helper, reentry and VM boundaries. Never replay a partially failed Op in VM. Forth addresses remain logical-memory offsets; do not expose generated code as writable Forth memory. Differentially test unsupported-word handoff, allocation failure, dictionary rollback and retention of active bodies.
+D13–D15 define State ownership, explicit continuations, mutation handoff and quotation completion/lifetime. Concrete ABI details beyond these decisions remain implementation proposals, including distinct return, resume-VM, error and stop results. Verify Windows and SysV conventions separately. Direct calls must preserve VM call-depth/frame/locals and CATCH/THROW semantics; the concrete ABI and host-stack handling remain unresolved. Map native positions to Op/continuation PCs and materialize state at helper, reentry and VM boundaries. Never replay a partially failed Op in VM. Forth addresses remain logical-memory offsets; do not expose generated code as writable Forth memory. Differentially test unsupported-word handoff, allocation failure, dictionary rollback and retention of active bodies.
 
 ## 4A. Execution agreements (supplement to D7)
 
-**D12 and later in this section are proposals awaiting user approval.** They do not amend approved D1–D11. Each recommendation below is a proposed contract, not an implemented or tested property. Evidence is limited to repository sources inspected for review items 1–10; no external API verification or measurement was performed. References in sections 5–6 retain their existing numbering.
+**The user approved D12–D21 on 2026-11-30.** These are execution agreements added after review. Approval does not establish implementation or validation. Evidence remains limited to inspected repository sources; no external API verification or timing was performed.
 
 ### 4A.1 Mutable FORWARD calls — D12 (review 1)
 
@@ -85,9 +85,7 @@ The following are implementation proposals, not additional user decisions. Consi
 
 **Options.** Patch native call sites; regenerate affected callers and their address dependencies; or use runtime resolution for the mutable call class, retaining ordinary static direct calls.
 
-**Recommendation: D12.** Choose runtime resolution, with a mutable-site descriptor keyed by code-instance identity and Op position. Classify unresolved FORWARD operands and resolved targets having FORWARD aliases, including directly written calls to such targets. Build this classification after resolution/specialization and before publication. Mutation hooks must mirror the actual rewrite predicates and order, including multiple aliases, instead of guessing original provenance. At a mutable site read the current canonical Op; when its operand identifies a FORWARD, read that word's current value and use existing dispatch/error semantics. When the Op already contains the resolved target, use that current target. Preserve `.compile_call` as compilation, never substitute execution. Compare canonical kind/operand with descriptor interpretation after every resolve/forget mutation in tests; native-position maps continue to identify the same Op site. This supplements the simple value-reading proposal because value alone cannot reproduce the current rewrites. No machine-code regeneration is required for these sites. Ordinary immutable colon calls remain direct (D7); resolve/forget mutation boundaries follow D13. Loaded images reconstruct classification from canonical Ops and current aliases; no host pointer or provenance is persisted (D6).
-
-Packed inline operands must be decoded before classification. If a restored inline span could hide a mutable FORWARD call, do not lower its copied body as immutable native instructions: use a VM path preserving the canonical inline guard/span semantics, or prove an equivalent mutable-site lowering first (`src/core/inline_calls.zig:93–110`; `src/forth.zig:2142–2151`). Compilation-time source spelling is not sufficient evidence of immutability.
+**Decision: D12.** Classify potentially rewritten calls at generation time: unresolved FORWARD calls and calls to words that are FORWARD targets. Only at those sites, read the current Op on every execution and resolve the destination using VM dispatch and error semantics. Other colon calls remain direct under D7.
 
 ### 4A.2 Dictionary changes during execution — D13 (review 2)
 
@@ -95,11 +93,7 @@ Packed inline operands must be decoded before classification. If a restored inli
 
 **Options.** Guard every direct call; retain and run all removed dependencies; or guard only returns from operations capable of dictionary mutation and hand changed continuations to VM.
 
-**Recommendation: D13.** Use a native dictionary generation with no identity reuse or silent saturation; on exhaustion disable native publication and drain safely. Change it on every semantic dictionary/Op mutation relevant to native assumptions, including rollback, resolution, image replacement/append and abort cleanup. Before a potentially mutating operation, materialize the continuation and save the generation. On return from FORGET, MARKER, interpretation via EVALUATE/INCLUDE, arbitrary EXECUTE, host callbacks or an unproven helper, compare once at that boundary. Nested/reentrant invocations each own their boundary. Transitively mutating colon callees report that property to their callers; unclassified operations are conservatively mutating. A normal proven nonmutating direct call gets no generation check.
-
-On change, the retained old native frame may return only to its pinned boundary landing pad, which transfers the remaining execution to VM at the saved next Op; it must execute no further compiled Forth operation or new native call. The same rule applies while unwinding to older native callers. Existing frames preserve the VM's saved PC/end/locals even if their defining word was removed; do not reject that continuation just because its word ID vanished. New calls use current VM wordId/inline guards and current dictionary contents: the test above must still push 10 and fail at the removed A with InvalidExecutionToken. Do not turn it into an early caller error or keep A runnable. Reused IDs resolve as the VM currently resolves them, never to old code. Resume reads current Op storage, including VM behavior after PC reuse; do not invent an immutable Op snapshot. This requires a resumable VM adapter and differential validation, not a claim that the current private loop API already supplies it.
-
-**Relation to D9.** Proposed meaning of “zero routes into stale native code”: zero new entries, calls or resumed Forth operations in invalidated code. A return solely into a retained landing pad for handoff/cleanup is permitted and counted separately. This is an interpretation requiring approval, not a relaxation silently applied to D9. Invalidation removes new-entry eligibility immediately; retention only postpones physical reclamation (D7).
+**Decision: D13.** Use a native dictionary generation counter, advanced on rollback, FORWARD resolution, image loading and compile-abort rollback. Save it before operations that may change the dictionary (FORGET, MARKER, EVALUATE/INCLUDE, arbitrary EXECUTE and host callbacks), and compare once on return. If changed, execute no further instructions in old native code; hand off to VM at the next Op. Add no check to direct calls proven nonmutating. D9 “zero routes into stale native code” means zero routes executing new calls or Forth operations in invalidated code; a return solely for handoff is permitted and counted separately. Whether a mid-execution VM resume adapter can be built remains unverified and must be established in the prototype.
 
 ### 4A.3 Quotation completion and allocation — D14 (review 3)
 
@@ -107,11 +101,7 @@ On change, the retained old native frame may return only to its pinned boundary 
 
 **Options.** Emit on every inner close and repair ordering; reserve separate slots; or stage the whole definition tree and publish one allocation group.
 
-**Recommendation: D14.** At the outer `;`, finalize all nested quotations, then generate the outer word and its inner words as one transaction, with entry metadata in dictionary-ID order and explicit per-entry Op maps, not assumptions about disjoint Op ranges. An interpretation-state quotation has no outer colon: its outermost quotation close is the completion boundary for that tree; nested closes only stage work. On abort discard staging and publish nothing. On native generation/protection failure leave the completed Forth definitions usable in VM and free unpublished native allocations.
-
-On partial FORGET within a group, invalidate removed members and any surviving entry whose native body depends on removed/rewritten Op ranges. Keep affected surviving words on VM; never remove extra dictionary words. Trim physical storage only where no surviving member, active continuation or other valid direct reference needs it; otherwise retain the group until those references end, counting the retained space against D7's cap. The compiler must verify each direct dependency remains valid under a dictionary suffix removal; group layout is not proof of validity. Propagate invalidation through incoming direct-call dependencies before accepting any new entry, so a still-valid caller cannot enter an invalidated callee. Active callers switch to VM by D13. Retaining bytes never restores execution eligibility.
-
-**Relation to D1/D7.** Inner completion calls endDefinition before outer `;`; treating it as staging and treating dictionary-order discard as logical invalidation with group-delayed physical reclamation need user agreement. These are the precise tensions with literal per-word immediate generation/tail truncation; D1/D7 remain unchanged here. If that interpretation is rejected, reservation/layout design must be settled before implementation, rather than silently changing either decision.
+**Decision: D14.** Inner completion only stages work. At the outer `;`, generate the outer definition and nested quotations as one unit. For interpretation-state quotations, generate the whole unit when the outermost quotation closes. Compile abort discards staging and publishes nothing. Generation failure uses VM. A FORGET inside a unit invalidates only entries related to the removed portion; surviving words use VM. Retain memory until no references use it. For quotations, D1 means the outermost `;`; D7 tail discard has two phases: immediate withdrawal of execution eligibility and physical release delayed until safe.
 
 ### 4A.4 State ownership and active code instances — D15 (review 4)
 
@@ -119,7 +109,9 @@ On partial FORGET within a group, invalidate removed members and any surviving e
 
 **Options.** Keep state implicitly on the host stack; duplicate VM state in a separate runtime; or use explicit VM-compatible continuations and a single authoritative State.
 
-**Recommendation: D15.** Use explicit continuations. The following proposed ownership table is part of the internal ABI. S denotes State; N denotes the currently executing native activation; V denotes the VM driver. Stack payloads, logical locals and CATCH records stay in S. “Depths” includes data, float, Forth return, loop, control and interpretation-loop depths; frame_depth, call_depth, locals_top and catch_depth are listed separately by their behavior below. Native L0/L1 write depths to S after each observable update; Running alone may be local between boundaries. Future caching requires D4-equivalent writeback.
+**Decision: D15.** Keep State as the single authoritative state and use VM-compatible continuations in native execution. Stack payloads, locals and CATCH records stay in State; L0/L1 write every depth change to State. Only Running may be held temporarily in native code. Ownership and writeback at transitions follow the table below. D7 “executing” includes code reachable from the current native position, saved callers, CATCH continuations and suspended host calls. Identify code by a serial for each generation, never by word ID or PC. Validate table details with prototype differential tests.
+
+S denotes State, N the current native activation, and V the VM driver. Depths include data, float, Forth return, loop, control and interpretation-loop depths; frame_depth, call_depth, locals_top and catch_depth are specified per transition.
 
 | Transition | Running and depths | Frames, locals and CATCH | Publication and code retention |
 | --- | --- | --- | --- |
@@ -133,15 +125,13 @@ On partial FORGET within a group, invalidate removed members and any surviving e
 | THROW / failed CATCH | Materialize failing state; V resumeCatch restores Running, frame/call depths and locals_top; CatchContext restores its saved depths/compiler state. | Preserve VM handleError ordering, suppression and a failing throw-code push; Quit/StepLimit/TaskCancelled still escape. THROW 0 uses normal continuation. | Release every unwound activation, including skipped host returns; never rely only on native return destructors. |
 | CATCH continuation after handling | V owns restored caller until handling succeeds, then may transfer an eligible continuation to N. | Keep exact CatchContext and frame association; successful CATCH uses normal-return row. | A retained but invalidated continuation stays in V; no stale native resumption. |
 
-Define D7 “executing” as every code instance reachable from current native PC, saved caller/VM continuation, CATCH continuation, or a suspended host/reentrant invocation in this table. Identify an instance by allocation identity plus a nonreused serial and entry/range identity, never Word ID or PC alone. A pin retains its instruction bytes, position maps and required allocation metadata. Reclamation waits for all pins and valid direct-reference owners; allocation groups may contain several instances. Release on normal return, handoff, error, halted and THROW; report retired pinned bytes, group/page slack and maps in memory use (D11). This does not add a dedicated disposable-word mechanism.
-
 ### 4A.5 DOES range identity — D16 (review 5)
 
 **Problem and evidence.** `src/forth.zig:2390–2406` attaches the current tail range to last_created_word. Rollback at `1190–1255` does not clear every surviving DOES range. Execution reads saved bounds and runs with null defining_word (`1634–1640`). A retained created-word ID does not establish ownership or validity of its DOES native body.
 
 **Options.** Infer ownership from dictionary order; clear saved DOES metadata and add errors; or keep separate range-to-instance validity and a VM route.
 
-**Recommendation: D16.** Record the generating allocation/instance and range revision for each native DOES entry separately from the created word. Read current DOES bounds on every use (D7); accept native execution only when the range-to-instance mapping is still live and matches the current range revision. On overwrite, removal or range/PC reuse invalidate the mapping, even if the created word survives. On a miss push the data address and run the current saved range through the existing VM path with null defining_word and identical depth accounting. Do not add a native-only stale-range error, clear VM metadata, or promise InvalidExecutionToken for this case: the existing VM range behavior is the oracle. Reattach native mappings only after generating the matching range; pin active instances by D15.
+**Decision: D16.** Record the originating range and its revision for native DOES> bodies separately from CREATE words. Read the current range on every use and enter native code only when it matches the record. Overwrite, removal or PC reuse invalidates the mapping even if the CREATE word survives. On a miss, follow the existing VM behavior: push the data address and execute the saved range. Add no new error.
 
 ### 4A.6 Generation, invalidation and collection events — D17 (review 6)
 
@@ -149,7 +139,7 @@ Define D7 “executing” as every code instance reachable from current native P
 
 **Options.** Generate at every raw insertion; defer everything to first execution (would reopen D1); or add explicit post-finalization and rollback hooks.
 
-**Recommendation: D17.** Use these hooks, after all applicable relocation, specialization and inline restoration. Do not assert append currently restores inline spans or add such a pass merely for native generation.
+**Decision: D17.** Follow the event table below. Generate completed definitions, including quotations, together after all Op transformations. FORWARD resolution and forgetTargets advance the generation without regeneration. FORGET/MARKER invalidate removed portions and release active code only when safe. Successful full image replacement generates in dictionary order after transformations and invalidates all old native code. Append generates after transformations and invalidates only affected portions. Compile abort/rollback discards staging and invalidates removed entries. A limit, allocation failure or protection failure uses VM. Failure to produce native code must not undo a Forth definition.
 
 | Event | Generation/publication | Invalidation and collection |
 | --- | --- | --- |
@@ -161,25 +151,21 @@ Define D7 “executing” as every code instance reachable from current native P
 | Compile abort / quotation abort / CATCH rollback | Discard unpublished staging; generate nothing from abandoned definitions. | Invalidate removed entries and reused Op ranges even when forgetFrom was bypassed; advance generation, collect with D14/D15 rules. |
 | Native limit / allocation / protection / finalization failure | Keep canonical definitions in VM; no half-published entries or addresses. | Release staging and failed allocations through verified OS cleanup; pinned retired bytes still count toward cap. |
 
-D6 still saves canonical Op only. Native publication failure must not roll back a successfully completed Forth definition; canonical compilation errors continue existing cleanup behavior.
-
 ### 4A.7 D9 versus E2 exceptions — D18 (review 7)
 
 **Problem and evidence.** D9 combines a 5% cap with inherited E2 policy. `docs/VM_FAST_LOOP_DESIGN.md:235–242,330–347` distinguishes calibration, the same-executable comparison, and the later accepted exceptions: EXECUTE/CATCH families and empty-loop may exceed limits; other E2 cases use 3%, THROW families 10%. These are recorded E2 on/off decisions, not native measurements.
 
 **Options.** Automatically inherit those numerical exceptions for native versus fast loop; or apply D9's native-specific thresholds independently and inherit E2's reporting/calibration and real-workload priority.
 
-**Recommendation: D18.** Choose the latter interpretation, pending approval. Do not change the approved 30%/5% values or silently enlarge 5% by calibration noise.
+**Decision: D18.** Apply D9 thresholds to native versus fast loop without E2 exceptions: arithmetic and loops require `T_native <= 0.70 * T_fast`; each kernel using unsupported operations, including EXECUTE, CATCH and THROW, requires `T_native <= 1.05 * T_fast`. Keep E2 exceptions for fast-loop on versus `--no-fast-loop` only. Inherit only E2 measurement methods and priority for real programs. Arduboy remains the main production-adoption criterion (D9).
 
-| Comparison / kernel | Proposed judgment |
+| Comparison / kernel | Judgment |
 | --- | --- |
 | L1 native versus fast loop: arithmetic, loops | Each must satisfy `T_native <= 0.70 * T_fast`. |
-| Native versus fast loop: each kernel using unsupported operations | Each must satisfy `T_native <= 1.05 * T_fast`, including EXECUTE, CATCH, THROW and empty-loop when in this class; E2 exceptions do not transfer automatically. |
+| Native versus fast loop: each kernel using unsupported operations | Each must satisfy `T_native <= 1.05 * T_fast`, including EXECUTE, CATCH, THROW and empty-loop when in this class; E2 exceptions do not apply. |
 | Native versus fast loop: other fully supported diagnostics | Record individually; no additional numerical cap is invented here. Empty-loop is not automatically “unsupported”; classify from the frozen L1 support list. |
 | E2 on versus --no-fast-loop | Keep E2's own accepted exceptions and limits for that comparison only. |
 | L0 / Arduboy | Record L0, no L1 speed requirement; production adoption follows D9's Arduboy priority and user-set percentage later. |
-
-**Relation to D9.** “Inherit E2 policy” and “5%” need this scope decision. If the user chooses inheritance of native exceptions instead, record explicit affected kernels and precedence first; do not mark this recommendation approved.
 
 ### 4A.8 Reproducible D9 measurement protocol — D19 (review 8)
 
@@ -187,15 +173,15 @@ D6 still saves canonical Op only. Native publication failure must not roll back 
 
 **Options.** Select kernels/intervals after results; or freeze a manifest and compare identical workloads and intervals before making a judgment.
 
-**Recommendation: D19.** Freeze source text/hashes for all CASES above, plus all nine CATCH entries in e2bench.py. Arithmetic and loops are the two 30% gates; calls is diagnostic. Classify every other case individually from the actual L1 supported-Op manifest; every case containing an unsupported Op belongs to the 5% table, not an average. If none represents a required unsupported path, add a separately identified diagnostic before measurement, rather than claiming coverage from all-VM arithmetic.
+**Decision: D19.** Freeze source text/hashes for all CASES above, plus all nine CATCH entries in e2bench.py. Arithmetic and loops are the two 30% gates; calls is diagnostic. Classify every other case individually from the actual L1 supported-Op manifest; every case containing an unsupported Op belongs to the 5% table, not an average. If none represents a required unsupported path, add a separately identified diagnostic before measurement, rather than claiming coverage from all-VM arithmetic.
 
-Use one debug=true product executable with identical optimization, baseline CPU and features; native enabled versus provisional `--no-native-code`, keeping fast loop enabled on both. Record executable hash, options, source hashes, OS/CPU, affinity and complete samples. Pin both modes to the same available logical CPU (propose Windows CPU 4 if available; otherwise record the chosen CPU); failure to pin is not a silently equivalent run. Separate each OS's results. Start with 150,000,000 BENCH-ITERATIONS for CASES; use each CATCH entry's specified count. Calibrate before comparison; if duration/noise is inadequate, revise counts equally for both modes and repeat calibration, recording the frozen counts.
+Use one debug=true product executable with identical optimization, baseline CPU and features; native enabled versus provisional `--no-native-code`, keeping fast loop enabled on both. Record executable hash, options, source hashes, OS/CPU, affinity and complete samples. Pin both modes to the same available logical CPU (Windows uses CPU 4); failure to pin is not a silently equivalent run. Separate each OS's results. Start with 150,000,000 BENCH-ITERATIONS for CASES; use each CATCH entry's specified count. Calibrate before comparison; if duration/noise is inadequate, revise counts equally for both modes and repeat calibration, recording the frozen counts.
 
 Follow the runner's interval exactly: after BENCH-READY take process user+kernel CPU start, release KEY, receive BENCH-DONE plus checksum, then take CPU end. This includes release/output protocol CPU; it is not an assertion of timing only arithmetic instructions. Exclude process startup, source compilation and native generation before readiness; measure those separately, including image-load generation and per-small-word costs. No subtraction of guessed overhead. Check checksums and semantic differential results separately; numerical tolerance never excuses an observable semantic difference under D4.
 
 Use two independent series, each with four interleaved copies N1/F1/N2/F2, one excluded warmup per copy and seven measured samples per copy. Reverse starting order in series 2 and alternate order per round. For each kernel/series let `T_native = median(N1)` and `T_fast = median(F1)`; retain N2/F2 for A/A checks. Define `delta = max(100*abs(median(N1)-median(N2))/min(median(N1),median(N2)), 100*abs(median(F1)-median(F2))/min(median(F1),median(F2)))`. Require delta <= 2% in both series before judging; otherwise recalibrate. Apply `T_native <= 0.70 * T_fast` and, where applicable, `T_native <= 1.05 * T_fast` in each independent series. Do not pool a failing series into a passing median.
 
-Add test-only counters for native target-Op executions, VM handoffs (reason and next PC), VM-to-native returns, and retired landing-pad returns. Count executed operations, not merely entry or generated bytes; avoid double counting on handoff and never count VM execution as native. Assert nonzero native target counts and expected transfers in dedicated proof runs like fast_loop_test_entries; do not enable per-Op counters in performance samples. These are proposed instruments, not existing fields. Report generation time, live/retired bytes, maps, group/page slack separately; no timing is performed in this document edit.
+Add test-only counters for native target-Op executions, VM handoffs (reason and next PC), VM-to-native returns, and retired landing-pad returns. Count executed operations, not merely entry or generated bytes; avoid double counting on handoff and never count VM execution as native. Assert nonzero native target counts and expected transfers in dedicated proof runs like fast_loop_test_entries; do not enable per-Op counters in performance samples. These counters are to be added; they are not existing fields. Report generation time, live/retired bytes, maps, group/page slack separately; no timing is performed in this document edit.
 
 ### 4A.9 Scope of tque 1563 — D20 (review 9)
 
@@ -203,9 +189,7 @@ Add test-only counters for native target-Op executions, VM handoffs (reason and 
 
 **Options.** Make 1563 include the whole correctness matrix; or complete a bounded prototype and provisional speed evaluation, with full correctness acceptance assigned next.
 
-**Recommendation: D20.** Limit 1563 completion to the Windows prerequisites in D21, minimal L0/L1 emission and mixed VM execution, differential proof for its implemented subset, native execution counters, provisional arithmetic/loops speed evaluation under D19, and generation/memory records including small words. A speed miss is a reported result requiring the D9 user decision, not permission to report the speed gate passed. Unsupported unvalidated scenarios must stay on a proven VM route or remain disabled; do not execute unsafe lifetime paths to obtain numbers.
-
-The next task's full correctness matrix must cover FORWARD resolve/unresolve/compile_call; running FORGET/MARKER and interpretation/callback reentry; nested and interpretation quotations, partial deletion and abort; DOES reattachment/range reuse; CATCH/THROW/error/halted continuations; EXECUTE and ID/PC reuse; repeated VM/native round trips after the cap; allocation/emission/protection/cache/publication failures; replacement/append post-load generation; and repeated small-word generation/collection. Require D4-equivalent errors, stacks, frames/locals/CATCH, memory/dictionary/Ops/output and diagnostics, plus D9's zero stale-code paths. No unexplained mismatch is waived in 1563's tested subset; untested full-matrix conditions are explicitly unproven. This separates task completion from full D9 acceptance, without rewriting D9 or claiming production readiness. Task assignment is a proposal; no tque operation is performed.
+**Decision: D20.** Complete 1563 with D21 Windows prerequisites, minimal L0/L1 and mixed VM execution, zero differential mismatches and proof of native execution for the implemented subset, provisional arithmetic/loops speed evaluation under D19, and generation-time/memory records including small words. No unexplained difference is allowed within 1563. Disable unvalidated paths or send them to VM. A speed miss requires Lemon’s decision under D9. Full correctness coverage (FORWARD, running rollback, quotations, DOES>, CATCH/THROW, VM round trips after the cap, failures and image loading) belongs to tque 1564 after 1563.
 
 ### 4A.10 Before the first Windows native instruction — D21 (review 10)
 
@@ -213,9 +197,9 @@ The next task's full correctness matrix must cover FORWARD resolve/unresolve/com
 
 **Options.** Attempt execution before platform validation; or make a small platform/ABI validation gate the first prototype work.
 
-**Recommendation: D21.** Choose a validation gate before the first native instruction, as the first work of 1563 and before section 6 stage 2 execution. All items below are **unverified** here. API names identify investigation targets, not confirmed recipes or API contracts.
+**Decision: D21.** As the first work of 1563, before executing even one native instruction, verify the seven prerequisites below: memory allocation/protection/release, instruction-cache synchronization and publication order, Windows x64 and Zig helper calling conventions, host-stack and Forth call limits, unwind requirements, CFG, and separation of writable and executing pages. If any prerequisite cannot be met, use VM without native execution. If Microsoft official API documentation is needed, ask Lemon for permission at that point. All platform details below remain unverified.
 
-| Prerequisite to verify | Required evidence / proposed failure behavior |
+| Prerequisite to verify | Required evidence / failure behavior |
 | --- | --- |
 | Page allocation, protection, release | Verify page granularity/alignment, VirtualAlloc/VirtualProtect/release contracts, old-protection handling, all failures and cleanup; failed native preparation leaves VM usable. |
 | Instruction cache and publication | Verify FlushInstructionCache requirements and exact order; proposed lifecycle is writable staging, complete emission/relocation/maps, executable finalization, required instruction synchronization/registrations, then publish atomically. Nothing callable is exposed on any failed step. Verify the order rather than treating it as proven. |
@@ -225,24 +209,22 @@ The next task's full correctness matrix must cover FORWARD resolve/unresolve/com
 | CFG and execution policy | Establish whether CFG is enabled in the actual build/process and what indirect native/helper entries require; validate enabled configurations. If a required entry cannot be made executable under policy, select VM. No assumption that CFG is either enabled or absent. |
 | Appending versus executing pages | Prefer separate writable staging pages and sealed executable pages, so append never toggles an executing page writable. Verify publication/reclamation with suspended continuations; if shared-page toggling is necessary, first prove no executing or pinned continuation can enter it. Account for page slack in D7/D11 memory. |
 
-Failure of this gate keeps native execution disabled and uses D3's VM fallback. Exact API contracts, helper ABI, unwind/CFG status and real execution remain unverified; no network, external files, build or execution was used to fill these gaps. Later Linux/macOS platform gates in section 6 remain separate.
+### 4A.11 Approved execution agreements
 
-### 4A.11 Pending user decisions
+Approved by the user on 2026-11-30; implementation and validation remain outstanding.
 
-All rows remain unapproved; D1–D11 retain their approved text.
-
-| ID | Recommendation awaiting approval |
+| ID | Decision |
 | --- | --- |
-| D12 | Resolve mutable FORWARD sites at runtime from current Ops/value, tracking all actual rewrites; keep immutable colon calls direct. |
-| D13 | Check generation only at potentially mutating return boundaries; changed continuations stay in VM, permitting pinned cleanup-only landing-pad returns. |
-| D14 | Publish an outer definition/quotation tree as one dictionary-ordered group; separate logical invalidation from safe physical group reclamation. |
-| D15 | Use explicit VM-compatible ownership/continuations and pin distinct generated code instances across every exit path. |
-| D16 | Validate DOES by range-to-instance revision and use the unchanged VM range path on a native miss. |
-| D17 | Generate after applicable final transformations; hook replacement, append and abort into invalidation/collection. |
-| D18 | Apply D9's 30%/5% native-versus-fast thresholds independently of E2 on/off exceptions. |
-| D19 | Freeze kernels and CPU interval; use pinned CPU, two independent seven-sample series, calibration and separate native execution proof counters. |
-| D20 | Complete 1563 with a safe minimal prototype and provisional speed evaluation; assign full correctness acceptance to the next task. |
-| D21 | Validate Windows memory, ABI, stack, unwind and CFG prerequisites before executing any generated instruction. |
+| D12 | Classify potentially rewritten calls at generation time: unresolved FORWARD calls and calls to words that are FORWARD targets. Only at those sites, read the current Op on every execution and resolve the destination using VM dispatch and error semantics. Other colon calls remain direct under D7. |
+| D13 | Use a native dictionary generation counter, advanced on rollback, FORWARD resolution, image loading and compile-abort rollback. Save it before operations that may change the dictionary (FORGET, MARKER, EVALUATE/INCLUDE, arbitrary EXECUTE and host callbacks), and compare once on return. If changed, execute no further instructions in old native code; hand off to VM at the next Op. Add no check to direct calls proven nonmutating. D9 “zero routes into stale native code” means zero routes executing new calls or Forth operations in invalidated code; a return solely for handoff is permitted and counted separately. Whether a mid-execution VM resume adapter can be built remains unverified and must be established in the prototype. |
+| D14 | Inner completion only stages work. At the outer `;`, generate the outer definition and nested quotations as one unit. For interpretation-state quotations, generate the whole unit when the outermost quotation closes. Compile abort discards staging and publishes nothing. Generation failure uses VM. A FORGET inside a unit invalidates only entries related to the removed portion; surviving words use VM. Retain memory until no references use it. For quotations, D1 means the outermost `;`; D7 tail discard has two phases: immediate withdrawal of execution eligibility and physical release delayed until safe. |
+| D15 | Keep State as the single authoritative state and use VM-compatible continuations in native execution. Stack payloads, locals and CATCH records stay in State; L0/L1 write every depth change to State. Only Running may be held temporarily in native code. Ownership and writeback at transitions follow the table below. D7 “executing” includes code reachable from the current native position, saved callers, CATCH continuations and suspended host calls. Identify code by a serial for each generation, never by word ID or PC. Validate table details with prototype differential tests. |
+| D16 | Record the originating range and its revision for native DOES> bodies separately from CREATE words. Read the current range on every use and enter native code only when it matches the record. Overwrite, removal or PC reuse invalidates the mapping even if the CREATE word survives. On a miss, follow the existing VM behavior: push the data address and execute the saved range. Add no new error. |
+| D17 | Follow the event table below. Generate completed definitions, including quotations, together after all Op transformations. FORWARD resolution and forgetTargets advance the generation without regeneration. FORGET/MARKER invalidate removed portions and release active code only when safe. Successful full image replacement generates in dictionary order after transformations and invalidates all old native code. Append generates after transformations and invalidates only affected portions. Compile abort/rollback discards staging and invalidates removed entries. A limit, allocation failure or protection failure uses VM. Failure to produce native code must not undo a Forth definition. |
+| D18 | Apply D9 thresholds to native versus fast loop without E2 exceptions: arithmetic and loops require `T_native <= 0.70 * T_fast`; each kernel using unsupported operations, including EXECUTE, CATCH and THROW, requires `T_native <= 1.05 * T_fast`. Keep E2 exceptions for fast-loop on versus `--no-fast-loop` only. Inherit only E2 measurement methods and priority for real programs. Arduboy remains the main production-adoption criterion (D9). |
+| D19 | Measurement follows section 4A.8: all CASES and nine CATCH cases, Windows CPU 4, two independent seven-sample series, delta <= 2%, and separate proof-run counters. |
+| D20 | Complete 1563 with D21 Windows prerequisites, minimal L0/L1 and mixed VM execution, zero differential mismatches and proof of native execution for the implemented subset, provisional arithmetic/loops speed evaluation under D19, and generation-time/memory records including small words. No unexplained difference is allowed within 1563. Disable unvalidated paths or send them to VM. A speed miss requires Lemon’s decision under D9. Full correctness coverage (FORWARD, running rollback, quotations, DOES>, CATCH/THROW, VM round trips after the cap, failures and image loading) belongs to tque 1564 after 1563. |
+| D21 | As the first work of 1563, before executing even one native instruction, verify the seven prerequisites below: memory allocation/protection/release, instruction-cache synchronization and publication order, Windows x64 and Zig helper calling conventions, host-stack and Forth call limits, unwind requirements, CFG, and separation of writable and executing pages. If any prerequisite cannot be met, use VM without native execution. If Microsoft official API documentation is needed, ask Lemon for permission at that point. All platform details below remain unverified. |
 
 ## 5. OS executable memory: locally verified limits
 
@@ -258,18 +240,26 @@ Require a platform abstraction for allocate/write/finalize/publish/retire/free a
 
 ## 6. Stages, prototype and acceptance
 
-D1–D11 are approved. Detailed sequencing and test methods below are implementation proposals, not additional decisions.
+D1–D21 are approved. D20 bounds 1563 completion; full correctness coverage belongs to tque 1564. Details beyond those decisions remain implementation proposals.
 
-1. Specify ABI, position maps, mixed execution, dictionary rollback and active-body retention.
-2. Build a small Windows x86_64 prototype with both L0 and L1, generating at `;`. Incrementally cover literals, stack operations, arithmetic, branches, EXIT, direct colon-to-colon calls and DO/LOOP; unsupported execution uses VM.
-3. Expand differential coverage to memory, locals, dynamic destinations, CATCH/THROW/DOES> and reentry. Verify D7 lifetime rules without substituting whole-cache invalidation or indirect entry cells.
-4. Verify each platform ABI, executable-memory and instruction-cache protocol in D3 order.
+1. As the first work of 1563, verify all seven D21 Windows prerequisites before any native instruction executes. Specify ABI, position maps, mixed execution, dictionary rollback and active-body retention under D13–D15.
+2. Build a small Windows x86_64 prototype with both L0 and L1, generating at the D14 completion boundary. Complete 1563 with proof for the implemented subset, provisional D19 arithmetic/loops speed evaluation, and generation-time/memory records including small words. Unvalidated paths stay disabled or use VM. Incrementally cover literals, stack operations, arithmetic, branches, EXIT, direct colon-to-colon calls and DO/LOOP; unsupported execution uses VM.
+3. In tque 1564, expand differential coverage to memory, locals, dynamic destinations, CATCH/THROW/DOES> and reentry. Verify D7 lifetime rules without substituting whole-cache invalidation or indirect entry cells.
+4. After the initial Windows D21 gate, verify each remaining platform ABI, executable-memory and instruction-cache protocol in D3 order.
 
-D9 decision: compare with the fast loop in the same executable. The native-disabled switch is provisionally named `--no-native-code`, not an existing option. At every stage require zero unexplained differential mismatches, proof of native execution of target operations (VM-only fallback does not pass), and zero routes into stale native code after FORGET/MARKER.
+D9 decision: compare with the fast loop in the same executable. The native-disabled switch is provisionally named `--no-native-code`, not an existing option. At every stage require zero unexplained differential mismatches, proof of native execution of target operations (VM-only fallback does not pass), and zero routes into stale native code after FORGET/MARKER. Under D13, this means zero new calls or Forth operations in invalidated code; a return solely for VM handoff is permitted and counted separately.
 
-Compare arithmetic, calls and loops in the prototype. L1 must reduce CPU time by at least 30% in both arithmetic and loops; kernels using unsupported operations must not regress by more than 5%. The user approved 30% and 5%; 30% is an approved proposal without empirical grounding. L0 is recorded only. If the target is missed, Lemon decides between L2 and another approach. Record generation time at definition completion and after image loading, memory use, and generation time/memory per small emulator-block-sized word. Lemon sets the memory limit after the prototype.
+D18 judgment applies under the D19 measurement protocol (all CASES and nine CATCH cases, Windows CPU 4, two independent seven-sample series, delta <= 2%, separate native proof runs):
 
-Production adoption primarily requires Arduboy faster than the fast loop. Lemon sets the required percentage after prototype results; microbenchmarks inherit E2 policy.
+| Comparison | Judgment |
+| --- | --- |
+| L1 native versus fast loop: arithmetic and loops | Each `T_native <= 0.70 * T_fast`. |
+| Native versus fast loop: each kernel using unsupported operations, including EXECUTE/CATCH/THROW | Each `T_native <= 1.05 * T_fast`; no E2 exceptions. |
+| Fast-loop on versus `--no-fast-loop` | Keep E2 exceptions for this comparison only. |
+
+Compare arithmetic, calls and loops in the prototype. L1 must reduce CPU time by at least 30% in both arithmetic and loops; kernels using unsupported operations must not regress by more than 5% (including EXECUTE, CATCH and THROW; D18). The user approved 30% and 5%; 30% is an approved proposal without empirical grounding. L0 is recorded only. If the target is missed, Lemon decides between L2 and another approach. Record generation time at definition completion and after image loading, memory use, and generation time/memory per small emulator-block-sized word. Lemon sets the memory limit after the prototype.
+
+Production adoption primarily requires Arduboy faster than the fast loop. Lemon sets the required percentage after prototype results; Inherit only E2 measurement methods and priority for real programs; E2 numerical exceptions apply only to fast-loop on versus `--no-fast-loop`, never native versus fast loop (D18).
 
 Differential harness proposal: compare independently initialized States following Pair in `src/tests/fast_loop_support.zig`. Check error identity, partially popped state, all stacks, memory, locals, dictionary/Ops, output, failed_pc, backtraces and CATCH restoration. Include allocation/protection failure, capacity boundaries, stop, reentry, ID reuse and rollback during execution.
 
@@ -285,10 +275,10 @@ This records the user-supplied decision; tque was not run for this edit. E2 is t
 
 Add no dedicated mechanism now; apply D1 and D7 like other words. Measure generation time and memory per small emulator-block-sized word in the prototype. Reflect requirements for individual disposal, delayed generation or other dedicated mechanisms after 1561 establishes them.
 
-Generation follows D1 at `;`; storage and disposal follow D7 dictionary order and rollback, with VM beyond the limit. The need for a dedicated mechanism is not established.
+Generation follows D1 with the D14 quotation completion boundary; storage and disposal follow D7 dictionary order and rollback, separating immediate invalidation from safe delayed release under D14/D15, with VM beyond the limit. The need for a dedicated mechanism is not established.
 
 ## 9. Approval and unresolved evidence
 
-The user approved D1–D11 on 2026-11-30. Remaining decisions are those explicitly deferred: reconsidering D1 if generation is too slow; L2 and unchecked settings after L1; workers; SAVESYS pre-generation/native persistence; memory limits; production speed percentage; per-task deletion; and dedicated 1561 mechanisms.
+The user approved D1–D21 on 2026-11-30. Remaining decisions are those explicitly deferred: reconsidering D1 if generation is too slow; L2 and unchecked settings after L1; workers; SAVESYS pre-generation/native persistence; memory limits; production speed percentage; per-task deletion; and dedicated 1561 mechanisms.
 
 Unverified: ISA/ABI, OS executable-memory/signing/instruction-cache protocols, encoder correctness, speed, generation time, memory use, real emulator performance and real OS/CPU behavior. Design approval does not establish implementation or performance validation. No implementation, tests or timing were performed for this edit.
