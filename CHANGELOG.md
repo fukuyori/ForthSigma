@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- Programs run in the fast operation loop by default (`-Dfast-loop` now defaults to on); `--no-fast-loop` runs the existing loop.
+
 ## [0.13.1] - 2026-11-28
 
 ### Security

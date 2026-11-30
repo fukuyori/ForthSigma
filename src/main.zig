@@ -2550,7 +2550,7 @@ const StartOptions = struct {
     /// --max-steps: how many operations compiled code may run for each argument and each
     /// line of input; 0 is any number.
     max_steps: u64 = 0,
-    // --no-fast-loop: not in --help or the user documents until it is decided to keep it.
+    // --no-fast-loop is documented for users in docs/USER_MANUAL.md and docs/USER_MANUAL.ja.md.
     no_fast_loop: bool = false,
     /// --trace and --trace-limit: whether the words are shown as they start and end, and
     /// how many lines of that are shown; 0 is any number.

@@ -105,6 +105,8 @@ The lines after `BACKTRACE:` are the definitions that were running, the innermos
 - An error outside a definition, `ABORT`, and `QUIT` show no backtrace, and neither does an error that `CATCH` caught.
 - A build without the debugging features (`zig build -Ddebug=false`) shows only the message, as versions before this did.
 
+The fast operation loop, within the same executable, runs commonly used operations faster and is used by default without changing the results. The startup option `--no-fast-loop` runs the existing operation loop for troubleshooting or comparison.
+
 `--max-steps N` (or `--max-steps=N`), among the options at the start of the command line, ends a program that does not end by itself: compiled code may run `N` operations (a word of a definition, a number, or a jump of a control structure each count as one) for each argument and for each line typed. After that the error `STEP LIMIT !` (THROW code -280) ends it with its backtrace, which shows where the program was. `CATCH` does not catch this error. `0` is no limit, which is the default; with a limit the program runs somewhat slower. A build without the debugging features (`-Ddebug=false`) does not have the option.
 
 ```powershell
