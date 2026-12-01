@@ -57,7 +57,43 @@ fn arguments(e: *E, unit: *native.Unit, pc: u16) !void {
     try e.emitMov(.r8, pc);
 }
 const observed_build = @import("builtin").is_test or @import("build_options").native_code_proof;
-pub const Needs = struct { required: usize = 0, extra: usize = 0 };
+pub const Needs = struct {
+    required: usize = 0,
+    extra: usize = 0,
+    loop_required: usize = 0,
+    loop_extra: usize = 0,
+    normal_top: bool = false,
+};
+pub fn loopRequirements(op: defs.Op, b: ?defs.Builtin) Needs {
+    return .{
+        .loop_required = if (b == .index_2) 2 else if (b == .index or op.kind == .loop) 1 else 0,
+        .loop_extra = if (op.kind == .do_loop) 1 else 0,
+        .normal_top = op.kind == .loop,
+    };
+}
+// RCX holds the one-past-top loop frame, only on proved product edges.
+fn loopAddress(e: *E, dst: x64.Register) !void {
+    try e.emitLoad(dst, .r11, @offsetOf(forth.State, "loop_depth"));
+    try e.emitMov(.rax, @sizeOf(defs.Loop));
+    try e.emitMultiply(dst, .rax);
+    try e.emitLoad(.r10, .r11, @offsetOf(forth.State, "loop_stack"));
+    try e.emitBinary(0x01, dst, .r10);
+}
+pub fn guardLoops(e: *E, needs: Needs, slow: x64.Label) !void {
+    if (needs.loop_required == 0 and needs.loop_extra == 0) return;
+    try e.emitLoad(.r9, .r11, @offsetOf(forth.State, "loop_depth"));
+    if (needs.loop_required != 0) try compare(e, .r9, needs.loop_required, 2, slow);
+    if (needs.loop_extra != 0) {
+        try e.emitLoad(.rax, .r11, @offsetOf(forth.State, "loop_stack") + @sizeOf(usize));
+        try e.emitBinary(0x29, .rax, .r9);
+        try compare(e, .rax, needs.loop_extra, 2, slow);
+    }
+    try loopAddress(e, .rcx);
+    if (needs.normal_top) {
+        try e.emitLoad8(.rax, .rcx, -@as(i32, @sizeOf(defs.Loop)) + @offsetOf(defs.Loop, "mode"));
+        try compare(e, .rax, 0, 5, slow);
+    }
+}
 pub fn requirements(op: defs.Op, b: ?defs.Builtin) Needs {
     if (op.kind == .literal or op.kind == .call or b == .index or b == .index_2) return .{ .extra = 1 };
     if (op.kind == .branch_zero) return .{ .required = 1 };
@@ -171,7 +207,7 @@ fn emitMode(comptime observed: bool, comptime cached: bool, self: *const forth.S
             try compare(e, .r9, needs.extra, 2, fallback);
         }
     }
-    if (control or b == .index or b == .index_2) {
+    if (!cached and (control or b == .index or b == .index_2)) {
         try e.emitLoad(.r9, .r11, @offsetOf(forth.State, "loop_depth"));
         if (op.kind == .do_loop) {
             try e.emitLoad(.rax, .r11, @offsetOf(forth.State, "loop_stack") + @sizeOf(usize));
@@ -203,15 +239,27 @@ fn emitMode(comptime observed: bool, comptime cached: bool, self: *const forth.S
         try e.emitLoad(.rax, .r11, @intCast(@offsetOf(forth.State, "words") + @as(usize, @intCast(op.value)) * @sizeOf(defs.Word) + @offsetOf(defs.Word, "value")));
         try e.emitStore(.r8, 0, .rax);
         try depth(e, 1);
-    } else if (op.kind == .literal) try emitLiteral(e, op.value) else if (op.kind == .do_loop) try emitDo(e, op) else if (op.kind == .loop) {
-        try emitLoop(observed, e, unit, op, target.?, next_label);
+    } else if (op.kind == .literal) try emitLiteral(e, op.value) else if (op.kind == .do_loop) try emitDo(e, op, if (cached) .rcx else .r9) else if (op.kind == .loop) {
+        try emitLoop(observed, e, unit, op, target.?, next_label, if (cached) .rcx else .r9);
     } else if (op.kind == .branch or op.kind == .branch_zero) {
         try emitBranch(observed, e, unit, op, target.?, next_label);
-    } else if (b == .index or b == .index_2) try emitIndex(e, b.?) else if (stackBuiltin(b.?)) try emitStack(e, b.?) else try emitInteger(e, b.?);
+    } else if (b == .index or b == .index_2) try emitIndex(e, b.?, if (cached) .rcx else .r9) else if (stackBuiltin(b.?)) try emitStack(e, b.?) else {
+        // CL is the x86 variable shift count; preserve the frame address.
+        if (cached and (b == .lshift or b == .rshift)) try e.emitMovRegister(.r10, .rcx);
+        try emitInteger(e, b.?);
+        if (cached and (b == .lshift or b == .rshift)) try e.emitMovRegister(.rcx, .r10);
+    }
     if (comptime cached) {
         // Bodies use the old top throughout an Op. Advance only after its last access.
         const bytes = delta(self, op) * 8;
         if (bytes != 0 and op.kind != .branch_zero) try e.emitBytes(&.{ 0x49, 0x83, if (bytes < 0) @as(u8, 0xe8) else 0xc0, @intCast(@abs(bytes)) });
+    }
+    if (comptime cached) {
+        // Normal non-control Ops fall through. Slow copies and helpers live
+        // after the word's terminal/host exit and are emitted by compileLevel.
+        try e.bind(fallback);
+        try e.bind(done);
+        return true;
     }
     if (op.kind != .branch and op.kind != .branch_zero and op.kind != .loop) try success(observed, e, next_label);
     try e.emitJump(done);
@@ -241,30 +289,30 @@ pub fn emitBranch(comptime observed: bool, e: *E, unit: *native.Unit, op: defs.O
     if (comptime observed) try writePc(e, unit, @intCast(op.value));
     try success(observed, e, target);
 }
-pub fn emitDo(e: *E, op: defs.Op) !void {
+pub fn emitDo(e: *E, op: defs.Op, frame: x64.Register) !void {
     try e.emitLoad(.rax, .r8, -8);
     try depth(e, -1);
-    try e.emitStore(.r9, @offsetOf(defs.Loop, "index"), .rax);
+    try e.emitStore(frame, @offsetOf(defs.Loop, "index"), .rax);
     try e.emitLoad(.rax, .r8, -16);
     try depth(e, -1);
-    try e.emitStore(.r9, @offsetOf(defs.Loop, "limit"), .rax);
+    try e.emitStore(frame, @offsetOf(defs.Loop, "limit"), .rax);
     try e.emitMov(.rax, @intCast(op.value));
-    try e.emitStore16(.r9, @offsetOf(defs.Loop, "exit_pc"), .rax);
+    try e.emitStore16(frame, @offsetOf(defs.Loop, "exit_pc"), .rax);
     try e.emitMov(.rax, 0);
-    try e.emitStore8(.r9, @offsetOf(defs.Loop, "leave_keeps_frame"), .rax);
-    try e.emitStore8(.r9, @offsetOf(defs.Loop, "mode"), .rax);
+    try e.emitStore8(frame, @offsetOf(defs.Loop, "leave_keeps_frame"), .rax);
+    try e.emitStore8(frame, @offsetOf(defs.Loop, "mode"), .rax);
     try e.emitMov(.rax, 1);
-    try e.emitStore(.r9, @offsetOf(defs.Loop, "stride"), .rax);
+    try e.emitStore(frame, @offsetOf(defs.Loop, "stride"), .rax);
     try e.emitLoad(.rax, .r11, @offsetOf(forth.State, "loop_depth"));
     try e.emitBytes(&.{ 0x48, 0x83, 0xc0, 1 });
     try e.emitStore(.r11, @offsetOf(forth.State, "loop_depth"), .rax);
 }
-pub fn emitLoop(comptime observed: bool, e: *E, unit: *native.Unit, op: defs.Op, target: x64.Label, next_label: x64.Label) !void {
+pub fn emitLoop(comptime observed: bool, e: *E, unit: *native.Unit, op: defs.Op, target: x64.Label, next_label: x64.Label, frame: x64.Register) !void {
     const base = -@as(i32, @sizeOf(defs.Loop));
-    try e.emitLoad(.rax, .r9, base + @offsetOf(defs.Loop, "index"));
+    try e.emitLoad(.rax, frame, base + @offsetOf(defs.Loop, "index"));
     try e.emitBytes(&.{ 0x48, 0x83, 0xc0, 1 });
-    try e.emitStore(.r9, base + @offsetOf(defs.Loop, "index"), .rax);
-    try e.emitLoad(.r10, .r9, base + @offsetOf(defs.Loop, "limit"));
+    try e.emitStore(frame, base + @offsetOf(defs.Loop, "index"), .rax);
+    try e.emitLoad(.r10, frame, base + @offsetOf(defs.Loop, "limit"));
     try e.emitBinary(0x39, .rax, .r10);
     const repeat = try e.newLabel();
     try e.emitConditionalJump(5, repeat);
@@ -276,8 +324,8 @@ pub fn emitLoop(comptime observed: bool, e: *E, unit: *native.Unit, op: defs.Op,
     if (comptime observed) try writePc(e, unit, @intCast(op.value));
     try success(observed, e, target);
 }
-pub fn emitIndex(e: *E, b: defs.Builtin) !void {
-    try e.emitLoad(.rax, .r9, -@as(i32, @sizeOf(defs.Loop)) * @as(i32, if (b == .index) 1 else 2) + @offsetOf(defs.Loop, "index"));
+pub fn emitIndex(e: *E, b: defs.Builtin, frame: x64.Register) !void {
+    try e.emitLoad(.rax, frame, -@as(i32, @sizeOf(defs.Loop)) * @as(i32, if (b == .index) 1 else 2) + @offsetOf(defs.Loop, "index"));
     try e.emitStore(.r8, 0, .rax);
     try depth(e, 1);
 }

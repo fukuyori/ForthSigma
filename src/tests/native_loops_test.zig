@@ -384,3 +384,145 @@ test "native published hints clear on image restore and failed publication stays
     try t.expect(!p.b.native_published[failed]);
     try t.expect(native.lookup(p.b, failed) == null);
 }
+
+// Stage 11: a suffix rejection must replay the successful prefix before the
+// first failing loop Op, including DO's partial pops and later I/J failures.
+test "native product loop suffix guards preserve middle failures and frame changes" {
+    for ([_][]const u8{
+        ": RUN 7 DROP 2 0 DO I DROP LOOP 9 ;",
+        ": RUN 7 DROP I DROP J DROP 9 ;",
+        ": RUN 7 DROP J DROP 9 ;",
+        ": RUN 7 DROP 99 DROP 9 ;",
+    }, 0..) |source, case| {
+        for (0..3) |capacity| {
+            for (0..capacity + 1) |initial| {
+                var oa: support.Output = .{};
+                var ob: support.Output = .{};
+                const p = try pair(&oa, &ob, true, false, source);
+                defer p.deinit();
+                for ([_]*forth.State{ p.a, p.b }) |m| {
+                    const w = m.words[try m.lookupOrFail("RUN")];
+                    if (case == 3) m.code[w.code_start + 2] = .{ .kind = .loop, .value = w.code_start + 3 };
+                    m.loop_stack = m.loop_stack[0..capacity];
+                    m.loop_depth = initial;
+                    for (m.loop_stack, 0..) |*frame, i| frame.* = .{ .index = @intCast(i + 7), .limit = @intCast(i + 8), .exit_pc = w.code_end };
+                }
+                if (case == 3) native.onDefinition(p.a, try p.a.lookupOrFail("RUN"), true);
+                try p.run(&oa, &ob, "RUN");
+                // Compare popped/unused loop slots as well as active frames.
+                for (p.a.loop_stack, p.b.loop_stack) |a, b| try t.expectEqualDeep(b, a);
+            }
+        }
+    }
+}
+
+test "native product cached loop frame survives nested DO I J and CL shifts" {
+    var oa: support.Output = .{};
+    var ob: support.Output = .{};
+    const p = try pair(&oa, &ob, true, false, ": RUN 0 2 0 DO 3 0 DO I 1 LSHIFT J + + I 1 RSHIFT DROP LOOP LOOP ;");
+    defer p.deinit();
+    try p.run(&oa, &ob, "RUN");
+    try support.expectStack(p.a, &.{15});
+}
+
+const Stage11Mode = struct {
+    exit_pc: u16,
+    mode: @FieldType(defs.Loop, "mode"),
+    fired: bool = false,
+    fn observe(m: *forth.State, context: *anyopaque, after: bool) void {
+        const c: *@This() = @ptrCast(@alignCast(context));
+        if (!c.fired and after and m.native_cache.?.session.running.pc == c.exit_pc) {
+            m.loop_stack[0].mode = c.mode;
+            c.fired = true;
+        }
+    }
+};
+test "native product loop mode suffix fallback preserves prefix errors and continuations" {
+    if (comptime options.native_code != .l1) return error.SkipZigTest;
+    for ([_]@FieldType(defs.Loop, "mode"){ .countdown, .memory_up, .memory_down }) |mode| {
+        var oa: support.Output = .{};
+        var ob: support.Output = .{};
+        const p = try Pair.init(&oa, &ob, "");
+        defer p.deinit();
+        p.a.native_product_bodies = true;
+        p.a.native_force_l0 = true;
+        for ([_]*forth.State{ p.a, p.b }) |m| {
+            m.plain_calls = true;
+            try m.interpretLine(": LEAF 3 DROP 0 0 + DROP ;");
+        }
+        p.a.native_force_l0 = false;
+        for ([_]*forth.State{ p.a, p.b }) |m| {
+            try m.interpretLine(": RUN LEAF 7 DROP I DROP 99 9 ;");
+            const w = m.words[try m.lookupOrFail("RUN")];
+            m.code[w.code_start + 5] = .{ .kind = .loop, .value = w.code_start + 6 };
+            m.loop_stack[0] = .{ .index = 1, .limit = 2, .exit_pc = w.code_end, .stride = 1 };
+            m.loop_depth = 1;
+        }
+        native.onDefinition(p.a, try p.a.lookupOrFail("RUN"), true);
+        var context: Stage11Mode = .{ .exit_pc = p.a.words[try p.a.lookupOrFail("LEAF")].code_end, .mode = mode };
+        p.a.native_test_observer = &Stage11Mode.observe;
+        p.a.native_test_context = &context;
+        p.b.loop_stack[0].mode = mode;
+        try p.run(&oa, &ob, "RUN");
+        try t.expect(context.fired);
+        for (p.a.loop_stack[0..1], p.b.loop_stack[0..1]) |a, b| try t.expectEqualDeep(b, a);
+    }
+}
+
+test "native product tail position map and Windows unwind cover every range" {
+    if (comptime !native.available or options.native_code != .l1) return error.SkipZigTest;
+    const gen = @import("../core/native_codegen.zig");
+    const abi = @import("../core/native_abi.zig");
+    const windows = std.os.windows;
+    var oa: support.Output = .{};
+    var ob: support.Output = .{};
+    const p = try pair(&oa, &ob, true, false, ": RUN 0 2 0 DO 3 0 DO I J + + LOOP LOOP ;");
+    defer p.deinit();
+    const unit = native.lookup(p.a, try p.a.lookupOrFail("RUN")).?;
+    try gen.buildPositionMap(&unit.map, unit.code.code_len);
+    try t.expect(unit.map.entries[0] > unit.map.host_exit);
+    var stack: [16]usize align(16) = @splat(0);
+    const sp = @intFromPtr(&stack);
+    stack[abi.frame_size / 8] = 0x12345678;
+    for (unit.map.ranges) |r| {
+        if (r.role == .host_entry) continue;
+        var base: usize = 0;
+        var history = std.mem.zeroes(windows.UNWIND_HISTORY_TABLE);
+        const pc = @intFromPtr(unit.code.memory.?.ptr) + r.start;
+        const entry = windows.ntdll.RtlLookupFunctionEntry(pc, &base, &history) orelse return error.TestUnexpectedResult;
+        try t.expectEqual(@as(u32, @intCast(unit.code.code_len)), entry.EndAddress);
+        var context = std.mem.zeroes(windows.CONTEXT);
+        context.setIp(pc);
+        context.setSp(sp);
+        var handler: ?windows.PVOID = null;
+        var frame: usize = 0;
+        _ = windows.ntdll.RtlVirtualUnwind(0, base, pc, entry, &context, &handler, &frame, null);
+        try t.expectEqual(@as(usize, 0x12345678), context.getRegs().ip);
+        try t.expectEqual(sp + 64, context.getRegs().sp);
+    }
+    try p.run(&oa, &ob, "RUN");
+}
+
+test "native product tail guarded copies resume after every direct stack and integer op" {
+    const words = [_][]const u8{ "7", "K", "DUP", "DROP", "SWAP", "OVER", "ROT", "NIP", "TUCK", "2DUP", "2DROP", "+", "-", "*", "=", "<>", "<", ">", "0=", "0<", "AND", "OR", "XOR", "INVERT", "NEGATE", "1+", "1-", "CELLS", "CELL+", "2*", "2/", "LSHIFT", "RSHIFT", "I", "J" };
+    for (words) |word| {
+        var text: [160]u8 = undefined;
+        // The final DROP fails, so the entry must select the individually
+        // guarded copy even though the first Op itself succeeds.
+        const source = try std.fmt.bufPrint(&text, "7 CONSTANT K : RUN {s} DROP DROP DROP DROP DROP DROP DROP ;", .{word});
+        var oa: support.Output = .{};
+        var ob: support.Output = .{};
+        const p = try pair(&oa, &ob, true, false, source);
+        defer p.deinit();
+        for ([_]*forth.State{ p.a, p.b }) |m| {
+            try m.push(1);
+            try m.push(2);
+            try m.push(3);
+            try m.push(4);
+            m.loop_stack[0] = .{ .index = 8, .limit = 10, .exit_pc = 0 };
+            m.loop_stack[1] = .{ .index = 9, .limit = 10, .exit_pc = 0 };
+            m.loop_depth = 2;
+        }
+        try p.run(&oa, &ob, "RUN");
+    }
+}

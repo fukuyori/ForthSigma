@@ -185,7 +185,7 @@ fn compileLevel(self: *forth.State, id: u16, unit: *native.Unit, a: std.mem.Allo
     unit.map.errors = try a.alloc(usize, count);
     unit.targets = try a.alloc(?*native.Unit, count);
     @memset(unit.targets, null);
-    unit.map.ranges = try a.alloc(Position, count * 3 + 3);
+    unit.map.ranges = try a.alloc(Position, count * (if (product) @as(usize, 4) else 3) + 3);
     for (self.code[w.code_start..w.code_end], 0..) |op, i| {
         if (!constantCall(self, op) and (op.kind == .call or op.kind == .call_colon) and op.value != id) {
             const record = cache.record(@intCast(op.value)).?;
@@ -249,8 +249,18 @@ fn compileLevel(self: *forth.State, id: u16, unit: *native.Unit, a: std.mem.Allo
         remaining -= 1;
         const op = self.code[w.code_start + remaining];
         var needs = l1.requirements(op, builtinFor(self, op));
+        const loops = l1.loopRequirements(op, builtinFor(self, op));
+        needs.loop_required = loops.loop_required;
+        needs.loop_extra = loops.loop_extra;
+        needs.normal_top = loops.normal_top;
         if (remaining + 1 < count and !boundaries[remaining + 1]) {
             const following = suffix[remaining + 1];
+            // DO and LOOP end a block, so no frame change precedes
+            // this suffix. I/J only read it. Do not compose across a pop/push.
+            std.debug.assert(op.kind != .do_loop and op.kind != .loop);
+            needs.loop_required = @max(needs.loop_required, following.loop_required);
+            needs.loop_extra = @max(needs.loop_extra, following.loop_extra);
+            needs.normal_top = needs.normal_top or following.normal_top;
             const change = l1.delta(self, op);
             needs.required = @max(needs.required, @as(usize, @intCast(@max(0, @as(i32, @intCast(following.required)) - change))));
             needs.extra = @max(needs.extra, @as(usize, @intCast(@max(0, @as(i32, @intCast(following.extra)) + change))));
@@ -261,59 +271,64 @@ fn compileLevel(self: *forth.State, id: u16, unit: *native.Unit, a: std.mem.Allo
     try e.emitCallHelper(@intFromPtr(&resumeAddress));
     try e.emitJumpRegister(.rax);
     unit.map.ranges[0] = .{ .start = 0, .end = e.len, .op_pc = w.code_start, .next_pc = w.code_start, .role = .host_entry };
-    for (unit.map.entries, 0..) |*entry, i| {
-        const pc: u16 = @intCast(w.code_start + i);
-        try e.bind(op_labels[i]);
-        entry.* = e.len;
-        const op = self.code[pc];
-        const target = switch (op.kind) {
-            .branch, .branch_zero, .loop => op_labels[@as(usize, @intCast(op.value)) - w.code_start],
-            else => null,
-        };
-        var direct = false;
-        if (product and l1.direct(self, op)) {
-            const slow = try e.newLabel();
-            const dispatch = try e.newLabel();
-            // Prove every stack precondition in this straight-line suffix.
-            // Failure does not execute an Op: the guarded copy remains authoritative.
-            try l1.reload(&e);
-            try l1.guard(&e, suffix[i], slow);
+    var range_index: usize = 1;
+    if (product) {
+        for (self.code[w.code_start..w.code_end], 0..) |op, i| {
+            const pc: u16 = @intCast(w.code_start + i);
             try e.bind(bodies[i]);
-            const cached_next = if (!boundaries[i + 1]) bodies[i + 1] else op_labels[i + 1];
-            direct = try l1.emitCached(self, &e, unit, pc, cached_next, target);
-            try e.emitJump(dispatch);
-            try e.bind(slow);
-            _ = try l1.emit(self, &e, unit, pc, op_labels[i + 1], target);
-            try e.bind(dispatch);
-        } else {
+            const start = e.len;
+            if (l1.direct(self, op)) {
+                const target = switch (op.kind) {
+                    .branch, .branch_zero, .loop => op_labels[@as(usize, @intCast(op.value)) - w.code_start],
+                    else => null,
+                };
+                _ = try l1.emitCached(self, &e, unit, pc, op_labels[i + 1], target);
+                if (boundaries[i + 1] and op.kind != .branch and op.kind != .branch_zero and op.kind != .loop)
+                    try e.emitJump(op_labels[i + 1]);
+            } else try e.emitJump(op_labels[i]);
+            unit.map.ranges[range_index] = .{ .start = start, .end = e.len, .op_pc = pc, .next_pc = pc + 1, .role = .helper };
+            range_index += 1;
+        }
+    } else {
+        for (unit.map.entries, 0..) |*entry, i| {
+            const pc: u16 = @intCast(w.code_start + i);
+            try e.bind(op_labels[i]);
+            entry.* = e.len;
+            const op = self.code[pc];
+            const target = switch (op.kind) {
+                .branch, .branch_zero, .loop => op_labels[@as(usize, @intCast(op.value)) - w.code_start],
+                else => null,
+            };
+            var direct = false;
             try e.bind(bodies[i]);
             direct = level == .l1 and try l1.emit(self, &e, unit, pc, op_labels[i + 1], target);
+            if (!direct) {
+                try abi.emitStateArgument(&e);
+                try e.emitMov(.rdx, @intFromPtr(unit));
+                try e.emitMov(.r8, pc);
+                try e.emitCallHelper(@intFromPtr(@import("native_helpers.zig").helperFor(self, op)));
+            }
+            const colon = !constantCall(self, op) and (op.kind == .call or op.kind == .call_colon);
+            if (!colon) {
+                try e.emitMovRegister(.r9, .rax);
+                try abi.emitStateArgument(&e);
+                try e.emitMov(.rdx, @intFromPtr(unit));
+                try e.emitMov(.r8, pc);
+                try e.emitCallHelper(@intFromPtr(&step));
+            }
+            unit.map.ranges[1 + i * 3] = .{ .start = entry.*, .end = e.len, .op_pc = pc, .next_pc = pc + 1, .role = .helper };
+            const at = e.len;
+            if (colon) {
+                if (unit.targets[i] orelse if (op.value == id) unit else null) |callee| {
+                    try emitColonJump(&e, callee);
+                } else try abi.emitHostExit(&e);
+            } else try emitExitJump(&e);
+            unit.map.ranges[2 + i * 3] = .{ .start = at, .end = e.len, .op_pc = pc, .next_pc = pc + 1, .role = .dispatch };
+            unit.map.errors[i] = e.len;
+            try abi.emitHostExit(&e);
+            unit.map.ranges[3 + i * 3] = .{ .start = unit.map.errors[i], .end = e.len, .op_pc = pc, .next_pc = pc + 1, .role = .error_exit };
         }
-        if (!direct) {
-            try abi.emitStateArgument(&e);
-            try e.emitMov(.rdx, @intFromPtr(unit));
-            try e.emitMov(.r8, pc);
-            try e.emitCallHelper(@intFromPtr(@import("native_helpers.zig").helperFor(self, op)));
-        }
-        const colon = !constantCall(self, op) and (op.kind == .call or op.kind == .call_colon);
-        if (!colon) {
-            try e.emitMovRegister(.r9, .rax);
-            try abi.emitStateArgument(&e);
-            try e.emitMov(.rdx, @intFromPtr(unit));
-            try e.emitMov(.r8, pc);
-            try e.emitCallHelper(@intFromPtr(&step));
-        }
-        unit.map.ranges[1 + i * 3] = .{ .start = entry.*, .end = e.len, .op_pc = pc, .next_pc = pc + 1, .role = .helper };
-        const at = e.len;
-        if (colon) {
-            if (unit.targets[i] orelse if (op.value == id) unit else null) |callee| {
-                try emitColonJump(&e, callee);
-            } else try abi.emitHostExit(&e);
-        } else try emitExitJump(&e);
-        unit.map.ranges[2 + i * 3] = .{ .start = at, .end = e.len, .op_pc = pc, .next_pc = pc + 1, .role = .dispatch };
-        unit.map.errors[i] = e.len;
-        try abi.emitHostExit(&e);
-        unit.map.ranges[3 + i * 3] = .{ .start = unit.map.errors[i], .end = e.len, .op_pc = pc, .next_pc = pc + 1, .role = .error_exit };
+        range_index = count * 3 + 1;
     }
     try e.bind(op_labels[count]);
     try e.bind(bodies[count]);
@@ -329,10 +344,63 @@ fn compileLevel(self: *forth.State, id: u16, unit: *native.Unit, a: std.mem.Allo
     try e.emitMov(.r9, @import("native_helpers.zig").complete);
     try e.emitCallHelper(@intFromPtr(&step));
     try e.emitJumpRegister(.rax);
-    unit.map.ranges[count * 3 + 1] = .{ .start = unit.map.terminal, .end = e.len, .op_pc = w.code_end, .next_pc = w.code_end, .role = .terminal };
+    unit.map.ranges[range_index] = .{ .start = unit.map.terminal, .end = e.len, .op_pc = w.code_end, .next_pc = w.code_end, .role = .terminal };
+    range_index += 1;
     unit.map.host_exit = e.len;
     try abi.emitHostExit(&e);
-    unit.map.ranges[count * 3 + 2] = .{ .start = unit.map.host_exit, .end = e.len, .op_pc = w.code_end, .next_pc = w.code_end, .role = .host_exit };
+    unit.map.ranges[range_index] = .{ .start = unit.map.host_exit, .end = e.len, .op_pc = w.code_end, .next_pc = w.code_end, .role = .host_exit };
+    range_index += 1;
+    if (product) {
+        for (unit.map.entries, 0..) |*entry, i| {
+            const pc: u16 = @intCast(w.code_start + i);
+            const op = self.code[pc];
+            try e.bind(op_labels[i]);
+            entry.* = e.len;
+            const target = switch (op.kind) {
+                .branch, .branch_zero, .loop => op_labels[@as(usize, @intCast(op.value)) - w.code_start],
+                else => null,
+            };
+            var direct = false;
+            if (l1.direct(self, op)) {
+                const slow = try e.newLabel();
+                try l1.reload(&e);
+                try l1.guard(&e, suffix[i], slow);
+                try l1.guardLoops(&e, suffix[i], slow);
+                try e.emitJump(bodies[i]);
+                try e.bind(slow);
+                direct = try l1.emit(self, &e, unit, pc, op_labels[i + 1], target);
+            }
+            if (!direct) {
+                try abi.emitStateArgument(&e);
+                try e.emitMov(.rdx, @intFromPtr(unit));
+                try e.emitMov(.r8, pc);
+                try e.emitCallHelper(@intFromPtr(@import("native_helpers.zig").helperFor(self, op)));
+            }
+            const colon = !constantCall(self, op) and (op.kind == .call or op.kind == .call_colon);
+            if (!colon) {
+                try e.emitMovRegister(.r9, .rax);
+                try abi.emitStateArgument(&e);
+                try e.emitMov(.rdx, @intFromPtr(unit));
+                try e.emitMov(.r8, pc);
+                try e.emitCallHelper(@intFromPtr(&step));
+            }
+            unit.map.ranges[range_index] = .{ .start = entry.*, .end = e.len, .op_pc = pc, .next_pc = pc + 1, .role = .helper };
+            range_index += 1;
+            const at = e.len;
+            if (colon) {
+                if (unit.targets[i] orelse if (op.value == id) unit else null) |callee| {
+                    try emitColonJump(&e, callee);
+                } else try abi.emitHostExit(&e);
+            } else try emitExitJump(&e);
+            unit.map.ranges[range_index] = .{ .start = at, .end = e.len, .op_pc = pc, .next_pc = pc + 1, .role = .dispatch };
+            range_index += 1;
+            unit.map.errors[i] = e.len;
+            try abi.emitHostExit(&e);
+            unit.map.ranges[range_index] = .{ .start = unit.map.errors[i], .end = e.len, .op_pc = pc, .next_pc = pc + 1, .role = .error_exit };
+            range_index += 1;
+        }
+    }
+    std.debug.assert(range_index == unit.map.ranges.len);
     const code_len = e.len;
     _ = try e.finish();
     try buildPositionMap(&unit.map, code_len);
