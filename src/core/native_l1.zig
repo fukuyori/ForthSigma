@@ -16,9 +16,6 @@ fn stackBuiltin(b: defs.Builtin) bool {
         else => false,
     };
 }
-fn integerBuiltin(b: defs.Builtin) bool {
-    return gen.allowedBuiltin(b) and !stackBuiltin(b) and b != .index and b != .index_2;
-}
 fn binary(b: defs.Builtin) bool {
     return switch (b) {
         .add, .sub, .mul, .equal, .not_equal, .less, .greater, .bit_and, .bit_or, .bit_xor, .lshift, .rshift => true,
@@ -30,25 +27,14 @@ fn binary(b: defs.Builtin) bool {
 fn prepare(self: *forth.State, unit: *native.Unit, pc: u64) callconv(.c) u32 {
     const op = self.code[@intCast(pc)];
     const b = gen.builtinFor(self, op);
-    var required: usize = 0;
-    var extra: usize = 0;
-    if (op.kind == .literal) {
-        extra = 1;
-    } else {
-        const builtin = b.?;
-        required = if (binary(builtin)) 2 else switch (builtin) {
-            .swap, .over, .nip, .tuck, .two_dup, .two_drop => 2,
-            .rot => 3,
-            else => 1,
-        };
-        extra = switch (builtin) {
-            .dup, .over, .tuck => 1,
-            .two_dup => 2,
-            else => 0,
-        };
-        if (!defs.isPrimitiveOp(op.kind) and self.output_error != null) return 0;
+    const needs = requirements(op, b);
+    if (self.data_depth < needs.required or self.data_stack.len - self.data_depth < needs.extra) return 0;
+    if (b != null and !defs.isPrimitiveOp(op.kind) and self.output_error != null) return 0;
+    if (op.kind == .do_loop and self.loop_depth == self.loop_stack.len) return 0;
+    if (op.kind == .loop and (self.loop_depth == 0 or self.loop_stack[self.loop_depth - 1].mode != .normal)) return 0;
+    if (b == .index or b == .index_2) {
+        if (self.loop_depth < @as(usize, if (b == .index) 1 else 2)) return 0;
     }
-    if (self.data_depth < required or self.data_stack.len - self.data_depth < extra) return 0;
     const session = &self.native_cache.?.session;
     std.debug.assert(session.active and session.unit == unit);
     session.running.pc = @intCast(pc + 1);
@@ -70,38 +56,175 @@ fn arguments(e: *E, unit: *native.Unit, pc: u16) !void {
     try e.emitMov(.rdx, @intFromPtr(unit));
     try e.emitMov(.r8, pc);
 }
-pub fn emit(self: *const forth.State, e: *E, unit: *native.Unit, pc: u16) !bool {
+const observed_build = @import("builtin").is_test or @import("build_options").native_code_proof;
+const Needs = struct { required: usize = 0, extra: usize = 0 };
+fn requirements(op: defs.Op, b: ?defs.Builtin) Needs {
+    if (op.kind == .literal or op.kind == .call or b == .index or b == .index_2) return .{ .extra = 1 };
+    if (op.kind == .branch_zero) return .{ .required = 1 };
+    if (op.kind == .do_loop) return .{ .required = 2 };
+    const word = b orelse return .{};
+    return .{
+        .required = if (binary(word)) 2 else switch (word) {
+            .swap, .over, .nip, .tuck, .two_dup, .two_drop => 2,
+            .rot => 3,
+            else => 1,
+        },
+        .extra = switch (word) {
+            .dup, .over, .tuck => 1,
+            .two_dup => 2,
+            else => 0,
+        },
+    };
+}
+fn compare(e: *E, reg: x64.Register, value: usize, condition: u4, fallback: x64.Label) !void {
+    try e.emitMov(.r10, value);
+    try e.emitBinary(0x39, reg, .r10);
+    try e.emitConditionalJump(condition, fallback);
+}
+fn writePc(e: *E, unit: *native.Unit, pc: u16) !void {
+    // Cache and State addresses are stable for the lifetime of published units.
+    _ = unit;
+    try e.emitMov(.r10, pc);
+    // RCX is the address of Session.running.pc, installed by emit().
+    try e.emitStore16(.rcx, 0, .r10);
+}
+pub fn emit(self: *const forth.State, e: *E, unit: *native.Unit, pc: u16, next_label: x64.Label, target: ?x64.Label) !bool {
+    if (comptime @import("builtin").is_test) {
+        if (self.native_product_bodies) return emitMode(false, self, e, unit, pc, next_label, target);
+    }
+    return emitMode(observed_build, self, e, unit, pc, next_label, target);
+}
+fn emitMode(comptime observed: bool, self: *const forth.State, e: *E, unit: *native.Unit, pc: u16, next_label: x64.Label, target: ?x64.Label) !bool {
     const op = self.code[pc];
     const b = gen.builtinFor(self, op);
-    if (op.kind != .literal and (b == null or (!stackBuiltin(b.?) and !integerBuiltin(b.?)))) return false;
+    const control = switch (op.kind) {
+        .branch, .branch_zero, .do_loop, .loop => true,
+        else => false,
+    };
+    if (!gen.constantCall(self, op) and op.kind != .literal and !control and (b == null or !gen.allowedBuiltin(b.?))) return false;
     const fallback = try e.newLabel();
     const done = try e.newLabel();
-    try arguments(e, unit, pc);
-    try e.emitCallHelper(@intFromPtr(&prepare));
-    try e.emitBytes(&.{ 0x85, 0xc0 });
-    try e.emitConditionalJump(4, fallback);
-    // No values survive a helper. Reload the State and its stack for this Op.
+    if (comptime observed) {
+        try arguments(e, unit, pc);
+        try e.emitCallHelper(@intFromPtr(&prepare));
+        try e.emitBytes(&.{ 0x85, 0xc0 });
+        try e.emitConditionalJump(4, fallback);
+    }
     try e.emitLoad(.r11, .rsp, abi.state_slot);
     try e.emitLoad(.rdx, .r11, @offsetOf(forth.State, "data_depth"));
+    if (comptime !observed) {
+        const needs = requirements(op, b);
+        if (needs.required != 0) try compare(e, .rdx, needs.required, 2, fallback);
+        if (needs.extra != 0) {
+            try e.emitLoad(.r9, .r11, @offsetOf(forth.State, "data_stack") + @sizeOf(usize));
+            try e.emitBinary(0x29, .r9, .rdx);
+            try compare(e, .r9, needs.extra, 2, fallback);
+        }
+    }
+    if (control or b == .index or b == .index_2) {
+        try e.emitLoad(.r9, .r11, @offsetOf(forth.State, "loop_depth"));
+        if (op.kind == .do_loop) {
+            try e.emitLoad(.rax, .r11, @offsetOf(forth.State, "loop_stack") + @sizeOf(usize));
+            try e.emitBinary(0x39, .r9, .rax);
+            try e.emitConditionalJump(3, fallback);
+        } else if (op.kind == .loop or b == .index or b == .index_2) {
+            try compare(e, .r9, if (b == .index_2) 2 else 1, 2, fallback);
+        }
+        try e.emitMov(.rax, @sizeOf(defs.Loop));
+        try e.emitMultiply(.r9, .rax);
+        try e.emitLoad(.r8, .r11, @offsetOf(forth.State, "loop_stack"));
+        try e.emitBinary(0x01, .r9, .r8); // one-past top frame
+        if (op.kind == .loop) {
+            try e.emitLoad8(.rax, .r9, -@as(i32, @sizeOf(defs.Loop)) + @offsetOf(defs.Loop, "mode"));
+            try compare(e, .rax, 0, 5, fallback);
+        }
+    }
+    try e.emitMov(.rcx, @intFromPtr(&self.native_cache.?.session.running.pc));
+    try writePc(e, unit, pc + 1);
+    if (b != null and !defs.isPrimitiveOp(op.kind) and defs.debug_enabled) {
+        try e.emitStore16(.r11, @offsetOf(forth.State, "outer_pc"), .r10);
+    }
     try e.emitLoad(.r8, .r11, @offsetOf(forth.State, "data_stack"));
     try e.emitMovRegister(.r10, .rdx);
-    try e.emitBytes(&.{ 0x49, 0xc1, 0xe2, 3 }); // shl r10,3
-    try e.emitBinary(0x01, .r8, .r10); // r8 = stack.ptr + original_depth*8
-    if (op.kind == .literal) {
-        try emitLiteral(e, op.value);
-    } else if (stackBuiltin(b.?)) {
-        try emitStack(e, b.?);
-    } else try emitInteger(e, b.?);
-    if (comptime @import("builtin").is_test) {
-        try abi.emitStateArgument(e);
-        try e.emitCallHelper(@intFromPtr(&finished));
-    } else try e.emitMov(.rax, helpers.next);
+    try e.emitBytes(&.{ 0x49, 0xc1, 0xe2, 3 });
+    try e.emitBinary(0x01, .r8, .r10);
+    if (gen.constantCall(self, op)) {
+        // State.words is an inline array: load the current value relative to State.
+        try e.emitLoad(.rax, .r11, @intCast(@offsetOf(forth.State, "words") + @as(usize, @intCast(op.value)) * @sizeOf(defs.Word) + @offsetOf(defs.Word, "value")));
+        try e.emitStore(.r8, 0, .rax);
+        try depth(e, 1);
+    } else if (op.kind == .literal) try emitLiteral(e, op.value) else if (op.kind == .do_loop) try emitDo(e, op) else if (op.kind == .loop) {
+        try emitLoop(observed, e, unit, op, target.?, next_label);
+    } else if (op.kind == .branch or op.kind == .branch_zero) {
+        try emitBranch(observed, e, unit, op, target.?, next_label);
+    } else if (b == .index or b == .index_2) try emitIndex(e, b.?) else if (stackBuiltin(b.?)) try emitStack(e, b.?) else try emitInteger(e, b.?);
+    if (op.kind != .branch and op.kind != .branch_zero and op.kind != .loop) try success(observed, e, next_label);
     try e.emitJump(done);
     try e.bind(fallback);
     try arguments(e, unit, pc);
     try e.emitCallHelper(@intFromPtr(helpers.helperFor(self, op)));
     try e.bind(done);
     return true;
+}
+fn success(comptime observed: bool, e: *E, label: x64.Label) !void {
+    if (comptime observed) {
+        try abi.emitStateArgument(e);
+        try e.emitCallHelper(@intFromPtr(&finished));
+    }
+    try e.emitJump(label);
+}
+pub fn emitBranch(comptime observed: bool, e: *E, unit: *native.Unit, op: defs.Op, target: x64.Label, next_label: x64.Label) !void {
+    if (op.kind == .branch_zero) {
+        try e.emitLoad(.rax, .r8, -8);
+        try depth(e, -1);
+        try e.emitBytes(&.{ 0x48, 0x85, 0xc0 });
+        const taken = try e.newLabel();
+        try e.emitConditionalJump(4, taken);
+        try success(observed, e, next_label);
+        try e.bind(taken);
+    }
+    try writePc(e, unit, @intCast(op.value));
+    try success(observed, e, target);
+}
+pub fn emitDo(e: *E, op: defs.Op) !void {
+    try e.emitLoad(.rax, .r8, -8);
+    try depth(e, -1);
+    try e.emitStore(.r9, @offsetOf(defs.Loop, "index"), .rax);
+    try e.emitLoad(.rax, .r8, -16);
+    try depth(e, -1);
+    try e.emitStore(.r9, @offsetOf(defs.Loop, "limit"), .rax);
+    try e.emitMov(.rax, @intCast(op.value));
+    try e.emitStore16(.r9, @offsetOf(defs.Loop, "exit_pc"), .rax);
+    try e.emitMov(.rax, 0);
+    try e.emitStore8(.r9, @offsetOf(defs.Loop, "leave_keeps_frame"), .rax);
+    try e.emitStore8(.r9, @offsetOf(defs.Loop, "mode"), .rax);
+    try e.emitMov(.rax, 1);
+    try e.emitStore(.r9, @offsetOf(defs.Loop, "stride"), .rax);
+    try e.emitLoad(.rax, .r11, @offsetOf(forth.State, "loop_depth"));
+    try e.emitBytes(&.{ 0x48, 0x83, 0xc0, 1 });
+    try e.emitStore(.r11, @offsetOf(forth.State, "loop_depth"), .rax);
+}
+pub fn emitLoop(comptime observed: bool, e: *E, unit: *native.Unit, op: defs.Op, target: x64.Label, next_label: x64.Label) !void {
+    const base = -@as(i32, @sizeOf(defs.Loop));
+    try e.emitLoad(.rax, .r9, base + @offsetOf(defs.Loop, "index"));
+    try e.emitBytes(&.{ 0x48, 0x83, 0xc0, 1 });
+    try e.emitStore(.r9, base + @offsetOf(defs.Loop, "index"), .rax);
+    try e.emitLoad(.r10, .r9, base + @offsetOf(defs.Loop, "limit"));
+    try e.emitBinary(0x39, .rax, .r10);
+    const repeat = try e.newLabel();
+    try e.emitConditionalJump(5, repeat);
+    try e.emitLoad(.rax, .r11, @offsetOf(forth.State, "loop_depth"));
+    try e.emitBytes(&.{ 0x48, 0x83, 0xe8, 1 });
+    try e.emitStore(.r11, @offsetOf(forth.State, "loop_depth"), .rax);
+    try success(observed, e, next_label);
+    try e.bind(repeat);
+    try writePc(e, unit, @intCast(op.value));
+    try success(observed, e, target);
+}
+pub fn emitIndex(e: *E, b: defs.Builtin) !void {
+    try e.emitLoad(.rax, .r9, -@as(i32, @sizeOf(defs.Loop)) * @as(i32, if (b == .index) 1 else 2) + @offsetOf(defs.Loop, "index"));
+    try e.emitStore(.r8, 0, .rax);
+    try depth(e, 1);
 }
 fn depth(e: *E, change: i8) !void {
     if (change < 0) {

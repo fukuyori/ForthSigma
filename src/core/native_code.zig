@@ -63,6 +63,7 @@ pub fn definitionOrigin(self: *forth.State, id: u16) bool {
     if (self.quote_depth != 0 or self.quote_closing) return false;
     const word = self.words[id];
     for (self.code[word.code_start..word.code_end]) |op| {
+        if (gen.constantCall(self, op)) continue;
         if (op.kind != .call and op.kind != .call_colon) continue;
         if (@import("inline_calls.zig").isInline(op)) return false;
         if (op.value < 0 or op.value >= self.word_count) return false;
@@ -77,6 +78,11 @@ pub fn definitionOrigin(self: *forth.State, id: u16) bool {
 }
 pub fn onDefinition(self: *forth.State, id: u16, origin: bool) void {
     if (comptime !available) return;
+    // Diagnostic hosts may time generation without a product clock or counter.
+    // The normal main/test roots have no such declaration, so emit no calls.
+    const root = @import("root");
+    if (comptime @hasDecl(root, "nativeGeneration")) root.nativeGeneration(self, id, true);
+    defer if (comptime @hasDecl(root, "nativeGeneration")) root.nativeGeneration(self, id, false);
     const cache = ensure(self) orelse return;
     const word = self.words[id];
     cache.records.append(allocator, .{ .id = id, .start = word.code_start, .end = word.code_end, .origin = origin }) catch {
@@ -134,6 +140,7 @@ pub const Proof = struct {
     l0: [@typeInfo(@import("defs.zig").OpKind).@"enum".field_names.len]u64 = @splat(0),
     l1: [@typeInfo(@import("defs.zig").OpKind).@"enum".field_names.len]u64 = @splat(0),
     vm: [@typeInfo(Reason).@"enum".field_names.len]u64 = @splat(0),
+    vm_last_pc: [@typeInfo(Reason).@"enum".field_names.len]u16 = @splat(0),
     rejected: [@typeInfo(Reason).@"enum".field_names.len]u64 = @splat(0),
     last_pc: u16 = 0,
     entries: u64 = 0,
@@ -150,6 +157,7 @@ pub const Proof = struct {
 fn resumeVM(self: *forth.State, reason: Reason, pc: u16) void {
     if (comptime options.native_code_proof) {
         self.native_proof.vm[@backingInt(reason)] += 1;
+        self.native_proof.vm_last_pc[@backingInt(reason)] = pc;
         self.native_proof.last_pc = pc;
     }
 }
@@ -162,6 +170,10 @@ pub fn tryRun(self: *forth.State, running: *forth.State.Running, entry_frames: u
         if (comptime options.native_code_proof) self.native_proof.rejected[@backingInt(r)] += 1;
         return .resume_vm;
     }
+    // No certified operation can set output_error. Refuse the session before
+    // mutation rather than depending on the ABI layout of an optional Cell.
+    const product_bodies = if (comptime @import("builtin").is_test) self.native_product_bodies else !options.native_code_proof;
+    if (product_bodies and self.output_error != null) return .resume_vm;
     const id = running.defining_word orelse return .resume_vm;
     const unit = lookup(self, id) orelse {
         if (comptime options.native_code_proof) self.native_proof.rejected[@backingInt(Reason.unavailable)] += 1;
@@ -262,4 +274,55 @@ pub fn deinit(self: *forth.State) void {
     allocator.free(cache.continuations);
     allocator.destroy(cache);
     self.native_cache = null;
+}
+
+/// Proof-only stderr report. Never enabled in a performance executable.
+pub fn reportProof(self: *const forth.State) void {
+    if (comptime !options.native_code_proof) return;
+    const p = &self.native_proof;
+    std.debug.print("NATIVE-PROOF entries={d} vm_to_native={d} native_to_vm={d} vm_returns={d} last_pc={d} retired_landings=0(retired-resume-disabled)\n", .{ p.entries, p.vm_to_native, p.native_to_vm, p.vm_returns, p.last_pc });
+    inline for (std.meta.tags(@import("defs.zig").OpKind)) |kind| {
+        const i = @backingInt(kind);
+        if (p.l0[i] != 0 or p.l1[i] != 0) std.debug.print("NATIVE-OP {s} l0={d} l1={d}\n", .{ @tagName(kind), p.l0[i], p.l1[i] });
+    }
+    inline for (std.meta.tags(Reason)) |reason| {
+        const i = @backingInt(reason);
+        std.debug.print("NATIVE-REASON {s} vm={d} next_pc={d} rejected={d}\n", .{ @tagName(reason), p.vm[i], p.vm_last_pc[i], p.rejected[i] });
+    }
+    if (self.native_cache) |cache| {
+        var code: usize = 0;
+        var unwind: usize = 0;
+        var padding: usize = 0;
+        var retired: usize = 0;
+        var unfinalized: usize = 0;
+        var maps: usize = 0;
+        var management: usize = @sizeOf(Cache) + cache.records.capacity * @sizeOf(Record) + cache.units.capacity * @sizeOf(*Unit) + cache.by_word.len * @sizeOf(?usize);
+        for (cache.records.items) |record| {
+            if (record.id >= self.word_count or self.native_invalidated) {
+                std.debug.print("NATIVE-WORD id={d} current-source-unavailable\n", .{record.id});
+                continue;
+            }
+            const word = self.words[record.id];
+            std.debug.print("NATIVE-WORD id={d} name={s} origin={} generated={} start={d} end={d}\n", .{ record.id, self.names[word.name_start..][0..word.name_len], record.origin, record.unit != null, record.start, record.end });
+            for (self.code[record.start..record.end], record.start..) |op, pc| std.debug.print("NATIVE-SOURCE pc={d} kind={s} value={d}\n", .{ pc, @tagName(op.kind), op.value });
+        }
+        for (cache.units.items) |unit| {
+            maps += unit.map.entries.len * @sizeOf(usize) + unit.map.errors.len * @sizeOf(usize) + unit.map.ranges.len * @sizeOf(gen.Position);
+            management += @sizeOf(Unit) + unit.targets.len * @sizeOf(?*Unit) + unit.dependencies.capacity * @sizeOf(*Unit);
+            if (unit.code.memory) |mem| {
+                if (unit.code.code_len == 0) {
+                    unfinalized += mem.len;
+                } else {
+                    // finalize records the emitted unwind before OS publication;
+                    // failed unregister/free may retain it without registration.
+                    code += unit.code.code_len;
+                    unwind += 8;
+                    padding += mem.len - unit.code.code_len - 8;
+                }
+                if (unit.code.phase == .retired) retired += mem.len;
+            }
+            std.debug.print("NATIVE-UNIT serial={d} word={d} phase={s} level={s} code={d} refs={d}\n", .{ unit.code.serial, unit.code.word_id, @tagName(unit.code.phase), @tagName(unit.code.level), unit.code.code_len, unit.code.references });
+        }
+        std.debug.print("NATIVE-MEM pages={d} code={d} unwind={d} padding={d} unfinalized_pages={d} retired_pages={d} maps={d} management={d} sidecar={d} stopped={}\n", .{ cache.manager.used, code, unwind, padding, unfinalized, retired, maps, management, cache.continuations.len * @sizeOf(gen.Continuation), cache.stopped or cache.manager.stopped });
+    }
 }

@@ -78,6 +78,25 @@ pub const Encoder = struct {
         try self.memory(0x89, src, base, displacement);
     }
 
+    /// Exact-width stores for VM's u16 PCs and byte-sized flags.
+    pub fn emitStore16(self: *@This(), base: Register, displacement: i32, src: Register) Error!void {
+        try self.emitBytes(&.{0x66});
+        const start = self.len;
+        try self.memory(0x89, src, base, displacement);
+        self.buffer[start] &= ~@as(u8, 8);
+    }
+    pub fn emitStore8(self: *@This(), base: Register, displacement: i32, src: Register) Error!void {
+        const start = self.len;
+        try self.memory(0x88, src, base, displacement);
+        self.buffer[start] &= ~@as(u8, 8);
+    }
+    pub fn emitLoad8(self: *@This(), dst: Register, base: Register, displacement: i32) Error!void {
+        try self.emitMov(dst, 0);
+        const start = self.len;
+        try self.memory(0x8a, dst, base, displacement);
+        self.buffer[start] &= ~@as(u8, 8);
+    }
+
     /// Clobbers RAX and all ABI-volatile registers. The caller reloads State.
     pub fn emitCallHelper(self: *@This(), address: u64) Error!void {
         if (self.buffer.len - self.len < 12) return error.NoSpace;

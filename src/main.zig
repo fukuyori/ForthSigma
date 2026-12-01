@@ -2553,6 +2553,7 @@ const StartOptions = struct {
     // --no-fast-loop is documented for users in docs/USER_MANUAL.md and docs/USER_MANUAL.ja.md.
     no_fast_loop: bool = false,
     no_native_code: bool = false,
+    native_code_proof_report: bool = false,
     /// --trace and --trace-limit: whether the words are shown as they start and end, and
     /// how many lines of that are shown; 0 is any number.
     trace: bool = false,
@@ -2717,6 +2718,11 @@ fn parseStartOptionsPolicy(args: []const []const u8, failed: *[]const u8, strict
         if (std.mem.eql(u8, argument, "--")) {
             index += 1;
             break;
+        }
+        if (std.mem.eql(u8, argument, "--native-code-proof-report")) {
+            options.native_code_proof_report = true;
+            index += 1;
+            continue;
         }
         if (std.mem.eql(u8, argument, "--no-native-code")) {
             options.no_native_code = true;
@@ -3874,6 +3880,7 @@ fn run(init: std.process.Init.Minimal) !u8 {
     }
     machine.init(.{ .task_context = &tasks, .task_fn = if (@import("build_options").extension) @import("host_task_api.zig").execute else null, .execution_ops = if (@import("build_options").debug and @import("build_options").extension) &execution_host_ops else null, .process_ops = if (process_native.available) &process_ops else null, .physical_key_ops = if (graphics and host_window.available) &host_window.physical_ops else null, .gamepad_ops = if (graphics) &host_gamepad.ops else null, .context = @ptrCast(&host), .write_fn = terminalWrite, .read_fn = terminalRead, .load_fn = loadDictionary, .save_fn = saveDictionary, .savesys_fn = saveExecutableImage, .key_fn = terminalKey, .key_ior_fn = terminalKeyIor, .event_key_fn = terminalEventKey, .standard_event_fn = terminalStandardEvent, .standard_clock = @import("host_clock.zig").clock, .standard_interrupts = host_input.input_is_terminal, .monotonic_ms_fn = monotonicMilliseconds, .key_ready_fn = terminalKeyReady, .buffered_key_fn = terminalBufferedKey, .unread_fn = terminalUnread, .unread_byte_fn = terminalUnreadChecked, .sleep_fn = sleepMilliseconds, .sleep_ns_fn = sleepNanoseconds, .utime_fn = microsecondsSinceEpoch, .ntime_fn = nanosecondsSinceEpoch, .cputime_fn = processCpuTimes, .local_time_fn = localTime, .zoned_time_fn = @import("host_timezone.zig").convert, .getenv_fn = environmentValue, .errno_fn = currentErrno, .system_fn = runShellCommand, .editor_fn = if (@import("build_options").tools) editSource else null, .file_ops = &file_ops, .framebuffer_fn = graphicsBuffer, .image_alloc_fn = if (graphics) imageAlloc else null, .image_free_fn = if (graphics) imageFree else null, .terminal_size_fn = terminalSize, .terminal_mode_set_fn = terminalModeSet, .terminal_mode_get_fn = terminalModeGet, .input_error_fn = inputError, .terminal_utf8_fn = terminalUtf8, .display_budget_fn = if (graphics and (builtin.os.tag == .windows or (builtin.os.tag == .linux and @import("build_options").x11))) @import("host_display_budget.zig").scope else null, .window_fn = if (graphics and host_window.available) host_window.show else null, .ime_preedit_fn = if (graphics and (builtin.os.tag == .windows or builtin.os.tag == .macos or (builtin.os.tag == .linux and @import("build_options").x11))) host_window.imePreedit else null, .ime_caret_fn = if (graphics and (builtin.os.tag == .windows or builtin.os.tag == .macos or (builtin.os.tag == .linux and @import("build_options").x11))) host_window.imeCaret else null, .window_fullscreen_fn = if (graphics and (builtin.os.tag == .windows or builtin.os.tag == .macos or (builtin.os.tag == .linux and @import("build_options").x11))) host_window.fullscreen else null, .window_cursor_fn = if (graphics and (builtin.os.tag == .windows or builtin.os.tag == .macos or (builtin.os.tag == .linux and @import("build_options").x11))) host_window.mouseCursor else null, .displays_fn = if (graphics and host_display.available) host_display.snapshot else null, .window_display_fn = if (graphics and (host_window.state_available or builtin.os.tag == .macos)) host_window.windowDisplay else null, .window_state_fn = if (graphics and host_window.state_size_available) host_window.windowState else null, .window_size_fn = if (graphics and host_display.available) host_display.windowSize else null, .window_minimized_fn = if (graphics and builtin.os.tag == .linux and @import("build_options").x11) host_display.windowMinimized else null, .window_fit_fn = if (graphics and host_window.fit_available) host_window.windowFit else null, .window_place_fn = if (graphics and host_window.fit_available) host_window.windowPlace else null, .window_smooth_fn = if (graphics and host_window.fit_available) host_window.windowSmooth else null, .window_close_fn = if (graphics and host_window.fit_available) host_window.windowClose else null, .window_wait_fn = if (graphics and host_window.fit_available) host_window.windowWait else null, .input_fn = inputEvent, .mouse_fn = mouseMode, .cursor_fn = cursorPosition, .font_buffer_fn = if (graphics) fontBuffer else null, .font_free_fn = if (graphics) fontFree else null, .system_font_fn = if (graphics and host_font.available) host_font.select else null, .system_glyph_fn = if (graphics and host_font.available) host_font.glyph else null, .process_start_fn = if (graphics) processStart else null, .process_write_fn = if (graphics) host_process.write else null, .process_read_fn = if (graphics) host_process.read else null, .process_stop_fn = if (graphics) host_process.stop else null, .audio_scope_ops = if (audio) &execution_host_ops else null, .audio_fn = if (audio) host_audio.start else null, .audio_device_fn = if (audio) host_audio.hasDevice else null, .audio_wait_fn = if (audio) audioWait else null }, storage);
     defer machine.deinitNative();
+    defer if (start.native_code_proof_report) @import("core/native_code.zig").reportProof(machine);
     defer closeAllFiles();
     defer _ = closeAllProcesses();
     defer host_directories.closeAll();
@@ -5140,4 +5147,7 @@ test "no-native-code is accepted independently of build options" {
     try std.testing.expect(!(try parseStartOptions(&.{"sigma"}, &failed)).no_native_code);
     try std.testing.expect((try parseStartOptions(&.{ "sigma", "--no-native-code", "--no-native-code" }, &failed)).no_native_code);
     try std.testing.expect(!(try parseStartOptions(&.{ "sigma", "--", "--no-native-code" }, &failed)).no_native_code);
+    try std.testing.expect((try parseStartOptions(&.{ "sigma", "--native-code-proof-report" }, &failed)).native_code_proof_report);
+    const independent = try parseStartOptions(&.{ "sigma", "--no-fast-loop", "--no-native-code" }, &failed);
+    try std.testing.expect(independent.no_fast_loop and independent.no_native_code);
 }

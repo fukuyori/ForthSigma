@@ -70,7 +70,7 @@ pub const Pair = struct {
             }
         }
         if (p.mixed) {
-            if (comptime proof_enabled) try std.testing.expect(p.a.native_proof.total() != 0);
+            if (comptime proof_enabled) if (!p.a.native_product_bodies) try std.testing.expect(p.a.native_proof.total() != 0);
         } else if (p.require_native) {
             const unit = native.lookup(p.a, id) orelse return error.TestUnexpectedResult;
             const session = &p.a.native_cache.?.session;
@@ -79,7 +79,7 @@ pub const Pair = struct {
             try std.testing.expect(!p.a.native_cache.?.session.active);
             try std.testing.expectEqual(@as(usize, 0), unit.code.references);
             if (comptime proof_enabled) {
-                try std.testing.expect(p.a.native_proof.total() != 0);
+                if (!p.a.native_product_bodies) try std.testing.expect(p.a.native_proof.total() != 0);
                 try std.testing.expectEqual(@as(u64, 1), p.a.native_proof.entries);
                 try std.testing.expectEqual(@as(u64, 0), p.b.native_proof.total());
             }

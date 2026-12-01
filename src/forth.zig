@@ -493,6 +493,7 @@ pub const State = struct {
     native_invalidated: bool = false,
     native_blocked: if (@import("core/native_code.zig").available) bool else void = if (@import("core/native_code.zig").available) false else {},
     native_run_depth: if (@import("core/native_code.zig").available) usize else void = if (@import("core/native_code.zig").available) 0 else {},
+    native_product_bodies: if (@import("builtin").is_test) bool else void = if (@import("builtin").is_test) false else {},
     native_force_l0: if (@import("builtin").is_test) bool else void = if (@import("builtin").is_test) false else {},
     native_omit_next: if (@import("builtin").is_test) bool else void = if (@import("builtin").is_test) false else {},
     native_limit: usize = 0,

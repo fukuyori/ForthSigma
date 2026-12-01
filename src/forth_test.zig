@@ -151,4 +151,5 @@ test {
 
 test {
     _ = @import("tests/native_l1_test.zig");
+    _ = @import("tests/native_loops_test.zig");
 }

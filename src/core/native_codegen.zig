@@ -71,6 +71,12 @@ pub fn builtinFor(self: *const forth.State, op: defs.Op) ?defs.Builtin {
     }
     return null;
 }
+/// A direct data-word call has no frame or dynamic target resolution.
+pub fn constantCall(self: *const forth.State, op: defs.Op) bool {
+    if (op.kind != .call or op.value < 0 or op.value >= self.word_count) return false;
+    const w = self.words[@intCast(op.value)];
+    return w.kind == .constant and !w.has_does and !w.quotation;
+}
 pub fn analyzeWord(self: *const forth.State, id: u16) Error!void {
     if (id >= self.word_count) return error.Ineligible;
     const w = self.words[id];
@@ -88,6 +94,7 @@ pub fn analyzeWord(self: *const forth.State, id: u16) Error!void {
         if (other.kind == .forward and other.value == id) return error.Ineligible;
     }
     for (self.code[w.code_start..w.code_end]) |op| {
+        if (constantCall(self, op)) continue;
         if (builtinFor(self, op)) |b| {
             if (!allowedBuiltin(b)) return error.Ineligible;
             continue;
@@ -127,6 +134,7 @@ pub fn analyzeClosure(self: *const forth.State, id: u16, a: std.mem.Allocator) !
         }
         const op = self.code[node.pc];
         node.pc += 1;
+        if (constantCall(self, op)) continue;
         if (op.kind != .call and op.kind != .call_colon) continue;
         const target: u16 = @intCast(op.value);
         if (target == node.id or visits[target] == 2) continue;
@@ -177,7 +185,7 @@ fn compileLevel(self: *forth.State, id: u16, unit: *native.Unit, a: std.mem.Allo
     @memset(unit.targets, null);
     unit.map.ranges = try a.alloc(Position, count * 3 + 3);
     for (self.code[w.code_start..w.code_end], 0..) |op, i| {
-        if ((op.kind == .call or op.kind == .call_colon) and op.value != id) {
+        if (!constantCall(self, op) and (op.kind == .call or op.kind == .call_colon) and op.value != id) {
             const record = cache.record(@intCast(op.value)).?;
             const dep = record.unit orelse {
                 if (comptime @import("builtin").is_test) {
@@ -202,27 +210,34 @@ fn compileLevel(self: *forth.State, id: u16, unit: *native.Unit, a: std.mem.Allo
     unit.code.op_start = w.code_start;
     unit.code.op_end = w.code_end;
     unit.code.level = level;
-    const labels = try a.alloc(?usize, count * 2);
+    const labels = try a.alloc(?usize, count * 16 + 1);
     defer a.free(labels);
-    const relocations = try a.alloc(x64.Relocation, count * 2);
+    const relocations = try a.alloc(x64.Relocation, count * 16 + 1);
     defer a.free(relocations);
     var e = x64.Encoder{ .buffer = unit.code.memory.?, .labels = labels, .relocations = relocations };
+    const op_labels = try a.alloc(x64.Label, count + 1);
+    defer a.free(op_labels);
+    for (op_labels) |*label| label.* = try e.newLabel();
     try abi.emitHostEntry(&e);
     try e.emitCallHelper(@intFromPtr(&resumeAddress));
     try e.emitJumpRegister(.rax);
     unit.map.ranges[0] = .{ .start = 0, .end = e.len, .op_pc = w.code_start, .next_pc = w.code_start, .role = .host_entry };
     for (unit.map.entries, 0..) |*entry, i| {
         const pc: u16 = @intCast(w.code_start + i);
+        try e.bind(op_labels[i]);
         entry.* = e.len;
         const op = self.code[pc];
-        const direct = level == .l1 and try @import("native_l1.zig").emit(self, &e, unit, pc);
+        const direct = level == .l1 and try @import("native_l1.zig").emit(self, &e, unit, pc, op_labels[i + 1], switch (op.kind) {
+            .branch, .branch_zero, .loop => op_labels[@as(usize, @intCast(op.value)) - w.code_start],
+            else => null,
+        });
         if (!direct) {
             try abi.emitStateArgument(&e);
             try e.emitMov(.rdx, @intFromPtr(unit));
             try e.emitMov(.r8, pc);
             try e.emitCallHelper(@intFromPtr(@import("native_helpers.zig").helperFor(self, op)));
         }
-        const colon = op.kind == .call or op.kind == .call_colon;
+        const colon = !constantCall(self, op) and (op.kind == .call or op.kind == .call_colon);
         if (!colon) {
             try e.emitMovRegister(.r9, .rax);
             try abi.emitStateArgument(&e);
@@ -242,6 +257,7 @@ fn compileLevel(self: *forth.State, id: u16, unit: *native.Unit, a: std.mem.Allo
         try abi.emitHostExit(&e);
         unit.map.ranges[3 + i * 3] = .{ .start = unit.map.errors[i], .end = e.len, .op_pc = pc, .next_pc = pc + 1, .role = .error_exit };
     }
+    try e.bind(op_labels[count]);
     unit.map.terminal = e.len;
     try abi.emitStateArgument(&e);
     try e.emitMov(.rdx, @intFromPtr(unit));
@@ -265,6 +281,10 @@ fn compileLevel(self: *forth.State, id: u16, unit: *native.Unit, a: std.mem.Allo
 /// Checked operation semantics, independently testable without executing code.
 /// true means EXIT/natural end; the caller owns returnToCaller and native roots.
 pub fn perform(self: *forth.State, running: *forth.State.Running, op: defs.Op) forth.RuntimeError!bool {
+    if (constantCall(self, op)) {
+        try self.push(self.words[@intCast(op.value)].value);
+        return false;
+    }
     if (builtinFor(self, op)) |b| {
         if (!allowedBuiltin(b)) return error.InvalidExecutionToken;
         if (defs.isPrimitiveOp(op.kind)) {

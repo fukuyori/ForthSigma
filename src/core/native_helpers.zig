@@ -9,6 +9,7 @@ pub const failure: u32 = 2;
 pub const Helper = *const fn (*forth.State, *native.Unit, u64) callconv(.c) u32;
 
 pub fn helperFor(self: *const forth.State, op: defs.Op) Helper {
+    if (gen.constantCall(self, op)) return &stepLiteral;
     if (gen.builtinFor(self, op)) |b| return switch (b) {
         .dup, .drop, .swap, .over, .rot, .nip, .tuck, .two_dup, .two_drop => &stepStack,
         .index, .index_2 => &stepLoop,
@@ -44,7 +45,7 @@ fn checked(self: *forth.State, unit: *native.Unit, pc: u64) u32 {
         if (defs.debug_enabled) self.failed_pc = session.running.pc;
         return failure;
     };
-    if (op.kind == .call or op.kind == .call_colon) {
+    if (!gen.constantCall(self, op) and (op.kind == .call or op.kind == .call_colon)) {
         const cache = self.native_cache.?;
         const target = unit.targets[@as(usize, @intCast(pc)) - unit.map.start_pc];
         cache.continuations[self.frame_depth - 1] = .{ .serial = unit.code.serial, .offset = unit.map.entry(@intCast(pc + 1)).?, .unit = unit };
