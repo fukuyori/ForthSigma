@@ -221,3 +221,166 @@ test "native constant redefinition preserves the original fixed word id" {
     try p.run(&oa, &ob, "RUN");
     try t.expectEqual(@as(forth.Cell, 7), p.a.data_stack[0]);
 }
+
+// Stage 10: exercise failures beyond the first Op and compare unused slots too.
+test "native product block suffix guards preserve middle op errors and mutations" {
+    for ([_][]const u8{
+        ": RUN 7 DROP DROP ;",     ": RUN DROP TUCK ;",  ": RUN DROP 2DUP ;",
+        ": RUN DROP 7 DUP 2DUP ;", ": RUN SWAP ROT + ;", ": RUN 7 DROP 3 0 DO I + LOOP ;",
+    }) |source| {
+        for (0..7) |capacity| {
+            for (0..capacity + 1) |initial| {
+                var oa: support.Output = .{};
+                var ob: support.Output = .{};
+                const p = try pair(&oa, &ob, true, false, source);
+                defer p.deinit();
+                for ([_]*forth.State{ p.a, p.b }) |m| {
+                    m.data_stack = m.data_stack[0..capacity];
+                    for (0..initial) |i| try m.push(@intCast(i + 1));
+                }
+                try p.run(&oa, &ob, "RUN");
+            }
+        }
+    }
+}
+
+test "native product reload after L0 calls mixed branch arrivals and exit PCs" {
+    for ([_][]const u8{
+        ": LEAF 4 5 + 0 + ; : RUN 1 LEAF + 2 * ;",
+        ": LEAF 0 0 + 0 + ; : RUN 2 BEGIN 1- DUP IF LEAF DROP THEN DUP 0= UNTIL ;",
+        ": LEAF DROP DROP 0 + 0 + ; : RUN 1 LEAF 8 ;",
+        ": LEAF 7 0 + 0 + ; : RUN 1 IF LEAF ELSE 9 THEN 2 + ;",
+        ": LEAF 7 0 + 0 + ; : RUN 0 IF LEAF ELSE 9 THEN 2 + ;",
+        ": LEAF 7 0 + 0 + ; : RUN 1 LEAF EXIT 99 ;",
+    }) |source| {
+        var oa: support.Output = .{};
+        var ob: support.Output = .{};
+        const p = try Pair.init(&oa, &ob, "");
+        defer p.deinit();
+        p.a.native_product_bodies = true;
+        p.a.native_force_l0 = true;
+        // Define the callee at L0, then generate its caller at product L1.
+        const split = std.mem.indexOf(u8, source, ";").? + 1;
+        for ([_]*forth.State{ p.a, p.b }) |m| {
+            m.plain_calls = true;
+            try m.interpretLine(source[0..split]);
+        }
+        p.a.native_force_l0 = false;
+        for ([_]*forth.State{ p.a, p.b }) |m| try m.interpretLine(source[split..]);
+        try p.run(&oa, &ob, "RUN");
+        try t.expectEqual(p.b.outer_pc, p.a.outer_pc);
+    }
+}
+
+test "native product natural terminal publishes end PC and explicit builtin outer PC" {
+    for ([_]bool{ false, true }) |builtin| {
+        var oa: support.Output = .{};
+        var ob: support.Output = .{};
+        const p = try Pair.init(&oa, &ob, "");
+        defer p.deinit();
+        p.a.native_product_bodies = true;
+        for ([_]*forth.State{ p.a, p.b }) |m| {
+            try m.interpretLine(": RUN 7 8 + ;");
+            const id = try m.lookupOrFail("RUN");
+            const w = m.words[id];
+            if (builtin) m.code[w.code_start + 2] = .{ .kind = .builtin, .value = @backingInt(defs.Builtin.add) };
+            // Replace EXIT, forcing the generated natural-terminal path.
+            m.code[w.code_end - 1] = .{ .kind = .literal, .value = 9 };
+            m.outer_pc = 321;
+        }
+        const id = try p.a.lookupOrFail("RUN");
+        native.onDefinition(p.a, id, true);
+        try p.run(&oa, &ob, "RUN");
+        try t.expectEqual(p.a.words[id].code_end, p.a.native_cache.?.session.running.pc);
+        try t.expectEqual(p.b.outer_pc, p.a.outer_pc);
+    }
+}
+
+test "native published hints match lookup and clear on all dictionary revocations" {
+    if (comptime !native.available) return error.SkipZigTest;
+    for ([_][]const u8{ "FORGET LEAF", "RESTORE" }) |revoke| {
+        var oa: support.Output = .{};
+        var ob: support.Output = .{};
+        const p = try pair(&oa, &ob, true, false, "MARKER RESTORE : LEAF 7 ; : VM 0 1 / ;");
+        defer p.deinit();
+        const id = try p.a.lookupOrFail("LEAF");
+        try t.expect(p.a.native_published[id]);
+        try t.expect(!p.a.native_published[try p.a.lookupOrFail("VM")]);
+        try p.a.interpretLine(revoke);
+        for (p.a.native_published) |hint| try t.expect(!hint);
+        try t.expect(native.lookup(p.a, id) == null);
+    }
+}
+
+const LoopFallback = struct {
+    exit_pc: u16,
+    fired: bool = false,
+    fn observe(m: *forth.State, context: *anyopaque, after: bool) void {
+        const c: *@This() = @ptrCast(@alignCast(context));
+        if (!c.fired and after and m.native_cache.?.session.running.pc == c.exit_pc) {
+            m.loop_stack[0].mode = .memory_up;
+            c.fired = true;
+        }
+    }
+};
+test "native product L1 checked loop fallback L1 reload and shared branch target" {
+    if (comptime options.native_code != .l1) return error.SkipZigTest;
+    for ([_]bool{ false, true }) |fallback| {
+        var oa: support.Output = .{};
+        var ob: support.Output = .{};
+        const p = try Pair.init(&oa, &ob, "");
+        defer p.deinit();
+        p.a.native_product_bodies = true;
+        p.a.native_force_l0 = true;
+        for ([_]*forth.State{ p.a, p.b }) |m| {
+            m.plain_calls = true;
+            try m.interpretLine(": LEAF 3 DROP 0 0 + DROP ;");
+        }
+        p.a.native_force_l0 = false;
+        for ([_]*forth.State{ p.a, p.b }) |m| {
+            try m.interpretLine(": RUN LEAF 7 DROP 9 ;");
+            const w = m.words[try m.lookupOrFail("RUN")];
+            m.code[w.code_start + 2] = .{ .kind = .loop, .value = w.code_start + 1 };
+            m.loop_stack[0] = .{ .index = 0, .limit = 2, .exit_pc = w.code_end, .stride = 1 };
+            m.loop_depth = 1;
+        }
+        native.onDefinition(p.a, try p.a.lookupOrFail("RUN"), true);
+        var context: LoopFallback = .{ .exit_pc = p.a.words[try p.a.lookupOrFail("LEAF")].code_end };
+        if (fallback) {
+            // Inject a supported checked-only mode at a helper boundary. The VM
+            // starts with that mode; LEAF neither reads nor changes loop frames.
+            p.a.native_test_observer = &LoopFallback.observe;
+            p.a.native_test_context = &context;
+            p.b.loop_stack[0].mode = .memory_up;
+        }
+        try p.run(&oa, &ob, "RUN");
+        try support.expectStack(p.a, &.{ 7, 7, 9 });
+        if (fallback) {
+            try t.expect(context.fired);
+            if (comptime options.native_code_proof) try t.expectEqual(@as(u64, 2), p.a.native_proof.l0[@backingInt(defs.OpKind.loop)]);
+        }
+    }
+}
+
+test "native published hints clear on image restore and failed publication stays absent" {
+    if (comptime !native.available) return error.SkipZigTest;
+    var oa: support.Output = .{};
+    var ob: support.Output = .{};
+    const p = try pair(&oa, &ob, true, false, ": RUN 7 ;");
+    defer p.deinit();
+    const id = try p.a.lookupOrFail("RUN");
+    try t.expect(p.a.native_published[id]);
+    const image = try t.allocator.alloc(u8, try @import("../core/dictionary_image.zig").encodedSize(p.a));
+    defer t.allocator.free(image);
+    const size = try p.a.encodeImage(image);
+    try p.a.restoreImage(image[0..size]);
+    for (p.a.native_published) |hint| try t.expect(!hint);
+    try t.expect(native.lookup(p.a, id) == null);
+    p.b.no_native_code = false;
+    p.b.native_limit = 8 * 1024 * 1024;
+    p.b.native_fail_before_publish = true;
+    try p.b.interpretLine(": FAIL-PUBLISH 8 ;");
+    const failed = try p.b.lookupOrFail("FAIL-PUBLISH");
+    try t.expect(!p.b.native_published[failed]);
+    try t.expect(native.lookup(p.b, failed) == null);
+}

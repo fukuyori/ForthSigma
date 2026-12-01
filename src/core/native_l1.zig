@@ -57,8 +57,8 @@ fn arguments(e: *E, unit: *native.Unit, pc: u16) !void {
     try e.emitMov(.r8, pc);
 }
 const observed_build = @import("builtin").is_test or @import("build_options").native_code_proof;
-const Needs = struct { required: usize = 0, extra: usize = 0 };
-fn requirements(op: defs.Op, b: ?defs.Builtin) Needs {
+pub const Needs = struct { required: usize = 0, extra: usize = 0 };
+pub fn requirements(op: defs.Op, b: ?defs.Builtin) Needs {
     if (op.kind == .literal or op.kind == .call or b == .index or b == .index_2) return .{ .extra = 1 };
     if (op.kind == .branch_zero) return .{ .required = 1 };
     if (op.kind == .do_loop) return .{ .required = 2 };
@@ -81,20 +81,68 @@ fn compare(e: *E, reg: x64.Register, value: usize, condition: u4, fallback: x64.
     try e.emitBinary(0x39, reg, .r10);
     try e.emitConditionalJump(condition, fallback);
 }
-fn writePc(e: *E, unit: *native.Unit, pc: u16) !void {
+pub fn writePc(e: *E, unit: *native.Unit, pc: u16) !void {
     // Cache and State addresses are stable for the lifetime of published units.
     _ = unit;
     try e.emitMov(.r10, pc);
     // RCX is the address of Session.running.pc, installed by emit().
     try e.emitStore16(.rcx, 0, .r10);
 }
+pub fn product(self: *const forth.State) bool {
+    if (comptime @import("builtin").is_test) return self.native_product_bodies;
+    return !observed_build;
+}
+pub fn direct(self: *const forth.State, op: defs.Op) bool {
+    const b = gen.builtinFor(self, op);
+    return gen.constantCall(self, op) or op.kind == .literal or switch (op.kind) {
+        .branch, .branch_zero, .do_loop, .loop => true,
+        else => b != null and gen.allowedBuiltin(b.?),
+    };
+}
+pub fn delta(self: *const forth.State, op: defs.Op) i32 {
+    if (gen.constantCall(self, op) or op.kind == .literal) return 1;
+    if (op.kind == .branch_zero) return -1;
+    if (op.kind == .do_loop) return -2;
+    const b = gen.builtinFor(self, op) orelse return 0;
+    if (binary(b)) return -1;
+    return switch (b) {
+        .dup, .over, .tuck, .index, .index_2 => 1,
+        .two_dup => 2,
+        .drop, .nip => -1,
+        .two_drop => -2,
+        else => 0,
+    };
+}
+/// Only helper-free product edges may use the cached entry.
+pub fn reload(e: *E) !void {
+    try e.emitLoad(.r11, .rsp, abi.state_slot);
+    try e.emitLoad(.rdx, .r11, @offsetOf(forth.State, "data_depth"));
+    try stackAddress(e);
+}
+fn stackAddress(e: *E) !void {
+    try e.emitLoad(.r8, .r11, @offsetOf(forth.State, "data_stack"));
+    try e.emitMovRegister(.r10, .rdx);
+    try e.emitBytes(&.{ 0x49, 0xc1, 0xe2, 3 });
+    try e.emitBinary(0x01, .r8, .r10);
+}
+pub fn guard(e: *E, needs: Needs, slow: x64.Label) !void {
+    if (needs.required != 0) try compare(e, .rdx, needs.required, 2, slow);
+    if (needs.extra != 0) {
+        try e.emitLoad(.r9, .r11, @offsetOf(forth.State, "data_stack") + @sizeOf(usize));
+        try e.emitBinary(0x29, .r9, .rdx);
+        try compare(e, .r9, needs.extra, 2, slow);
+    }
+}
+pub fn emitCached(self: *const forth.State, e: *E, unit: *native.Unit, pc: u16, next_label: x64.Label, target: ?x64.Label) !bool {
+    return emitMode(false, true, self, e, unit, pc, next_label, target);
+}
 pub fn emit(self: *const forth.State, e: *E, unit: *native.Unit, pc: u16, next_label: x64.Label, target: ?x64.Label) !bool {
     if (comptime @import("builtin").is_test) {
-        if (self.native_product_bodies) return emitMode(false, self, e, unit, pc, next_label, target);
+        if (self.native_product_bodies) return emitMode(false, false, self, e, unit, pc, next_label, target);
     }
-    return emitMode(observed_build, self, e, unit, pc, next_label, target);
+    return emitMode(observed_build, false, self, e, unit, pc, next_label, target);
 }
-fn emitMode(comptime observed: bool, self: *const forth.State, e: *E, unit: *native.Unit, pc: u16, next_label: x64.Label, target: ?x64.Label) !bool {
+fn emitMode(comptime observed: bool, comptime cached: bool, self: *const forth.State, e: *E, unit: *native.Unit, pc: u16, next_label: x64.Label, target: ?x64.Label) !bool {
     const op = self.code[pc];
     const b = gen.builtinFor(self, op);
     const control = switch (op.kind) {
@@ -110,9 +158,11 @@ fn emitMode(comptime observed: bool, self: *const forth.State, e: *E, unit: *nat
         try e.emitBytes(&.{ 0x85, 0xc0 });
         try e.emitConditionalJump(4, fallback);
     }
-    try e.emitLoad(.r11, .rsp, abi.state_slot);
-    try e.emitLoad(.rdx, .r11, @offsetOf(forth.State, "data_depth"));
-    if (comptime !observed) {
+    if (comptime !cached) {
+        try e.emitLoad(.r11, .rsp, abi.state_slot);
+        try e.emitLoad(.rdx, .r11, @offsetOf(forth.State, "data_depth"));
+    }
+    if (comptime !observed and !cached) {
         const needs = requirements(op, b);
         if (needs.required != 0) try compare(e, .rdx, needs.required, 2, fallback);
         if (needs.extra != 0) {
@@ -132,22 +182,22 @@ fn emitMode(comptime observed: bool, self: *const forth.State, e: *E, unit: *nat
         }
         try e.emitMov(.rax, @sizeOf(defs.Loop));
         try e.emitMultiply(.r9, .rax);
-        try e.emitLoad(.r8, .r11, @offsetOf(forth.State, "loop_stack"));
-        try e.emitBinary(0x01, .r9, .r8); // one-past top frame
+        try e.emitLoad(.r10, .r11, @offsetOf(forth.State, "loop_stack"));
+        try e.emitBinary(0x01, .r9, .r10); // one-past top frame
         if (op.kind == .loop) {
             try e.emitLoad8(.rax, .r9, -@as(i32, @sizeOf(defs.Loop)) + @offsetOf(defs.Loop, "mode"));
             try compare(e, .rax, 0, 5, fallback);
         }
     }
-    try e.emitMov(.rcx, @intFromPtr(&self.native_cache.?.session.running.pc));
-    try writePc(e, unit, pc + 1);
+    if (comptime observed) {
+        try e.emitMov(.rcx, @intFromPtr(&self.native_cache.?.session.running.pc));
+        try writePc(e, unit, pc + 1);
+    }
     if (b != null and !defs.isPrimitiveOp(op.kind) and defs.debug_enabled) {
+        try e.emitMov(.r10, pc + 1);
         try e.emitStore16(.r11, @offsetOf(forth.State, "outer_pc"), .r10);
     }
-    try e.emitLoad(.r8, .r11, @offsetOf(forth.State, "data_stack"));
-    try e.emitMovRegister(.r10, .rdx);
-    try e.emitBytes(&.{ 0x49, 0xc1, 0xe2, 3 });
-    try e.emitBinary(0x01, .r8, .r10);
+    if (comptime !cached) try stackAddress(e);
     if (gen.constantCall(self, op)) {
         // State.words is an inline array: load the current value relative to State.
         try e.emitLoad(.rax, .r11, @intCast(@offsetOf(forth.State, "words") + @as(usize, @intCast(op.value)) * @sizeOf(defs.Word) + @offsetOf(defs.Word, "value")));
@@ -158,6 +208,11 @@ fn emitMode(comptime observed: bool, self: *const forth.State, e: *E, unit: *nat
     } else if (op.kind == .branch or op.kind == .branch_zero) {
         try emitBranch(observed, e, unit, op, target.?, next_label);
     } else if (b == .index or b == .index_2) try emitIndex(e, b.?) else if (stackBuiltin(b.?)) try emitStack(e, b.?) else try emitInteger(e, b.?);
+    if (comptime cached) {
+        // Bodies use the old top throughout an Op. Advance only after its last access.
+        const bytes = delta(self, op) * 8;
+        if (bytes != 0 and op.kind != .branch_zero) try e.emitBytes(&.{ 0x49, 0x83, if (bytes < 0) @as(u8, 0xe8) else 0xc0, @intCast(@abs(bytes)) });
+    }
     if (op.kind != .branch and op.kind != .branch_zero and op.kind != .loop) try success(observed, e, next_label);
     try e.emitJump(done);
     try e.bind(fallback);
@@ -183,7 +238,7 @@ pub fn emitBranch(comptime observed: bool, e: *E, unit: *native.Unit, op: defs.O
         try success(observed, e, next_label);
         try e.bind(taken);
     }
-    try writePc(e, unit, @intCast(op.value));
+    if (comptime observed) try writePc(e, unit, @intCast(op.value));
     try success(observed, e, target);
 }
 pub fn emitDo(e: *E, op: defs.Op) !void {
@@ -218,7 +273,7 @@ pub fn emitLoop(comptime observed: bool, e: *E, unit: *native.Unit, op: defs.Op,
     try e.emitStore(.r11, @offsetOf(forth.State, "loop_depth"), .rax);
     try success(observed, e, next_label);
     try e.bind(repeat);
-    try writePc(e, unit, @intCast(op.value));
+    if (comptime observed) try writePc(e, unit, @intCast(op.value));
     try success(observed, e, target);
 }
 pub fn emitIndex(e: *E, b: defs.Builtin) !void {

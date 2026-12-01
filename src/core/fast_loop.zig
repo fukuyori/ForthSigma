@@ -557,7 +557,7 @@ noinline fn runHot(self: *forth.State, boundary: *Boundary) align(64) HotResult 
             const entered = enterColon(self, boundary, id, pc) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
             pc = entered.pc;
             if (comptime @import("native_code.zig").available) {
-                if (boundary.native_allowed and static_colon and @import("native_code.zig").lookup(self, id) != null and self.catch_depth == 0 and !self.in_counted and !countedActive(self))
+                if (self.native_published[id] and boundary.native_allowed and static_colon and @import("native_code.zig").lookup(self, id) != null and self.catch_depth == 0 and !self.in_counted and !countedActive(self))
                     return finish(self, boundary, pc, depth, loop_depth, .{ .result = .resume_native });
             }
             if (!entered.eligible) return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self));

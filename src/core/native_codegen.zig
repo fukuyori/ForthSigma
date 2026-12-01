@@ -176,8 +176,10 @@ fn compileLevel(self: *forth.State, id: u16, unit: *native.Unit, a: std.mem.Allo
     const cache = self.native_cache.?;
     const w = self.words[id];
     const count: usize = w.code_end - w.code_start;
-    // Two fixed-depth helper calls per Op, plus terminal and ABI metadata.
-    const size = try std.math.add(usize, try std.math.mul(usize, count, if (level == .l1) 768 else 96), 128);
+    const l1 = @import("native_l1.zig");
+    const product = level == .l1 and l1.product(self);
+    // Product includes both proved and individually checked copies.
+    const size = try std.math.add(usize, try std.math.mul(usize, count, if (product) 2048 else if (level == .l1) 768 else 96), 128);
     unit.map.start_pc = w.code_start;
     unit.map.entries = try a.alloc(usize, count);
     unit.map.errors = try a.alloc(usize, count);
@@ -210,14 +212,51 @@ fn compileLevel(self: *forth.State, id: u16, unit: *native.Unit, a: std.mem.Allo
     unit.code.op_start = w.code_start;
     unit.code.op_end = w.code_end;
     unit.code.level = level;
-    const labels = try a.alloc(?usize, count * 16 + 1);
+    const labels = try a.alloc(?usize, count * 48 + 1);
     defer a.free(labels);
-    const relocations = try a.alloc(x64.Relocation, count * 16 + 1);
+    const relocations = try a.alloc(x64.Relocation, count * 48 + 1);
     defer a.free(relocations);
     var e = x64.Encoder{ .buffer = unit.code.memory.?, .labels = labels, .relocations = relocations };
     const op_labels = try a.alloc(x64.Label, count + 1);
     defer a.free(op_labels);
     for (op_labels) |*label| label.* = try e.newLabel();
+    const bodies = try a.alloc(x64.Label, count + 1);
+    defer a.free(bodies);
+    for (bodies) |*label| label.* = try e.newLabel();
+    const boundaries = try a.alloc(bool, count + 1);
+    defer a.free(boundaries);
+    @memset(boundaries, false);
+    boundaries[0] = true;
+    boundaries[count] = true;
+    for (self.code[w.code_start..w.code_end], 0..) |op, i| {
+        if (!l1.direct(self, op)) {
+            boundaries[i] = true;
+            boundaries[i + 1] = true;
+        }
+        switch (op.kind) {
+            .branch, .branch_zero, .loop, .do_loop => {
+                boundaries[@as(usize, @intCast(op.value)) - w.code_start] = true;
+                boundaries[i + 1] = true;
+            },
+            else => {},
+        }
+    }
+    const suffix = try a.alloc(l1.Needs, count);
+    defer a.free(suffix);
+    // Backwards composition is linear in the number of Ops, including long words.
+    var remaining = count;
+    while (remaining != 0) {
+        remaining -= 1;
+        const op = self.code[w.code_start + remaining];
+        var needs = l1.requirements(op, builtinFor(self, op));
+        if (remaining + 1 < count and !boundaries[remaining + 1]) {
+            const following = suffix[remaining + 1];
+            const change = l1.delta(self, op);
+            needs.required = @max(needs.required, @as(usize, @intCast(@max(0, @as(i32, @intCast(following.required)) - change))));
+            needs.extra = @max(needs.extra, @as(usize, @intCast(@max(0, @as(i32, @intCast(following.extra)) + change))));
+        }
+        suffix[remaining] = needs;
+    }
     try abi.emitHostEntry(&e);
     try e.emitCallHelper(@intFromPtr(&resumeAddress));
     try e.emitJumpRegister(.rax);
@@ -227,10 +266,29 @@ fn compileLevel(self: *forth.State, id: u16, unit: *native.Unit, a: std.mem.Allo
         try e.bind(op_labels[i]);
         entry.* = e.len;
         const op = self.code[pc];
-        const direct = level == .l1 and try @import("native_l1.zig").emit(self, &e, unit, pc, op_labels[i + 1], switch (op.kind) {
+        const target = switch (op.kind) {
             .branch, .branch_zero, .loop => op_labels[@as(usize, @intCast(op.value)) - w.code_start],
             else => null,
-        });
+        };
+        var direct = false;
+        if (product and l1.direct(self, op)) {
+            const slow = try e.newLabel();
+            const dispatch = try e.newLabel();
+            // Prove every stack precondition in this straight-line suffix.
+            // Failure does not execute an Op: the guarded copy remains authoritative.
+            try l1.reload(&e);
+            try l1.guard(&e, suffix[i], slow);
+            try e.bind(bodies[i]);
+            const cached_next = if (!boundaries[i + 1]) bodies[i + 1] else op_labels[i + 1];
+            direct = try l1.emitCached(self, &e, unit, pc, cached_next, target);
+            try e.emitJump(dispatch);
+            try e.bind(slow);
+            _ = try l1.emit(self, &e, unit, pc, op_labels[i + 1], target);
+            try e.bind(dispatch);
+        } else {
+            try e.bind(bodies[i]);
+            direct = level == .l1 and try l1.emit(self, &e, unit, pc, op_labels[i + 1], target);
+        }
         if (!direct) {
             try abi.emitStateArgument(&e);
             try e.emitMov(.rdx, @intFromPtr(unit));
@@ -248,8 +306,8 @@ fn compileLevel(self: *forth.State, id: u16, unit: *native.Unit, a: std.mem.Allo
         unit.map.ranges[1 + i * 3] = .{ .start = entry.*, .end = e.len, .op_pc = pc, .next_pc = pc + 1, .role = .helper };
         const at = e.len;
         if (colon) {
-            if (unit.targets[i] orelse if (op.value == id) unit else null) |target| {
-                try emitColonJump(&e, target);
+            if (unit.targets[i] orelse if (op.value == id) unit else null) |callee| {
+                try emitColonJump(&e, callee);
             } else try abi.emitHostExit(&e);
         } else try emitExitJump(&e);
         unit.map.ranges[2 + i * 3] = .{ .start = at, .end = e.len, .op_pc = pc, .next_pc = pc + 1, .role = .dispatch };
@@ -258,7 +316,13 @@ fn compileLevel(self: *forth.State, id: u16, unit: *native.Unit, a: std.mem.Allo
         unit.map.ranges[3 + i * 3] = .{ .start = unit.map.errors[i], .end = e.len, .op_pc = pc, .next_pc = pc + 1, .role = .error_exit };
     }
     try e.bind(op_labels[count]);
+    try e.bind(bodies[count]);
     unit.map.terminal = e.len;
+    // Natural end has no checked Op to publish its PC before leaveColon.
+    if (product) {
+        try e.emitMov(.rcx, @intFromPtr(&cache.session.running.pc));
+        try l1.writePc(&e, unit, w.code_end);
+    }
     try abi.emitStateArgument(&e);
     try e.emitMov(.rdx, @intFromPtr(unit));
     try e.emitMov(.r8, w.code_end);

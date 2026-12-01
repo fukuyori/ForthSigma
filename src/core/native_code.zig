@@ -85,6 +85,7 @@ pub fn onDefinition(self: *forth.State, id: u16, origin: bool) void {
     defer if (comptime @hasDecl(root, "nativeGeneration")) root.nativeGeneration(self, id, false);
     const cache = ensure(self) orelse return;
     const word = self.words[id];
+    self.native_published[id] = false;
     cache.records.append(allocator, .{ .id = id, .start = word.code_start, .end = word.code_end, .origin = origin }) catch {
         cache.stopped = true;
         return;
@@ -124,6 +125,7 @@ pub fn onDefinition(self: *forth.State, id: u16, origin: bool) void {
         return;
     };
     cache.record(id).?.unit = unit;
+    self.native_published[id] = true;
 }
 pub fn lookup(self: *const forth.State, id: u16) ?*Unit {
     if (comptime !available) return null;
@@ -237,6 +239,7 @@ pub fn tryRun(self: *forth.State, running: *forth.State.Running, entry_frames: u
 /// Conservative stage-three revocation. No subsequent generation in this State.
 pub fn invalidateAll(self: *forth.State) void {
     self.native_invalidated = true;
+    if (comptime available) @memset(&self.native_published, false);
     if (self.native_cache) |cache| {
         cache.stopped = true;
         for (cache.units.items) |unit| cache.manager.retire(&unit.code);

@@ -486,6 +486,7 @@ pub const State = struct {
     /// --no-fast-loop, for comparing the two loops in one executable; read only where the fast loop is chosen.
     no_fast_loop: bool = false,
     native_cache: ?*@import("core/native_code.zig").Cache = null,
+    native_published: if (@import("core/native_code.zig").available) [max_words]bool else void = if (@import("core/native_code.zig").available) @splat(false) else {},
     no_native_code: bool = false,
     native_test_observer: if (@import("builtin").is_test) ?*const fn (*State, *anyopaque, bool) void else void = if (@import("builtin").is_test) null else {},
     native_test_context: if (@import("builtin").is_test) ?*anyopaque else void = if (@import("builtin").is_test) null else {},
