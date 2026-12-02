@@ -73,4 +73,6 @@ pub fn Manager(comptime Api: type) type {
         }
     };
 }
-pub const Native = Manager(@import("native_windows.zig").Api);
+pub const backend = if (@import("native_linux.zig").supported) @import("native_linux.zig") else @import("native_windows.zig");
+pub const supported = backend.supported;
+pub const Native = Manager(backend.Api);

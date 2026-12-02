@@ -480,24 +480,26 @@ test "native product tail position map and Windows unwind cover every range" {
     const unit = native.lookup(p.a, try p.a.lookupOrFail("RUN")).?;
     try gen.buildPositionMap(&unit.map, unit.code.code_len);
     try t.expect(unit.map.entries[0] > unit.map.host_exit);
-    var stack: [16]usize align(16) = @splat(0);
-    const sp = @intFromPtr(&stack);
-    stack[abi.frame_size / 8] = 0x12345678;
-    for (unit.map.ranges) |r| {
-        if (r.role == .host_entry) continue;
-        var base: usize = 0;
-        var history = std.mem.zeroes(windows.UNWIND_HISTORY_TABLE);
-        const pc = @intFromPtr(unit.code.memory.?.ptr) + r.start;
-        const entry = windows.ntdll.RtlLookupFunctionEntry(pc, &base, &history) orelse return error.TestUnexpectedResult;
-        try t.expectEqual(@as(u32, @intCast(unit.code.code_len)), entry.EndAddress);
-        var context = std.mem.zeroes(windows.CONTEXT);
-        context.setIp(pc);
-        context.setSp(sp);
-        var handler: ?windows.PVOID = null;
-        var frame: usize = 0;
-        _ = windows.ntdll.RtlVirtualUnwind(0, base, pc, entry, &context, &handler, &frame, null);
-        try t.expectEqual(@as(usize, 0x12345678), context.getRegs().ip);
-        try t.expectEqual(sp + 64, context.getRegs().sp);
+    if (comptime @import("../core/native_windows.zig").supported) {
+        var stack: [16]usize align(16) = @splat(0);
+        const sp = @intFromPtr(&stack);
+        stack[abi.frame_size / 8] = 0x12345678;
+        for (unit.map.ranges) |r| {
+            if (r.role == .host_entry) continue;
+            var base: usize = 0;
+            var history = std.mem.zeroes(windows.UNWIND_HISTORY_TABLE);
+            const pc = @intFromPtr(unit.code.memory.?.ptr) + r.start;
+            const entry = windows.ntdll.RtlLookupFunctionEntry(pc, &base, &history) orelse return error.TestUnexpectedResult;
+            try t.expectEqual(@as(u32, @intCast(unit.code.code_len)), entry.EndAddress);
+            var context = std.mem.zeroes(windows.CONTEXT);
+            context.setIp(pc);
+            context.setSp(sp);
+            var handler: ?windows.PVOID = null;
+            var frame: usize = 0;
+            _ = windows.ntdll.RtlVirtualUnwind(0, base, pc, entry, &context, &handler, &frame, null);
+            try t.expectEqual(@as(usize, 0x12345678), context.getRegs().ip);
+            try t.expectEqual(sp + 64, context.getRegs().sp);
+        }
     }
     try p.run(&oa, &ob, "RUN");
 }

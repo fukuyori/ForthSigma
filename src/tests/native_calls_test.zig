@@ -173,30 +173,32 @@ test "native D22 constant RSP across actual recursion and static jump bytes" {
     var unit_index: usize = 0;
     for (p.a.native_cache.?.units.items) |unit| {
         if (unit.code.phase != .published) continue;
-        const w = std.os.windows;
-        var stack: [16]usize align(16) = @splat(0);
-        const sp = @intFromPtr(&stack);
-        stack[abi.frame_size / 8] = 0x12345678;
-        for (unit.map.ranges) |r| {
-            if (r.role == .host_entry) continue;
-            var base: usize = 0;
-            var history = std.mem.zeroes(w.UNWIND_HISTORY_TABLE);
-            const pc = @intFromPtr(unit.code.memory.?.ptr) + r.start;
-            const entry = w.ntdll.RtlLookupFunctionEntry(pc, &base, &history) orelse return error.TestUnexpectedResult;
-            var context = std.mem.zeroes(w.CONTEXT);
-            context.setIp(pc);
-            context.setSp(sp);
-            var handler: ?w.PVOID = null;
-            var frame: usize = 0;
-            _ = w.ntdll.RtlVirtualUnwind(0, base, pc, entry, &context, &handler, &frame, null);
-            try t.expectEqual(@as(usize, 0x12345678), context.getRegs().ip);
-            try t.expectEqual(sp + 64, context.getRegs().sp);
+        if (comptime @import("../core/native_windows.zig").supported) {
+            const w = std.os.windows;
+            var stack: [16]usize align(16) = @splat(0);
+            const sp = @intFromPtr(&stack);
+            stack[abi.frame_size / 8] = 0x12345678;
+            for (unit.map.ranges) |r| {
+                if (r.role == .host_entry) continue;
+                var base: usize = 0;
+                var history = std.mem.zeroes(w.UNWIND_HISTORY_TABLE);
+                const pc = @intFromPtr(unit.code.memory.?.ptr) + r.start;
+                const entry = w.ntdll.RtlLookupFunctionEntry(pc, &base, &history) orelse return error.TestUnexpectedResult;
+                var context = std.mem.zeroes(w.CONTEXT);
+                context.setIp(pc);
+                context.setSp(sp);
+                var handler: ?w.PVOID = null;
+                var frame: usize = 0;
+                _ = w.ntdll.RtlVirtualUnwind(0, base, pc, entry, &context, &handler, &frame, null);
+                try t.expectEqual(@as(usize, 0x12345678), context.getRegs().ip);
+                try t.expectEqual(sp + 64, context.getRegs().sp);
+            }
         }
         if (comptime @import("build_options").native_code_proof) {
             var path_buf: [128]u8 = undefined;
             const path = try std.fmt.bufPrint(&path_buf, ".work/1563/stage5-unit-{d}.bin", .{unit_index});
             try std.Io.Dir.cwd().writeFile(std.Io.Threaded.global_single_threaded.io(), .{ .sub_path = path, .data = unit.code.memory.?[0..unit.code.code_len] });
-            std.debug.print("D22 unit {d} base=0x{x} serial={d} ranges={d} unwind OK\n", .{ unit_index, @intFromPtr(unit.code.memory.?.ptr), unit.code.serial, unit.map.ranges.len });
+            std.debug.print("D22 unit {d} base=0x{x} serial={d} ranges={d}\n", .{ unit_index, @intFromPtr(unit.code.memory.?.ptr), unit.code.serial, unit.map.ranges.len });
         }
         unit_index += 1;
         for (unit.map.ranges) |r| {

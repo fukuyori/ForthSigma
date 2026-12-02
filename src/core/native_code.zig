@@ -5,7 +5,7 @@ const types = @import("native_types.zig");
 const memory = @import("native_memory.zig");
 const gen = @import("native_codegen.zig");
 const options = @import("build_options");
-pub const available = options.native_code != .off and @import("native_windows.zig").supported;
+pub const available = options.native_code != .off and @import("native_memory.zig").supported;
 const allocator = std.heap.page_allocator;
 pub const Record = struct { id: u16, start: u16, end: u16, origin: bool, vm_only: bool = false, unit: ?*Unit = null };
 pub const Unit = struct {

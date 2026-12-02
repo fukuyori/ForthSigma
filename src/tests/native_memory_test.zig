@@ -140,8 +140,8 @@ test "native unsupported targets reject every OS API at comptime" {
     try testing.expectError(error.Unsupported, api.free(&bytes));
 }
 
-test "native Windows dedicated pages publication and OS cleanup" {
-    if (comptime !windows.supported) return;
+test "native dedicated pages publication and OS cleanup" {
+    if (comptime !memory.supported) return;
     var manager: memory.Native = .{ .api = .{}, .limit = 8192 };
     var unit: types.CodeUnit = .{};
     // A restrictive process policy is a supported VM fallback.

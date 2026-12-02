@@ -189,6 +189,8 @@ test "runtime no-fast-loop disables fast entry" {
     var output = support.Output{};
     const machine = try support.createMachine(&output);
     defer support.destroyMachine(machine);
+    // This VM test rewrites Ops or asserts VM dispatch directly.
+    machine.no_native_code = true;
     try machine.interpretLine(": RUN 0 10 0 DO I + LOOP ;");
     machine.fast_loop_test_entries = 0;
     try machine.executeWord(try machine.lookupOrFail("RUN"));

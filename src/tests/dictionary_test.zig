@@ -183,6 +183,8 @@ test "primitive instructions match dictionary calls including errors and full st
     var generic_output = Output{};
     const direct = try createMachine(&direct_output);
     defer destroyMachine(direct);
+    // This VM test rewrites Ops or asserts VM dispatch directly.
+    direct.no_native_code = true;
     const generic = try createMachine(&generic_output);
     defer destroyMachine(generic);
     const Op = @TypeOf(direct.code[0]);

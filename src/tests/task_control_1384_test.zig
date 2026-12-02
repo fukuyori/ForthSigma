@@ -37,6 +37,8 @@ test "1384 worker wordInLoop fallback and synonym keep restrictions" {
     var output = support.Output{};
     const machine = try support.createMachine(&output);
     defer support.destroyMachine(machine);
+    // This VM test rewrites Ops or asserts VM dispatch directly.
+    machine.no_native_code = true;
     try machine.interpretLine("7 CONSTANT C SYNONYM ALIAS C : JOB ALIAS ; : SLOT 1 ; : BAD PAD ;");
     var token: Cancellation = .{};
     try machine.runAsWorker(machine.lookup("JOB").?, &token);

@@ -108,15 +108,15 @@ test "native fixed host frame and unwind bytes" {
     const entry = try abi.emitUnwind(&e);
     try t.expectEqual(types.RuntimeFunction{ .begin = 0, .end = 25, .unwind = 28 }, entry);
     try t.expectEqualSlices(u8, &.{
-        0x48, 0x83, 0xec, 0x38,
-        0x48, 0x89, 0x8c, 0x24,
-        0x20, 0,    0,    0,
-        0x48, 0x8b, 0x8c, 0x24,
-        0x20, 0,    0,    0,
-        0x48, 0x83, 0xc4, 0x38,
-        0xc3, 0,    0,    0,
-        1,    4,    1,    0,
-        4,    0x62, 0,    0,
+        0x48, 0x83, 0xec,                         0x38,
+        0x48, 0x89, if (abi.sysv) 0xbc else 0x8c, 0x24,
+        0x20, 0,    0,                            0,
+        0x48, 0x8b, if (abi.sysv) 0xbc else 0x8c, 0x24,
+        0x20, 0,    0,                            0,
+        0x48, 0x83, 0xc4,                         0x38,
+        0xc3, 0,    0,                            0,
+        1,    4,    1,                            0,
+        4,    0x62, 0,                            0,
     }, e.buffer[0..e.len]);
 }
 
@@ -147,19 +147,22 @@ fn unwindAt(pc: usize, sp: usize, expected_ip: usize, expected_sp: usize) bool {
 noinline fn helper(probe: *Probe) callconv(.c) u64 {
     const sp = probe.stack[0];
     const expected_ip = @as(*const usize, @ptrFromInt(sp + abi.frame_size)).*;
-    if (sp % 16 != 0 or !unwindAt(@returnAddress(), sp, expected_ip, sp + abi.frame_size + 8)) probe.failed += 1;
+    if (sp % 16 != 0) probe.failed += 1;
+    if (comptime windows.supported) {
+        if (!unwindAt(@returnAddress(), sp, expected_ip, sp + abi.frame_size + 8)) probe.failed += 1;
+    }
     probe.calls += 1;
     return 42;
 }
 
 fn recordStack(e: *x.Encoder, index: usize) !void {
     try abi.emitStateArgument(e);
-    try e.emitStore(.rcx, @intCast(index * 8), .rsp);
+    try e.emitStore(abi.arg0, @intCast(index * 8), .rsp);
 }
 
-test "native Windows helper round trip D22 page jumps and VirtualUnwind" {
-    if (comptime !windows.supported) return;
-    var api: windows.Api = .{};
+test "native helper round trip D22 page jumps and Windows VirtualUnwind" {
+    if (comptime !memory.supported) return;
+    var api: memory.backend.Api = .{};
     const page_size = try api.pageSize();
     var manager: memory.Native = .{ .api = .{}, .limit = page_size * 3 };
     var units: [3]types.CodeUnit = .{ .{}, .{}, .{} };
@@ -182,6 +185,10 @@ test "native Windows helper round trip D22 page jumps and VirtualUnwind" {
     try poison.emitMov(.rax, 0xa5a5a5a5a5a5a5a5);
     for ([_]i32{ 8, 16, 24, 32 }) |offset| try poison.emitStore(.rsp, offset, .rax);
     for ([_]x.Register{ .rcx, .rdx, .r8, .r9, .r10, .r11 }) |reg| try poison.emitMov(reg, 0);
+    if (comptime abi.sysv) {
+        try poison.emitMov(.rsi, 0);
+        try poison.emitMov(.rdi, 0);
+    }
     for (0..6) |reg| try poison.emitBytes(&.{ 0x0f, 0x57, 0xc0 | (@as(u8, @intCast(reg)) * 9) });
     try poison.emitBytes(&.{0xc3});
     const poison_end = poison.len;
@@ -220,7 +227,7 @@ test "native Windows helper round trip D22 page jumps and VirtualUnwind" {
     try b.emitCallHelper(@intFromPtr(&helper));
     try b.emitCallHelper(@intFromPtr(units[2].memory.?.ptr));
     try abi.emitStateArgument(&b);
-    try b.emitLoad(.rax, .rcx, @offsetOf(Probe, "continuation"));
+    try b.emitLoad(.rax, abi.arg0, @offsetOf(Probe, "continuation"));
     const jump_b = b.len;
     try b.emitJumpRegister(.rax);
     // Also allow a direct host invocation of B to return via A's continuation.
@@ -240,6 +247,8 @@ test "native Windows helper round trip D22 page jumps and VirtualUnwind" {
     try t.expectEqual(probe.stack[0], probe.stack[1]);
     try t.expectEqual(probe.stack[0], probe.stack[2]);
 
+    if (comptime !windows.supported) return;
+
     // Synthetic contexts let us probe internal entry and jump instructions,
     // not merely return addresses observed by the live Zig helper.
     var stack: [16]usize align(16) = @splat(0);
@@ -257,4 +266,25 @@ test "native Windows helper round trip D22 page jumps and VirtualUnwind" {
     stack[0] = sentinel;
     try t.expect(unwindAt(@intFromPtr(a.buffer.ptr), sp, sentinel, sp + 8));
     try t.expect(unwindAt(@intFromPtr(a.buffer.ptr) + exit_a + 4, sp, sentinel, sp + 8));
+}
+
+test "native x64 SysV argument register encodings" {
+    var f: Fixture = .{};
+    var e = f.encoder();
+    try e.emitMov(.rsi, 1);
+    try e.emitMov(.rdi, 2);
+    try e.emitLoad(.rdi, .rsp, 32);
+    try e.emitStore(.rsp, 32, .rdi);
+    try e.emitMovRegister(.rcx, .rax);
+    try e.emitMovRegister(.rsi, .rdi);
+    try e.emitLoad(.rsi, .rdi, 0);
+    try e.emitStore(.rsi, 8, .rdi);
+    try t.expectEqualSlices(u8, &.{
+        0x48, 0xbe, 1,    0,    0,    0, 0,    0,    0,    0,
+        0x48, 0xbf, 2,    0,    0,    0, 0,    0,    0,    0,
+        0x48, 0x8b, 0xbc, 0x24, 32,   0, 0,    0,    0x48, 0x89,
+        0xbc, 0x24, 32,   0,    0,    0, 0x48, 0x89, 0xc1, 0x48,
+        0x89, 0xfe, 0x48, 0x8b, 0xb7, 0, 0,    0,    0,    0x48,
+        0x89, 0xbe, 8,    0,    0,    0,
+    }, try e.finish());
 }

@@ -327,16 +327,18 @@ fn compileLevel(self: *forth.State, id: u16, unit: *native.Unit, a: std.mem.Allo
             direct = level == .l1 and try l1.emit(self, &e, unit, pc, op_labels[i + 1], target);
             if (!direct) {
                 try abi.emitStateArgument(&e);
-                try e.emitMov(.rdx, @intFromPtr(unit));
-                try e.emitMov(.r8, pc);
+                try e.emitMov(abi.arg1, @intFromPtr(unit));
+                try e.emitMov(abi.arg2, pc);
                 try e.emitCallHelper(@intFromPtr(@import("native_helpers.zig").helperFor(self, op)));
             }
             const colon = staticColon(self, op);
             if (!colon) {
-                try e.emitMovRegister(.r9, .rax);
+                // Capture status before installing arguments; no L1 scratch value
+                // remains live across this boundary (SysV arg2/arg3 overlap it).
+                try e.emitMovRegister(abi.arg3, .rax);
                 try abi.emitStateArgument(&e);
-                try e.emitMov(.rdx, @intFromPtr(unit));
-                try e.emitMov(.r8, pc);
+                try e.emitMov(abi.arg1, @intFromPtr(unit));
+                try e.emitMov(abi.arg2, pc);
                 try e.emitCallHelper(if (mutationOp(self, op)) @intFromPtr(&mutationStep) else @intFromPtr(&step));
             }
             unit.map.ranges[1 + i * 3] = .{ .start = entry.*, .end = e.len, .op_pc = pc, .next_pc = pc + 1, .role = .helper };
@@ -362,9 +364,9 @@ fn compileLevel(self: *forth.State, id: u16, unit: *native.Unit, a: std.mem.Allo
         try l1.writePc(&e, unit, w.code_end);
     }
     try abi.emitStateArgument(&e);
-    try e.emitMov(.rdx, @intFromPtr(unit));
-    try e.emitMov(.r8, w.code_end);
-    try e.emitMov(.r9, @import("native_helpers.zig").complete);
+    try e.emitMov(abi.arg1, @intFromPtr(unit));
+    try e.emitMov(abi.arg2, w.code_end);
+    try e.emitMov(abi.arg3, @import("native_helpers.zig").complete);
     try e.emitCallHelper(@intFromPtr(&step));
     try e.emitJumpRegister(.rax);
     unit.map.ranges[range_index] = .{ .start = unit.map.terminal, .end = e.len, .op_pc = w.code_end, .next_pc = w.code_end, .role = .terminal };
@@ -395,16 +397,18 @@ fn compileLevel(self: *forth.State, id: u16, unit: *native.Unit, a: std.mem.Allo
             }
             if (!direct) {
                 try abi.emitStateArgument(&e);
-                try e.emitMov(.rdx, @intFromPtr(unit));
-                try e.emitMov(.r8, pc);
+                try e.emitMov(abi.arg1, @intFromPtr(unit));
+                try e.emitMov(abi.arg2, pc);
                 try e.emitCallHelper(@intFromPtr(@import("native_helpers.zig").helperFor(self, op)));
             }
             const colon = staticColon(self, op);
             if (!colon) {
-                try e.emitMovRegister(.r9, .rax);
+                // Capture status before installing arguments; no L1 scratch value
+                // remains live across this boundary (SysV arg2/arg3 overlap it).
+                try e.emitMovRegister(abi.arg3, .rax);
                 try abi.emitStateArgument(&e);
-                try e.emitMov(.rdx, @intFromPtr(unit));
-                try e.emitMov(.r8, pc);
+                try e.emitMov(abi.arg1, @intFromPtr(unit));
+                try e.emitMov(abi.arg2, pc);
                 try e.emitCallHelper(if (mutationOp(self, op)) @intFromPtr(&mutationStep) else @intFromPtr(&step));
             }
             unit.map.ranges[range_index] = .{ .start = entry.*, .end = e.len, .op_pc = pc, .next_pc = pc + 1, .role = .helper };

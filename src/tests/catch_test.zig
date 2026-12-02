@@ -252,6 +252,8 @@ test "PC at the u16 code limit branches and returns through both loop exits" {
         var output = Output{};
         const machine = try createMachine(&output);
         defer destroyMachine(machine);
+        // This VM test rewrites Ops or asserts VM dispatch directly.
+        machine.no_native_code = true;
         machine.keep_counting = counted;
         try machine.interpretLine(": EDGE DUP IF DROP 41 ELSE DROP 42 THEN ; : CALL 0 ;");
         const edge_id = try machine.lookupOrFail("EDGE");

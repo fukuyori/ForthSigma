@@ -6,6 +6,8 @@ const native = @import("native_code.zig");
 pub const next: u32 = 0;
 pub const complete: u32 = 1;
 pub const failure: u32 = 2;
+// .c selects Win64 or SysV with native_abi argument registers. Helpers may
+// destroy all caller-saved registers, including RSI/RDI on Linux.
 pub const Helper = *const fn (*forth.State, *native.Unit, u64) callconv(.c) u32;
 
 pub fn helperFor(self: *const forth.State, op: defs.Op) Helper {

@@ -13,6 +13,9 @@ pub const Pair = struct {
         errdefer support.destroyMachine(a);
         const b = try support.createMachine(ob);
         errdefer support.destroyMachine(b);
+        // These fixtures compare the two VM loops, including rewritten Ops.
+        a.no_native_code = true;
+        b.no_native_code = true;
         // Fill the unused area too, so writes made just before a failure are compared.
         @memset(a.data_stack, 0);
         @memset(b.data_stack, 0);

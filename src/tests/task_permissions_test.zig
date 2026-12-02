@@ -31,6 +31,8 @@ test "worker admission decodes actual Op dispatch and inline bodies" {
     var output = support.Output{};
     const vm = try support.createMachine(&output);
     defer support.destroyMachine(vm);
+    // This VM test rewrites Ops or asserts VM dispatch directly.
+    vm.no_native_code = true;
     try vm.interpretLine(": ENTRY 1 ; : OTHER 2 ;");
     const id = vm.lookup("ENTRY").?;
     const pc = vm.words[id].code_start;

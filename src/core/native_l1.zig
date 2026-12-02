@@ -54,10 +54,12 @@ fn finished(self: *forth.State) callconv(.c) u32 {
     }
     return helpers.next;
 }
+// All operands are constants or the saved State slot. The caller has finished
+// using RDX (depth) and RCX (loop/PC address) before installing SysV arguments.
 fn arguments(e: *E, unit: *native.Unit, pc: u16) !void {
     try abi.emitStateArgument(e);
-    try e.emitMov(.rdx, @intFromPtr(unit));
-    try e.emitMov(.r8, pc);
+    try e.emitMov(abi.arg1, @intFromPtr(unit));
+    try e.emitMov(abi.arg2, pc);
 }
 const observed_build = @import("builtin").is_test or @import("build_options").native_code_proof;
 pub const Needs = struct {
