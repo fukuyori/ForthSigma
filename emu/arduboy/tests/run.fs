@@ -31,6 +31,7 @@ INCLUDE emu/arduboy/tests/test-cpu.fs
 INCLUDE emu/arduboy/tests/test-loader.fs
 INCLUDE emu/arduboy/tests/test-peripherals.fs
 INCLUDE emu/arduboy/tests/test-timer-oracle.fs
+INCLUDE emu/arduboy/tests/test-timer-deadlines.fs
 INCLUDE emu/arduboy/tests/test-devices.fs
 INCLUDE emu/arduboy/tests/test-snapshot.fs
 INCLUDE emu/arduboy/tests/test-usb.fs

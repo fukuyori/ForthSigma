@@ -114,13 +114,36 @@ VARIABLE AB@TIMER-GPIO-XT
  c t 0 AB@TIMER-S !
  suppressed 0= IF t 12 AB@TIMER-C 0 DO c t I 4 + AB@TIMER-S @ = IF t I AB@TIMER-MATCH THEN LOOP THEN
  t AB@TIMER-ENDPOINTS REPEAT ;
-: AB@TIMER-ADVANCE { delta t | div total -- }
- t AB@TIMER-DIV TO div div 0= IF EXIT THEN
- delta t AB@TIMER-RATE * t 1 AB@TIMER-S @ + TO total
- total div MOD t 1 AB@TIMER-S ! total div / t AB@TIMER-TICKS ;
-: AB@TIMER-NEXT { t | div -- delta }
- t AB@TIMER-DIV TO div div 0= IF -1 EXIT THEN
- t AB@TIMER-DIST div * t 1 AB@TIMER-S @ - t AB@TIMER-RATE 1- + t AB@TIMER-RATE / 1 MAX ;
+
+\ Derived scheduling data is excluded from the stable hardware snapshot.
+\ Deadlines use synchronized CPU cycles, -1 for a stopped/gated timer.
+\ Ceiling division preserves subcycle remainder and Timer4 PLL rounding.
+\ Writes rebuild after commit; buffered writes still schedule active OCR/TOP.
+\ Event handling rebuilds after transfers, turns, matches and wraps.
+CREATE AB@TIMER-DEADLINES 4 CELLS ALLOT
+CREATE AB@TIMER-DIVISORS 4 CELLS ALLOT
+CREATE AB@TIMER-RATES 4 CELLS ALLOT
+VARIABLE AB@TIMER-NOW
+: AB@TIMER-DEADLINE ( t -- address ) CELLS AB@TIMER-DEADLINES + ;
+: AB@TIMER-RESCHEDULE { t | div rate -- }
+ t AB@TIMER-DIV DUP TO div AB@TIMER-DIVISORS t CELLS + !
+ t AB@TIMER-RATE DUP TO rate AB@TIMER-RATES t CELLS + !
+ div IF t AB@TIMER-DIST div * t 1 AB@TIMER-S @ -
+ rate 1- + rate / 1 MAX AB@TIMER-NOW @ + ELSE -1 THEN t AB@TIMER-DEADLINE ! ;
+: AB@TIMER-RESCHEDULE-ALL 4 0 DO I AB@TIMER-RESCHEDULE LOOP ;
+\ Stack-only instruction path: delta t divisor; then t total divisor.
+: AB@TIMER-ADVANCE ( delta t -- )
+ DUP CELLS AB@TIMER-DIVISORS + @ DUP 0= IF DROP 2DROP EXIT THEN
+ >R SWAP OVER CELLS AB@TIMER-RATES + @ * OVER 1 AB@TIMER-S @ + R>
+ 2DUP MOD 3 PICK 1 AB@TIMER-S ! / SWAP
+ DUP AB@TIMER-DEADLINE @ AB@TIMER-NOW @ <= IF
+ DUP >R AB@TIMER-TICKS R> AB@TIMER-RESCHEDULE
+ ELSE
+ DUP 2 AB@TIMER-S @ IF SWAP NEGATE SWAP THEN
+ 0 AB@TIMER-S +!
+ THEN ;
+: AB@TIMER-NEXT ( t -- delta|-1 )
+ AB@TIMER-DEADLINE @ DUP 0< IF EXIT THEN AB@TIMER-NOW @ - 1 MAX ;
 : AB@TIMER-READ { address | t role value -- value }
  AB@TIMER-MAP address CELLS + @ TO t AB@TIMER-ROLE address CELLS + @ TO role
  role 1 = IF t FALSE AB@TIMER-IRQ-READ EXIT THEN role 2 = IF t TRUE AB@TIMER-IRQ-READ EXIT THEN
@@ -156,7 +179,7 @@ VARIABLE AB@TIMER-GPIO-XT
  -1 AB@TIMER-OVERRIDE ! THEN ;
 : AB@TIMER-OWNED ( t -- mask )
  0 OVER 12 AB@TIMER-C 0 DO OVER I AB@TIMER-COM IF 1 I LSHIFT OR THEN LOOP NIP ;
-: AB@TIMER-WRITE { value address | t role field combined pwm owned -- }
+: AB@TIMER-WRITE-INNER { value address | t role field combined pwm owned -- }
  AB@TIMER-MAP address CELLS + @ TO t AB@TIMER-ROLE address CELLS + @ TO role
  role 3 8 WITHIN IF t AB@TIMER-OWNED TO owned THEN
  role 1 = IF value t FALSE AB@TIMER-IRQ-WRITE EXIT THEN
@@ -189,7 +212,9 @@ VARIABLE AB@TIMER-GPIO-XT
  t AB@TIMER-PWM? 0= IF 0 t 16 AB@TIMER-S ! THEN
  t AB@TIMER-PHASE? 0= IF 0 t 2 AB@TIMER-S ! THEN t AB@TIMER-ENDPOINTS
  owned t AB@TIMER-OWNED XOR ?DUP IF t SWAP AB@TIMER-GPIO-XT @ EXECUTE THEN ;
-: AB@TIMER-RESET AB@TIMER-STATE 4 17 * CELLS ERASE 255 3 11 AB@TIMER-S ! 255 3 15 AB@TIMER-S ! -1 AB@TIMER-OVERRIDE ! ;
+: AB@TIMER-WRITE ( value address -- )
+ DUP >R AB@TIMER-WRITE-INNER R> CELLS AB@TIMER-MAP + @ AB@TIMER-RESCHEDULE ;
+: AB@TIMER-RESET AB@TIMER-STATE 4 17 * CELLS ERASE 255 3 11 AB@TIMER-S ! 255 3 15 AB@TIMER-S ! -1 AB@TIMER-OVERRIDE ! 0 AB@TIMER-NOW ! AB@TIMER-RESCHEDULE-ALL ;
 : AB@TIMER-REGISTER { t role address -- }
  t AB@TIMER-MAP address CELLS + ! role AB@TIMER-ROLE address CELLS + !
  ['] AB@TIMER-READ ['] AB@TIMER-WRITE ['] AB@TIMER-CHECK address AB@BUS-INSTALL ;
