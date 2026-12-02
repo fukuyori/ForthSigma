@@ -81,11 +81,18 @@ pub fn constantCall(self: *const forth.State, op: defs.Op) bool {
     const w = self.words[@intCast(op.value)];
     return w.kind == .constant and !w.has_does and !w.quotation;
 }
+/// Dynamic execution remains VM-only, including explicit builtin encodings.
+pub fn vmOnlyOp(self: *const forth.State, op: defs.Op) bool {
+    if (builtinFor(self, op)) |b| if (b == .execute) return true;
+    return (op.kind == .call or op.kind == .call_colon) and
+        op.value >= 0 and op.value < self.word_count and
+        self.words[@intCast(op.value)].kind == .deferred;
+}
 /// These helpers can invoke interpreter/host code. The generation comparison
 /// belongs to this boundary, never to ordinary immutable colon edges.
 pub fn mutationBuiltin(b: defs.Builtin) bool {
     return switch (b) {
-        .execute, .evaluate, .include, .included, .include_file, .key, .echo, .type, .traverse_wordlist, .defer_store => !defs.isExcludedBuiltin(b),
+        .evaluate, .include, .included, .include_file, .key, .echo, .type, .traverse_wordlist, .defer_store => !defs.isExcludedBuiltin(b),
         else => false,
     };
 }
@@ -93,12 +100,12 @@ pub fn mutationOp(self: *const forth.State, op: defs.Op) bool {
     if (builtinFor(self, op)) |b| return mutationBuiltin(b);
     if (op.kind == .call and op.value >= 0 and op.value < self.word_count) {
         const kind = self.words[@intCast(op.value)].kind;
-        return kind == .marker or kind == .deferred;
+        return kind == .marker;
     }
     return false;
 }
 pub fn staticColon(self: *const forth.State, op: defs.Op) bool {
-    return !constantCall(self, op) and !mutationOp(self, op) and (op.kind == .call or op.kind == .call_colon);
+    return !vmOnlyOp(self, op) and !constantCall(self, op) and !mutationOp(self, op) and (op.kind == .call or op.kind == .call_colon);
 }
 pub fn analyzeWord(self: *const forth.State, id: u16) Error!void {
     if (id >= self.word_count) return error.Ineligible;
@@ -117,6 +124,7 @@ pub fn analyzeWord(self: *const forth.State, id: u16) Error!void {
         if (other.kind == .forward and other.value == id) return error.Ineligible;
     }
     for (self.code[w.code_start..w.code_end]) |op| {
+        if (vmOnlyOp(self, op)) return error.Ineligible;
         if (constantCall(self, op) or mutationOp(self, op)) continue;
         if (builtinFor(self, op)) |b| {
             if (!allowedBuiltin(b) and !mutationBuiltin(b)) return error.Ineligible;
@@ -157,6 +165,7 @@ pub fn analyzeClosure(self: *const forth.State, id: u16, a: std.mem.Allocator) !
         }
         const op = self.code[node.pc];
         node.pc += 1;
+        if (vmOnlyOp(self, op)) return error.Ineligible;
         if (constantCall(self, op) or mutationOp(self, op)) continue;
         if (op.kind != .call and op.kind != .call_colon) continue;
         const target: u16 = @intCast(op.value);
@@ -498,39 +507,12 @@ pub fn perform(self: *forth.State, running: *forth.State.Running, op: defs.Op) f
     }
     return false;
 }
-/// Match the VM's dynamic colon entry, without adding a host colon call.
-fn dynamicCall(self: *forth.State, running: *forth.State.Running, id: u16) forth.RuntimeError!void {
-    const w = self.words[id];
-    if (self.call_depth == self.frames.len) return error.ReturnStackOverflow;
-    self.call_depth += 1;
-    self.frames[self.frame_depth] = running.*;
-    self.frame_depth += 1;
-    running.* = .{ .pc = w.code_start, .end_pc = w.code_end, .defining_word = id };
-    self.native_cache.?.session.vm_callee = true;
-}
 fn performMutation(self: *forth.State, running: *forth.State.Running, op: defs.Op) forth.RuntimeError!bool {
-    if (op.kind == .execute) {
-        const id = self.synonymTarget(try self.wordId(try self.pop()));
-        if (self.words[id].kind == .colon) {
-            try dynamicCall(self, running, id);
-            return false;
-        }
-        if (defs.debug_enabled) self.outer_pc = running.pc;
-        try self.wordInLoop(false, false, id, running);
-    } else if (builtinFor(self, op)) |b| {
+    if (builtinFor(self, op)) |b| {
         if (defs.debug_enabled) self.outer_pc = running.pc;
         try self.executeBuiltin(b);
     } else {
         const id = try self.wordId(op.value);
-        const word = self.words[id];
-        if (word.kind == .deferred) {
-            const action = try self.readCell(word.value);
-            const target: ?u16 = if (action < 0 or action >= self.word_count) null else self.synonymTarget(@intCast(action));
-            if (target) |callee| if (self.words[callee].kind == .colon) {
-                try dynamicCall(self, running, callee);
-                return false;
-            };
-        }
         if (defs.debug_enabled) self.outer_pc = running.pc;
         try self.wordInLoop(false, false, id, running);
     }

@@ -100,16 +100,20 @@ test "native revoked instances are released and replacement IDs get new serials"
         try support.expectStack(p.a, &.{9});
     }
 }
-test "native dynamic EXECUTE runs while CATCH stays VM only" {
-    for (0..2) |variant| {
+test "native EXECUTE DEFER and CATCH bodies and their callers stay VM only" {
+    const sources = [_][]const u8{ ": RUN ['] B EXECUTE ;", "DEFER D ' B IS D : RUN D ;", ": RUN ['] B CATCH ;" };
+    for (sources) |source| {
         var oa: support.Output = .{};
         var ob: support.Output = .{};
         var p = try Pair.init(&oa, &ob, "");
         defer p.deinit();
         p.a.fast_loop_test_mode = true;
-        p.require_native = variant == 0;
+        p.require_native = false;
         try define(p, ": A 3 0 + 0 + ; : B A ;");
-        try define(p, if (variant == 0) ": RUN ['] B EXECUTE ;" else ": RUN ['] B CATCH ;");
+        try define(p, source);
+        try define(p, ": CALLER RUN 1+ ;");
+        try t.expect(native.lookup(p.a, p.a.lookup("CALLER").?) == null);
+        try t.expect(native.lookup(p.a, p.a.lookup("RUN").?) == null);
         try p.run(&oa, &ob, "RUN");
     }
 }
@@ -136,9 +140,9 @@ test "D13 mutation resumes VM at next Op with native State callers intact" {
     const cases = [_]struct { source: []const u8, expected: forth.Cell, handoffs: u64, retained: bool = false }{
         .{ .source = "MARKER M : LEAF M 10 0 + 0 + ; : RUN 1 LEAF 2 + + ;", .expected = 13, .handoffs = 1 },
         .{ .source = ": RUN S\" FORGET RUN\" EVALUATE 9 ;", .expected = 9, .handoffs = 1 },
-        .{ .source = ": REMOVE S\" FORGET RUN\" EVALUATE ; : RUN ['] REMOVE EXECUTE 7 ;", .expected = 7, .handoffs = 1 },
+        .{ .source = ": REMOVE S\" FORGET RUN\" EVALUATE ; : RUN S\" REMOVE\" EVALUATE 7 ;", .expected = 7, .handoffs = 1 },
         .{ .source = ": RUN S\" : NEW 5 ;\" EVALUATE 6 ;", .expected = 6, .handoffs = 0 },
-        .{ .source = "MARKER M : RUN ['] M EXECUTE 8 ;", .expected = 8, .handoffs = 1 },
+        .{ .source = "MARKER M : RUN S\" M\" EVALUATE 8 ;", .expected = 8, .handoffs = 1 },
         .{ .source = ": OLD 1 ; : RUN S\" FORGET OLD\" EVALUATE 4 ;", .expected = 4, .handoffs = 1 },
         .{ .source = ": RUN S\" FORGET LATER\" EVALUATE 4 ; : LATER 5 ;", .expected = 4, .handoffs = 1, .retained = true },
     };
@@ -171,7 +175,28 @@ test "D13 mutation resumes VM at next Op with native State callers intact" {
     };
 }
 
-test "D13 EXECUTE and DEFER resolve each action from State at every use" {
+test "VM-only EXECUTE and DEFER resolve each action from State at every use" {
+    for ([_]bool{ false, true }) |l0| {
+        var oa: support.Output = .{};
+        var ob: support.Output = .{};
+        var p = try Pair.init(&oa, &ob, "");
+        defer p.deinit();
+        p.require_native = false;
+        p.a.native_force_l0 = l0;
+        p.a.native_product_bodies = true;
+        try define(p, "DEFER D : A 3 0 + 0 + ; : B 9 0 + 0 + ; : RUN ['] A ['] D DEFER! D ['] B ['] D DEFER! D ['] A EXECUTE + + ;");
+        try t.expect(native.lookup(p.a, p.a.lookup("RUN").?) == null);
+        try p.run(&oa, &ob, "RUN");
+        try support.expectStack(p.a, &.{15});
+        if (comptime @import("build_options").native_code_proof) {
+            try t.expectEqual(@as(u64, 0), p.a.native_proof.mutation_checks);
+            try t.expectEqual(@as(u64, 0), p.a.native_proof.handoff_returns);
+            try t.expectEqual(@as(u64, 0), p.a.native_proof.invalid_executions);
+        }
+    }
+}
+
+test "D13 native DEFER store and evaluated IS retain mutation checks without deferred calls" {
     for ([_]bool{ false, true }) |l0| {
         var oa: support.Output = .{};
         var ob: support.Output = .{};
@@ -179,12 +204,16 @@ test "D13 EXECUTE and DEFER resolve each action from State at every use" {
         defer p.deinit();
         p.a.native_force_l0 = l0;
         p.a.native_product_bodies = true;
-        try define(p, "DEFER D : A 3 0 + 0 + ; : B 9 0 + 0 + ; : RUN ['] A ['] D DEFER! D ['] B ['] D DEFER! D ['] A EXECUTE + + ;");
+        try define(p, "DEFER D : A 3 ; : B 9 ; : RUN ['] A ['] D DEFER! S\" ' B IS D\" EVALUATE 7 ;");
         try t.expect(native.lookup(p.a, p.a.lookup("RUN").?) != null);
         try p.run(&oa, &ob, "RUN");
-        try support.expectStack(p.a, &.{15});
+        try support.expectStack(p.a, &.{7});
+        try p.a.interpretLine("D");
+        try p.b.interpretLine("D");
+        try p.compare(&oa, &ob);
+        try support.expectStack(p.a, &.{ 7, 9 });
         if (comptime @import("build_options").native_code_proof) {
-            try t.expectEqual(@as(u64, 5), p.a.native_proof.mutation_checks);
+            try t.expectEqual(@as(u64, 2), p.a.native_proof.mutation_checks);
             try t.expectEqual(@as(u64, 0), p.a.native_proof.handoff_returns);
             try t.expectEqual(@as(u64, 0), p.a.native_proof.invalid_executions);
         }
@@ -260,16 +289,17 @@ test "D13 dynamic helpers preserve partial errors and failed PCs" {
         ": RUN S\" FORGET RUN -1 THROW\" EVALUATE 7 ;",
         ": BAD -1 THROW ; : RUN ['] BAD ['] CATCH EXECUTE 7 ;",
     };
-    for ([_]bool{ false, true }) |l0| for (sources) |source| {
+    for ([_]bool{ false, true }) |l0| for (sources, 0..) |source, index| {
         var oa: support.Output = .{};
         var ob: support.Output = .{};
         var p = try Pair.init(&oa, &ob, "");
         defer p.deinit();
-        p.mixed = true;
+        p.mixed = index == 5;
+        p.require_native = index == 5;
         p.a.native_product_bodies = true;
         p.a.native_force_l0 = l0;
         try define(p, source);
-        try t.expect(native.lookup(p.a, p.a.lookup("RUN").?) != null);
+        try t.expectEqual(index == 5, native.lookup(p.a, p.a.lookup("RUN").?) != null);
         try p.run(&oa, &ob, "RUN");
         if (comptime @import("build_options").native_code_proof) try t.expectEqual(@as(u64, 0), p.a.native_proof.invalid_executions);
     };
@@ -281,12 +311,13 @@ test "D13 reused IDs and PCs cannot retain EXECUTE or DEFER native mappings" {
         var ob: support.Output = .{};
         var p = try Pair.init(&oa, &ob, "");
         defer p.deinit();
+        p.require_native = false;
         p.a.native_product_bodies = true;
         p.a.native_force_l0 = l0;
         try define(p, "DEFER D : A 3 0 + 0 + ; ' A IS D : RUN D ['] A EXECUTE + ;");
         const id = p.a.lookup("A").?;
         const old = native.lookup(p.a, id).?;
-        const old_run = native.lookup(p.a, p.a.lookup("RUN").?).?;
+        try t.expect(native.lookup(p.a, p.a.lookup("RUN").?) == null);
         try p.run(&oa, &ob, "RUN");
         try support.expectStack(p.a, &.{6});
         p.a.data_depth = 0;
@@ -296,7 +327,8 @@ test "D13 reused IDs and PCs cannot retain EXECUTE or DEFER native mappings" {
         try t.expectEqual(id, p.a.lookup("A").?);
         try t.expectEqual(old.code.op_start, replacement.code.op_start);
         try t.expect(old.code.serial != replacement.code.serial);
-        try t.expect(old.code.phase == .released and old_run.code.phase == .released);
+        try t.expect(old.code.phase == .released);
+        try t.expect(native.lookup(p.a, p.a.lookup("RUN").?) == null);
         try p.run(&oa, &ob, "RUN");
         try support.expectStack(p.a, &.{18});
         if (comptime @import("build_options").native_code_proof) try t.expectEqual(@as(u64, 0), p.a.native_proof.invalid_executions);

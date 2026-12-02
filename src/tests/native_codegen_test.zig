@@ -68,6 +68,44 @@ test "native whole word rejects every unsupported operation and unknown origin" 
     try t.expectError(error.Ineligible, gen.analyzeWord(m, id));
 }
 
+test "native dynamic operations reject all encodings at origin word and closure" {
+    var out: support.Output = .{};
+    const m = try support.createMachine(&out);
+    defer support.destroyMachine(m);
+    m.native_limit = 0;
+    try m.interpretLine("DEFER ND : NC 1 ; : CALLER NC ;");
+    const id = m.lookup("NC").?;
+    const caller = m.lookup("CALLER").?;
+    const deferred = m.lookup("ND").?;
+    const execute = m.lookup("EXECUTE").?;
+    var cache: native.Cache = .{ .manager = .{ .api = .{}, .limit = 0 } };
+    defer cache.records.deinit(t.allocator);
+    m.native_cache = &cache;
+    defer m.native_cache = null;
+    try certify(&cache, m, id);
+    try certify(&cache, m, caller);
+    m.native_limit = 1;
+    if (native.available) try t.expect(native.definitionOrigin(m, id));
+    const ops = [_]defs.Op{
+        .{ .kind = .execute },
+        .{ .kind = .builtin, .value = @backingInt(defs.Builtin.execute) },
+        .{ .kind = .call_builtin, .value = execute },
+        .{ .kind = .call, .value = deferred },
+        .{ .kind = .call_colon, .value = deferred },
+    };
+    for (ops) |op| {
+        m.code[m.words[id].code_start] = op;
+        try t.expect(gen.vmOnlyOp(m, op));
+        try t.expect(!gen.mutationOp(m, op));
+        try t.expect(!native.definitionOrigin(m, id));
+        try t.expectError(error.Ineligible, gen.analyzeWord(m, id));
+        try t.expectError(error.Ineligible, gen.analyzeClosure(m, id, t.allocator));
+        try t.expectError(error.Ineligible, gen.analyzeClosure(m, caller, t.allocator));
+    }
+    try t.expect(gen.mutationBuiltin(.defer_store));
+    try t.expect(gen.mutationBuiltin(.evaluate));
+}
+
 test "native closure self recursion terminates mutual recursion and unsafe callee reject" {
     var out: support.Output = .{};
     const m = try support.createMachine(&out);

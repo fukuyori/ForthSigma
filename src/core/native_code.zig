@@ -63,6 +63,7 @@ pub fn definitionOrigin(self: *forth.State, id: u16) bool {
     if (self.quote_depth != 0 or self.quote_closing) return false;
     const word = self.words[id];
     for (self.code[word.code_start..word.code_end]) |op| {
+        if (gen.vmOnlyOp(self, op)) return false;
         if (gen.constantCall(self, op) or gen.mutationOp(self, op)) continue;
         if (op.kind != .call and op.kind != .call_colon) continue;
         if (@import("inline_calls.zig").isInline(op)) return false;
