@@ -63,7 +63,7 @@ pub fn definitionOrigin(self: *forth.State, id: u16) bool {
     if (self.quote_depth != 0 or self.quote_closing) return false;
     const word = self.words[id];
     for (self.code[word.code_start..word.code_end]) |op| {
-        if (gen.constantCall(self, op)) continue;
+        if (gen.constantCall(self, op) or gen.mutationOp(self, op)) continue;
         if (op.kind != .call and op.kind != .call_colon) continue;
         if (@import("inline_calls.zig").isInline(op)) return false;
         if (op.value < 0 or op.value >= self.word_count) return false;
@@ -137,7 +137,7 @@ pub fn lookup(self: *const forth.State, id: u16) ?*Unit {
     if (unit.code.phase != .published) return null;
     return unit;
 }
-pub const Reason = enum { failure, halted, counted, context, disabled, unavailable, pure_callee };
+pub const Reason = enum { failure, halted, counted, context, disabled, unavailable, pure_callee, dynamic_callee, generation };
 pub const Proof = struct {
     l0: [@typeInfo(@import("defs.zig").OpKind).@"enum".field_names.len]u64 = @splat(0),
     l1: [@typeInfo(@import("defs.zig").OpKind).@"enum".field_names.len]u64 = @splat(0),
@@ -149,6 +149,9 @@ pub const Proof = struct {
     vm_to_native: u64 = 0,
     native_to_vm: u64 = 0,
     vm_returns: u64 = 0,
+    invalid_executions: u64 = 0,
+    handoff_returns: u64 = 0,
+    mutation_checks: u64 = 0,
     pub fn total(self: *const @This()) u64 {
         var sum: u64 = 0;
         for (self.l0) |n| sum += n;
@@ -183,20 +186,22 @@ pub fn tryRun(self: *forth.State, running: *forth.State.Running, entry_frames: u
     };
     const cache = self.native_cache.?;
     // Reentry and non-normal loop frames remain VM-only in this stage.
-    if (cache.manager.stopped or cache.session.active or self.frame_depth < entry_frames or running.pc != unit.code.op_start or running.end_pc != unit.code.op_end or running.locals_frame != 0) return .resume_vm;
+    if (cache.manager.stopped or cache.session.owned or cache.session.active or self.frame_depth < entry_frames or running.pc != unit.code.op_start or running.end_pc != unit.code.op_end or running.locals_frame != 0) return .resume_vm;
     for (self.loop_stack[0..self.loop_depth]) |frame| if (frame.mode != .normal) return .resume_vm;
     const native_frames = self.frame_depth;
-    cache.session = .{ .running = running.*, .entry_frames = native_frames, .active = true, .serial = unit.code.serial, .unit = unit, .exit_address = @intFromPtr(unit.code.memory.?.ptr) + unit.map.host_exit };
+    cache.session = .{ .running = running.*, .entry_frames = native_frames, .active = true, .owned = true, .serial = unit.code.serial, .unit = unit, .exit_address = @intFromPtr(unit.code.memory.?.ptr) + unit.map.host_exit };
     unit.code.references += 1;
     defer {
         running.* = cache.session.running;
         cache.session.active = false;
+        cache.session.owned = false;
         cache.session.unit.?.code.references -= 1;
         // Failed callees leave VM frames for the existing backtrace owner.
         for (cache.continuations[native_frames..]) |*slot| {
             if (slot.unit) |caller| caller.code.references -= 1;
             slot.* = .{};
         }
+        collect(self);
     }
     if (comptime options.native_code_proof) {
         self.native_proof.entries += 1;
@@ -206,38 +211,90 @@ pub fn tryRun(self: *forth.State, running: *forth.State.Running, entry_frames: u
     while (true) {
         entry(self);
         if (!cache.session.vm_callee or cache.session.pending_error != null) break;
-        // The fixed host frame has closed. Only a test-omitted, certified pure
-        // callee may run here; no arbitrary VM callback can return to native.
-        resumeVM(self, .pure_callee, cache.session.running.pc);
+        // The fixed host frame is closed. State retains the exact caller,
+        // pinned by serial, while the existing VM driver owns the callee.
+        resumeVM(self, if (cache.session.mutation_pending) .dynamic_callee else .pure_callee, cache.session.running.pc);
         if (comptime options.native_code_proof) self.native_proof.native_to_vm += 1;
         cache.session.active = false;
         const blocked = self.native_blocked;
         self.native_blocked = true;
-        const vm_result = @import("fast_loop.zig").run(self, &cache.session.running, self.frame_depth);
+        const vm_result = self.resumeOperations(false, false, &cache.session.running);
         self.native_blocked = blocked;
         cache.session.active = true;
-        const result = vm_result catch |err| {
+        vm_result catch |err| {
             cache.session.pending_error = err;
+            if (cache.session.mutation_pending) @import("native_helpers.zig").finishMutation(self);
             break;
         };
-        std.debug.assert(result == .complete);
+        const callee_frames = self.frame_depth;
         const returned = self.returnToCaller(&cache.session.running, native_frames) catch |err| {
+            if (self.frame_depth < callee_frames) cache.session.unit.?.code.references -= 1;
             cache.session.pending_error = err;
+            if (cache.session.mutation_pending) @import("native_helpers.zig").finishMutation(self);
             break;
         };
         std.debug.assert(returned);
         cache.session.unit.?.code.references -= 1;
         if (comptime options.native_code_proof) self.native_proof.vm_returns += 1;
         cache.session.vm_callee = false;
+        if (cache.session.mutation_pending) @import("native_helpers.zig").finishMutation(self);
+        if (cache.session.resume_vm) break;
     }
     if (cache.session.pending_error) |err| {
         resumeVM(self, .failure, cache.session.running.pc);
         return err;
     }
+    if (cache.session.resume_vm) {
+        resumeVM(self, if (self.halted) .halted else .generation, cache.session.running.pc);
+        if (comptime options.native_code_proof) self.native_proof.native_to_vm += 1;
+        return .resume_vm;
+    }
     return .complete;
+}
+/// Saturation withdraws all entries rather than aliasing an older generation.
+pub fn advanceGeneration(self: *forth.State) void {
+    if (self.native_generation == std.math.maxInt(u64)) {
+        invalidateAll(self);
+        return;
+    }
+    self.native_generation += 1;
+}
+/// Remove a dictionary suffix before IDs or PCs can be reused. Surviving
+/// immutable callers cannot depend on later entries; FORWARD sites stay VM-only.
+pub fn rollback(self: *forth.State, id: u16) void {
+    advanceGeneration(self);
+    if (comptime !available) return;
+    const cache = self.native_cache orelse return;
+    for (cache.records.items) |*r| {
+        if (r.id < id) continue;
+        self.native_published[r.id] = false;
+        if (cache.by_word[r.id]) |index| {
+            if (&cache.records.items[index] == r) cache.by_word[r.id] = null;
+        }
+        if (r.unit) |unit| cache.manager.retire(&unit.code);
+    }
+    collect(self);
+}
+/// No executable pages can be released while a host entry (including a
+/// suspended callback/VM callee) owns native positions or State continuations.
+pub fn collect(self: *forth.State) void {
+    const cache = self.native_cache orelse return;
+    if (cache.session.owned or cache.session.active) return;
+    // Retired units no longer need their outgoing direct-jump graph. Live
+    // callers retain their dependencies through ordinary references.
+    for (cache.units.items) |unit| {
+        if (unit.code.phase != .retired) continue;
+        for (unit.dependencies.items) |dep| dep.code.references -= 1;
+        unit.dependencies.clearRetainingCapacity();
+    }
+    for (cache.units.items) |unit| {
+        if (unit.code.phase == .retired and unit.code.references == 0 and unit.code.memory != null)
+            cache.manager.release(&unit.code) catch {};
+    }
 }
 /// Conservative stage-three revocation. No subsequent generation in this State.
 pub fn invalidateAll(self: *forth.State) void {
+    self.native_generation +|= 1;
     self.native_invalidated = true;
     if (comptime available) @memset(&self.native_published, false);
     if (self.native_cache) |cache| {
@@ -283,7 +340,7 @@ pub fn deinit(self: *forth.State) void {
 pub fn reportProof(self: *const forth.State) void {
     if (comptime !options.native_code_proof) return;
     const p = &self.native_proof;
-    std.debug.print("NATIVE-PROOF entries={d} vm_to_native={d} native_to_vm={d} vm_returns={d} last_pc={d} retired_landings=0(retired-resume-disabled)\n", .{ p.entries, p.vm_to_native, p.native_to_vm, p.vm_returns, p.last_pc });
+    std.debug.print("NATIVE-PROOF entries={d} vm_to_native={d} native_to_vm={d} vm_returns={d} last_pc={d} invalid_executions={d} handoff_returns={d} mutation_checks={d}\n", .{ p.entries, p.vm_to_native, p.native_to_vm, p.vm_returns, p.last_pc, p.invalid_executions, p.handoff_returns, p.mutation_checks });
     inline for (std.meta.tags(@import("defs.zig").OpKind)) |kind| {
         const i = @backingInt(kind);
         if (p.l0[i] != 0 or p.l1[i] != 0) std.debug.print("NATIVE-OP {s} l0={d} l1={d}\n", .{ @tagName(kind), p.l0[i], p.l1[i] });
@@ -300,8 +357,8 @@ pub fn reportProof(self: *const forth.State) void {
         var unfinalized: usize = 0;
         var maps: usize = 0;
         var management: usize = @sizeOf(Cache) + cache.records.capacity * @sizeOf(Record) + cache.units.capacity * @sizeOf(*Unit) + cache.by_word.len * @sizeOf(?usize);
-        for (cache.records.items) |record| {
-            if (record.id >= self.word_count or self.native_invalidated) {
+        for (cache.records.items) |*record| {
+            if (record.id >= self.word_count or self.native_invalidated or cache.record(record.id) != record) {
                 std.debug.print("NATIVE-WORD id={d} current-source-unavailable\n", .{record.id});
                 continue;
             }

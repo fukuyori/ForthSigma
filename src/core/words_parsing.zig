@@ -33,7 +33,7 @@ pub fn resolve(self: *forth.State, id: u16) void {
     if (word.name_len == 0) return;
     for (self.words[0..id], 0..) |*old, index| {
         if (old.kind != .forward or old.value != -1 or old.wordlist != word.wordlist or !(if (@import("wordlists.zig").caseSensitive(self, word.wordlist)) std.mem.eql(u8, self.wordName(old.*), self.wordName(word)) else std.ascii.eqlIgnoreCase(self.wordName(old.*), self.wordName(word)))) continue;
-        @import("native_code.zig").invalidateAll(self);
+        @import("native_code.zig").advanceGeneration(self);
         old.value = id;
         for (self.code[0..self.code_count]) |*op| {
             if ((op.kind == .call or op.kind == .compile_call) and op.value == index) op.value = id;
@@ -41,7 +41,7 @@ pub fn resolve(self: *forth.State, id: u16) void {
     }
 }
 pub fn forgetTargets(self: *forth.State, removed: u16) void {
-    @import("native_code.zig").invalidateAll(self);
+    @import("native_code.zig").advanceGeneration(self);
     for (self.words[0..@min(removed, self.word_count)], 0..) |*old, index| {
         if (old.kind != .forward or old.value < removed) continue;
         const target = old.value;

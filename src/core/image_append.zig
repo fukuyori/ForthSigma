@@ -57,7 +57,7 @@ fn prepareFiles(state: *forth.State, work: *Workspace) void {
     }
 }
 fn apply(state: *forth.State, work: *Workspace) void {
-    @import("native_code.zig").invalidateAll(state);
+    @import("native_code.zig").advanceGeneration(state);
     state.task_structure_epoch +|= 1;
     const plan = &work.plan;
     const view = plan.image.view;

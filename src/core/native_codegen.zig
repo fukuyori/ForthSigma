@@ -46,6 +46,10 @@ pub const Session = struct {
     unit: ?*native.Unit = null,
     exit_address: usize = 0,
     vm_callee: bool = false,
+    resume_vm: bool = false,
+    owned: bool = false,
+    mutation_generation: u64 = 0,
+    mutation_pending: bool = false,
 };
 pub fn allowedBuiltin(b: defs.Builtin) bool {
     return switch (b) {
@@ -77,6 +81,25 @@ pub fn constantCall(self: *const forth.State, op: defs.Op) bool {
     const w = self.words[@intCast(op.value)];
     return w.kind == .constant and !w.has_does and !w.quotation;
 }
+/// These helpers can invoke interpreter/host code. The generation comparison
+/// belongs to this boundary, never to ordinary immutable colon edges.
+pub fn mutationBuiltin(b: defs.Builtin) bool {
+    return switch (b) {
+        .execute, .evaluate, .include, .included, .include_file, .key, .echo, .type, .traverse_wordlist, .defer_store => !defs.isExcludedBuiltin(b),
+        else => false,
+    };
+}
+pub fn mutationOp(self: *const forth.State, op: defs.Op) bool {
+    if (builtinFor(self, op)) |b| return mutationBuiltin(b);
+    if (op.kind == .call and op.value >= 0 and op.value < self.word_count) {
+        const kind = self.words[@intCast(op.value)].kind;
+        return kind == .marker or kind == .deferred;
+    }
+    return false;
+}
+pub fn staticColon(self: *const forth.State, op: defs.Op) bool {
+    return !constantCall(self, op) and !mutationOp(self, op) and (op.kind == .call or op.kind == .call_colon);
+}
 pub fn analyzeWord(self: *const forth.State, id: u16) Error!void {
     if (id >= self.word_count) return error.Ineligible;
     const w = self.words[id];
@@ -94,13 +117,13 @@ pub fn analyzeWord(self: *const forth.State, id: u16) Error!void {
         if (other.kind == .forward and other.value == id) return error.Ineligible;
     }
     for (self.code[w.code_start..w.code_end]) |op| {
-        if (constantCall(self, op)) continue;
+        if (constantCall(self, op) or mutationOp(self, op)) continue;
         if (builtinFor(self, op)) |b| {
-            if (!allowedBuiltin(b)) return error.Ineligible;
+            if (!allowedBuiltin(b) and !mutationBuiltin(b)) return error.Ineligible;
             continue;
         }
         switch (op.kind) {
-            .literal, .exit => {},
+            .literal, .execution_token, .string_literal, .exit => {},
             .call, .call_colon => {
                 if (@import("inline_calls.zig").isInline(op)) return error.Ineligible;
                 if (op.value < 0 or op.value >= self.word_count or self.words[@intCast(op.value)].kind != .colon) return error.Ineligible;
@@ -134,7 +157,7 @@ pub fn analyzeClosure(self: *const forth.State, id: u16, a: std.mem.Allocator) !
         }
         const op = self.code[node.pc];
         node.pc += 1;
-        if (constantCall(self, op)) continue;
+        if (constantCall(self, op) or mutationOp(self, op)) continue;
         if (op.kind != .call and op.kind != .call_colon) continue;
         const target: u16 = @intCast(op.value);
         if (target == node.id or visits[target] == 2) continue;
@@ -187,7 +210,7 @@ fn compileLevel(self: *forth.State, id: u16, unit: *native.Unit, a: std.mem.Allo
     @memset(unit.targets, null);
     unit.map.ranges = try a.alloc(Position, count * (if (product) @as(usize, 4) else 3) + 3);
     for (self.code[w.code_start..w.code_end], 0..) |op, i| {
-        if (!constantCall(self, op) and (op.kind == .call or op.kind == .call_colon) and op.value != id) {
+        if (staticColon(self, op) and op.value != id) {
             const record = cache.record(@intCast(op.value)).?;
             const dep = record.unit orelse {
                 if (comptime @import("builtin").is_test) {
@@ -308,13 +331,13 @@ fn compileLevel(self: *forth.State, id: u16, unit: *native.Unit, a: std.mem.Allo
                 try e.emitMov(.r8, pc);
                 try e.emitCallHelper(@intFromPtr(@import("native_helpers.zig").helperFor(self, op)));
             }
-            const colon = !constantCall(self, op) and (op.kind == .call or op.kind == .call_colon);
+            const colon = staticColon(self, op);
             if (!colon) {
                 try e.emitMovRegister(.r9, .rax);
                 try abi.emitStateArgument(&e);
                 try e.emitMov(.rdx, @intFromPtr(unit));
                 try e.emitMov(.r8, pc);
-                try e.emitCallHelper(@intFromPtr(&step));
+                try e.emitCallHelper(if (mutationOp(self, op)) @intFromPtr(&mutationStep) else @intFromPtr(&step));
             }
             unit.map.ranges[1 + i * 3] = .{ .start = entry.*, .end = e.len, .op_pc = pc, .next_pc = pc + 1, .role = .helper };
             const at = e.len;
@@ -376,13 +399,13 @@ fn compileLevel(self: *forth.State, id: u16, unit: *native.Unit, a: std.mem.Allo
                 try e.emitMov(.r8, pc);
                 try e.emitCallHelper(@intFromPtr(@import("native_helpers.zig").helperFor(self, op)));
             }
-            const colon = !constantCall(self, op) and (op.kind == .call or op.kind == .call_colon);
+            const colon = staticColon(self, op);
             if (!colon) {
                 try e.emitMovRegister(.r9, .rax);
                 try abi.emitStateArgument(&e);
                 try e.emitMov(.rdx, @intFromPtr(unit));
                 try e.emitMov(.r8, pc);
-                try e.emitCallHelper(@intFromPtr(&step));
+                try e.emitCallHelper(if (mutationOp(self, op)) @intFromPtr(&mutationStep) else @intFromPtr(&step));
             }
             unit.map.ranges[range_index] = .{ .start = entry.*, .end = e.len, .op_pc = pc, .next_pc = pc + 1, .role = .helper };
             range_index += 1;
@@ -413,6 +436,7 @@ fn compileLevel(self: *forth.State, id: u16, unit: *native.Unit, a: std.mem.Allo
 /// Checked operation semantics, independently testable without executing code.
 /// true means EXIT/natural end; the caller owns returnToCaller and native roots.
 pub fn perform(self: *forth.State, running: *forth.State.Running, op: defs.Op) forth.RuntimeError!bool {
+    if (mutationOp(self, op)) return performMutation(self, running, op);
     if (constantCall(self, op)) {
         try self.push(self.words[@intCast(op.value)].value);
         return false;
@@ -428,7 +452,12 @@ pub fn perform(self: *forth.State, running: *forth.State.Running, op: defs.Op) f
         return false;
     }
     switch (op.kind) {
-        .literal => try self.push(op.value),
+        .literal, .execution_token => try self.push(op.value),
+        .string_literal => {
+            const memory_at = try self.memoryAddress(op.value, 1);
+            try self.push(op.value + 1);
+            try self.push(self.memory[memory_at]);
+        },
         .branch => running.pc = @intCast(op.value),
         .branch_zero => {
             if (try self.pop() == 0) running.pc = @intCast(op.value);
@@ -462,6 +491,44 @@ pub fn perform(self: *forth.State, running: *forth.State.Running, op: defs.Op) f
         },
         .exit => return true,
         else => return error.InvalidExecutionToken,
+    }
+    return false;
+}
+/// Match the VM's dynamic colon entry, without adding a host colon call.
+fn dynamicCall(self: *forth.State, running: *forth.State.Running, id: u16) forth.RuntimeError!void {
+    const w = self.words[id];
+    if (self.call_depth == self.frames.len) return error.ReturnStackOverflow;
+    self.call_depth += 1;
+    self.frames[self.frame_depth] = running.*;
+    self.frame_depth += 1;
+    running.* = .{ .pc = w.code_start, .end_pc = w.code_end, .defining_word = id };
+    self.native_cache.?.session.vm_callee = true;
+}
+fn performMutation(self: *forth.State, running: *forth.State.Running, op: defs.Op) forth.RuntimeError!bool {
+    if (op.kind == .execute) {
+        const id = self.synonymTarget(try self.wordId(try self.pop()));
+        if (self.words[id].kind == .colon) {
+            try dynamicCall(self, running, id);
+            return false;
+        }
+        if (defs.debug_enabled) self.outer_pc = running.pc;
+        try self.wordInLoop(false, false, id, running);
+    } else if (builtinFor(self, op)) |b| {
+        if (defs.debug_enabled) self.outer_pc = running.pc;
+        try self.executeBuiltin(b);
+    } else {
+        const id = try self.wordId(op.value);
+        const word = self.words[id];
+        if (word.kind == .deferred) {
+            const action = try self.readCell(word.value);
+            const target: ?u16 = if (action < 0 or action >= self.word_count) null else self.synonymTarget(@intCast(action));
+            if (target) |callee| if (self.words[callee].kind == .colon) {
+                try dynamicCall(self, running, callee);
+                return false;
+            };
+        }
+        if (defs.debug_enabled) self.outer_pc = running.pc;
+        try self.wordInLoop(false, false, id, running);
     }
     return false;
 }
@@ -506,6 +573,11 @@ fn step(self: *forth.State, unit: *native.Unit, pc: u64, status: u32) callconv(.
     return address(unit, unit.map.entry(self.native_cache.?.session.running.pc).?);
 }
 
+fn mutationStep(self: *forth.State, unit: *native.Unit, pc: u64, status: u32) callconv(.c) usize {
+    const session = &self.native_cache.?.session;
+    if (session.vm_callee or session.resume_vm) return session.exit_address;
+    return step(self, unit, pc, status);
+}
 /// A failed enter falls through to its attributed error exit. Success jumps
 /// to a compile-time target, skipping its host prologue, without a resolver.
 pub fn emitColonJump(e: *x64.Encoder, target: *native.Unit) !void {

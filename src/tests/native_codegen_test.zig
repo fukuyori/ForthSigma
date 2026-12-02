@@ -51,9 +51,9 @@ test "native whole word rejects every unsupported operation and unknown origin" 
         const kind: defs.OpKind = @field(defs.OpKind, name);
         if (comptime defs.isPrimitiveOp(kind)) {
             m.code[pc] = .{ .kind = kind };
-            if (gen.allowedBuiltin((comptime defs.primitiveBuiltin(kind)))) try gen.analyzeWord(m, id) else try t.expectError(error.Ineligible, gen.analyzeWord(m, id));
+            if (gen.allowedBuiltin((comptime defs.primitiveBuiltin(kind))) or gen.mutationBuiltin((comptime defs.primitiveBuiltin(kind)))) try gen.analyzeWord(m, id) else try t.expectError(error.Ineligible, gen.analyzeWord(m, id));
         } else switch (kind) {
-            .literal, .exit, .call, .call_colon, .branch, .branch_zero, .do_loop, .loop, .builtin, .call_builtin => {},
+            .literal, .execution_token, .string_literal, .exit, .call, .call_colon, .branch, .branch_zero, .do_loop, .loop, .builtin, .call_builtin => {},
             else => {
                 m.code[pc] = .{ .kind = kind };
                 try t.expectError(error.Ineligible, gen.analyzeWord(m, id));
@@ -90,7 +90,7 @@ test "native closure self recursion terminates mutual recursion and unsafe calle
     try gen.analyzeClosure(m, a, t.allocator);
     m.code[m.words[b].code_start] = .{ .kind = .call_colon, .value = a };
     try t.expectError(error.MutualRecursion, gen.analyzeClosure(m, a, t.allocator));
-    m.code[m.words[b].code_start] = .{ .kind = .execute };
+    m.code[m.words[b].code_start] = .{ .kind = .fetch };
     try t.expectError(error.Ineligible, gen.analyzeClosure(m, a, t.allocator));
     m.code[m.words[a].code_start] = .{ .kind = .call_colon, .value = @import("../core/inline_calls.zig").operand(b, 2, 1) };
     try t.expectError(error.Ineligible, gen.analyzeWord(m, a));
@@ -219,7 +219,7 @@ test "native rejects resolved forwards quotations inline and failed publication"
     try m.interpretLine("FORWARD LATER : CALLER LATER ; : LATER 3 ;");
     try t.expect(native.lookup(m, m.lookup("CALLER").?) == null);
     try t.expect(native.lookup(m, m.lookup("LATER").?) == null);
-    try t.expect(m.native_cache.?.stopped);
+    try t.expect(!m.native_cache.?.stopped);
 }
 
 test "native page limit leaves valid VM definition without publication" {

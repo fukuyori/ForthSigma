@@ -30,7 +30,7 @@ pub fn abort(self: *forth.State) void {
     const frame = &self.quote_frames[0];
     const root = if (frame.defining) frame.word else self.quote_root;
     const start = self.words[root].data_here_before;
-    @import("native_code.zig").invalidateAll(self);
+    @import("native_code.zig").rollback(self, root);
     self.code_count = self.words[root].code_start;
     self.names_used = self.words[root].name_start;
     self.dropWordsFrom(root);

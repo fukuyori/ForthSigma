@@ -77,35 +77,37 @@ test "native leaveColon preserves returnToCaller error and transfers consumed fr
     a.code.references -= 1;
 }
 
-test "native revoked entries stay closed after FORGET MARKER and reused word PCs" {
+test "native revoked instances are released and replacement IDs get new serials" {
     for (0..2) |variant| {
         var oa: support.Output = .{};
         var ob: support.Output = .{};
         var p = try Pair.init(&oa, &ob, "");
         defer p.deinit();
         p.a.fast_loop_test_mode = true;
-        p.require_native = false;
         try define(p, "MARKER M : A 3 0 + 0 + ;");
         const old_id = p.a.lookup("A").?;
         const old = native.lookup(p.a, old_id).?;
         const serial = old.code.serial;
         try define(p, if (variant == 0) "FORGET A : A 9 0 + 0 + ;" else "M : A 9 0 + 0 + ;");
-        try t.expect(p.a.native_invalidated);
+        try t.expect(!p.a.native_invalidated);
         try t.expectEqual(serial, old.code.serial);
-        try t.expect(old.code.phase == .retired);
-        try t.expect(native.lookup(p.a, old_id) == null);
+        try t.expect(old.code.phase == .released);
+        const replacement = native.lookup(p.a, p.a.lookup("A").?).?;
+        try t.expect(replacement.code.serial != serial);
+        if (variant == 0) try t.expectEqual(old_id, p.a.lookup("A").?);
+        try t.expectEqual(old.code.op_start, replacement.code.op_start);
         try p.run(&oa, &ob, "A");
         try support.expectStack(p.a, &.{9});
     }
 }
-test "native dynamic EXECUTE and CATCH reject even safe static descendants" {
+test "native dynamic EXECUTE runs while CATCH stays VM only" {
     for (0..2) |variant| {
         var oa: support.Output = .{};
         var ob: support.Output = .{};
         var p = try Pair.init(&oa, &ob, "");
         defer p.deinit();
         p.a.fast_loop_test_mode = true;
-        p.require_native = false;
+        p.require_native = variant == 0;
         try define(p, ": A 3 0 + 0 + ; : B A ;");
         try define(p, if (variant == 0) ": RUN ['] B EXECUTE ;" else ": RUN ['] B CATCH ;");
         try p.run(&oa, &ob, "RUN");
@@ -127,5 +129,176 @@ test "native interpreted EXECUTE CATCH DEFER and quotation have no entry" {
         try p.compare(&oa, &ob);
         try t.expectEqual(@as(u64, 0), p.a.native_cache.?.session.serial);
         if (comptime @import("build_options").native_code_proof) try t.expectEqual(@as(u64, 0), p.a.native_proof.total());
+    }
+}
+
+test "D13 mutation resumes VM at next Op with native State callers intact" {
+    const cases = [_]struct { source: []const u8, expected: forth.Cell, handoffs: u64, retained: bool = false }{
+        .{ .source = "MARKER M : LEAF M 10 0 + 0 + ; : RUN 1 LEAF 2 + + ;", .expected = 13, .handoffs = 1 },
+        .{ .source = ": RUN S\" FORGET RUN\" EVALUATE 9 ;", .expected = 9, .handoffs = 1 },
+        .{ .source = ": REMOVE S\" FORGET RUN\" EVALUATE ; : RUN ['] REMOVE EXECUTE 7 ;", .expected = 7, .handoffs = 1 },
+        .{ .source = ": RUN S\" : NEW 5 ;\" EVALUATE 6 ;", .expected = 6, .handoffs = 0 },
+        .{ .source = "MARKER M : RUN ['] M EXECUTE 8 ;", .expected = 8, .handoffs = 1 },
+        .{ .source = ": OLD 1 ; : RUN S\" FORGET OLD\" EVALUATE 4 ;", .expected = 4, .handoffs = 1 },
+        .{ .source = ": RUN S\" FORGET LATER\" EVALUATE 4 ; : LATER 5 ;", .expected = 4, .handoffs = 1, .retained = true },
+    };
+    for ([_]bool{ false, true }) |l0| for ([_]bool{ false, true }) |product| for (cases) |case| {
+        var oa: support.Output = .{};
+        var ob: support.Output = .{};
+        var p = try Pair.init(&oa, &ob, "");
+        defer p.deinit();
+        p.mixed = true;
+        p.a.native_force_l0 = l0;
+        p.a.native_product_bodies = product;
+        try define(p, case.source);
+        const id = p.a.lookup("RUN").?;
+        const old = native.lookup(p.a, id) orelse return error.TestUnexpectedResult;
+        try p.run(&oa, &ob, "RUN");
+        try support.expectStack(p.a, &.{case.expected});
+        if (case.handoffs != 0 and !case.retained and old.code.phase != .released) {
+            std.debug.print("D13 unreleased source={s} l0={} product={} phase={s} refs={d} owned={}\n", .{ case.source, l0, product, @tagName(old.code.phase), old.code.references, p.a.native_cache.?.session.owned });
+            return error.TestUnexpectedResult;
+        }
+        if (case.retained) try t.expect(old.code.phase == .published and old.code.references == 0);
+        for (p.a.native_cache.?.continuations) |slot| try t.expect(slot.unit == null);
+        if (comptime @import("build_options").native_code_proof) {
+            try t.expectEqual(@as(u64, 1), p.a.native_proof.entries);
+            try t.expectEqual(case.handoffs, p.a.native_proof.handoff_returns);
+            try t.expectEqual(@as(u64, 0), p.a.native_proof.invalid_executions);
+            try t.expectEqual(@as(u64, 1), p.a.native_proof.mutation_checks);
+            std.debug.print("D13-PROOF l0={} product={} invalid={d} handoff={d} checks={d} source={s}\n", .{ l0, product, p.a.native_proof.invalid_executions, p.a.native_proof.handoff_returns, p.a.native_proof.mutation_checks, case.source });
+        }
+    };
+}
+
+test "D13 EXECUTE and DEFER resolve each action from State at every use" {
+    for ([_]bool{ false, true }) |l0| {
+        var oa: support.Output = .{};
+        var ob: support.Output = .{};
+        var p = try Pair.init(&oa, &ob, "");
+        defer p.deinit();
+        p.a.native_force_l0 = l0;
+        p.a.native_product_bodies = true;
+        try define(p, "DEFER D : A 3 0 + 0 + ; : B 9 0 + 0 + ; : RUN ['] A ['] D DEFER! D ['] B ['] D DEFER! D ['] A EXECUTE + + ;");
+        try t.expect(native.lookup(p.a, p.a.lookup("RUN").?) != null);
+        try p.run(&oa, &ob, "RUN");
+        try support.expectStack(p.a, &.{15});
+        if (comptime @import("build_options").native_code_proof) {
+            try t.expectEqual(@as(u64, 5), p.a.native_proof.mutation_checks);
+            try t.expectEqual(@as(u64, 0), p.a.native_proof.handoff_returns);
+            try t.expectEqual(@as(u64, 0), p.a.native_proof.invalid_executions);
+        }
+    }
+}
+
+test "D13 suspended host callback pins serial and VM reentry changes dictionary" {
+    const Callback = struct {
+        machine: *forth.State,
+        output: *support.Output,
+        fired: bool = false,
+        retained: bool = false,
+        failure: ?forth.RuntimeError = null,
+        fn write(context: ?*anyopaque, bytes: []const u8) void {
+            const c: *@This() = @ptrCast(@alignCast(context.?));
+            support.Output.write(c.output, bytes);
+        }
+        fn key(context: ?*anyopaque) ?u8 {
+            const c: *@This() = @ptrCast(@alignCast(context.?));
+            const cache = c.machine.native_cache;
+            const old = if (cache) |value| value.session.unit else null;
+            c.machine.interpretLine("REMOVE") catch |err| {
+                c.failure = err;
+                return null;
+            };
+            c.fired = true;
+            if (old) |unit| c.retained = unit.code.phase == .retired and unit.code.memory != null and unit.code.references != 0;
+            return 65;
+        }
+    };
+    for ([_]bool{ false, true }) |l0| {
+        var oa: support.Output = .{};
+        var ob: support.Output = .{};
+        var p = try Pair.init(&oa, &ob, "");
+        defer p.deinit();
+        p.mixed = true;
+        p.a.native_product_bodies = true;
+        p.a.native_force_l0 = l0;
+        try define(p, ": REMOVE S\" FORGET RUN\" EVALUATE ; : RUN KEY 1+ ;");
+        const unit = native.lookup(p.a, p.a.lookup("RUN").?).?;
+        var ca: Callback = .{ .machine = p.a, .output = &oa };
+        var cb: Callback = .{ .machine = p.b, .output = &ob };
+        p.a.writer.context = &ca;
+        p.a.writer.write_fn = &Callback.write;
+        p.a.writer.key_fn = &Callback.key;
+        p.b.writer.context = &cb;
+        p.b.writer.write_fn = &Callback.write;
+        p.b.writer.key_fn = &Callback.key;
+        defer {
+            p.a.writer = oa.writer();
+            p.b.writer = ob.writer();
+        }
+        try p.run(&oa, &ob, "RUN");
+        try t.expect(ca.failure == null and cb.failure == null);
+        try t.expect(ca.fired and cb.fired and ca.retained);
+        try t.expect(unit.code.phase == .released);
+        try support.expectStack(p.a, &.{66});
+        if (comptime @import("build_options").native_code_proof) {
+            try t.expectEqual(@as(u64, 1), p.a.native_proof.handoff_returns);
+            try t.expectEqual(@as(u64, 1), p.a.native_proof.mutation_checks);
+            try t.expectEqual(@as(u64, 0), p.a.native_proof.invalid_executions);
+        }
+    }
+}
+
+test "D13 dynamic helpers preserve partial errors and failed PCs" {
+    const sources = [_][]const u8{
+        ": RUN -1 EXECUTE ;",
+        ": RUN EXECUTE ;",
+        ": RUN ['] BYE EXECUTE 99 ;",
+        ": BAD DROP DROP DROP DROP DROP ; : RUN 1 ['] BAD EXECUTE 7 ;",
+        "DEFER D : RUN D ;",
+        ": RUN S\" FORGET RUN -1 THROW\" EVALUATE 7 ;",
+        ": BAD -1 THROW ; : RUN ['] BAD ['] CATCH EXECUTE 7 ;",
+    };
+    for ([_]bool{ false, true }) |l0| for (sources) |source| {
+        var oa: support.Output = .{};
+        var ob: support.Output = .{};
+        var p = try Pair.init(&oa, &ob, "");
+        defer p.deinit();
+        p.mixed = true;
+        p.a.native_product_bodies = true;
+        p.a.native_force_l0 = l0;
+        try define(p, source);
+        try t.expect(native.lookup(p.a, p.a.lookup("RUN").?) != null);
+        try p.run(&oa, &ob, "RUN");
+        if (comptime @import("build_options").native_code_proof) try t.expectEqual(@as(u64, 0), p.a.native_proof.invalid_executions);
+    };
+}
+
+test "D13 reused IDs and PCs cannot retain EXECUTE or DEFER native mappings" {
+    for ([_]bool{ false, true }) |l0| {
+        var oa: support.Output = .{};
+        var ob: support.Output = .{};
+        var p = try Pair.init(&oa, &ob, "");
+        defer p.deinit();
+        p.a.native_product_bodies = true;
+        p.a.native_force_l0 = l0;
+        try define(p, "DEFER D : A 3 0 + 0 + ; ' A IS D : RUN D ['] A EXECUTE + ;");
+        const id = p.a.lookup("A").?;
+        const old = native.lookup(p.a, id).?;
+        const old_run = native.lookup(p.a, p.a.lookup("RUN").?).?;
+        try p.run(&oa, &ob, "RUN");
+        try support.expectStack(p.a, &.{6});
+        p.a.data_depth = 0;
+        p.b.data_depth = 0;
+        try define(p, "FORGET A : A 9 0 + 0 + ; ' A IS D : RUN D ['] A EXECUTE + ;");
+        const replacement = native.lookup(p.a, id).?;
+        try t.expectEqual(id, p.a.lookup("A").?);
+        try t.expectEqual(old.code.op_start, replacement.code.op_start);
+        try t.expect(old.code.serial != replacement.code.serial);
+        try t.expect(old.code.phase == .released and old_run.code.phase == .released);
+        try p.run(&oa, &ob, "RUN");
+        try support.expectStack(p.a, &.{18});
+        if (comptime @import("build_options").native_code_proof) try t.expectEqual(@as(u64, 0), p.a.native_proof.invalid_executions);
     }
 }

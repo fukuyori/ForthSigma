@@ -25,6 +25,9 @@ fn binary(b: defs.Builtin) bool {
 /// No mutation or count on rejection: checked() then owns the whole failing Op,
 /// preserving partial pops, TUCK's pre-overflow swap and 2DUP's first push.
 fn prepare(self: *forth.State, unit: *native.Unit, pc: u64) callconv(.c) u32 {
+    if (comptime @import("build_options").native_code_proof) {
+        if (unit.code.phase != .published or self.native_cache.?.session.resume_vm) self.native_proof.invalid_executions += 1;
+    }
     const op = self.code[@intCast(pc)];
     const b = gen.builtinFor(self, op);
     const needs = requirements(op, b);

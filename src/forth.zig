@@ -492,6 +492,7 @@ pub const State = struct {
     native_test_context: if (@import("builtin").is_test) ?*anyopaque else void = if (@import("builtin").is_test) null else {},
     native_proof: if (@import("build_options").native_code_proof) @import("core/native_code.zig").Proof else void = if (@import("build_options").native_code_proof) .{} else {},
     native_invalidated: bool = false,
+    native_generation: u64 = 0,
     native_blocked: if (@import("core/native_code.zig").available) bool else void = if (@import("core/native_code.zig").available) false else {},
     native_run_depth: if (@import("core/native_code.zig").available) usize else void = if (@import("core/native_code.zig").available) 0 else {},
     native_product_bodies: if (@import("builtin").is_test) bool else void = if (@import("builtin").is_test) false else {},
@@ -1236,7 +1237,7 @@ pub const State = struct {
 
     /// Removes word `id` and every later word, reclaiming their code and data areas.
     pub fn forgetFrom(self: *State, id: u16) void {
-        @import("core/native_code.zig").invalidateAll(self);
+        @import("core/native_code.zig").rollback(self, id);
         self.task_structure_epoch +|= 1;
         @import("core/address_registry.zig").discardRange(self, self.words[id].data_here_before, self.data_here, .data, true);
         self.data_here = self.words[id].data_here_before;
@@ -2051,7 +2052,13 @@ pub const State = struct {
     }
 
     fn runOperations(self: *State, comptime counted: bool, comptime worker: bool, start_pc: u16, end_pc: u16, defining_word: ?u16) RuntimeError!void {
-        var running: Running = .{ .pc = start_pc, .end_pc = end_pc, .defining_word = defining_word };
+        var initial: Running = .{ .pc = start_pc, .end_pc = end_pc, .defining_word = defining_word };
+        return self.resumeOperations(counted, worker, &initial);
+    }
+
+    pub fn resumeOperations(self: *State, comptime counted: bool, comptime worker: bool, saved: *Running) RuntimeError!void {
+        var running = saved.*;
+        defer saved.* = running;
         const entry_frames = self.frame_depth;
         const entry_suppression = self.backtrace_suppression;
         defer self.backtrace_suppression = entry_suppression;
@@ -2085,11 +2092,11 @@ pub const State = struct {
                             self.in_counted = true;
                             defer self.in_counted = previous;
                             self.traceRunning(running, true);
-                            self.runOperationsLoop(true, false, running, entry_frames, entry_catches) catch |err| break :slow err;
+                            self.runOperationsLoop(true, false, &running, entry_frames, entry_catches) catch |err| break :slow err;
                             return;
                         }
                     }
-                    self.runOperationsLoop(counted, worker, running, entry_frames, entry_catches) catch |err| break :slow err;
+                    self.runOperationsLoop(counted, worker, &running, entry_frames, entry_catches) catch |err| break :slow err;
                     return;
                 };
             };
@@ -2125,7 +2132,7 @@ pub const State = struct {
         return result;
     }
 
-    fn runOperationsLoop(self: *State, comptime counted: bool, comptime worker: bool, initial_running: Running, entry_frames: usize, entry_catches: usize) align(64) RuntimeError!void {
+    fn runOperationsLoop(self: *State, comptime counted: bool, comptime worker: bool, saved_running: *Running, entry_frames: usize, entry_catches: usize) align(64) RuntimeError!void {
         // The loop owns its current frame. After an error, the driver restores
         // its next input from the saved CATCH frame rather than this local.
         comptime {
@@ -2138,6 +2145,7 @@ pub const State = struct {
         defer if (comptime @import("core/native_code.zig").available) {
             self.native_blocked = native_blocked;
         };
+        const initial_running = saved_running.*;
         var until_poll: usize = 0;
         var running = initial_running;
         // Between boundaries, running.pc/end_pc may be stale. Use only its
@@ -2145,6 +2153,7 @@ pub const State = struct {
         // Read its PCs only immediately after assigning a new/restored frame.
         var pc: usize = initial_running.pc;
         var end_pc: usize = initial_running.end_pc;
+        defer saved_running.* = frameWithLoopPCs(running, pc, end_pc);
         errdefer if (defs.debug_enabled) {
             self.failed_pc = @as(u16, @intCast(pc));
         };

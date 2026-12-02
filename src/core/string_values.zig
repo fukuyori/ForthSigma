@@ -33,7 +33,7 @@ pub fn define(self: *State, name: []const u8, source: map.Cell, count: map.Cell)
     }
     const id = try self.appendDataWord(name, .string_value, 8);
     errdefer {
-        @import("native_code.zig").invalidateAll(self);
+        @import("native_code.zig").rollback(self, old_words);
         registry.discardRange(self, old_here, self.data_here, .data, false);
         registry.forgetWords(self, old_words);
         self.word_count = old_words;

@@ -9,6 +9,7 @@ pub const failure: u32 = 2;
 pub const Helper = *const fn (*forth.State, *native.Unit, u64) callconv(.c) u32;
 
 pub fn helperFor(self: *const forth.State, op: defs.Op) Helper {
+    if (gen.mutationOp(self, op)) return &stepMutation;
     if (gen.constantCall(self, op)) return &stepLiteral;
     if (gen.builtinFor(self, op)) |b| return switch (b) {
         .dup, .drop, .swap, .over, .rot, .nip, .tuck, .two_dup, .two_drop => &stepStack,
@@ -17,7 +18,7 @@ pub fn helperFor(self: *const forth.State, op: defs.Op) Helper {
     };
     return switch (op.kind) {
         .call, .call_colon => &enterColon,
-        .literal => &stepLiteral,
+        .literal, .execution_token, .string_literal => &stepLiteral,
         .branch, .branch_zero, .exit => &stepBranch,
         .do_loop, .loop => &stepLoop,
         else => unreachable,
@@ -36,16 +37,20 @@ fn checked(self: *forth.State, unit: *native.Unit, pc: u64) u32 {
     defer if (comptime @import("builtin").is_test) {
         if (self.native_test_observer) |observe| observe(self, self.native_test_context.?, true);
     };
+    if (comptime @import("build_options").native_code_proof) {
+        if (unit.code.phase != .published or self.native_cache.?.session.resume_vm) self.native_proof.invalid_executions += 1;
+    }
     const op = self.code[@intCast(pc)];
     if (comptime @import("build_options").native_code_proof) {
         self.native_proof.l0[@backingInt(op.kind)] += 1;
     }
+    const colon = gen.staticColon(self, op);
     const done = gen.perform(self, &session.running, op) catch |err| {
         session.pending_error = err;
         if (defs.debug_enabled) self.failed_pc = session.running.pc;
         return failure;
     };
-    if (!gen.constantCall(self, op) and (op.kind == .call or op.kind == .call_colon)) {
+    if (colon) {
         const cache = self.native_cache.?;
         const target = unit.targets[@as(usize, @intCast(pc)) - unit.map.start_pc];
         cache.continuations[self.frame_depth - 1] = .{ .serial = unit.code.serial, .offset = unit.map.entry(@intCast(pc + 1)).?, .unit = unit };
@@ -61,6 +66,37 @@ fn checked(self: *forth.State, unit: *native.Unit, pc: u64) u32 {
     return if (done) complete else next;
 }
 const stdAssert = @import("std").debug.assert;
+pub fn stepMutation(self: *forth.State, unit: *native.Unit, pc: u64) callconv(.c) u32 {
+    const session = &self.native_cache.?.session;
+    session.mutation_generation = self.native_generation;
+    session.mutation_pending = true;
+    const depth = self.frame_depth;
+    const status = checked(self, unit, pc);
+    if (self.frame_depth > depth) session.vm_callee = true;
+    if (session.vm_callee) {
+        // Save the exact caller instance; the canonical VM frame is already in State.
+        self.native_cache.?.continuations[depth] = .{ .serial = unit.code.serial, .unit = unit, .offset = unit.map.entry(@intCast(pc + 1)).? };
+        // The session root and the saved caller each own one reference until
+        // the VM returns; both currently refer to the same native instance.
+        unit.code.references += 1;
+        return status;
+    }
+    finishMutation(self);
+    return status;
+}
+pub fn finishMutation(self: *forth.State) void {
+    const session = &self.native_cache.?.session;
+    stdAssert(session.mutation_pending);
+    session.mutation_pending = false;
+    if (comptime @import("build_options").native_code_proof) self.native_proof.mutation_checks += 1;
+    if (self.halted) session.resume_vm = true;
+    if (session.mutation_generation != self.native_generation or self.native_invalidated) {
+        session.resume_vm = true;
+        if (comptime @import("build_options").native_code_proof) {
+            if (session.pending_error == null) self.native_proof.handoff_returns += 1;
+        }
+    }
+}
 pub fn stepLiteral(self: *forth.State, unit: *native.Unit, pc: u64) callconv(.c) u32 {
     return checked(self, unit, pc);
 }
