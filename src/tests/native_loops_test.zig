@@ -178,12 +178,11 @@ test "native constant calls read live values preserve capacity debug and L1 proo
     }
 }
 
-test "native constants keep other data and FORWARD calls ineligible" {
+test "native constants keep other data calls ineligible" {
     const gen = @import("../core/native_codegen.zig");
     for ([_][]const u8{
         "VARIABLE K : RUN K ;",
         "CREATE K : RUN K ;",
-        "FORWARD K : RUN K ; : K 7 ;",
     }) |source| {
         var oa: support.Output = .{};
         var ob: support.Output = .{};

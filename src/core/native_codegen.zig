@@ -40,6 +40,7 @@ pub const Continuation = NativeFrame;
 pub const Session = struct {
     running: forth.State.Running = .{ .pc = 0, .end_pc = 0, .defining_word = null },
     entry_frames: usize = 0,
+    continuation_end: usize = 0,
     pending_error: ?forth.RuntimeError = null,
     active: bool = false,
     serial: u64 = 0,
@@ -79,7 +80,7 @@ pub fn builtinFor(self: *const forth.State, op: defs.Op) ?defs.Builtin {
 pub fn constantCall(self: *const forth.State, op: defs.Op) bool {
     if (op.kind != .call or op.value < 0 or op.value >= self.word_count) return false;
     const w = self.words[@intCast(op.value)];
-    return w.kind == .constant and !w.has_does and !w.quotation;
+    return w.kind == .constant and !w.has_does and !w.quotation and !rewriteable(self, op);
 }
 /// Dynamic execution remains VM-only, including explicit builtin encodings.
 pub fn vmOnlyOp(self: *const forth.State, op: defs.Op) bool {
@@ -104,8 +105,21 @@ pub fn mutationOp(self: *const forth.State, op: defs.Op) bool {
     }
     return false;
 }
+/// Includes unresolved operands and every call to a bound target, regardless
+/// of whether the site originally mentioned the FORWARD name. A target is
+/// always newer than its FORWARD; later declarations cannot bind older words.
+pub fn rewriteable(self: *const forth.State, op: defs.Op) bool {
+    if (op.kind != .call and op.kind != .call_colon and op.kind != .compile_call) return false;
+    if (op.value < 0 or op.value >= self.word_count) return false;
+    if (self.words[@intCast(op.value)].kind == .forward) return true;
+    for (self.words[0..self.word_count]) |w| {
+        if (w.kind == .forward and w.value == op.value) return true;
+    }
+    return false;
+}
 pub fn staticColon(self: *const forth.State, op: defs.Op) bool {
-    return !vmOnlyOp(self, op) and !constantCall(self, op) and !mutationOp(self, op) and (op.kind == .call or op.kind == .call_colon);
+    return !vmOnlyOp(self, op) and !constantCall(self, op) and !mutationOp(self, op) and (op.kind == .call or op.kind == .call_colon) and
+        op.value >= 0 and op.value < self.word_count and self.words[@intCast(op.value)].kind == .colon;
 }
 pub fn analyzeWord(self: *const forth.State, id: u16) Error!void {
     if (id >= self.word_count) return error.Ineligible;
@@ -121,10 +135,20 @@ pub fn analyzeWord(self: *const forth.State, id: u16) Error!void {
         if (other_id == id) continue;
         if ((other.quotation and other.code_start < w.code_end and other.code_end > w.code_start) or
             (other.has_does and other.does_code_start < w.code_end and other.does_code_end > w.code_start)) return error.Ineligible;
-        if (other.kind == .forward and other.value == id) return error.Ineligible;
     }
     for (self.code[w.code_start..w.code_end]) |op| {
         if (vmOnlyOp(self, op)) return error.Ineligible;
+        if (rewriteable(self, op)) {
+            // A site without a captured entry would hand off on every call,
+            // even after resolution. Keep the whole word in the VM instead.
+            if (!staticColon(self, op)) return error.Ineligible;
+            if (op.value != id) {
+                const target = cache.record(@intCast(op.value)) orelse return error.MissingDependency;
+                const captured = target.unit orelse return error.MissingDependency;
+                if (captured.code.phase != .published) return error.MissingDependency;
+            }
+            continue;
+        }
         if (constantCall(self, op) or mutationOp(self, op)) continue;
         if (builtinFor(self, op)) |b| {
             if (!allowedBuiltin(b) and !mutationBuiltin(b)) return error.Ineligible;
@@ -166,7 +190,7 @@ pub fn analyzeClosure(self: *const forth.State, id: u16, a: std.mem.Allocator) !
         const op = self.code[node.pc];
         node.pc += 1;
         if (vmOnlyOp(self, op)) return error.Ineligible;
-        if (constantCall(self, op) or mutationOp(self, op)) continue;
+        if (rewriteable(self, op) or constantCall(self, op) or mutationOp(self, op)) continue;
         if (op.kind != .call and op.kind != .call_colon) continue;
         const target: u16 = @intCast(op.value);
         if (target == node.id or visits[target] == 2) continue;
@@ -211,7 +235,12 @@ fn compileLevel(self: *forth.State, id: u16, unit: *native.Unit, a: std.mem.Allo
     const l1 = @import("native_l1.zig");
     const product = level == .l1 and l1.product(self);
     // Product includes both proved and individually checked copies.
-    const size = try std.math.add(usize, try std.math.mul(usize, count, if (product) 2048 else if (level == .l1) 768 else 96), 128);
+    var rewrite_count: usize = 0;
+    for (self.code[w.code_start..w.code_end]) |op| {
+        if (rewriteable(self, op)) rewrite_count += 1;
+    }
+    const base_size = try std.math.mul(usize, count, if (product) 2048 else if (level == .l1) 768 else 96);
+    const size = try std.math.add(usize, base_size, try std.math.add(usize, 128, try std.math.mul(usize, rewrite_count, 160)));
     unit.map.start_pc = w.code_start;
     unit.map.entries = try a.alloc(usize, count);
     unit.map.errors = try a.alloc(usize, count);
@@ -220,8 +249,12 @@ fn compileLevel(self: *forth.State, id: u16, unit: *native.Unit, a: std.mem.Allo
     unit.map.ranges = try a.alloc(Position, count * (if (product) @as(usize, 4) else 3) + 3);
     for (self.code[w.code_start..w.code_end], 0..) |op, i| {
         if (staticColon(self, op) and op.value != id) {
-            const record = cache.record(@intCast(op.value)).?;
+            const record = cache.record(@intCast(op.value)) orelse {
+                if (rewriteable(self, op)) continue;
+                return error.MissingDependency;
+            };
             const dep = record.unit orelse {
+                if (rewriteable(self, op)) continue;
                 if (comptime @import("builtin").is_test) {
                     if (record.vm_only) continue;
                 }
@@ -331,28 +364,35 @@ fn compileLevel(self: *forth.State, id: u16, unit: *native.Unit, a: std.mem.Allo
                 .branch, .branch_zero, .loop => op_labels[@as(usize, @intCast(op.value)) - w.code_start],
                 else => null,
             };
-            var direct = false;
+            const rewrite = rewriteable(self, op);
+            const rewrite_only = rewrite and (!staticColon(self, op) or (unit.targets[i] == null and op.value != id));
+            if (rewrite) try emitRewriteGuard(self, &e, pc, !rewrite_only);
             try e.bind(bodies[i]);
-            direct = level == .l1 and try l1.emit(self, &e, unit, pc, op_labels[i + 1], target);
-            if (!direct) {
-                try abi.emitStateArgument(&e);
-                try e.emitMov(abi.arg1, @intFromPtr(unit));
-                try e.emitMov(abi.arg2, pc);
-                try e.emitCallHelper(@intFromPtr(@import("native_helpers.zig").helperFor(self, op)));
-            }
-            const colon = staticColon(self, op);
-            if (!colon) {
-                // Capture status before installing arguments; no L1 scratch value
-                // remains live across this boundary (SysV arg2/arg3 overlap it).
-                try e.emitMovRegister(abi.arg3, .rax);
-                try abi.emitStateArgument(&e);
-                try e.emitMov(abi.arg1, @intFromPtr(unit));
-                try e.emitMov(abi.arg2, pc);
-                try e.emitCallHelper(if (mutationOp(self, op)) @intFromPtr(&mutationStep) else @intFromPtr(&step));
+            if (!rewrite_only) {
+                var direct = false;
+                direct = level == .l1 and try l1.emit(self, &e, unit, pc, op_labels[i + 1], target);
+                if (!direct) {
+                    try abi.emitStateArgument(&e);
+                    try e.emitMov(abi.arg1, @intFromPtr(unit));
+                    try e.emitMov(abi.arg2, pc);
+                    try e.emitCallHelper(@intFromPtr(@import("native_helpers.zig").helperFor(self, op)));
+                }
+                const colon = staticColon(self, op);
+                if (!colon) {
+                    // Capture status before installing arguments; no L1 scratch value
+                    // remains live across this boundary (SysV arg2/arg3 overlap it).
+                    try e.emitMovRegister(abi.arg3, .rax);
+                    try abi.emitStateArgument(&e);
+                    try e.emitMov(abi.arg1, @intFromPtr(unit));
+                    try e.emitMov(abi.arg2, pc);
+                    try e.emitCallHelper(if (mutationOp(self, op)) @intFromPtr(&mutationStep) else @intFromPtr(&step));
+                }
             }
             unit.map.ranges[1 + i * 3] = .{ .start = entry.*, .end = e.len, .op_pc = pc, .next_pc = pc + 1, .role = .helper };
             const at = e.len;
-            if (colon) {
+            if (rewrite_only) {
+                try abi.emitHostExit(&e);
+            } else if (staticColon(self, op)) {
                 if (unit.targets[i] orelse if (op.value == id) unit else null) |callee| {
                     try emitColonJump(&e, callee);
                 } else try abi.emitHostExit(&e);
@@ -394,36 +434,43 @@ fn compileLevel(self: *forth.State, id: u16, unit: *native.Unit, a: std.mem.Allo
                 .branch, .branch_zero, .loop => op_labels[@as(usize, @intCast(op.value)) - w.code_start],
                 else => null,
             };
-            var direct = false;
-            if (l1.direct(self, op)) {
-                const slow = try e.newLabel();
-                try l1.reload(&e);
-                try l1.guard(&e, suffix[i], slow);
-                try l1.guardLoops(&e, suffix[i], slow);
-                try e.emitJump(bodies[i]);
-                try e.bind(slow);
-                direct = try l1.emit(self, &e, unit, pc, op_labels[i + 1], target);
-            }
-            if (!direct) {
-                try abi.emitStateArgument(&e);
-                try e.emitMov(abi.arg1, @intFromPtr(unit));
-                try e.emitMov(abi.arg2, pc);
-                try e.emitCallHelper(@intFromPtr(@import("native_helpers.zig").helperFor(self, op)));
-            }
-            const colon = staticColon(self, op);
-            if (!colon) {
-                // Capture status before installing arguments; no L1 scratch value
-                // remains live across this boundary (SysV arg2/arg3 overlap it).
-                try e.emitMovRegister(abi.arg3, .rax);
-                try abi.emitStateArgument(&e);
-                try e.emitMov(abi.arg1, @intFromPtr(unit));
-                try e.emitMov(abi.arg2, pc);
-                try e.emitCallHelper(if (mutationOp(self, op)) @intFromPtr(&mutationStep) else @intFromPtr(&step));
+            const rewrite = rewriteable(self, op);
+            const rewrite_only = rewrite and (!staticColon(self, op) or (unit.targets[i] == null and op.value != id));
+            if (rewrite) try emitRewriteGuard(self, &e, pc, !rewrite_only);
+            if (!rewrite_only) {
+                var direct = false;
+                if (l1.direct(self, op)) {
+                    const slow = try e.newLabel();
+                    try l1.reload(&e);
+                    try l1.guard(&e, suffix[i], slow);
+                    try l1.guardLoops(&e, suffix[i], slow);
+                    try e.emitJump(bodies[i]);
+                    try e.bind(slow);
+                    direct = try l1.emit(self, &e, unit, pc, op_labels[i + 1], target);
+                }
+                if (!direct) {
+                    try abi.emitStateArgument(&e);
+                    try e.emitMov(abi.arg1, @intFromPtr(unit));
+                    try e.emitMov(abi.arg2, pc);
+                    try e.emitCallHelper(@intFromPtr(@import("native_helpers.zig").helperFor(self, op)));
+                }
+                const colon = staticColon(self, op);
+                if (!colon) {
+                    // Capture status before installing arguments; no L1 scratch value
+                    // remains live across this boundary (SysV arg2/arg3 overlap it).
+                    try e.emitMovRegister(abi.arg3, .rax);
+                    try abi.emitStateArgument(&e);
+                    try e.emitMov(abi.arg1, @intFromPtr(unit));
+                    try e.emitMov(abi.arg2, pc);
+                    try e.emitCallHelper(if (mutationOp(self, op)) @intFromPtr(&mutationStep) else @intFromPtr(&step));
+                }
             }
             unit.map.ranges[range_index] = .{ .start = entry.*, .end = e.len, .op_pc = pc, .next_pc = pc + 1, .role = .helper };
             range_index += 1;
             const at = e.len;
-            if (colon) {
+            if (rewrite_only) {
+                try abi.emitHostExit(&e);
+            } else if (staticColon(self, op)) {
                 if (unit.targets[i] orelse if (op.value == id) unit else null) |callee| {
                     try emitColonJump(&e, callee);
                 } else try abi.emitHostExit(&e);
@@ -572,4 +619,37 @@ pub fn emitColonJump(e: *x64.Encoder, target: *native.Unit) !void {
 }
 pub fn emitExitJump(e: *x64.Encoder) !void {
     try e.emitJumpRegister(.rax);
+}
+
+/// Mismatches resume at this Op, before any effect or PC advance. The VM owns
+/// all dispatch/error/compile semantics, including non-colon and recursive
+/// targets. This boundary executes no Forth instruction.
+fn rewriteVM(self: *forth.State, pc: u64) callconv(.c) void {
+    const session = &self.native_cache.?.session;
+    session.running.pc = @intCast(pc);
+    session.resume_vm = true;
+}
+fn emitRewriteGuard(self: *forth.State, e: *x64.Encoder, pc: u16, fast: bool) !void {
+    comptime std.debug.assert(@sizeOf(defs.OpKind) == 1);
+    const slow = try e.newLabel();
+    const unchanged = try e.newLabel();
+    if (fast) {
+        const op = self.code[pc];
+        // State.code backing storage is fixed for the lifetime of State.
+        try e.emitMov(.r10, @intFromPtr(&self.code[pc]));
+        try e.emitLoad8(.rax, .r10, @offsetOf(defs.Op, "kind"));
+        try e.emitMov(.r11, @backingInt(op.kind));
+        try e.emitBinary(0x39, .rax, .r11);
+        try e.emitConditionalJump(5, slow);
+        try e.emitLoad(.rax, .r10, @offsetOf(defs.Op, "value"));
+        try e.emitMov(.r11, @bitCast(op.value));
+        try e.emitBinary(0x39, .rax, .r11);
+        try e.emitConditionalJump(4, unchanged);
+    }
+    try e.bind(slow);
+    try abi.emitStateArgument(e);
+    try e.emitMov(abi.arg1, pc);
+    try e.emitCallHelper(@intFromPtr(&rewriteVM));
+    try abi.emitHostExit(e);
+    try e.bind(unchanged);
 }

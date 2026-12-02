@@ -231,3 +231,120 @@ test "native sidecar is invalidated by VM returnToCaller" {
     try t.expectEqual(@as(usize, 0), m.frame_depth);
     try t.expectEqual(@as(usize, 0), m.call_depth);
 }
+
+fn forwardRun(p: Pair, oa: *support.Output, ob: *support.Output, name: []const u8) !void {
+    const generated = native.lookup(p.a, try p.a.lookupOrFail(name)) != null;
+    const before = if (comptime @import("build_options").native_code_proof) p.a.native_proof.entries else 0;
+    const a = p.a.executeWord(try p.a.lookupOrFail(name));
+    const b = p.b.executeWord(try p.b.lookupOrFail(name));
+    if (b) |_| try a else |err| try t.expectError(err, a);
+    try p.compare(oa, ob);
+    if (comptime @import("build_options").native_code_proof) {
+        if (generated) try t.expect(p.a.native_proof.entries > before);
+        try t.expectEqual(@as(u64, 0), p.a.native_proof.invalid_executions);
+    }
+}
+
+test "native D12 unresolved resolve forget redefine and static target sites" {
+    for (0..3) |mode| {
+        var oa: support.Output = .{};
+        var ob: support.Output = .{};
+        const p = try Pair.init(&oa, &ob, "");
+        defer p.deinit();
+        p.a.native_force_l0 = mode == 0;
+        p.a.native_product_bodies = mode == 2;
+        try define(p, "FORWARD F : RUN 0 DROP F ;");
+        try t.expect(native.lookup(p.a, p.a.lookup("RUN").?) == null);
+        try forwardRun(p, &oa, &ob, "RUN");
+        // Exceed the packed-inline body limit so STATIC retains a captured call
+        // even with debug=false, where plain_calls does not prevent packing.
+        try define(p, ": F 7 0 + 0 + ; : STATIC 0 DROP F ;");
+        try t.expect(native.lookup(p.a, p.a.lookup("F").?) != null);
+        try t.expect(native.lookup(p.a, p.a.lookup("STATIC").?) != null);
+        try forwardRun(p, &oa, &ob, "RUN");
+        try forwardRun(p, &oa, &ob, "STATIC");
+        try support.expectStack(p.a, &.{ 7, 7 });
+        try define(p, ": REPEAT-RUN 20 0 DO RUN DROP LOOP ;");
+        const handoffs = if (comptime @import("build_options").native_code_proof) p.a.native_proof.native_to_vm else 0;
+        p.a.fast_loop_test_mode = true;
+        const entries = if (comptime @import("build_options").native_code_proof) p.a.native_proof.entries else 0;
+        try forwardRun(p, &oa, &ob, "REPEAT-RUN");
+        if (comptime @import("build_options").native_code_proof) try t.expectEqual(entries, p.a.native_proof.entries);
+        p.a.fast_loop_test_mode = false;
+        try t.expect(native.lookup(p.a, p.a.lookup("RUN").?) == null);
+        if (comptime @import("build_options").native_code_proof) try t.expectEqual(handoffs, p.a.native_proof.native_to_vm);
+        try define(p, "FORGET F");
+        try forwardRun(p, &oa, &ob, "RUN");
+        try define(p, ": F 8 ;");
+        try forwardRun(p, &oa, &ob, "RUN");
+        try support.expectStack(p.a, &.{ 7, 7, 8 });
+    }
+}
+
+test "native D12 mid-run resolution compile semantics and recursion" {
+    for (0..3) |mode| {
+        var oa: support.Output = .{};
+        var ob: support.Output = .{};
+        const p = try Pair.init(&oa, &ob, "");
+        defer p.deinit();
+        p.a.native_force_l0 = mode == 0;
+        p.a.native_product_bodies = mode == 2;
+        try define(p, "FORWARD F : RUN S\" : F 9 ;\" EVALUATE F ;");
+        try forwardRun(p, &oa, &ob, "RUN");
+        try t.expect(native.lookup(p.a, p.a.lookup("RUN").?) == null);
+        try support.expectStack(p.a, &.{9});
+        try define(p, "FORWARD R : WALK DUP IF 1- R ELSE DROP THEN ; : R WALK ;");
+        try p.a.push(5);
+        try p.b.push(5);
+        try forwardRun(p, &oa, &ob, "WALK");
+        try define(p, "FORWARD SELF : SELF DUP IF 1- SELF ELSE DROP THEN ;");
+        try t.expect(native.lookup(p.a, p.a.lookup("SELF").?) != null);
+        try p.a.push(5);
+        try p.b.push(5);
+        const handoffs = if (comptime @import("build_options").native_code_proof) p.a.native_proof.native_to_vm else 0;
+        try forwardRun(p, &oa, &ob, "SELF");
+        if (comptime @import("build_options").native_code_proof) try t.expectEqual(handoffs, p.a.native_proof.native_to_vm);
+        try define(p, "FORWARD C : POST 0 DROP POSTPONE C ; IMMEDIATE");
+        try forwardRun(p, &oa, &ob, "POST");
+        try define(p, ": EARLY POST ;");
+        try forwardRun(p, &oa, &ob, "EARLY");
+        try define(p, ": C 17 ; : USE POST ;");
+        // POST compiled C rather than executing it during compilation.
+        try support.expectStack(p.a, &.{9});
+        try forwardRun(p, &oa, &ob, "USE");
+        try support.expectStack(p.a, &.{ 9, 17 });
+    }
+}
+
+test "native D12 current kind and operand mismatch use VM semantics" {
+    const gen = @import("../core/native_codegen.zig");
+    for (0..3) |mode| {
+        var oa: support.Output = .{};
+        var ob: support.Output = .{};
+        const p = try Pair.init(&oa, &ob, "");
+        defer p.deinit();
+        p.a.native_force_l0 = mode == 0;
+        p.a.native_product_bodies = mode == 2;
+        // Keep F above the packed-inline body limit in debug=false builds;
+        // RUN needs a captured call site for the kind/operand mutations below.
+        try define(p, "FORWARD F : F 7 0 + 0 + ; : OTHER 23 ; 31 CONSTANT DATA : RUN 0 DROP F ;");
+        const id = p.a.lookup("RUN").?;
+        try t.expect(native.lookup(p.a, id) != null);
+        var site: ?u16 = null;
+        for (p.a.code[p.a.words[id].code_start..p.a.words[id].code_end], p.a.words[id].code_start..) |op, pc| {
+            if (gen.rewriteable(p.a, op)) site = @intCast(pc);
+        }
+        const pc = site.?;
+        const captured = p.a.code[pc];
+        // Isolate the two mismatch branches without dictionary rollback, which
+        // would retire RUN too. Source FORWARD rejects non-colon definitions;
+        // a synthetic operand tests the required defensive VM dispatch.
+        for ([_]*forth.State{ p.a, p.b }) |m| m.code[pc].kind = .compile_call;
+        try forwardRun(p, &oa, &ob, "RUN");
+        for ([_]*forth.State{ p.a, p.b }) |m| m.code[pc] = .{ .kind = captured.kind, .value = m.lookup("OTHER").? };
+        try forwardRun(p, &oa, &ob, "RUN");
+        for ([_]*forth.State{ p.a, p.b }) |m| m.code[pc] = .{ .kind = .call, .value = m.lookup("DATA").? };
+        try forwardRun(p, &oa, &ob, "RUN");
+        try support.expectStack(p.a, &.{ 23, 31 });
+    }
+}

@@ -244,7 +244,7 @@ test "native publication map partition and static colon publication" {
     try t.expect(native.lookup(m, m.lookup("AFTER").?) == null);
 }
 
-test "native rejects resolved forwards quotations inline and failed publication" {
+test "native accepts captured FORWARD targets and rejects unresolved sites quotations and inline calls" {
     if (comptime !native.available) return error.SkipZigTest;
     var out: support.Output = .{};
     const m = try support.createMachine(&out);
@@ -254,9 +254,14 @@ test "native rejects resolved forwards quotations inline and failed publication"
     try m.interpretLine(": SMALL 1 ; : INLINED SMALL ; : QUOTED [: 1 ;] DROP ;");
     try t.expect(native.lookup(m, m.lookup("INLINED").?) == null);
     try t.expect(native.lookup(m, m.lookup("QUOTED").?) == null);
-    try m.interpretLine("FORWARD LATER : CALLER LATER ; : LATER 3 ;");
+    // Keep LATER above the packed-inline body limit so CAPTURED retains its
+    // static target call with debug=false as well as with debug=true.
+    try m.interpretLine("FORWARD LATER : CALLER LATER ; : LATER 3 0 + 0 + ;");
     try t.expect(native.lookup(m, m.lookup("CALLER").?) == null);
-    try t.expect(native.lookup(m, m.lookup("LATER").?) == null);
+    try t.expect(native.lookup(m, m.lookup("LATER").?) != null);
+    m.plain_calls = true;
+    try m.interpretLine(": CAPTURED 0 DROP LATER ;");
+    try t.expect(native.lookup(m, m.lookup("CAPTURED").?) != null);
     try t.expect(!m.native_cache.?.stopped);
 }
 

@@ -488,7 +488,10 @@ noinline fn runHot(self: *forth.State, boundary: *Boundary) align(64) HotResult 
             if (comptime @import("native_code.zig").available) {
                 if (op.kind == .execute) boundary.native_allowed = false;
             }
-            const static_colon = if (comptime @import("native_code.zig").available) op.kind != .execute and op.value >= 0 and op.value < self.word_count and self.words[@intCast(op.value)].kind == .colon else {};
+            // Generic calls include resolved FORWARD operands. Keep their VM
+            // dispatch in this loop rather than entering a tiny native target
+            // and returning across the VM/native boundary on every iteration.
+            const static_colon = if (comptime @import("native_code.zig").available) op.kind == .call_colon else {};
             if (op.kind == .execute) {
                 const xt = pop(stack, depth) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
                 depth = xt.depth;

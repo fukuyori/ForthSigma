@@ -64,7 +64,7 @@ pub fn definitionOrigin(self: *forth.State, id: u16) bool {
     const word = self.words[id];
     for (self.code[word.code_start..word.code_end]) |op| {
         if (gen.vmOnlyOp(self, op)) return false;
-        if (gen.constantCall(self, op) or gen.mutationOp(self, op)) continue;
+        if (gen.rewriteable(self, op) or gen.constantCall(self, op) or gen.mutationOp(self, op)) continue;
         if (op.kind != .call and op.kind != .call_colon) continue;
         if (@import("inline_calls.zig").isInline(op)) return false;
         if (op.value < 0 or op.value >= self.word_count) return false;
@@ -190,7 +190,7 @@ pub fn tryRun(self: *forth.State, running: *forth.State.Running, entry_frames: u
     if (cache.manager.stopped or cache.session.owned or cache.session.active or self.frame_depth < entry_frames or running.pc != unit.code.op_start or running.end_pc != unit.code.op_end or running.locals_frame != 0) return .resume_vm;
     for (self.loop_stack[0..self.loop_depth]) |frame| if (frame.mode != .normal) return .resume_vm;
     const native_frames = self.frame_depth;
-    cache.session = .{ .running = running.*, .entry_frames = native_frames, .active = true, .owned = true, .serial = unit.code.serial, .unit = unit, .exit_address = @intFromPtr(unit.code.memory.?.ptr) + unit.map.host_exit };
+    cache.session = .{ .running = running.*, .entry_frames = native_frames, .continuation_end = native_frames, .active = true, .owned = true, .serial = unit.code.serial, .unit = unit, .exit_address = @intFromPtr(unit.code.memory.?.ptr) + unit.map.host_exit };
     unit.code.references += 1;
     defer {
         running.* = cache.session.running;
@@ -198,7 +198,9 @@ pub fn tryRun(self: *forth.State, running: *forth.State.Running, entry_frames: u
         cache.session.owned = false;
         cache.session.unit.?.code.references -= 1;
         // Failed callees leave VM frames for the existing backtrace owner.
-        for (cache.continuations[native_frames..]) |*slot| {
+        // Only slots written by this session can own references. Scanning the
+        // entire return-stack capacity makes even an empty hand-off expensive.
+        for (cache.continuations[native_frames..cache.session.continuation_end]) |*slot| {
             if (slot.unit) |caller| caller.code.references -= 1;
             slot.* = .{};
         }

@@ -55,6 +55,7 @@ fn checked(self: *forth.State, unit: *native.Unit, pc: u64) u32 {
     if (colon) {
         const cache = self.native_cache.?;
         const target = unit.targets[@as(usize, @intCast(pc)) - unit.map.start_pc];
+        session.continuation_end = @max(session.continuation_end, self.frame_depth);
         cache.continuations[self.frame_depth - 1] = .{ .serial = unit.code.serial, .offset = unit.map.entry(@intCast(pc + 1)).?, .unit = unit };
         if (target orelse if (op.value == unit.code.word_id) unit else null) |callee| {
             callee.code.references += 1;
@@ -77,6 +78,7 @@ pub fn stepMutation(self: *forth.State, unit: *native.Unit, pc: u64) callconv(.c
     if (self.frame_depth > depth) session.vm_callee = true;
     if (session.vm_callee) {
         // Save the exact caller instance; the canonical VM frame is already in State.
+        session.continuation_end = @max(session.continuation_end, depth + 1);
         self.native_cache.?.continuations[depth] = .{ .serial = unit.code.serial, .unit = unit, .offset = unit.map.entry(@intCast(pc + 1)).? };
         // The session root and the saved caller each own one reference until
         // the VM returns; both currently refer to the same native instance.
