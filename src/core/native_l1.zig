@@ -137,7 +137,7 @@ pub fn direct(self: *const forth.State, op: defs.Op) bool {
     const b = gen.builtinFor(self, op);
     return gen.constantCall(self, op) or op.kind == .literal or switch (op.kind) {
         .branch, .branch_zero, .do_loop, .loop => true,
-        else => b != null and gen.allowedBuiltin(b.?),
+        else => b != null and b.? != .throw and gen.allowedBuiltin(b.?),
     };
 }
 pub fn delta(self: *const forth.State, op: defs.Op) i32 {
@@ -186,6 +186,7 @@ pub fn emit(self: *const forth.State, e: *E, unit: *native.Unit, pc: u16, next_l
 fn emitMode(comptime observed: bool, comptime cached: bool, self: *const forth.State, e: *E, unit: *native.Unit, pc: u16, next_label: x64.Label, target: ?x64.Label) !bool {
     const op = self.code[pc];
     const b = gen.builtinFor(self, op);
+    if (b == .throw and (observed or cached)) return false;
     const control = switch (op.kind) {
         .branch, .branch_zero, .do_loop, .loop => true,
         else => false,
@@ -248,6 +249,12 @@ fn emitMode(comptime observed: bool, comptime cached: bool, self: *const forth.S
         try emitLoop(observed, e, unit, op, target.?, next_label, if (cached) .rcx else .r9);
     } else if (op.kind == .branch or op.kind == .branch_zero) {
         try emitBranch(observed, e, unit, op, target.?, next_label);
+    } else if (b == .throw) {
+        // The common zero case needs no helper. Leave nonzero unconsumed so
+        // the checked error path preserves output_error and THROW precedence.
+        try e.emitLoad(.rax, .r8, -8);
+        try compare(e, .rax, 0, 5, fallback);
+        try depth(e, -1);
     } else if (b == .index or b == .index_2) try emitIndex(e, b.?, if (cached) .rcx else .r9) else if (stackBuiltin(b.?)) try emitStack(e, b.?) else {
         // CL is the x86 variable shift count; preserve the frame address.
         if (cached and (b == .lshift or b == .rshift)) try e.emitMovRegister(.r10, .rcx);

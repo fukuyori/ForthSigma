@@ -157,7 +157,7 @@ test "native L0 explicit builtin encodings preserve pending output error precede
     }
 }
 
-test "native L0 VM guards no native counted halted catch and colon rejection" {
+test "native L0 VM guards no native counted halted and colon rejection" {
     for (0..6) |variant| {
         if (variant == 2 and !defs.debug_enabled) continue;
         var oa: support.Output = .{};
@@ -175,7 +175,9 @@ test "native L0 VM guards no native counted halted catch and colon rejection" {
                         m.resetSteps();
                     },
                     3 => m.halted = true,
-                    4 => m.catch_depth = 1,
+                    4 => if (comptime native.available) {
+                        m.native_blocked = true;
+                    },
                     else => unreachable,
                 }
             }

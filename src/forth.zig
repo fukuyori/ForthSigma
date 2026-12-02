@@ -2078,9 +2078,17 @@ pub const State = struct {
         while (true) {
             const result: RuntimeError!@import("core/fast_loop.zig").Result = native_entry: {
                 if (comptime @import("core/native_code.zig").available) {
-                    const outcome = @import("core/native_code.zig").tryRun(self, &running, entry_frames, counted, worker) catch |err| break :native_entry err;
+                    // Errors return here once per CATCH iteration. A VM-only
+                    // definition has no entry to inspect, even at a non-entry PC.
+                    const published = if (running.defining_word) |id| self.native_published[id] else false;
+                    const outcome = if (published) @import("core/native_code.zig").tryRun(self, &running, entry_frames, counted, worker) catch |err| break :native_entry err else .resume_vm;
                     if (outcome == .complete) {
-                        const returned = self.returnToCaller(&running, entry_frames) catch |err| break :native_entry err;
+                        const returned = self.returnToCaller(&running, entry_frames) catch |err| {
+                            // The callee has returned; a failed CATCH success
+                            // push belongs to the restored caller, as in the VM.
+                            if (defs.debug_enabled) self.failed_pc = running.pc;
+                            break :native_entry err;
+                        };
                         if (!returned) return;
                         continue;
                     }
@@ -2601,12 +2609,12 @@ pub const State = struct {
     }
 
     pub fn executeBuiltin(self: *State, builtin: Builtin) RuntimeError!void {
-        // This also covers interpreted EXECUTE/CATCH and host callbacks that
-        // enter without an enclosing runOperations. Pure native helpers retain
-        // their existing eligibility; opaque builtins cannot start a session.
+        // Opaque builtins cannot start a session. Interpreted CATCH owns its
+        // CatchContext on the host and may run a native xt; the CATCH builtin
+        // itself remains ineligible for generation.
         const native_blocked = if (comptime @import("core/native_code.zig").available) self.native_blocked else {};
         if (comptime @import("core/native_code.zig").available) {
-            self.native_blocked = native_blocked or !@import("core/native_codegen.zig").allowedBuiltin(builtin);
+            self.native_blocked = native_blocked or (!@import("core/native_codegen.zig").allowedBuiltin(builtin) and builtin != .catch_word and builtin != .catch_nobt);
         }
         defer if (comptime @import("core/native_code.zig").available) {
             self.native_blocked = native_blocked;

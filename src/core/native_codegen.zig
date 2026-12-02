@@ -54,7 +54,7 @@ pub const Session = struct {
 };
 pub fn allowedBuiltin(b: defs.Builtin) bool {
     return switch (b) {
-        .dup, .drop, .swap, .over, .rot, .nip, .tuck, .two_dup, .two_drop, .add, .sub, .mul, .equal, .not_equal, .less, .greater, .zero_equal, .zero_less, .bit_and, .bit_or, .bit_xor, .bit_complement, .negate, .one_plus, .one_minus, .cells, .cell_plus, .two_star, .two_slash, .lshift, .rshift, .index, .index_2 => !defs.isExcludedBuiltin(b),
+        .throw, .dup, .drop, .swap, .over, .rot, .nip, .tuck, .two_dup, .two_drop, .add, .sub, .mul, .equal, .not_equal, .less, .greater, .zero_equal, .zero_less, .bit_and, .bit_or, .bit_xor, .bit_complement, .negate, .one_plus, .one_minus, .cells, .cell_plus, .two_star, .two_slash, .lshift, .rshift, .index, .index_2 => !defs.isExcludedBuiltin(b),
         else => false,
     };
 }

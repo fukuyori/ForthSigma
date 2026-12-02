@@ -1,6 +1,7 @@
 //! Derived native metadata and the guarded VM entry.
 const std = @import("std");
 const forth = @import("../forth.zig");
+const defs = @import("defs.zig");
 const types = @import("native_types.zig");
 const memory = @import("native_memory.zig");
 const gen = @import("native_codegen.zig");
@@ -171,7 +172,7 @@ pub const Result = enum { complete, resume_vm };
 /// Called only with a complete Running, before fetching or advancing an Op.
 pub fn tryRun(self: *forth.State, running: *forth.State.Running, entry_frames: usize, comptime counted: bool, comptime worker: bool) forth.RuntimeError!Result {
     if (comptime !available) return .resume_vm;
-    const reason: ?Reason = if (worker or self.catch_depth != 0 or self.in_counted or self.native_blocked) .context else if (counted or @import("fast_loop.zig").countedActive(self)) .counted else if (self.halted) .halted else if (self.no_native_code) .disabled else null;
+    const reason: ?Reason = if (worker or self.in_counted or self.native_blocked) .context else if (counted or @import("fast_loop.zig").countedActive(self)) .counted else if (self.halted) .halted else if (self.no_native_code) .disabled else null;
     if (reason) |r| {
         if (comptime options.native_code_proof) self.native_proof.rejected[@backingInt(r)] += 1;
         return .resume_vm;
@@ -231,6 +232,7 @@ pub fn tryRun(self: *forth.State, running: *forth.State.Running, entry_frames: u
         };
         const callee_frames = self.frame_depth;
         const returned = self.returnToCaller(&cache.session.running, native_frames) catch |err| {
+            if (defs.debug_enabled) self.failed_pc = cache.session.running.pc;
             if (self.frame_depth < callee_frames) cache.session.unit.?.code.references -= 1;
             cache.session.pending_error = err;
             if (cache.session.mutation_pending) @import("native_helpers.zig").finishMutation(self);
