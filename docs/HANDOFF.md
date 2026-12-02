@@ -1,5 +1,28 @@
 # ForthSigma 作業引き継ぎ
 
+## 再開時の要点（2026-12-02、開発を Linux に移す）
+
+### 状態（2026-12-02 に確認）
+
+- 開発を Linux x86_64 で続ける（レモンの指示）。作業は tque で管理する（1559 の下）。
+- 機械語の試作 1563 は 2026-12-01 に完了した。D19：L1 の arithmetic 0.60（合格）、loops 0.80（未達。レモンの決定で記録して改善を止めた）。まとめは Windows 機の `.work/1563/results.md`。
+- 1564（正しさの全範囲）は題名を「Linux x86_64 で…」に変えた。1570（D13 の辞書の世代）は `7d21b21` でコミット済み。残りは EXECUTE を多く使うカーネルの D19 の測定。
+- 1598（Linux x86_64 への移植）は完了（`9c6d7ca`）。Linux の D21 の確認は `.work/1563/d21-linux/notes.md`、codex の記録は `.work/1563/linux-port-notes.md`。
+- `.work/1563/` と `.work/1564/` の多く（`plan.md`、`results.md`、`handoff.md`、測定の記録）は Windows 機にあり、Linux 機にはない。
+
+### Linux での条件の読み替え
+
+- 機械語は Windows x86_64 と Linux x86_64 で動く。ヘルパーの引数は Windows が rcx・rdx・r8・r9、Linux（SysV）が rdi・rsi・rdx・rcx（`src/core/native_abi.zig`）。Linux では unwind を登録しない。
+- D19 は CPU 2 に固定する（`scripts/benchmark-runtime.py --cpu 2`、E2 の Linux 測定と同じ）。7回・独立2系列・δ≤2%・0.70 倍と 1.05 倍の基準は変えない。
+- Windows 固有の確認（unwind の登録、`RtlVirtualUnwind` の試験、`RtlCaptureStackBackTrace`）は Windows での確認として残す。
+- Claude の検証は `.work/1563/cache-claude`（Linux 機）で行う。手順は `.work/1563/verify-linux.sh`（代表の5構成と、製品でのエミュレーター4試験の両モード比較）。zsh で引数を分ける場合は `${=a}` を使う。
+- codex の sandbox では X11 の試験が2件失敗するが、sandbox の外では通る。
+
+### 次にやること
+
+1. 1570 の残り：EXECUTE を多く使うカーネルの D19 を Linux（CPU 2）で測る。
+2. 1571（D12 FORWARD）以降を Linux で進める。
+
 ## 再開時の要点（2026-11-30、高速ループの採用と機械語の試作）
 
 ### 状態（2026-11-30 22時台に確認）
