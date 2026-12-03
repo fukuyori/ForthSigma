@@ -1,10 +1,11 @@
 # ForthSigma 作業引き継ぎ
 
-## 再開時の要点（2026-12-03 夜、Arduboy の高速化と分岐の整列）
+## 再開時の要点（2026-12-03 夜、Arduboy の高速化・分岐の整列・1492 の本実装）
 
 ### 状態
 
-- main の最新は 1605 のコミット `42c38dd` と、この引き継ぎ。作業ツリーはきれい。
+- main の最新は 1492 の本実装 `abb589d` と、この引き継ぎ。作業ツリーはきれい。
+- **待っていること：Ryzen 7 7700 での 1492 の測定。** 一式 `.work/vm-speed/1492-linux/full-bundle.tar.gz`（Windows 機の WSL で展開して `bash full-bundle/run.sh`、2〜5分）。表の full/base（整列なしの列）で、変数を使わない項目が 1.0 前後なら、1492 を完了にしてよいか利用者に確認する（tque 1492 は進捗 90%）。
 - Ryzen 7 7700 での分岐の整列の測定は 2026-12-03 に終えた（下の「Ryzen での結果」）。**利用者の決定（2026-12-03）：整列はビルドに組み込まない**（DECISIONS.md の「分岐の整列をビルドに入れない」）。
 - 利用者の指示：**ビルドに組み込むのは、ほかの CPU で測ってから**。Ryzen で「all/base」が 1.0 を大きく超えなければ、組み込むタスクを作って codex に頼む予定だった（Linux・Windows の x86_64 のビルド。Apple M5 は arm64 なので対象外）。
 
@@ -37,11 +38,23 @@
 - まとめ：整列は Intel（Skylake 系）で約9%速く、Ryzen（Zen 4）で約6%遅い。組み込みの条件（Ryzen で 1.0 を大きく超えない）は満たさないと Claude は判断した。
 - Claude の推奨：組み込まない。配布は `-Dcpu=baseline` で CPU を選べないため。1492 の第2段は整列なしで進め、配置の揺れが小さい Ryzen で効果を測る（※推測）。ほかの案：既定 off のビルドオプション、Intel で測るときだけの測定用の手順として残す。
 
+### 1492 の第2段と本実装（2026-12-03 夜）
+
+- 第2段の試作（codex、`.work/vm-speed/1492-linux/tree/.work/1492-linux/phase2/notes.md`）：1回目は Op に欄を足し、毎回の判定と実行ごとの辞書の確認を入れたため全項目 21〜67% 遅かった（`round1.patch`）。作り直し（`round2.patch`）は Op を 16 バイトのまま、`specializeCall` で新しい命令を作る形。
+- 本実装 `abb589d`（codex、記録 `tree/.work/1492-linux/full/notes.md`）：
+  - 新しい命令 `variable_address`・`value_fetch`・`variable_fetch`・`variable_store`・`variable_add_store`。値は語の ID のまま（`call_colon` と同じ扱い）。イメージには正規形の `call` で保存し、復元・追加読み込みの後に作り直す。
+  - 融合は定義の終わり（`endDefinition`）の1回の走査。分岐先・ループの入口・DOES> の直後・語の入口になる位置は融合しない。`@ ! +!` の命令はコードに残し、高速ループだけが pc を 2 進める（PC・命令数・SEE・ほかのループは変わらない）。
+  - 直接参照された CREATE の語に後から DOES> が付いたら、その参照を `call` に戻す（参照の有無を語ごとのフラグで持ち、普通の DOES> では走査しない）。
+  - L1 の機械語は、従来どおり変数を含む語を VM で動かす（悪化なし）。対象外：TO・+TO・CONSTANT・複数セル／浮動小数点の VALUE。
+- 確認：main で `zig build test`（標準と `-Dx11=false -Dnative-code=l1 -Dnative-code-limit-mib=64`）全合格。製品で Arduboy 5,213,688 件、両モード失敗 0。
+- i7-8700K の測定（`.work/vm-speed/1492-linux/claude/full/`、`claude/full-intel-out/`、full/base＝abb589d/42c38dd、整列なし / 整列あり）：variables 0.694/0.831、variable-traffic 0.675/0.719、value-fetch 0.817/0.790、emulator-like 0.789/0.856、Arduboy 固定負荷 160.8→137.2 ms（0.853）/ 146.0→127.4 ms（0.873）。
+- 注意：整列なし（製品と同じ）では arithmetic・loops・calls などが 1.11〜1.22 倍遅く出る。perf で loops の実行命令数は 17.41G で同じ、DSB 10.0G→5.8G・MITE 5.6G→9.8G で、配置の当たり外れ。整列ありでは 1.00〜1.06（差は整列の nop）。i7-8700K の製品では実際にこの分遅いが、配置はビルドごとに変わる。
+- 作業ツリー `.work/vm-speed/1492-linux/tree` には abb589d と同じ変更が未コミットで残っている（detached 42c38dd）。不要なら消してよい。整列した製品の作り方は `tree/.work/1492-linux/phase2/align-build.sh`。
+
 ### 次にやること
 
-1. （済）整列は組み込まないと決まり、DECISIONS.md に記録した。
-2. 1492 の第2段（高速ループだけの最小の試作で効果を測る）。依頼文は `.work/vm-speed/1492-linux/codex-prompt.md`（第2段の部分）。
-3. その結果で 1493・1503・1513・1495 のどれを行うかを決める。
+1. Ryzen での 1492 の測定を受け取り、1492 を完了にするか利用者に確認する。
+2. 1493・1503・1513・1495 のどれを行うかを決める（Intel では配置の揺れが大きいので、効果の判定は整列版か Ryzen で行う）。
 
 ### 進め方（利用者の決定、2026-12-03 に確認）
 
