@@ -27,6 +27,7 @@ VARIABLE AB@TEST-NAME VARIABLE AB@TEST-NAME-N
 \ Earlier unit suites replace time hooks; disable unrelated output adapters.
 ' AB@STATE-NOTHING AB@BUS-OUTPUT-XT !
 ' AB@STATE-NOTHING AB@IRQ-OUTPUT-XT !
+INCLUDE emu/arduboy/tests/test-trace.fs
 INCLUDE emu/arduboy/tests/test-cpu.fs
 INCLUDE emu/arduboy/tests/test-loader.fs
 INCLUDE emu/arduboy/tests/test-peripherals.fs

@@ -48,7 +48,7 @@ SEI/RETI の直後は受付せず、次の1命令の完了境界から受け付�
 
 公開語は AB-LOAD、AB-RESET、AB-STEP、AB-RUN-CYCLES、AB-RUN-INSTRUCTIONS、
 AB-RUN-UNTIL、AB-HEADLESS、AB-REG@/!、AB-DATA@/!、AB-PC@、AB-SP@、AB-SREG@、
-AB-CYCLES@、AB-FLASH!、AB-EEPROM@/!、AB-SEED!、AB-BUTTONS!、AB-DISPOSE。
+AB-TRACE-ON、AB-TRACE-OFF、AB-CYCLES@、AB-FLASH!、AB-EEPROM@/!、AB-SEED!、AB-BUTTONS!、AB-DISPOSE。
 命令数 runner の actual は実行命令数であり、IRQ/wake を数えない。
 イベントのない sleep は実行済み数で戻る。AB-RUN-CYCLES はその場合も予算まで時刻を進める。
 命令や IRQ の完了が予算を超えた分は actual に含め、捨てない。
@@ -162,3 +162,11 @@ stub を全周辺対応と扱わない。avr-gcc と Rust 比較・実ゲーム�
 
 利用者の追加判断が必要な事項はない。推奨は仕様どおり1485で hook を実周辺へ接続して検査し、
 仮想cycleを保持する Forth 実装を続けること。速度不足を理由とする本体側への実装移動は行わない。
+
+## 1606: bus trace の任意記録
+
+記録は読込み時にOFF。`AB-TRACE-ON ( -- )` は毎回件数を0へ戻し、その時点から新しく記録する。
+`AB-TRACE-OFF ( -- )` は記録を止める。OFF中はbufferと件数を変更しない。
+設定はAB-RESET/AB-LOADをまたいで保持する。記録ON中の7-cell形式とdumpの出力形式は従来どおり。
+`AB@BUS-TRACE-DUMP` はOFF中、`ARDUBOY trace disabled; use AB-TRACE-ON to start recording.`
+の1行だけを表示し、残っている記録は表示しない。診断には実行前に `AB-TRACE-ON` を呼ぶ。

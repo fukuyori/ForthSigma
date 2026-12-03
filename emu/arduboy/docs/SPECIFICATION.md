@@ -382,6 +382,7 @@ AB-LOAD/headlessはEEPROMをFFとしdiskへ触れない。AB-PLAYだけがパス
 | 語 | stack | 意味 |
 | --- | --- | --- |
 | AB-LOAD | `( addr u -- )` | HEX配置、EEPROM FF、全reset。hostなし |
+| AB-TRACE-ON / AB-TRACE-OFF | `( -- )` | bus trace記録の開始/停止。既定OFF。ONは毎回空から開始。設定はreset/loadで保持。診断はAB@BUS-TRACE-DUMP（OFF中は有効化の案内のみ） |
 | AB-RESET | `( -- )` | 3章のreset |
 | AB-STEP | `( -- cycles )` | 1命令と完了境界IRQ、追加cycle込み。sleepは次イベントまで |
 | AB-RUN-CYCLES | `( budget -- actual )` | 非負budget以上になる最初の命令境界まで、0なら何もしない |
