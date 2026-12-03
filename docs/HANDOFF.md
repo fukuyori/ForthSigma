@@ -8,7 +8,7 @@
 - **1492 は完了（利用者の確認、2026-12-03）。** Ryzen 7 7700（WSL、`.work/vm-speed/1492-linux/full-bundle/`、表は Windows 側の `table.txt`）で full/base：variables 0.781、value-fetch 0.797、variable-traffic 0.710、emulator-like 0.841、Arduboy 固定負荷 96.5→82.3 ms（0.853）。変数を使わない項目は 0.99〜1.04、arithmetic だけ 1.126。arithmetic は i7-8700K の perf で命令数・分岐数が同じ（22.60G・4.60G）、DSB 14.6G→3.2G・MITE 5.6G→17.0G なので配置の差と判断した。
 - **待っていること：次のタスクの利用者の判断。** Claude の推奨は 1493（セル1つの局所変数を位置ごとの専用の命令にし、呼び出しごとの `@memset` を初期値のない局所変数だけにする）。理由：locals-read 6.0倍・locals-uninitialized 5.5倍（VM/gforth、`.work/gap/bench.json`、1492 前）が最大の差で、1492 と同じ形（`specializeCall` で専用の命令、高速ループで処理）で作れる見込み。1503（命令の並びのまとめ）は 1493 の後に実際のプログラムで数え直してから。1513 は 1494・1503 待ち、1495 は 1513 待ち。
 - 測定の進め方（1492 で確立）：i7-8700K では配置で ±20% 動くので、整列した版（`tree/.work/1492-linux/phase2/align-build.sh` の手順）で比べ、perf の命令数で配置の差かを確かめ、最後に Ryzen 用の一式で確かめる。Ryzen へは一式を `git add -f` でリポジトリに入れて渡す（`.work` は無視の対象。push しないと Windows 側で実行できない）。
-- tque の備考：Windows 側の更新で 1492 の過去の備考が消えたことがある（Claude の控えから復元済み）。Windows 側で備考を書くときは追記にする。
+- tque の備考：Windows 機の Claude Code が 1492 の備考を書き換え、過去の記録を消したことがある（Linux 機の Claude の控えから復元済み）。`tque edit -n`・`--note-file` は備考を**置き換える**。Claude は備考を足すとき、`tque show` で今の備考を取り出し、後ろに足した全文を渡す（どの機械でも）。
 - Ryzen 7 7700 での分岐の整列の測定は 2026-12-03 に終えた（下の「Ryzen での結果」）。**利用者の決定（2026-12-03）：整列はビルドに組み込まない**（DECISIONS.md の「分岐の整列をビルドに入れない」）。
 - 利用者の指示：**ビルドに組み込むのは、ほかの CPU で測ってから**。Ryzen で「all/base」が 1.0 を大きく超えなければ、組み込むタスクを作って codex に頼む予定だった（Linux・Windows の x86_64 のビルド。Apple M5 は arm64 なので対象外）。
 
