@@ -5,8 +5,8 @@
 ### 状態
 
 - main の最新は 1605 のコミット `42c38dd` と、この引き継ぎ。作業ツリーはきれい。
-- **待っていること：AMD Ryzen 7 7700（Windows 機の WSL）での分岐の整列の測定。** 一式は `.work/vm-speed/1492-linux/ryzen-bundle.tar.gz`。展開して `bash ryzen-bundle/run.sh`（4〜5分、ほかのアプリを止める）。最後の表を受け取る。i7-8700K での同じ一式の結果は `.work/vm-speed/1492-linux/intel-bundle-out/`。
-- 利用者の指示：**ビルドに組み込むのは、ほかの CPU で測ってから**。Ryzen で「all/base」が 1.0 を大きく超えなければ、組み込むタスクを作って codex に頼む予定（Linux・Windows の x86_64 のビルド。Apple M5 は arm64 なので対象外）。
+- Ryzen 7 7700 での分岐の整列の測定は 2026-12-03 に終えた（下の「Ryzen での結果」）。**待っていること：整列をビルドに組み込むかの利用者の判断。** Claude の推奨は「組み込まない」。
+- 利用者の指示：**ビルドに組み込むのは、ほかの CPU で測ってから**。Ryzen で「all/base」が 1.0 を大きく超えなければ、組み込むタスクを作って codex に頼む予定だった（Linux・Windows の x86_64 のビルド。Apple M5 は arm64 なので対象外）。
 
 ### 2026-12-03 に終わったこと
 
@@ -27,10 +27,20 @@
   - 整列した状態で1命令を足した版は ±2〜6%（整列なしは ±20〜30%）。
 - 作業ツリー `.work/vm-speed/1492-linux/tree`（detached、ソースは基準に戻してある）。製品・キャッシュ・測定もその中の `.work/1492-linux/`。Claude の測定は `.work/vm-speed/1492-linux/claude/`、`perf/`。
 
+### Ryzen での結果（2026-12-03、AMD Ryzen 7 7700、Windows 機の WSL Ubuntu、CPU 2 に固定）
+
+- 一式 `ryzen-bundle.tar.gz` を Linux 機から取り、WSL の `~/work-1492/ryzen-bundle/` で `run.sh` を実行した（約2分）。`bin/base`・`bin/all` の SHA-256 は、i7-8700K で使った `tree/.work/1492-linux/base/bin/sigma`・`jcc/sigma-all` と一致する。
+- 記録は **Windows 機** の `.work/vm-speed/1492-linux/ryzen-bundle-out/`（`out/`、`cpu.txt`、`run-output.txt`、Arduboy の `ab.py`・`ab.log`・`arduboy-ab.json`）。Linux 機にはない。
+- ベンチマークの表（all/base）：18項目中16項目が 0.977〜1.018。悪化は emulator-like 1.054、value-fetch 1.044。i7-8700K の改善（emulator-like 0.81 など）は出ない。
+- 配置の揺れ（a/base）も小さい：ほとんど ±3〜6%（arithmetic だけ 1.135）。i7-8700K の ±20〜30% は Ryzen では出ない。JCC erratum の見立てと合う（※推測。Ryzen で性能カウンターは測っていない）。
+- Arduboy 固定負荷（1943、160,000 サイクル、`--no-native-code`）：i7-8700K と同じ手順（base→all→all→base、各6回で1回目を捨てる、チェックサム全件一致）。中央値 base 95.0 ms、all 100.7 ms で **all/base 1.06（悪化）**。範囲は base 94.6〜97.5、all 99.0〜112.4 で重ならない。
+- まとめ：整列は Intel（Skylake 系）で約9%速く、Ryzen（Zen 4）で約6%遅い。組み込みの条件（Ryzen で 1.0 を大きく超えない）は満たさないと Claude は判断した。
+- Claude の推奨：組み込まない。配布は `-Dcpu=baseline` で CPU を選べないため。1492 の第2段は整列なしで進め、配置の揺れが小さい Ryzen で効果を測る（※推測）。ほかの案：既定 off のビルドオプション、Intel で測るときだけの測定用の手順として残す。
+
 ### 次にやること
 
-1. Ryzen の結果を受け取り、整列をビルドに組み込むかを決める（利用者に確認）。
-2. 組み込んだら、1492 の第2段（高速ループだけの最小の試作で効果を測る）。依頼文は `.work/vm-speed/1492-linux/codex-prompt.md`（第2段の部分）。
+1. 整列をビルドに組み込むかを利用者が決める（上の推奨を参照）。決まったら DECISIONS.md に記録する。
+2. 1492 の第2段（高速ループだけの最小の試作で効果を測る）。依頼文は `.work/vm-speed/1492-linux/codex-prompt.md`（第2段の部分）。
 3. その結果で 1493・1503・1513・1495 のどれを行うかを決める。
 
 ### 進め方（利用者の決定、2026-12-03 に確認）
