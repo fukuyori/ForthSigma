@@ -1,5 +1,45 @@
 # ForthSigma 作業引き継ぎ
 
+## 再開時の要点（2026-12-03 夜、Arduboy の高速化と分岐の整列）
+
+### 状態
+
+- main の最新は 1605 のコミット `42c38dd` と、この引き継ぎ。作業ツリーはきれい。
+- **待っていること：AMD Ryzen 7 7700（Windows 機の WSL）での分岐の整列の測定。** 一式は `.work/vm-speed/1492-linux/ryzen-bundle.tar.gz`。展開して `bash ryzen-bundle/run.sh`（4〜5分、ほかのアプリを止める）。最後の表を受け取る。i7-8700K での同じ一式の結果は `.work/vm-speed/1492-linux/intel-bundle-out/`。
+- 利用者の指示：**ビルドに組み込むのは、ほかの CPU で測ってから**。Ryzen で「all/base」が 1.0 を大きく超えなければ、組み込むタスクを作って codex に頼む予定（Linux・Windows の x86_64 のビルド。Apple M5 は arm64 なので対象外）。
+
+### 2026-12-03 に終わったこと
+
+- Arduboy の高速化（固定の負荷 1943、VM）：6.78 s → 0.161 s（約42倍）。
+  - 1500 スタックの書き方 `de6affa`（0.571 s）、1603 割り込みをビットで持つ `3b3dc8b`（0.533 s）、1604 期限まで同期を省く `abb09d6`（0.315 s）、1605 EEPROM の読み出しだけ限定同期・最小の期限のキャッシュ・解読の一括コピーほか `42c38dd`（0.161 s）。
+  - 確かめ方：参照のコピーと変更後を同じ実行ファイル・`--no-native-code` でバイト比較（25 ROM、密な間隔・半端な間隔、割り込み・入出力の記録）。Claude は `.work/arduboy/<task>/claude/multi.py`（別の8 ROM）と 13 サイクル間隔。時間は ABBA（`.work/arduboy/<task>/timing.py`）。
+- 1505（変数の新しい仕組み）は案1〜4を使わないと決めた（`docs/VARIABLE_MECHANISMS_STUDY.ja.md`、DECISIONS.md）。Forth の書き方の文書 `docs/FORTH_STYLE.ja.md`（`b86a089`）。
+- 機械語：1601 を測り直すと、Arduboy の語を機械語にした版（`.work/1564/s1601-wip/`）は VM の 5.5倍遅い（`.work/1601-remeasure/measure.json`）。1601・1602 と、1573〜1575（保留中だった D14・D16・D17）を削除した。1576 は依存を外して残した。
+- VM の計画 1493・1503・1513・1495 は保留を解いた（どれを行うかは下の整列の結果で決める）。
+
+### 1492 と分岐の整列（いちばん大事な発見）
+
+- 1492（変数・VALUE の直接アドレスと @ ! +! の融合）を再開した。第1段（codex、`.work/vm-speed/1492-linux/notes-phase1.md`）：今の高速ループでも、実行されない命令を1つ足すと calls が 1.27倍遅い。一方、中身が `unreachable` の命令を足すと多くの項目が 8〜21% 速い。中身ではなく配置で ±20〜30% 動く。上の 2026-12-02 の持ち越し（D19 の VM の速さが配置で 20〜30% 動く）も同じ現象。
+- 性能カウンター（`perf`、利用者が `kernel.perf_event_paranoid=1` にした。再起動で戻る）：分岐予測の外れは無視できる量。違いはデコード済み命令キャッシュ（DSB）と遅いデコーダー（MITE）の割合。Skylake 系の JCC erratum の対策（32バイト境界にかかる分岐は DSB に入らない）によると推測。
+- 試し（Claude、`.work/vm-speed/1492-linux/tree/.work/1492-linux/jcc/`）：`zig build --verbose` の build-exe に `-femit-asm=… -fno-emit-bin` を付けてアセンブリを出し、`clang -c -mllvm -x86-align-branch-boundary=32 -mllvm -x86-align-branch=fused+jcc+jmp+indirect+call+ret` でアセンブルし、同じ build-exe から `--dep` と `-M…` を除いた命令で .o をリンクする。`zig cc` も `-mllvm` を受け付ける（同じ結果になるかは未確認）。
+  - i7-8700K の結果（all/base）：emulator-like 0.81、constant 0.83、value-fetch 0.85、variables 0.86、calls 0.95、stacks 1.01（悪化はこれだけ）。Arduboy 固定負荷 160.5→145.9 ms。Arduboy テスト両モード failed 0。
+  - jcc+jmp+fused だけの整列は calls が 1.19倍に悪化するので不可。
+  - 整列した状態で1命令を足した版は ±2〜6%（整列なしは ±20〜30%）。
+- 作業ツリー `.work/vm-speed/1492-linux/tree`（detached、ソースは基準に戻してある）。製品・キャッシュ・測定もその中の `.work/1492-linux/`。Claude の測定は `.work/vm-speed/1492-linux/claude/`、`perf/`。
+
+### 次にやること
+
+1. Ryzen の結果を受け取り、整列をビルドに組み込むかを決める（利用者に確認）。
+2. 組み込んだら、1492 の第2段（高速ループだけの最小の試作で効果を測る）。依頼文は `.work/vm-speed/1492-linux/codex-prompt.md`（第2段の部分）。
+3. その結果で 1493・1503・1513・1495 のどれを行うかを決める。
+
+### 進め方（利用者の決定、2026-12-03 に確認）
+
+- 質問は1つずつ、ダイアログでなく文章で、おすすめを付ける。決まったことを聞き直さない。
+- 速さの比較は通常の gforth（`/usr/local/bin/gforth`）。gforth-fast ではない。
+- 速くならないタスクはやめる。tque の完了・削除は利用者に確認する。
+- codex の sandbox は作業ツリーの外に書けない。ビルドのキャッシュは作業ツリーの中に置く。
+
 ## 再開時の要点（2026-12-02 夜、1572 まで完了）
 
 ### 状態
