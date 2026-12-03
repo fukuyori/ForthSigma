@@ -15,7 +15,7 @@ VARIABLE AB@TEST-NAME VARIABLE AB@TEST-NAME-N
  2 * AB@STATE-FLASH + >R DUP 255 AND R@ C! 8 RSHIFT R> 1+ C! ;
 : AB@TEST-OP ( word -- cost )
  0 AB@STATE-PC ! 0 AB@STATE-STOP ! 0 AB@STATE-DELAY ! 0 AB@STATE-SLEEP !
- AB@STATE-MASKS 18 CELLS ERASE
+ AB@STATE-MASKS 18 CELLS ERASE AB@PENDING-REBUILD
  0 AB@CPU-CACHE ! 0 AB@TEST-WORD! AB-STEP ;
 : AB@TEST-NEW AB-RESET AB@STATE-FLASH 32768 255 FILL AB@CPU-INVALIDATE ;
 : AB@TEST-RR ( base d r -- word )
@@ -36,6 +36,7 @@ INCLUDE emu/arduboy/tests/test-devices.fs
 INCLUDE emu/arduboy/tests/test-snapshot.fs
 INCLUDE emu/arduboy/tests/test-usb.fs
 INCLUDE emu/arduboy/tests/test-gpio-cache.fs
+INCLUDE emu/arduboy/tests/test-pending.fs
 DEPTH 0 AB@TEST-EQ
 ." passed " AB@TEST-PASSED @ . ." failed " AB@TEST-FAILED @ . ." skipped 0" CR
 :NONAME AB@TEST-FAILED @ IF QUIT THEN ; EXECUTE
