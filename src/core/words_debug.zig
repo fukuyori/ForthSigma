@@ -461,7 +461,7 @@ pub fn step(self: *State, pc: u16, end_pc: u16) RuntimeError!void {
                 }
                 // A name made by SYNONYM or ALIAS stands for its word.
                 const callee: ?u16 = switch (op.kind) {
-                    .call, .call_colon => if (!inline_calls.isInline(op) and op.value >= 0 and op.value < self.word_count) blk: {
+                    .call, .call_colon, .variable_address, .value_fetch, .variable_fetch, .variable_store, .variable_add_store => if (!inline_calls.isInline(op) and op.value >= 0 and op.value < self.word_count) blk: {
                         const target = self.synonymTarget(@intCast(op.value));
                         break :blk if (self.words[target].kind == .colon) target else null;
                     } else null,
@@ -520,7 +520,7 @@ fn showStepStack(self: *State) void {
 fn operationName(self: *State, pc: u16, end_pc: u16, buffer: []u8) []const u8 {
     const op = self.code[pc];
     const named: struct { []const u8, ?Cell } = switch (op.kind) {
-        .call, .call_builtin, .call_colon => .{ "", if (inline_calls.isInline(op)) inline_calls.wordId(op.value) else op.value },
+        .call, .call_builtin, .call_colon, .variable_address, .value_fetch, .variable_fetch, .variable_store, .variable_add_store => .{ "", if (inline_calls.isInline(op)) inline_calls.wordId(op.value) else op.value },
         .compile_call => .{ "POSTPONE ", op.value },
         .execution_token => .{ "['] ", op.value },
         .store_value => .{ "TO ", op.value },

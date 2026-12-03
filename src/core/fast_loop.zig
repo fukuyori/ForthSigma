@@ -151,7 +151,7 @@ inline fn leaveColon(self: *forth.State, boundary: *Boundary, pc: usize, depth: 
 pub const Class = enum { direct, slow, control, handoff };
 pub fn classify(kind: defs.OpKind) Class {
     return switch (kind) {
-        .branch, .branch_zero, .dup, .drop, .swap, .over, .rot, .nip, .tuck, .two_dup, .two_drop, .sub, .equal, .not_equal, .less, .greater, .zero_equal, .zero_less, .bit_or, .bit_xor, .bit_complement, .negate, .one_plus, .one_minus, .cells, .cell_plus, .two_star, .two_slash, .lshift, .rshift, .q_do_loop, .plus_loop, .leave, .index_2, .local_frame, .local_store, .local_fetch, .local_address, .literal, .index, .do_loop, .loop, .fetch, .add, .mul, .bit_and, .store, .add_store, .call, .call_colon, .exit => .direct,
+        .branch, .branch_zero, .dup, .drop, .swap, .over, .rot, .nip, .tuck, .two_dup, .two_drop, .sub, .equal, .not_equal, .less, .greater, .zero_equal, .zero_less, .bit_or, .bit_xor, .bit_complement, .negate, .one_plus, .one_minus, .cells, .cell_plus, .two_star, .two_slash, .lshift, .rshift, .q_do_loop, .plus_loop, .leave, .index_2, .local_frame, .local_store, .local_fetch, .local_address, .literal, .index, .do_loop, .loop, .fetch, .add, .mul, .bit_and, .store, .add_store, .call, .call_colon, .variable_address, .value_fetch, .variable_fetch, .variable_store, .variable_add_store, .exit => .direct,
         .compile_call, .builtin, .float_literal, .execution_token, .store_value, .add_value, .call_builtin, .print_string, .counted_string, .abort_string, .string_literal, .to_r, .from_r, .r_fetch, .cfetch, .cstore, .f_add, .f_sub, .f_mul, .f_div, .f_dup, .f_drop, .f_swap, .f_over => .slow,
         .does, .local_execute, .positive_do, .unsigned_positive_do, .negative_do, .unsigned_negative_do, .inclusive_negative_do, .unsigned_inclusive_negative_do, .for_loop, .memory_up_do, .memory_down_do, .negative_loop, .next_loop, .execute => .control,
     };
@@ -193,6 +193,52 @@ noinline fn runHot(self: *forth.State, boundary: *Boundary) align(64) HotResult 
     var depth = self.data_depth;
     var loop_depth = self.loop_depth;
     dispatch: switch (next(self, pc)) {
+        .variable_address => {
+            const address = self.words[@intCast(self.code[pc].value)].value;
+            pc += 1;
+            depth = push(stack, depth, address) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+            continue :dispatch (next(self, pc));
+        },
+        .value_fetch => {
+            const address = self.words[@intCast(self.code[pc].value)].value;
+            pc += 1;
+            const value = self.readCell(address) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+            depth = push(stack, depth, value) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+            continue :dispatch (next(self, pc));
+        },
+        .variable_fetch => {
+            const address = self.words[@intCast(self.code[pc].value)].value;
+            pc += 1;
+            depth = push(stack, depth, address) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+            pc += 1;
+            depth -= 1;
+            const value = self.readCell(address) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+            depth = push(stack, depth, value) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+            continue :dispatch (next(self, pc));
+        },
+        .variable_store => {
+            const address = self.words[@intCast(self.code[pc].value)].value;
+            pc += 1;
+            depth = push(stack, depth, address) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+            pc += 1;
+            depth -= 1;
+            const item = pop(stack, depth) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+            depth = item.depth;
+            self.writeCell(address, item.value) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+            continue :dispatch (next(self, pc));
+        },
+        .variable_add_store => {
+            const address = self.words[@intCast(self.code[pc].value)].value;
+            pc += 1;
+            depth = push(stack, depth, address) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+            pc += 1;
+            depth -= 1;
+            const item = pop(stack, depth) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+            depth = item.depth;
+            const old = self.readCell(address) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+            self.writeCell(address, old +% item.value) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+            continue :dispatch (next(self, pc));
+        },
         .literal, .execution_token => {
             const value = self.code[pc].value;
             pc += 1;

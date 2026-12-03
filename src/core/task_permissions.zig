@@ -348,7 +348,7 @@ const Inspector = struct {
         // Conservative whole-body scan, including both branch arms and dead slots.
         for (self.vm.code[start..end], start..) |op, pc| {
             switch (op.kind) {
-                .call => try self.enqueue(try self.id(op.value)),
+                .call, .variable_address, .value_fetch, .variable_fetch, .variable_store, .variable_add_store => try self.enqueue(try self.id(op.value)),
                 .call_colon => {
                     if (inlining.isInline(op)) {
                         const target = try self.id(inlining.wordId(op.value));

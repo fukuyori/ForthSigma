@@ -435,6 +435,8 @@ fn layoutSignature() u64 {
     hashValue(&hash, @offsetOf(defs.Op, "value"));
     inline for (.{ defs.WordKind, defs.OpKind, defs.Builtin }) |E| {
         inline for (@typeInfo(E).@"enum".field_names) |name| {
+            // Derived runtime tags never appear in images and do not change ABI.
+            if (comptime E == defs.OpKind and defs.isDirectVariableOp(@field(E, name))) continue;
             hashValue(&hash, @backingInt(@field(E, name)));
             for (name) |byte| hashValue(&hash, byte);
             hashValue(&hash, 0);

@@ -94,6 +94,9 @@ fn apply(state: *forth.State, plan: *const preflight.Plan, memory_is_fresh: bool
         @memset(&state.code_columns, 0);
     }
     for (state.code[0..state.code_count]) |*op| op.* = state.specializeCall(op.*);
+    @memset(&state.direct_variable_references, false);
+    state.fuseVariables(0, state.code_count);
+    state.protectVariableEntries(0);
     inline_calls.restore(state);
     if (defs.debug_enabled) @import("words_debug.zig").noteBreakpoints(state);
     state.data_depth = 0;

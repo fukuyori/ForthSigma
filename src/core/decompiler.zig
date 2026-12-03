@@ -251,7 +251,7 @@ pub fn seeOperation(self: *State, out: *SeeOutput, pc: usize, role: SeeRole, sta
     const op = self.code[pc];
     var offset_text: [24]u8 = undefined;
     switch (op.kind) {
-        .call, .call_builtin, .call_colon => out.text(&.{self.seeName(if (inline_calls.isInline(op)) inline_calls.wordId(op.value) else op.value)}),
+        .call, .call_builtin, .call_colon, .variable_address, .value_fetch, .variable_fetch, .variable_store, .variable_add_store => out.text(&.{self.seeName(if (inline_calls.isInline(op)) inline_calls.wordId(op.value) else op.value)}),
         inline else => |kind| {
             _ = comptime defs.primitiveBuiltin(kind);
             out.text(&.{self.seeName(op.value)});

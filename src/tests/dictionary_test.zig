@@ -670,3 +670,53 @@ test "dictionary capacity preflight accounts for all builtins root copies and ke
     defer support.destroyMachine(machine);
     try std.testing.expectEqual(@as(usize, forth.State.minimum_dictionary_words), @as(usize, machine.builtin_count));
 }
+
+test "direct variable calls preserve SEE image normalization restore and append" {
+    try std.testing.expectEqual(@as(usize, 16), @sizeOf(defs.Op));
+    var output = Output{};
+    const source = try createMachine(&output);
+    defer destroyMachine(source);
+    try source.interpretLine("VARIABLE V CREATE C 8 ALLOT 7 VALUE N : RUN 12 V ! 3 V +! V @ 19 C ! C @ N ;");
+    output.len = 0;
+    try source.interpretLine(see("SEE RUN"));
+    const shown = try std.testing.allocator.dupe(u8, output.written());
+    defer std.testing.allocator.free(shown);
+    const image = try saveImage(source);
+    defer freeImage(image);
+    const restored = try createMachine(&output);
+    defer destroyMachine(restored);
+    try restored.restoreImage(image);
+    output.len = 0;
+    try restored.interpretLine(see("SEE RUN"));
+    try std.testing.expectEqualStrings(shown, output.written());
+    const run = restored.words[try restored.lookupOrFail("RUN")];
+    try std.testing.expectEqual(defs.OpKind.variable_store, restored.code[run.code_start + 1].kind);
+    try std.testing.expectEqual(defs.OpKind.variable_add_store, restored.code[run.code_start + 4].kind);
+    try std.testing.expectEqual(defs.OpKind.variable_fetch, restored.code[run.code_start + 6].kind);
+    try restored.interpretLine("RUN");
+    try expectStack(restored, &.{ 15, 19, 7 });
+    const appended = try createMachine(&output);
+    defer destroyMachine(appended);
+    try appended.interpretLine("99 CONSTANT OLD : PREVIOUS 1 ;");
+    try appended.appendImage(restored);
+    try appended.interpretLine("RUN");
+    try expectStack(appended, &.{ 15, 19, 7 });
+}
+
+test "CREATE tracks direct references only when later DOES needs invalidation" {
+    var output = Output{};
+    const m = try createMachine(&output);
+    defer destroyMachine(m);
+    try m.interpretLine(": MAKER CREATE , DOES> @ ; 41 MAKER ORDINARY");
+    try std.testing.expect(!m.direct_variable_references[try m.lookupOrFail("ORDINARY")]);
+    try m.interpretLine("CREATE LATE 42 , : REF LATE @ ; : ATTACH DOES> @ 1+ ;");
+    const late = try m.lookupOrFail("LATE");
+    try std.testing.expect(m.direct_variable_references[late]);
+    const ref = m.words[try m.lookupOrFail("REF")];
+    try std.testing.expectEqual(defs.OpKind.variable_fetch, m.code[ref.code_start].kind);
+    try m.executeWord(try m.lookupOrFail("ATTACH"));
+    try std.testing.expect(!m.direct_variable_references[late]);
+    try std.testing.expectEqual(defs.OpKind.call, m.code[ref.code_start].kind);
+    try m.interpretLine("ORDINARY LATE");
+    try expectStack(m, &.{ 41, 43 });
+}

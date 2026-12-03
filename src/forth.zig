@@ -214,6 +214,8 @@ pub const State = struct {
     name_next: [max_words]u16 = undefined,
     builtin_count: u16 = 0,
     code: [max_code]Op = undefined,
+    /// Derived, conservative reference bits; not part of the image ABI.
+    direct_variable_references: [max_words]bool = @splat(false),
     code_count: u16 = 0,
     /// The names of the dictionary entries, one after another.
     names: [names_capacity]u8 = undefined,
@@ -1155,6 +1157,7 @@ pub const State = struct {
         @memcpy(self.names[self.names_used..][0..name.len], name);
         self.names_used += @intCast(name.len);
         if (kind == .colon) word.code_start = self.code_count;
+        self.direct_variable_references[id] = false;
         self.words[id] = word;
         self.word_count += 1;
         wordlists.indexWord(self, id);
@@ -1529,6 +1532,11 @@ pub const State = struct {
             return .{ .kind = defs.builtinOpKind(word.builtin), .value = op.value };
         }
         if (op.kind == .call and word.kind == .colon) return .{ .kind = .call_colon, .value = op.value };
+        if (op.kind == .call and op.value >= self.builtin_count) {
+            if ((word.kind == .variable or word.kind == .created) and !word.has_does)
+                return .{ .kind = .variable_address, .value = op.value };
+            if (word.kind == .value) return .{ .kind = .value_fetch, .value = op.value };
+        }
         return op;
     }
 
@@ -1591,6 +1599,16 @@ pub const State = struct {
     pub fn emit(self: *State, op: Op) RuntimeError!u16 {
         if (self.code_count == max_code) return error.CodeFull;
         const at = self.code_count;
+        // A later code range can name an earlier label. Protect it in O(1),
+        // without searching earlier definitions for each candidate pair.
+        const target: ?Cell = switch (op.kind) {
+            .branch, .branch_zero, .loop, .plus_loop, .negative_loop, .next_loop => op.value,
+            else => if (@import("core/words_loops.zig").isEntry(op.kind)) @import("core/words_loops.zig").target(op.value) else null,
+        };
+        if (target) |destination| {
+            if (destination >= 0 and destination <= at) self.unfuseTarget(@intCast(destination));
+        }
+        if (defs.isDirectVariableOp(op.kind)) self.direct_variable_references[@intCast(op.value)] = true;
         self.code[at] = op;
         if (defs.debug_enabled) {
             self.code_lines[at] = if (self.currentFileFrame()) |frame| frame.line else 0;
@@ -1602,7 +1620,63 @@ pub const State = struct {
         return at;
     }
 
+    /// Finalize a completed code range in linear time. Slots and error PCs stay
+    /// canonical; only the fast loop skips the retained second instruction.
+    pub fn fuseVariables(self: *State, start: u16, end: u16) void {
+        if (start == end) return;
+        var targets: [max_code]bool = undefined;
+        @memset(targets[start..end], false);
+        targets[start] = true;
+        for (self.code[start..end], start..) |*op, pc| {
+            // Makes rebuilding after restore/inline copies idempotent.
+            switch (op.kind) {
+                .variable_fetch, .variable_store, .variable_add_store => op.kind = .variable_address,
+                else => {},
+            }
+            if (defs.isDirectVariableOp(op.kind)) self.direct_variable_references[@intCast(op.value)] = true;
+            const target = switch (op.kind) {
+                .branch, .branch_zero, .loop, .plus_loop, .negative_loop, .next_loop => op.value,
+                .does => @as(Cell, @intCast(pc + 1)),
+                else => if (@import("core/words_loops.zig").isEntry(op.kind)) @import("core/words_loops.zig").target(op.value) else continue,
+            };
+            if (target >= start and target < end) targets[@intCast(target)] = true;
+        }
+        var pc: usize = start;
+        while (pc + 1 < end) : (pc += 1) {
+            if (self.code[pc].kind != .variable_address or targets[pc + 1]) continue;
+            self.code[pc].kind = switch (self.code[pc + 1].kind) {
+                .fetch => .variable_fetch,
+                .store => .variable_store,
+                .add_store => .variable_add_store,
+                else => .variable_address,
+            };
+        }
+    }
+
+    /// Image ranges can contain independent and overlapping entry points.
+    pub fn protectVariableEntries(self: *State, first_word: usize) void {
+        for (self.words[first_word..self.word_count]) |word| {
+            if (word.kind == .colon) {
+                self.unfuseTarget(word.code_start);
+                self.unfuseTarget(word.code_end);
+            }
+            if (word.has_does) {
+                self.unfuseTarget(word.does_code_start);
+                self.unfuseTarget(word.does_code_end);
+            }
+        }
+    }
+
+    pub fn unfuseTarget(self: *State, target: u16) void {
+        if (target == 0 or target > self.code_count) return;
+        switch (self.code[target - 1].kind) {
+            .variable_fetch, .variable_store, .variable_add_store => self.code[target - 1].kind = .variable_address,
+            else => {},
+        }
+    }
+
     pub fn patch(self: *State, at: u16, target: u16) void {
+        self.unfuseTarget(target);
         self.code[at].value = target;
     }
 
@@ -2217,7 +2291,7 @@ pub const State = struct {
             if (counted) if (self.profile) |profile| profile.countOperation(@intCast(pc - 1));
             if (counted and self.stepper == .on and self.call_depth == self.step_depth) try words_debug.step(self, @intCast(pc - 1), @intCast(end_pc));
             switch (op.kind) {
-                inline .call, .call_colon => |call_kind| {
+                inline .call, .call_colon, .variable_address, .value_fetch, .variable_fetch, .variable_store, .variable_add_store => |call_kind| {
                     if (call_kind == .call_colon and inline_calls.isInline(op)) {
                         // FORGET/MARKER may remove this word while its caller runs.
                         // Validate before the depth check, as an ordinary call does.
@@ -2233,14 +2307,14 @@ pub const State = struct {
                     if (call_kind == .call_colon) std.debug.assert(word.kind == .colon);
                     // Handle simple data words before the kind dispatcher.
                     // Retain the measured fallback switch, including its DOES> helper path.
-                    if (call_kind == .call and
+                    if (call_kind != .call_colon and
                         (word.kind == .constant or word.kind == .array or
                             ((word.kind == .variable or word.kind == .created) and !word.has_does)))
                     {
                         try self.push(word.value);
                         continue;
                     }
-                    if (call_kind == .call) switch (word.kind) {
+                    if (call_kind != .call_colon) switch (word.kind) {
                         .colon => {},
                         // A DEFER whose action is a colon definition is called in this
                         // loop, as that definition is, instead of in a loop of its own;
@@ -2472,6 +2546,13 @@ pub const State = struct {
                     self.words[created_id].does_code_start = @intCast(pc);
                     self.words[created_id].does_code_end = @intCast(end_pc);
                     self.words[created_id].has_does = true;
+                    // CREATE may be referenced before a later DOES> runs.
+                    // The retained memory op makes restoring CALL sufficient.
+                    if (self.direct_variable_references[created_id]) for (self.code[0..self.code_count]) |*reference| {
+                        if (defs.isDirectVariableOp(reference.kind) and reference.value == created_id)
+                            reference.kind = .call;
+                    };
+                    self.direct_variable_references[created_id] = false;
                     // The defining word ends here, as at EXIT.
                     if (counted) self.traceRunning(frameWithLoopPCs(running, pc, end_pc), false);
                     {

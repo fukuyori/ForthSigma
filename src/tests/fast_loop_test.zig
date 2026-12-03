@@ -1334,3 +1334,181 @@ test "S9 combined float underflow preserves partial depth through a caller" {
         }
     }
 }
+
+test "direct data operations preserve checked failures" {
+    const cases = [_][]const u8{
+        "VARIABLE V : RUN 12 V ! 3 V +! V @ V ;",
+        "CREATE V 8 ALLOT : RUN 12 V ! V @ ;",
+        "7 VALUE V : RUN V 9 TO V V ;",
+        "VARIABLE V V VALUE P : RUN 12 P ! 3 P +! P @ ;",
+        "CREATE V 8 ALLOT V VALUE P : RUN 12 P ! 3 P +! P @ ;",
+        "VARIABLE V : RUN V ! ;",
+        "VARIABLE V : RUN V +! ;",
+        "VARIABLE V : RUN 9223372036854775807 V ! 1 V +! V @ ;",
+    };
+    for (cases) |source| {
+        var oa = support.Output{};
+        var ob = support.Output{};
+        const p = try Pair.init(&oa, &ob, source);
+        defer p.deinit();
+        {
+            const run = p.a.words[try p.a.lookupOrFail("RUN")];
+            var found = false;
+            for (p.a.code[run.code_start..run.code_end]) |op| {
+                if (defs.isDirectVariableOp(op.kind)) {
+                    found = true;
+                    try std.testing.expect(op.value >= p.a.builtin_count);
+                }
+            }
+            try std.testing.expect(found);
+        }
+        try p.run(&oa, &ob, "RUN");
+    }
+    // The address push must overflow before a fused fetch/store can pop it.
+    inline for (.{ "@", "!", "+!" }) |primitive| {
+        var oa = support.Output{};
+        var ob = support.Output{};
+        const p = try Pair.init(&oa, &ob, "VARIABLE V : RUN V " ++ primitive ++ " ;");
+        defer p.deinit();
+        for ([_]*forth.State{ p.a, p.b }) |m| {
+            @memset(m.data_stack, 123);
+            m.data_depth = m.data_stack.len;
+        }
+        try p.run(&oa, &ob, "RUN");
+    }
+}
+
+test "direct data operations read current dictionary addresses with checked errors" {
+    for (0..5) |variant| {
+        var oa = support.Output{};
+        var ob = support.Output{};
+        const p = try Pair.init(&oa, &ob, "VARIABLE V 7 VALUE VAL");
+        defer p.deinit();
+        for ([_]*forth.State{ p.a, p.b }) |m| {
+            const id = try m.lookupOrFail(if (variant == 3) "VAL" else "V");
+            if (variant < 4) m.words[id].value = -1;
+            try m.interpretLine(switch (variant) {
+                0 => ": RUN V @ ;",
+                1 => ": RUN 9 V ! ;",
+                2 => ": RUN 9 V +! ;",
+                3 => ": RUN VAL ;",
+                else => ": RUN V @ ;",
+            });
+            if (variant == 4) m.words[id].value = -1;
+        }
+        try p.run(&oa, &ob, "RUN");
+    }
+}
+
+test "direct variable pairs retain control targets and later DOES semantics" {
+    const cases = [_][]const u8{
+        "VARIABLE V 42 V ! : RUN V BEGIN @ DUP 42 = UNTIL ;",
+        "VARIABLE V 42 V ! : RUN V 1 IF DROP V THEN @ ;",
+        "VARIABLE V 42 V ! : RUN V 0 IF DROP V THEN @ ;",
+        "CREATE V 42 , : RUN V @ ; : ATTACH DOES> @ 1+ ; ATTACH",
+        "CREATE V 42 , : RUN V ; : ATTACH DOES> @ 1+ ; ATTACH",
+    };
+    for (cases) |source| {
+        var oa = support.Output{};
+        var ob = support.Output{};
+        const p = try Pair.init(&oa, &ob, source);
+        defer p.deinit();
+        try p.run(&oa, &ob, "RUN");
+    }
+}
+
+test "completed variable fusion marks all branch and loop targets in linear ranges" {
+    var out: support.Output = .{};
+    const m = try support.createMachine(&out);
+    defer support.destroyMachine(m);
+    m.no_native_code = true;
+    try m.interpretLine("VARIABLE V");
+    const v = try m.lookupOrFail("V");
+    // Synthetic labels use precisely the VM's branch/loop encodings. The second
+    // instruction must remain independently executable, including DONE exits.
+    inline for (.{ .branch, .branch_zero, .loop, .plus_loop, .negative_loop, .next_loop, .do_loop, .q_do_loop, .positive_do, .for_loop }) |kind| {
+        const start = m.code_count;
+        _ = try m.emit(.{ .kind = .variable_address, .value = v });
+        _ = try m.emit(.{ .kind = .fetch });
+        _ = try m.emit(.{ .kind = kind, .value = start + 1 });
+        m.fuseVariables(start, m.code_count);
+        try std.testing.expectEqual(defs.OpKind.variable_address, m.code[start].kind);
+        m.code_count = start;
+    }
+    const cases = [_][]const u8{
+        ": BEGIN-TARGET V BEGIN @ DUP WHILE DROP V REPEAT ;",
+        ": IF-TARGET V 1 IF DROP V THEN @ ;",
+        ": LOOP-TARGET 1 0 DO V @ DROP LOOP ;",
+        ": QUOTE-TARGET V [: V @ ;] DROP @ ;",
+    };
+    for (cases) |source| try m.interpretLine(source);
+    for ([_][]const u8{ "BEGIN-TARGET", "IF-TARGET" }) |name| {
+        const w = m.words[try m.lookupOrFail(name)];
+        for (m.code[w.code_start..w.code_end]) |op| {
+            if (op.kind == .branch or op.kind == .branch_zero) {
+                const target: u16 = @intCast(op.value);
+                if (target > w.code_start and m.code[target].kind == .fetch)
+                    try std.testing.expectEqual(defs.OpKind.variable_address, m.code[target - 1].kind);
+            }
+        }
+    }
+    try m.interpretLine(": RUN 12 V ! 3 V +! V @ ;");
+    const run = m.words[try m.lookupOrFail("RUN")];
+    try std.testing.expectEqual(defs.OpKind.variable_store, m.code[run.code_start + 1].kind);
+    try std.testing.expectEqual(defs.OpKind.variable_add_store, m.code[run.code_start + 4].kind);
+    try std.testing.expectEqual(defs.OpKind.variable_fetch, m.code[run.code_start + 6].kind);
+    // Rebuilding is idempotent; a later range can introduce an earlier label.
+    m.fuseVariables(run.code_start, run.code_end);
+    const end = m.code_count;
+    _ = try m.emit(.{ .kind = .branch, .value = run.code_start + 7 });
+    try std.testing.expectEqual(defs.OpKind.variable_address, m.code[run.code_start + 6].kind);
+    m.code_count = end;
+    try m.interpretLine("RUN MARKER M : TEMP V @ ; M FORGET RUN : RUN 19 V ! V @ ; RUN");
+    try support.expectStack(m, &.{ 15, 19 });
+}
+
+test "direct variable writes preserve address registry full cell repair" {
+    const registry = @import("../core/address_registry.zig");
+    var oa = support.Output{};
+    var ob = support.Output{};
+    const p = try Pair.init(&oa, &ob, "AVARIABLE V : RUN HERE V ! 0 V +! ;");
+    defer p.deinit();
+    for ([_]*forth.State{ p.a, p.b }) |m| {
+        const address = m.words[try m.lookupOrFail("V")].value;
+        // A partial write damages the typed slot; full ! and +! repair it.
+        registry.written(m, address, 1, false);
+    }
+    try p.run(&oa, &ob, "RUN");
+    try std.testing.expectEqual(p.b.addresses.count, p.a.addresses.count);
+    try std.testing.expectEqualDeep(p.b.addresses.records[0..p.b.addresses.count], p.a.addresses.records[0..p.a.addresses.count]);
+}
+
+test "specialized data operations match canonical CALL errors PCs and messages" {
+    for (0..12) |variant| {
+        var oa = support.Output{};
+        var ob = support.Output{};
+        var p = try Pair.init(&oa, &ob, "VARIABLE V 7 VALUE N : RUN V @ ;");
+        defer p.deinit();
+        for ([_]*forth.State{ p.a, p.b }) |m| {
+            try m.interpretLine(switch (variant) {
+                0, 3, 6 => ": PROBE V @ ;",
+                1, 4, 7 => ": PROBE V ! ;",
+                2, 5, 8 => ": PROBE V +! ;",
+                else => ": PROBE N ;",
+            });
+            if (variant < 3 or variant == 9 or variant == 11) {
+                m.words[try m.lookupOrFail(if (variant >= 9) "N" else "V")].value = -1;
+                try m.push(9);
+            }
+            if ((variant >= 6 and variant <= 8) or variant >= 10) {
+                @memset(m.data_stack, 123);
+                m.data_depth = m.data_stack.len;
+            }
+        }
+        for (p.b.code[0..p.b.code_count]) |*op| if (defs.isDirectVariableOp(op.kind)) {
+            op.kind = .call;
+        };
+        p.compare_code = false;
+        try p.run(&oa, &ob, "PROBE");
+    }
+}

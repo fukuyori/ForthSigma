@@ -123,6 +123,9 @@ fn apply(state: *forth.State, work: *Workspace) void {
     @import("wordlists.zig").rebuildIndex(state);
     // Normalize first, then specialize against the newly installed word table.
     for (state.code[plan.code_base..state.code_count]) |*op| op.* = state.specializeCall(op.*);
+    @memset(state.direct_variable_references[plan.word_base..state.word_count], false);
+    state.fuseVariables(@intCast(plan.code_base), state.code_count);
+    state.protectVariableEntries(0);
     if (defs.debug_enabled) @import("words_debug.zig").noteBreakpoints(state);
     inline for (groups, 0..) |group, i| {
         appendGroup(state, work, group, work.groups_loaded[i]);

@@ -7,6 +7,7 @@ pub const Pair = struct {
     a: *forth.State,
     b: *forth.State,
     compare_unused_stack: bool = true,
+    compare_code: bool = true,
     report_errors: bool = true,
     pub fn init(oa: *support.Output, ob: *support.Output, source: []const u8) !Pair {
         const a = try support.createMachine(oa);
@@ -56,7 +57,7 @@ pub const Pair = struct {
         for (p.a.loop_stack[0..p.a.loop_depth], p.b.loop_stack[0..p.b.loop_depth]) |a, b| try std.testing.expectEqualDeep(b, a);
         try std.testing.expectEqualSlices(u8, p.b.memory[0..@intCast(p.b.data_here)], p.a.memory[0..@intCast(p.a.data_here)]);
         try std.testing.expectEqualSlices(u8, p.b.memory[@intCast(p.b.sizes.localsBase())..@intCast(p.b.locals_top)], p.a.memory[@intCast(p.a.sizes.localsBase())..@intCast(p.a.locals_top)]);
-        for (p.a.code[0..p.a.code_count], p.b.code[0..p.b.code_count]) |a, b| try std.testing.expectEqualDeep(b, a);
+        if (p.compare_code) for (p.a.code[0..p.a.code_count], p.b.code[0..p.b.code_count]) |a, b| try std.testing.expectEqualDeep(b, a);
         for (p.a.words[0..p.a.word_count], p.b.words[0..p.b.word_count]) |a, b| try std.testing.expectEqualDeep(b, a);
         try std.testing.expectEqualSlices(u8, p.b.names[0..p.b.names_used], p.a.names[0..p.a.names_used]);
         try std.testing.expectEqualSlices(u8, ob.bytes[0..ob.len], oa.bytes[0..oa.len]);

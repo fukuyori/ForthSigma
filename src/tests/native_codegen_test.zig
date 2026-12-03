@@ -331,3 +331,32 @@ test "native helpers preserve primitive versus builtin output error precedence" 
     try t.expectEqual(@as(usize, 0), m.data_depth);
     if (@import("build_options").debug) try t.expectEqual(@as(?u16, r.pc), m.outer_pc);
 }
+
+test "L1 data references retain the canonical CALL VM fallback" {
+    var out: support.Output = .{};
+    const m = try support.createMachine(&out);
+    defer support.destroyMachine(m);
+    m.native_limit = 0;
+    try m.interpretLine("VARIABLE V 7 VALUE N : ADDR V ; : READ V @ ; : WRITE 12 V ! ; : ADD 3 V +! ; : VAL N ;");
+    var cache: native.Cache = .{ .manager = .{ .api = .{}, .limit = 0 } };
+    defer cache.records.deinit(t.allocator);
+    m.native_cache = &cache;
+    defer m.native_cache = null;
+    for ([_][]const u8{ "ADDR", "READ", "WRITE", "ADD", "VAL" }) |name| {
+        const id = try m.lookupOrFail(name);
+        try certify(&cache, m, id);
+        try t.expectError(error.Ineligible, gen.analyzeWord(m, id));
+        var unit: native.Unit = .{};
+        try t.expectError(error.Ineligible, gen.compileL1(m, id, &unit, t.allocator));
+        try t.expect(unit.code.memory == null);
+        const w = m.words[id];
+        for (m.code[w.code_start..w.code_end]) |*op| {
+            if (defs.isDirectVariableOp(op.kind)) op.kind = .call;
+        }
+        // Exactly the pre-specialization representation: data word CALL followed
+        // by the retained primitive, which L1 did not support either.
+        try t.expectError(error.Ineligible, gen.analyzeWord(m, id));
+        try t.expectError(error.Ineligible, gen.compileL1(m, id, &unit, t.allocator));
+        try t.expect(unit.code.memory == null);
+    }
+}

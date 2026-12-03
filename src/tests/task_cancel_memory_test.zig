@@ -350,3 +350,55 @@ test "1373 variable stack preflight accepts exactly 64 KiB and rejects next cell
         try std.testing.expectEqual(@as(forth.Cell, 8192), vm.return_stack[0]);
     }
 }
+
+test "direct variable worker operations preserve grants readonly failures and PCs" {
+    const defs = @import("../core/defs.zig");
+    const Gate = struct {
+        fn check(_: *const anyopaque, accesses: []const permissions.Access, _: usize) bool {
+            for (accesses) |item| if (item.write) return false;
+            return true;
+        }
+    };
+    const gate: permissions.MemoryGate = .{ .context = &Gate{}, .check = Gate.check };
+    for ([_][]const u8{ "V", "V @", "12 V !", "3 V +!" }) |body| {
+        var out_a = support.Output{};
+        var out_b = support.Output{};
+        const ma = try support.createMachine(&out_a);
+        defer support.destroyMachine(ma);
+        const mb = try support.createMachine(&out_b);
+        defer support.destroyMachine(mb);
+        const source = try std.fmt.allocPrint(a, "VARIABLE V : JOB {s} ;", .{body});
+        defer a.free(source);
+        for ([_]*forth.State{ ma, mb }) |m| {
+            m.no_native_code = true;
+            try m.interpretLine(source);
+        }
+        for (mb.code[0..mb.code_count]) |*op| if (defs.isDirectVariableOp(op.kind)) {
+            op.kind = .call;
+        };
+        var token: base.Cancellation = .{};
+        const id = ma.lookup("JOB").?;
+        _ = try permissions.inspect(a, ma, id, .{ .memory_gate = &gate });
+        const actual = ma.runAsWorkerWithMemory(id, &token, .{ .memory_gate = &gate });
+        const expected = mb.runAsWorkerWithMemory(id, &token, .{ .memory_gate = &gate });
+        if (expected) |_| {
+            try actual;
+        } else |err| try std.testing.expectError(err, actual);
+        try std.testing.expectEqual(ma.failed_pc, mb.failed_pc);
+        try std.testing.expectEqualSlices(forth.Cell, ma.data_stack[0..ma.data_depth], mb.data_stack[0..mb.data_depth]);
+        // Read-only failure happens before consuming !/+! operands.
+        if (std.mem.indexOf(u8, body, "!") != null) {
+            try std.testing.expectError(error.InvalidAddress, actual);
+            try std.testing.expectEqual(@as(usize, 2), ma.data_depth);
+        }
+    }
+    // VALUE was not admitted by the original worker policy; its specialized
+    // representation must not bypass that restriction.
+    var output = support.Output{};
+    const vm = try support.createMachine(&output);
+    defer support.destroyMachine(vm);
+    try vm.interpretLine("7 VALUE N : JOB N ;");
+    try std.testing.expectError(error.Denied, permissions.inspect(a, vm, vm.lookup("JOB").?, .{}));
+    var token: base.Cancellation = .{};
+    try std.testing.expectError(error.InvalidExecutionToken, vm.runAsWorker(vm.lookup("JOB").?, &token));
+}

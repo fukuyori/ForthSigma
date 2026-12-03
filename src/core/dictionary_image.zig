@@ -203,7 +203,7 @@ pub fn appendImage(self: *State, source: *const State) RuntimeError!void {
             } else if (op.value >= source.builtin_count) {
                 op.value = @intCast(word_base + @as(usize, @intCast(op.value - source.builtin_count)));
             },
-            .call, .compile_call, .execution_token, .store_value, .add_value, .local_frame => if (op.value >= source.builtin_count) {
+            .call, .variable_address, .value_fetch, .variable_fetch, .variable_store, .variable_add_store, .compile_call, .execution_token, .store_value, .add_value, .local_frame => if (op.value >= source.builtin_count) {
                 op.value = @intCast(word_base + @as(usize, @intCast(op.value - source.builtin_count)));
             },
             .branch, .branch_zero, .do_loop, .q_do_loop, .loop, .plus_loop, .positive_do, .unsigned_positive_do, .negative_do, .unsigned_negative_do, .inclusive_negative_do, .unsigned_inclusive_negative_do, .for_loop, .memory_up_do, .memory_down_do, .negative_loop, .next_loop => {
@@ -267,6 +267,9 @@ pub fn appendImage(self: *State, source: *const State) RuntimeError!void {
     // The added words are the newest, so they go at the heads of their chains in order.
     for (word_base..self.word_count) |id| wordlists.indexWord(self, @intCast(id));
     self.code_count = @intCast(code_base + code_count);
+    @memset(self.direct_variable_references[word_base..self.word_count], false);
+    self.fuseVariables(@intCast(code_base), self.code_count);
+    self.protectVariableEntries(0);
     self.data_here += data_len;
     self.last_created_word = null;
     // The loaded image's graphics words count as loaded here too, unless this dictionary

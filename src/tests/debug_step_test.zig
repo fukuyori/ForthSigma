@@ -328,3 +328,23 @@ test "n goes into a colon definition called by another name" {
         \\;              ->
     , try stepped(machine, &output, "n\nu\n", "4 DBG C"));
 }
+
+test "DBG shows both canonical instructions of fused variable pairs" {
+    try support.skipWithout(&.{.debug});
+    const defs = @import("../core/defs.zig");
+    var oa = Output{};
+    var ob = Output{};
+    const ma = try createMachine(&oa);
+    defer destroyMachine(ma);
+    const mb = try createMachine(&ob);
+    defer destroyMachine(mb);
+    for ([_]*forth.State{ ma, mb }) |m| try m.interpretLine("VARIABLE V 7 VALUE N : RUN 12 V ! 3 V +! V @ N ;");
+    for (mb.code[0..mb.code_count]) |*op| if (defs.isDirectVariableOp(op.kind)) {
+        op.kind = .call;
+    };
+    _ = try stepped(ma, &oa, support.repeat("\n", 128), "DBG RUN");
+    _ = try stepped(mb, &ob, support.repeat("\n", 128), "DBG RUN");
+    try std.testing.expectEqualStrings(oa.written(), ob.written());
+    try expectStack(ma, &.{ 15, 7 });
+    try expectStack(mb, &.{ 15, 7 });
+}

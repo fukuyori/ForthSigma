@@ -1470,10 +1470,16 @@ pub const OpKind = enum {
     f_swap,
     f_over,
     execute,
+    // Runtime specializations are never serialized; keep canonical tag numbers.
+    variable_address,
+    value_fetch,
+    variable_fetch,
+    variable_store,
+    variable_add_store,
 };
 
 pub fn isPrimitiveOp(kind: OpKind) bool {
-    return @backingInt(kind) >= @backingInt(OpKind.dup);
+    return @backingInt(kind) >= @backingInt(OpKind.dup) and @backingInt(kind) <= @backingInt(OpKind.execute);
 }
 
 pub fn primitiveBuiltin(comptime kind: OpKind) Builtin {
@@ -1502,6 +1508,13 @@ pub const Local = struct {
     variable: bool = false,
     offset: u16 = 0,
 };
+
+pub fn isDirectVariableOp(kind: OpKind) bool {
+    return switch (kind) {
+        .variable_address, .value_fetch, .variable_fetch, .variable_store, .variable_add_store => true,
+        else => false,
+    };
+}
 
 pub const Op = struct { kind: OpKind, value: Cell = 0 };
 

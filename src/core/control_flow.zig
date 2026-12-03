@@ -19,6 +19,7 @@ pub fn requireCompiling(self: *State) RuntimeError!void {
 pub fn pushControl(self: *State, kind: ControlKind, address: u16) RuntimeError!void {
     try self.requireCompiling();
     if (self.control_depth == max_controls) return error.ControlStackOverflow;
+    if (kind == .begin_loop) self.unfuseTarget(address);
     self.control_stack[self.control_depth] = .{ .kind = kind, .address = address, .locals = @intCast(self.local_count) };
     self.control_depth += 1;
 }

@@ -49,7 +49,7 @@ pub fn checkWord(self: anytype, id: u16) RuntimeError!void {
 pub fn checkOp(self: anytype, op: Op) RuntimeError!void {
     switch (op.kind) {
         .do_loop, .q_do_loop, .loop, .plus_loop, .leave, .positive_do, .unsigned_positive_do, .negative_do, .unsigned_negative_do, .inclusive_negative_do, .unsigned_inclusive_negative_do, .for_loop, .memory_up_do, .memory_down_do, .negative_loop, .next_loop, .execute, .local_execute, .does => return error.InvalidExecutionToken,
-        .call, .call_colon => {
+        .call, .call_colon, .variable_address, .value_fetch, .variable_fetch, .variable_store, .variable_add_store => {
             const id = if (inline_calls.isInline(op)) inline_calls.wordId(op.value) else try self.wordId(op.value);
             try checkWord(self, id);
         },

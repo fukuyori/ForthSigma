@@ -339,7 +339,7 @@ pub const Lint = struct {
     fn operationEffect(self: *Lint, machine: *State, op: defs.Op) Effect {
         const unknown = Effect{};
         return switch (op.kind) {
-            .call, .call_colon => {
+            .call, .call_colon, .variable_address, .value_fetch, .variable_fetch, .variable_store, .variable_add_store => {
                 // The copied code of a short definition follows its mark.
                 if (inline_calls.isInline(op)) return fixed(0, 0);
                 if (op.value < 0 or op.value >= machine.word_count) return unknown;

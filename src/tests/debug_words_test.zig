@@ -572,3 +572,49 @@ test "~~VARIABLE shows a use that a word made by POSTPONE compiles" {
     try std.testing.expectEqual(@as(usize, 2), std.mem.count(u8, text, "`V \n"));
     try std.testing.expect(std.mem.indexOf(u8, text, "<1> #3 `V \n") != null);
 }
+
+test "fused data words retain canonical trace profile counts and failure backtraces" {
+    try support.skipWithout(&.{.debug});
+    const defs = @import("../core/defs.zig");
+    var oa = Output{};
+    var ob = Output{};
+    const ma = try createMachine(&oa);
+    defer destroyMachine(ma);
+    const mb = try createMachine(&ob);
+    defer destroyMachine(mb);
+    const pa = try std.testing.allocator.create(forth.Profile);
+    defer std.testing.allocator.destroy(pa);
+    const pb = try std.testing.allocator.create(forth.Profile);
+    defer std.testing.allocator.destroy(pb);
+    for ([_]*forth.State{ ma, mb }) |m| {
+        m.no_native_code = true;
+        try m.interpretLine("VARIABLE V 7 VALUE N : RUN 12 V ! 3 V +! V @ N ; : BAD V ! ;");
+    }
+    for (mb.code[0..mb.code_count]) |*op| if (defs.isDirectVariableOp(op.kind)) {
+        op.kind = .call;
+    };
+    pa.reset();
+    pb.reset();
+    ma.profile = pa;
+    mb.profile = pb;
+    ma.tracing = true;
+    mb.tracing = true;
+    try ma.interpretLine("RUN");
+    try mb.interpretLine("RUN");
+    const run = ma.words[try ma.lookupOrFail("RUN")];
+    try std.testing.expectEqual(@as(u64, 10), pa.operations);
+    try std.testing.expectEqual(pa.operations, pb.operations);
+    for (pa.op_counts[run.code_start..run.code_end], pb.op_counts[run.code_start..run.code_end]) |a, b| {
+        try std.testing.expectEqual(@as(u64, 1), a);
+        try std.testing.expectEqual(a, b);
+    }
+    ma.data_depth = 0;
+    mb.data_depth = 0;
+    try std.testing.expectError(error.StackUnderflow, ma.interpretLine("BAD"));
+    try std.testing.expectError(error.StackUnderflow, mb.interpretLine("BAD"));
+    try std.testing.expectEqual(ma.failed_pc, mb.failed_pc);
+    ma.report(error.StackUnderflow);
+    mb.report(error.StackUnderflow);
+    try std.testing.expectEqualStrings(oa.written(), ob.written());
+    try std.testing.expectEqualStrings(oa.stderr_bytes[0..oa.stderr_len], ob.stderr_bytes[0..ob.stderr_len]);
+}

@@ -73,3 +73,26 @@ test "State encoder preserves shared cyclic heap records and excludes raw orphan
         try std.testing.expectEqual(@as(u64, 80), view.header.heap_bytes);
     }
 }
+
+test "direct data operation images contain only canonical calls" {
+    const defs = @import("../core/defs.zig");
+    var output = support.Output{};
+    const machine = try support.createMachine(&output);
+    defer support.destroyMachine(machine);
+    try machine.interpretLine("VARIABLE V 7 VALUE N : RUN 12 V ! 3 V +! V @ N ;");
+    var workspace: encoder.Workspace = undefined;
+    const length = try encoder.measure(machine, &workspace);
+    const bytes = try std.testing.allocator.alloc(u8, length);
+    defer std.testing.allocator.free(bytes);
+    _ = try encoder.encode(machine, bytes, &workspace);
+    var validation: format.Workspace = undefined;
+    const view = try format.parse(bytes, &validation);
+    var direct_calls: usize = 0;
+    for (0..view.header.code_count) |i| {
+        const op = std.mem.bytesToValue(defs.Op, view.code[i * @sizeOf(defs.Op) ..][0..@sizeOf(defs.Op)]);
+        try std.testing.expect(!defs.isDirectVariableOp(op.kind));
+        try std.testing.expect(op.kind != .call_colon);
+        if (op.kind == .call and (op.value == machine.lookup("V").? or op.value == machine.lookup("N").?)) direct_calls += 1;
+    }
+    try std.testing.expectEqual(@as(usize, 4), direct_calls);
+}
