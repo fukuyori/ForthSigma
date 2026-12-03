@@ -1476,6 +1476,9 @@ pub const OpKind = enum {
     variable_fetch,
     variable_store,
     variable_add_store,
+    local_cell_store,
+    local_cell_fetch,
+    local_frame_cells,
 };
 
 pub fn isPrimitiveOp(kind: OpKind) bool {
@@ -1517,6 +1520,20 @@ pub fn isDirectVariableOp(kind: OpKind) bool {
 }
 
 pub const Op = struct { kind: OpKind, value: Cell = 0 };
+
+pub fn isSpecializedLocal(kind: OpKind) bool {
+    return kind == .local_cell_store or kind == .local_cell_fetch or kind == .local_frame_cells;
+}
+
+/// Runtime local operands retain byte offsets; frame metadata is derived from code.
+pub fn canonicalLocal(op: Op) Op {
+    return switch (op.kind) {
+        .local_cell_store => .{ .kind = .local_store, .value = op.value },
+        .local_cell_fetch => .{ .kind = .local_fetch, .value = op.value },
+        .local_frame_cells => .{ .kind = .local_frame, .value = op.value & 0xffff },
+        else => op,
+    };
+}
 
 pub const ControlKind = enum { if_branch, else_branch, begin_loop, while_branch, do_loop, case_start, of_branch, endof_branch };
 

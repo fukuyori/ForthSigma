@@ -1512,3 +1512,41 @@ test "specialized data operations match canonical CALL errors PCs and messages" 
         try p.run(&oa, &ob, "PROBE");
     }
 }
+
+test "specialized locals preserve zero ranges partial initialization and byte offsets" {
+    for ([_][]const u8{
+        ": A {: a b | c :} a b + TO c c ; : RUN A ;",
+        ": A {: a b :} a b ; : RUN A ;",
+        ": A {: a b :} a b 10 {: c | d :} c d ; : RUN A ;",
+        ": A {: D: wide W: x | C^ ch W^ addr :} wide x ch C@ addr @ ; : RUN A ;",
+        ": A {: a | b :} a TO b b 2 * TO a a ; : RUN A ;",
+    }) |source| {
+        for (0..5) |arguments| {
+            var oa = support.Output{};
+            var ob = support.Output{};
+            const p = try Pair.init(&oa, &ob, source);
+            defer p.deinit();
+            for ([_]*forth.State{ p.a, p.b }) |m| {
+                @memset(m.memory[@intCast(m.sizes.localsBase())..@intCast(m.sizes.localsEnd())], 0xa5);
+                for (0..arguments) |i| try m.push(@intCast(i + 11));
+            }
+            try p.run(&oa, &ob, "RUN");
+            try std.testing.expectEqualSlices(u8, p.b.memory[@intCast(p.b.sizes.localsBase())..@intCast(p.b.sizes.localsEnd())], p.a.memory[@intCast(p.a.sizes.localsBase())..@intCast(p.a.sizes.localsEnd())]);
+        }
+    }
+}
+
+test "specialized local stores still notify registered local memory" {
+    const registry = @import("../core/address_registry.zig");
+    var oa = support.Output{};
+    var ob = support.Output{};
+    const p = try Pair.init(&oa, &ob, ": RUN 17 {: a :} a ;");
+    defer p.deinit();
+    for ([_]*forth.State{ p.a, p.b }) |m| {
+        try m.writeCell(m.locals_top, 0);
+        try registry.registerMemory(m, m.locals_top);
+        for (0..40) |_| try m.writeCell(m.locals_top, 0);
+    }
+    try p.run(&oa, &ob, "RUN");
+    try std.testing.expectEqualDeep(p.b.addresses.records[0], p.a.addresses.records[0]);
+}

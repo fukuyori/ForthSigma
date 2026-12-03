@@ -38,7 +38,10 @@ const Data = struct {
         return self.state.readCell(address);
     }
     pub inline fn writeCell(self: *Data, address: Cell, value: Cell) Error!void {
-        try self.state.writeCell(address, value);
+        const start = try self.state.memoryAddress(address, map.cell_size);
+        @import("std").mem.writeInt(Cell, self.state.memory[start..][0..map.cell_size], value, .little);
+        const registry = @import("address_registry.zig");
+        if (registry.mayOverlap(self.state, address)) registry.written(self.state, address, map.cell_size, true);
     }
     pub const binary = @import("integer_math.zig").binary;
     pub inline fn pop(self: *Data) Error!Cell {
@@ -151,7 +154,7 @@ inline fn leaveColon(self: *forth.State, boundary: *Boundary, pc: usize, depth: 
 pub const Class = enum { direct, slow, control, handoff };
 pub fn classify(kind: defs.OpKind) Class {
     return switch (kind) {
-        .branch, .branch_zero, .dup, .drop, .swap, .over, .rot, .nip, .tuck, .two_dup, .two_drop, .sub, .equal, .not_equal, .less, .greater, .zero_equal, .zero_less, .bit_or, .bit_xor, .bit_complement, .negate, .one_plus, .one_minus, .cells, .cell_plus, .two_star, .two_slash, .lshift, .rshift, .q_do_loop, .plus_loop, .leave, .index_2, .local_frame, .local_store, .local_fetch, .local_address, .literal, .index, .do_loop, .loop, .fetch, .add, .mul, .bit_and, .store, .add_store, .call, .call_colon, .variable_address, .value_fetch, .variable_fetch, .variable_store, .variable_add_store, .exit => .direct,
+        .branch, .branch_zero, .dup, .drop, .swap, .over, .rot, .nip, .tuck, .two_dup, .two_drop, .sub, .equal, .not_equal, .less, .greater, .zero_equal, .zero_less, .bit_or, .bit_xor, .bit_complement, .negate, .one_plus, .one_minus, .cells, .cell_plus, .two_star, .two_slash, .lshift, .rshift, .q_do_loop, .plus_loop, .leave, .index_2, .local_frame_cells, .local_cell_store, .local_cell_fetch, .local_frame, .local_store, .local_fetch, .local_address, .literal, .index, .do_loop, .loop, .fetch, .add, .mul, .bit_and, .store, .add_store, .call, .call_colon, .variable_address, .value_fetch, .variable_fetch, .variable_store, .variable_add_store, .exit => .direct,
         .compile_call, .builtin, .float_literal, .execution_token, .store_value, .add_value, .call_builtin, .print_string, .counted_string, .abort_string, .string_literal, .to_r, .from_r, .r_fetch, .cfetch, .cstore, .f_add, .f_sub, .f_mul, .f_div, .f_dup, .f_drop, .f_swap, .f_over => .slow,
         .does, .local_execute, .positive_do, .unsigned_positive_do, .negative_do, .unsigned_negative_do, .inclusive_negative_do, .unsigned_inclusive_negative_do, .for_loop, .memory_up_do, .memory_down_do, .negative_loop, .next_loop, .execute => .control,
     };
@@ -423,6 +426,44 @@ noinline fn runHot(self: *forth.State, boundary: *Boundary) align(64) HotResult 
             if (!frame.leave_keeps_frame) loop_depth -= 1;
             pc = frame.exit_pc;
             if (pc -% range_start >= range_len) return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self));
+            continue :dispatch (next(self, pc));
+        },
+        .local_frame_cells => {
+            const operand = self.code[pc].value;
+            pc += 1;
+            if (boundary.running.locals_frame == 0) {
+                const size: usize = @intCast((operand >> 16) & 0xffff);
+                if (self.sizes.localsEnd() - self.locals_top < size) return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, error.ReturnStackOverflow));
+                const prefix: usize = @intCast(operand >> 32);
+                // With missing arguments the canonical frame is fully zeroed
+                // before any store pops, including a failing store.
+                const skip = if (depth >= prefix / map.cell_size) prefix else 0;
+                const start: usize = @intCast(self.locals_top);
+                const bytes = self.memory[start + skip .. start + size];
+                // Keep the common tiny ranges out of an external memset call.
+                switch (bytes.len) {
+                    0 => {},
+                    8 => @import("std").mem.writeInt(Cell, bytes[0..8], 0, .little),
+                    16 => @memset(bytes[0..16], 0),
+                    else => @memset(bytes, 0),
+                }
+                boundary.running.locals_frame = self.locals_top;
+                self.locals_top += @intCast(size);
+            }
+            continue :dispatch (next(self, pc));
+        },
+        inline .local_cell_store, .local_cell_fetch => |kind| {
+            const offset = self.code[pc].value;
+            pc += 1;
+            if (boundary.running.locals_frame == 0) return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, error.InvalidAddress));
+            const address = boundary.running.locals_frame + offset;
+            var data = Data{ .state = self, .data_stack = stack, .data_depth = depth };
+            const result = if (kind == .local_cell_store)
+                @import("local_variables.zig").storeCell(&data, address)
+            else
+                @import("local_variables.zig").fetchCell(&data, address);
+            depth = data.data_depth;
+            result catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
             continue :dispatch (next(self, pc));
         },
         .local_frame => {

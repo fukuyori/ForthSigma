@@ -336,7 +336,8 @@ pub const Lint = struct {
     }
 
     /// What one operation does to the stacks.
-    fn operationEffect(self: *Lint, machine: *State, op: defs.Op) Effect {
+    fn operationEffect(self: *Lint, machine: *State, original: defs.Op) Effect {
+        const op = defs.canonicalLocal(original);
         const unknown = Effect{};
         return switch (op.kind) {
             .call, .call_colon, .variable_address, .value_fetch, .variable_fetch, .variable_store, .variable_add_store => {
@@ -361,6 +362,7 @@ pub const Lint = struct {
                     else => fixed(1, 0),
                 };
             },
+            .local_frame_cells, .local_cell_store, .local_cell_fetch => unreachable,
             .local_store, .local_fetch => {
                 const kind: defs.LocalKind = @fromBackingInt(@intCast(op.value >> 32));
                 const store = op.kind == .local_store;

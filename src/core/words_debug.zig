@@ -437,12 +437,12 @@ pub fn step(self: *State, pc: u16, end_pc: u16) RuntimeError!void {
         switch (key) {
             '\n', '\r' => {
                 if (key == '\n' and after_cr) continue;
-                const op = self.code[pc];
+                const op = defs.canonicalLocal(self.code[pc]);
                 if (inline_calls.isInline(op)) self.step_skip_end = pc + inline_calls.span(op.value);
                 return;
             },
             'n', 'N' => {
-                const op = self.code[pc];
+                const op = defs.canonicalLocal(self.code[pc]);
                 if (inline_calls.isInline(op)) {
                     // The copied operations follow in this definition. Deeper than the
                     // ends that are kept, it is one step.
@@ -518,7 +518,7 @@ fn showStepStack(self: *State) void {
 /// What the operation at `pc` is called in a step: the word it runs, the number it
 /// pushes, or the control word it came from.
 fn operationName(self: *State, pc: u16, end_pc: u16, buffer: []u8) []const u8 {
-    const op = self.code[pc];
+    const op = defs.canonicalLocal(self.code[pc]);
     const named: struct { []const u8, ?Cell } = switch (op.kind) {
         .call, .call_builtin, .call_colon, .variable_address, .value_fetch, .variable_fetch, .variable_store, .variable_add_store => .{ "", if (inline_calls.isInline(op)) inline_calls.wordId(op.value) else op.value },
         .compile_call => .{ "POSTPONE ", op.value },

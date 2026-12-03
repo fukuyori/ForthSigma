@@ -163,7 +163,7 @@ pub fn seeBody(self: *State, start: u16, end: u16) RuntimeError!void {
         }
     }
     for (start..stop) |pc| {
-        const op = self.code[pc];
+        const op = defs.canonicalLocal(self.code[pc]);
         if (op.kind != .branch_zero) continue;
         const target: usize = @intCast(op.value);
         if (target < start or target > stop) continue;
@@ -192,7 +192,7 @@ pub fn seeBody(self: *State, start: u16, end: u16) RuntimeError!void {
         thens[target] += 1;
     }
     for (start..stop) |pc| {
-        const op = self.code[pc];
+        const op = defs.canonicalLocal(self.code[pc]);
         if (op.kind != .branch or roles[pc] != .plain) continue;
         const target: usize = @intCast(op.value);
         if (target >= start and target <= pc) {
@@ -248,7 +248,7 @@ pub fn builtinName(builtin: Builtin) []const u8 {
 }
 
 pub fn seeOperation(self: *State, out: *SeeOutput, pc: usize, role: SeeRole, start: usize) RuntimeError!void {
-    const op = self.code[pc];
+    const op = defs.canonicalLocal(self.code[pc]);
     var offset_text: [24]u8 = undefined;
     switch (op.kind) {
         .call, .call_builtin, .call_colon, .variable_address, .value_fetch, .variable_fetch, .variable_store, .variable_add_store => out.text(&.{self.seeName(if (inline_calls.isInline(op)) inline_calls.wordId(op.value) else op.value)}),
@@ -316,6 +316,7 @@ pub fn seeOperation(self: *State, out: *SeeOutput, pc: usize, role: SeeRole, sta
         },
         .does => out.text(&.{"DOES>"}),
         .exit => out.text(&.{"EXIT"}),
+        .local_frame_cells, .local_cell_store, .local_cell_fetch => unreachable,
         .local_frame => {},
         .local_store, .local_fetch, .local_address, .local_execute => {
             const slot = std.fmt.bufPrint(&offset_text, "L#{d}", .{@divTrunc(op.value & 0xffff_ffff, cell_size)}) catch unreachable;

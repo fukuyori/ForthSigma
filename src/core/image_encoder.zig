@@ -33,7 +33,7 @@ pub fn encode(state: *forth.State, output: []u8, workspace: *Workspace) RuntimeE
     }
     var inline_end: usize = 0;
     for (state.code[0..state.code_count], 0..) |original, index| {
-        var op = original;
+        var op = defs.canonicalLocal(original);
         if (index < inline_end) {
             op = .{ .kind = .branch, .value = @intCast(inline_end) };
         } else if (inline_calls.isInline(op)) {

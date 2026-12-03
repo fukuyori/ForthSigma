@@ -124,6 +124,7 @@ fn apply(state: *forth.State, work: *Workspace) void {
     // Normalize first, then specialize against the newly installed word table.
     for (state.code[plan.code_base..state.code_count]) |*op| op.* = state.specializeCall(op.*);
     @memset(state.direct_variable_references[plan.word_base..state.word_count], false);
+    @import("local_variables.zig").specialize(state, plan.code_base, state.code_count);
     state.fuseVariables(@intCast(plan.code_base), state.code_count);
     state.protectVariableEntries(0);
     if (defs.debug_enabled) @import("words_debug.zig").noteBreakpoints(state);

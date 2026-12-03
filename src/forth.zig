@@ -2280,7 +2280,7 @@ pub const State = struct {
                 }
                 continue;
             }
-            const op = self.code[pc];
+            const op = defs.canonicalLocal(self.code[pc]);
             if (worker) {
                 until_poll -= 1;
                 try task_policy.checkOp(self, op);
@@ -2577,6 +2577,7 @@ pub const State = struct {
                         if (!try self.returnToCaller(&boundary_running, entry_frames)) return;
                     }
                 },
+                .local_frame_cells, .local_cell_store, .local_cell_fetch => unreachable,
                 .local_frame => if (running.locals_frame == 0) {
                     const size = self.words[try self.wordId(op.value)].locals_size;
                     if (self.sizes.localsEnd() - self.locals_top < size) return error.ReturnStackOverflow;

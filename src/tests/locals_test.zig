@@ -237,3 +237,49 @@ test "locals are visible only where every path passes their declaration, as in g
     }
     try std.testing.expectEqualStrings("x ?\nx ?\nx ?\nx ?\nx ?\nz ?\n", output.written());
 }
+
+test "local specialization has canonical images SEE and operation counts" {
+    try support.skipWithout(&.{ .image, .debug });
+    const defs = @import("../core/defs.zig");
+    var oa = Output{};
+    var ob = Output{};
+    const a = try createMachine(&oa);
+    defer destroyMachine(a);
+    const b = try createMachine(&ob);
+    defer destroyMachine(b);
+    const source = ": A {: a b | c :} a b + TO c c ; : MIX {: D: wide W: n :} wide n ;";
+    try a.interpretLine(source);
+    try b.interpretLine(source);
+    var specialized: usize = 0;
+    for (b.code[0..b.code_count]) |*op| {
+        if (defs.isSpecializedLocal(op.kind)) specialized += 1;
+        op.* = defs.canonicalLocal(op.*);
+    }
+    try std.testing.expect(specialized > 0);
+    const image_a = try std.testing.allocator.alloc(u8, forth.State.imageCapacity(.small));
+    defer std.testing.allocator.free(image_a);
+    const image_b = try std.testing.allocator.alloc(u8, image_a.len);
+    defer std.testing.allocator.free(image_b);
+    const len_a = try a.encodeImage(image_a);
+    const len_b = try b.encodeImage(image_b);
+    try std.testing.expectEqualSlices(u8, image_b[0..len_b], image_a[0..len_a]);
+    try a.restoreImage(image_a[0..len_a]);
+    const pa = try std.testing.allocator.create(forth.Profile);
+    defer std.testing.allocator.destroy(pa);
+    const pb = try std.testing.allocator.create(forth.Profile);
+    defer std.testing.allocator.destroy(pb);
+    pa.reset();
+    pb.reset();
+    a.profile = pa;
+    b.profile = pb;
+    a.tracing = true;
+    b.tracing = true;
+    try a.interpretLine("3 7 A 10. 5 MIX" ++ support.see(" SEE A SEE MIX"));
+    try b.interpretLine("3 7 A 10. 5 MIX" ++ support.see(" SEE A SEE MIX"));
+    try expectStack(a, &.{ 10, 10, 0, 5 });
+    try expectStack(b, &.{ 10, 10, 0, 5 });
+    try std.testing.expectEqualStrings(ob.written(), oa.written());
+    try std.testing.expectEqualSlices(u8, ob.stderr_bytes[0..ob.stderr_len], oa.stderr_bytes[0..oa.stderr_len]);
+    try std.testing.expectEqual(pa.operations, pb.operations);
+    try std.testing.expectEqualSlices(u64, &pa.op_counts, &pb.op_counts);
+}

@@ -194,7 +194,7 @@ pub fn appendImage(self: *State, source: *const State) RuntimeError!void {
     }
 
     for (source.code[0..source.code_count], 0..) |original, offset| {
-        var op = original;
+        var op = defs.canonicalLocal(original);
         switch (op.kind) {
             .call_colon => if (inline_calls.isInline(op)) {
                 const id = inline_calls.wordId(op.value);
@@ -212,6 +212,7 @@ pub fn appendImage(self: *State, source: *const State) RuntimeError!void {
             .print_string, .string_literal, .counted_string, .abort_string => {
                 op.value += data_delta;
             },
+            .local_frame_cells, .local_cell_store, .local_cell_fetch => unreachable,
             .builtin, .call_builtin, .literal, .float_literal, .leave, .does, .exit, .local_store, .local_fetch, .local_address, .local_execute => {},
             inline else => |kind| {
                 _ = comptime defs.primitiveBuiltin(kind);
@@ -268,6 +269,7 @@ pub fn appendImage(self: *State, source: *const State) RuntimeError!void {
     for (word_base..self.word_count) |id| wordlists.indexWord(self, @intCast(id));
     self.code_count = @intCast(code_base + code_count);
     @memset(self.direct_variable_references[word_base..self.word_count], false);
+    @import("local_variables.zig").specialize(self, code_base, self.code_count);
     self.fuseVariables(@intCast(code_base), self.code_count);
     self.protectVariableEntries(0);
     self.data_here += data_len;

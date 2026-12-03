@@ -145,3 +145,32 @@ pub inline fn storeCell(self: anytype, address: Cell) RuntimeError!void {
 pub inline fn fetchCell(self: anytype, address: Cell) RuntimeError!void {
     try self.push(try self.readCell(address));
 }
+
+/// Derive runtime-only tags without adding/removing operations or changing PCs.
+/// Only an immediately following, complete cell-store prefix may avoid zero fill.
+pub fn specialize(self: *State, start: usize, end: usize) void {
+    for (self.code[start..end], start..) |*op, pc| {
+        if (op.kind == .local_frame and op.value >= 0 and op.value < self.word_count) {
+            const size = self.words[@intCast(op.value)].locals_size;
+            var prefix: Cell = 0;
+            if (pc + 1 < end) {
+                const first = defs.canonicalLocal(self.code[pc + 1]);
+                if (first.kind == .local_store and first.value >> 32 == 0 and first.value < size and @mod(first.value, cell_size) == 0) {
+                    var remaining = first.value + cell_size;
+                    var next_pc = pc + 1;
+                    while (remaining > 0 and next_pc < end) : (next_pc += 1) {
+                        const store = defs.canonicalLocal(self.code[next_pc]);
+                        if (store.kind != .local_store or store.value != remaining - cell_size) break;
+                        remaining -= cell_size;
+                    }
+                    if (remaining == 0) prefix = first.value + cell_size;
+                }
+            }
+            op.* = .{ .kind = .local_frame_cells, .value = op.value | (@as(Cell, size) << 16) | (prefix << 32) };
+        } else if (op.kind == .local_store and op.value >> 32 == 0) {
+            op.kind = .local_cell_store;
+        } else if (op.kind == .local_fetch and op.value >> 32 == 0) {
+            op.kind = .local_cell_fetch;
+        }
+    }
+}

@@ -105,6 +105,18 @@ fn overlaps(a: Cell, length: usize, slot: Cell) bool {
     return @as(i128, a) < @as(i128, slot) + 8 and @as(i128, a) + length > slot;
 }
 
+/// A clean index also proves that writes above all registered slots need no
+/// notification. In particular, ordinary locals live beyond dictionary/heap slots.
+/// Dirty indexes and explicitly registered local slots retain the full path.
+pub inline fn mayOverlap(self: *const State, address: Cell) bool {
+    const registry = &self.addresses;
+    if (registry.count == 0) return false;
+    if (registry.index_dirty) return true;
+    if (registry.memory_count == 0) return false;
+    const last = registry.records[registry.memory_order[registry.memory_count - 1]].slot;
+    return address < last + 8;
+}
+
 /// Called after writes. Only an exact full-cell replacement repairs a typed slot.
 pub fn written(self: *State, address: Cell, length: usize, full_cell: bool) void {
     if (length == 0 or self.addresses.count == 0) return;
