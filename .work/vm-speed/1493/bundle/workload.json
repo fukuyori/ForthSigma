@@ -1,0 +1,23 @@
+{
+  "name": "arduboy-1943-e2",
+  "rom": "emu/roms/ArduboyCollection/Arcade/1943/1943.hex",
+  "rom_sha256": "6802d7442d26a7f29727a7d8184a13666bb60d20c9fc7dc03377a1824e029b1e",
+  "requested_cycles": 160000,
+  "buttons": "reset defaults: all released; no host input",
+  "seed": "reset default 1; no host entropy",
+  "state_fields": [
+    "actual_cycles",
+    "pc",
+    "gddram_fnv1a32",
+    "snapshot_bytes",
+    "snapshot_fnv1a32"
+  ],
+  "expected_state": [
+    160001,
+    13349,
+    521235909,
+    189034,
+    896960056
+  ],
+  "reference": ".work/vm-speed/e2/bench/arduboy-speed.fs and arduboy-s{1,2}.json"
+}
