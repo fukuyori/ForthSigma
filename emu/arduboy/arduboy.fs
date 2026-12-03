@@ -28,6 +28,7 @@ INCLUDE emu/arduboy/peripherals/irq.fs
 INCLUDE emu/arduboy/ssd1306.fs
 INCLUDE emu/arduboy/sound.fs
 INCLUDE emu/arduboy/peripherals/gpio.fs
+' AB@GPIO-OUTPUT AB@IRQ-DEFER-OUTPUT-XT !
 INCLUDE emu/arduboy/peripherals/usb.fs
 INCLUDE emu/arduboy/snapshot.fs
 \ Predicate ( -- flag ), true means stop before STEP. IRQ/wake is not an
