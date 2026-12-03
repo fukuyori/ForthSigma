@@ -5,7 +5,7 @@
 ### 状態
 
 - main の最新は 1492 の本実装 `abb589d` と、この引き継ぎ。作業ツリーはきれい。
-- **待っていること：Ryzen 7 7700 での 1492 の測定。** 一式 `.work/vm-speed/1492-linux/full-bundle.tar.gz`（Windows 機の WSL で展開して `bash full-bundle/run.sh`、2〜5分）。表の full/base（整列なしの列）で、変数を使わない項目が 1.0 前後なら、1492 を完了にしてよいか利用者に確認する（tque 1492 は進捗 90%）。
+- **待っていること：Ryzen 7 7700 での 1492 の測定。** 一式はリポジトリに入れた `.work/vm-speed/1492-linux/full-bundle/`（.work は無視の対象なので `git add -f` で追加。WSL のチェックアウトで pull して `bash .work/vm-speed/1492-linux/full-bundle/run.sh`、3〜5分。1943 の ROM があれば Arduboy の固定負荷も測る）。表の full/base で、変数を使わない項目が 1.0 前後なら、1492 を完了にしてよいか利用者に確認する（tque 1492 は進捗 90%）。
 - Ryzen 7 7700 での分岐の整列の測定は 2026-12-03 に終えた（下の「Ryzen での結果」）。**利用者の決定（2026-12-03）：整列はビルドに組み込まない**（DECISIONS.md の「分岐の整列をビルドに入れない」）。
 - 利用者の指示：**ビルドに組み込むのは、ほかの CPU で測ってから**。Ryzen で「all/base」が 1.0 を大きく超えなければ、組み込むタスクを作って codex に頼む予定だった（Linux・Windows の x86_64 のビルド。Apple M5 は arm64 なので対象外）。
 
