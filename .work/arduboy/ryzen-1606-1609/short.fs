@@ -1,0 +1,12 @@
+\ Fixed E2 game workload. No window, audio sink, wall clock or host input.
+INCLUDE emu/arduboy/arduboy.fs
+ALSO ARDUBOY DECIMAL
+S" emu/roms/ArduboyCollection/Arcade/1943/1943.hex" AB-LOAD
+CREATE SNAP 262144 ALLOT
+: HASH ( a n -- h ) 2166136261 ROT ROT OVER + SWAP ?DO I C@ XOR 16777619 * 4294967295 AND LOOP ;
+." BENCH-READY" CR KEY DROP
+160000 AB-RUN-CYCLES
+." BENCH-DONE " . CR KEY DROP
+." BENCH-STATE " AB-PC@ . AB-GDDRAM HASH .
+SNAP 262144 AB-SNAPSHOT DUP . SNAP SWAP HASH . CR
+KEY DROP BYE
