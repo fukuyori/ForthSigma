@@ -1649,3 +1649,74 @@ test "float writes match canonical cell writes and notification state" {
         }
     }
 }
+
+test "float dispatch locals preserve errors CATCH EXECUTE and handoff" {
+    if (!defs.float_enabled) return error.SkipZigTest;
+    const sources = [_][]const u8{
+        ": RUN 1e F+ ;",
+        ": RUN 1e FDROP FDROP ;",
+        ": RUN 1e FSWAP ;",
+        ": RUN 1e FOVER ;",
+        ": RUN 1e FDROP FDUP ;",
+        ": RUN 1e 2e FOVER FSWAP F+ F* ;",
+        ": BAD FDROP -42 THROW ; : RUN 7e ['] BAD CATCH 3e F+ ;",
+        ": BAD 2e F+ ; : RUN 7e ['] BAD CATCH 3e F+ ;",
+        ": BAD F+ ; : RUN 7e ['] BAD CATCH 3e F+ ;",
+        ": RUN 3e 4e ['] F+ EXECUTE 2e ['] F* EXECUTE ;",
+        ": STEP 1e F+ 2e F* ; : RUN 3e ['] STEP EXECUTE 5e F+ ;",
+        ": RUN 2e { F: x } x 3e F+ TO x x ;",
+        ": RUN 2e { F^ x } 3e x F! x F@ 4e F+ ;",
+        "1e FVALUE V : RUN 2e TO V V 3e F+ ;",
+    };
+    for (sources) |source| {
+        var oa = support.Output{};
+        var ob = support.Output{};
+        const p = try Pair.init(&oa, &ob, source);
+        defer p.deinit();
+        try p.run(&oa, &ob, "RUN");
+        if (std.mem.indexOf(u8, source, "F^") != null)
+            try std.testing.expect(p.a.fast_loop_test_handoffs != 0);
+    }
+    for ([_][]const u8{ ": RUN 1e ;", ": RUN FDUP ;", ": RUN FOVER ;", "2e FCONSTANT K : RUN K ;", ": RUN 1e { F: x } x ;" }) |source| {
+        var oa = support.Output{};
+        var ob = support.Output{};
+        const p = try Pair.init(&oa, &ob, source);
+        defer p.deinit();
+        for ([_]*forth.State{ p.a, p.b }) |m| {
+            @memset(m.float_stack, 7);
+            m.float_depth = m.float_stack.len;
+        }
+        try p.run(&oa, &ob, "RUN");
+    }
+}
+
+test "float fast boundary retains canonical partial pops and full stack on error" {
+    if (!defs.float_enabled) return error.SkipZigTest;
+    const fast = @import("../core/fast_loop.zig");
+    for ([_]defs.OpKind{ .f_add, .f_sub, .f_mul, .f_div, .f_dup, .f_drop, .f_swap, .f_over, .float_literal }) |kind| {
+        for ([_]usize{ 0, 1, 2, std.math.maxInt(usize) }) |count| {
+            var oa = support.Output{};
+            var ob = support.Output{};
+            const p = try Pair.init(&oa, &ob, ": RUN 2e ;");
+            defer p.deinit();
+            const id = try p.a.lookupOrFail("RUN");
+            const word = p.a.words[id];
+            p.a.code[word.code_start] = .{ .kind = kind, .value = defs.floatBits(2) };
+            for ([_]*forth.State{ p.a, p.b }) |m| {
+                @memset(m.float_stack, 2);
+                m.float_depth = @min(count, m.float_stack.len);
+            }
+            var running = forth.State.Running{ .pc = word.code_start, .end_pc = word.code_end, .defining_word = id };
+            const actual = fast.run(p.a, &running, 0);
+            const expected = if (kind == .float_literal) p.b.fpush(2) else switch (kind) {
+                inline .f_add, .f_sub, .f_mul, .f_div, .f_dup, .f_drop, .f_swap, .f_over => |op| p.b.fastPrimitive(op),
+                else => unreachable,
+            };
+            if (expected) |_| {
+                try std.testing.expectEqual(fast.Result.complete, try actual);
+            } else |err| try std.testing.expectError(err, actual);
+            try std.testing.expectEqual(p.b.float_depth, p.a.float_depth);
+            try std.testing.expectEqualSlices(u8, std.mem.sliceAsBytes(p.b.float_stack), std.mem.sliceAsBytes(p.a.float_stack));
+        }
+    }
+}
