@@ -1,0 +1,88 @@
+
+## empty-loop (samples 1254)
+ 99.7% runHot:loop
+  0.2% forth.State.appendEntry
+  0.1% _dl_relocate_object_no_relro
+  0.1% compiler_rt.memcpy.memcpyFast
+
+## loops (samples 3754)
+ 39.3% runHot:loop
+ 17.8% runHot:index
+ 16.5% runHot:bit_and
+ 15.5% runHot:add
+ 10.8% runHot:literal execution_token
+  0.1% compiler_rt.memcpy.memcpyFast
+  0.0% _dl_relocate_object_no_relro
+  0.0% forth.State.appendEntry
+
+## calls (samples 16254)
+ 49.6% runHot:call call_colon execute
+ 26.6% runHot:exit
+ 18.4% runHot:one_plus
+  5.3% runHot:loop
+  0.0% _dl_relocate_object_no_relro
+  0.0% compiler_rt.memcpy.memcpyFast
+  0.0% core.wordlists.lookupIn
+  0.0% forth.State.appendWord
+
+## locals-read (samples 20204)
+ 24.1% runHot:call call_colon execute
+ 17.3% runHot:local_cell_store
+ 17.2% runHot:local_cell_fetch
+ 10.9% runHot:local_frame_cells
+ 10.2% runHot:loop
+  9.4% runHot:exit
+  6.7% runHot:add
+  4.0% runHot:literal execution_token
+  0.0% _dl_relocate_object_no_relro
+  0.0% [unknown]
+  0.0% compiler_rt.memcpy.memcpyFast
+  0.0% core.wordlists.lookupIn
+
+## emulator-like (samples 114554)
+ 22.1% core.address_registry.written
+ 14.5% runHot:compile_call builtin print_string abort_string does local_execute positive_do unsig
+  9.8% runHot:variable_store
+  9.4% runHot:variable_fetch
+  7.3% forth.State.executeBuiltin
+  5.0% runHot:loop
+  4.1% runHot:bit_and
+  4.0% runHot:bit_xor
+  4.0% forth.State.fastSlowOperation
+  4.0% runHot:call call_colon execute
+  3.4% runHot:exit
+  3.4% core.native_codegen.allowedBuiltin
+  3.4% runHot:literal execution_token
+  2.1% runHot:index
+
+## logo-big (samples 632312)
+ 15.9% runHot:compile_call builtin print_string abort_string does local_execute positive_do unsig
+ 11.2% runHot:call call_colon execute
+  8.7% runHot:exit
+  8.5% sigma_fma_software
+  6.5% runHot:local_store local_fetch local_address
+  5.8% forth.State.executeBuiltin
+  5.6% forth.State.fastSlowOperation
+  3.6% core.local_variables.fetchLocal
+  2.4% runHot:variable_fetch
+  2.2% runHot:local_cell_fetch
+  2.0% runHot:local_cell_store
+  2.0% forth.State.writeFloat
+  1.8% runHot:branch branch_zero
+  1.7% runHot:f_div
+
+## arduboy-long (samples 86293)
+ 13.3% runHot:call call_colon execute
+ 10.7% runHot:compile_call builtin print_string abort_string does local_execute positive_do unsig
+ 10.7% runHot:exit
+  9.8% core.address_registry.written
+  5.9% runHot:variable_fetch
+  4.8% forth.State.executeBuiltin
+  4.6% runHot:variable_store
+  4.1% core.address_registry.copyTracked
+  4.0% runHot:branch branch_zero
+  3.7% forth.State.fastSlowOperation
+  2.9% runHot:literal execution_token
+  2.8% runHot:fetch
+  1.8% core.native_codegen.allowedBuiltin
+  1.8% runHot:add

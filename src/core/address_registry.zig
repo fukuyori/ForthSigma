@@ -117,6 +117,24 @@ pub inline fn mayOverlap(self: *const State, address: Cell) bool {
     return address < last + 8;
 }
 
+/// False only when a clean index proves that no registered memory slot meets
+/// the bytes [address, address + length).
+pub inline fn mayOverlapRange(self: *const State, address: Cell, length: usize) bool {
+    const registry = &self.addresses;
+    if (registry.count == 0) return false;
+    if (registry.index_dirty) return true;
+    if (registry.memory_count == 0) return false;
+    const first = registry.records[registry.memory_order[0]].slot;
+    const last = registry.records[registry.memory_order[registry.memory_count - 1]].slot;
+    return @as(i128, address) < @as(i128, last) + 8 and @as(i128, address) + length > first;
+}
+
+/// A full-cell write. Out of line, so the overlap check adds no temporaries
+/// to the large operation loops that inline writeCell.
+pub noinline fn cellWritten(self: *State, address: Cell) void {
+    if (mayOverlap(self, address)) written(self, address, 8, true);
+}
+
 /// Called after writes. Only an exact full-cell replacement repairs a typed slot.
 pub fn written(self: *State, address: Cell, length: usize, full_cell: bool) void {
     if (length == 0 or self.addresses.count == 0) return;
@@ -189,7 +207,7 @@ pub fn forgetWords(self: *State, first: u16) void {
 /// operation; destructive CMOVE overlap must not invent a valid pointer after smearing.
 pub fn copy(self: *State, destination: Cell, source: Cell, length: usize, direction: Direction) RuntimeError!void {
     if (length == 0) return;
-    if (self.addresses.count == 0) return copyBytes(self, destination, source, length, direction);
+    if (!mayOverlapRange(self, source, length) and !mayOverlapRange(self, destination, length)) return copyBytes(self, destination, source, length, direction);
     return @call(.never_inline, copyTracked, .{ self, destination, source, length, direction });
 }
 

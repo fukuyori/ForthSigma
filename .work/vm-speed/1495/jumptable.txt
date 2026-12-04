@@ -1,0 +1,72 @@
+1161585 variable_address
+11615b9 value_fetch
+1161619 add_value
+1161725 store_value
+11618e3 f_dup
+116191f f_over
+1161970 to_r
+1161a01 from_r
+1161a66 r_fetch
+1161acc cfetch
+1161b71 cstore
+1161c10 branch branch_zero
+1161cab dup
+1161cd3 over
+1161d06 nip
+1161d48 tuck
+1161e1c two_dup
+1161e85 sub
+1161ec7 equal
+1161f16 not_equal
+1161f59 less
+1161fc8 greater
+1162017 zero_equal
+1162053 zero_less
+1162078 bit_or
+11620ba bit_xor
+11620fc bit_complement
+1162124 negate
+116214c one_plus
+1162175 one_minus
+116219e cells
+11621c7 cell_plus
+11621f0 two_star
+1162218 two_slash
+1162240 lshift
+1162290 rshift
+1162305 compile_call builtin print_string abort_string does local_execute positive_do unsigned_positive_do negative_do unsigned_negative_do inclusive_negative_do unsigned_inclusive_negative_do for_loop memory_up_do memory_down_do negative_loop next_loop call_builtin
+1162866 variable_fetch
+11628da variable_store
+11629d3 variable_add_store
+1162a91 float_literal
+1162aff leave
+1162b76 local_frame_cells
+1162d17 local_frame
+1162e58 fetch
+1162ec9 add
+1162f06 mul
+1162f45 bit_and
+1162fa1 store
+1163054 add_store
+116311d exit
+1163399 literal execution_token
+11633be f_add
+116343e f_sub
+116347c f_mul
+11634be f_div
+1163500 f_drop
+1163528 f_swap
+116355e string_literal counted_string
+11635d8 drop
+11635f2 swap
+1163639 rot
+11636af two_drop
+1163705 index
+1163762 index_2
+1163799 do_loop q_do_loop
+1163970 loop
+11639fb plus_loop
+1163b2f local_cell_store
+1163c0d local_cell_fetch
+1163c71 local_store local_fetch local_address
+1163ed9 call call_colon execute

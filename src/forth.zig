@@ -2950,7 +2950,7 @@ pub const State = struct {
     pub fn writeCell(self: *State, address: Cell, value: Cell) RuntimeError!void {
         const start = try self.memoryAddress(address, cell_size);
         std.mem.writeInt(Cell, self.memory[start..][0..cell_size], value, .little);
-        if (self.addresses.count != 0) @import("core/address_registry.zig").written(self, address, cell_size, true);
+        if (self.addresses.count != 0) @import("core/address_registry.zig").cellWritten(self, address);
     }
 
     pub fn readFloat(self: *State, address: Cell) RuntimeError!Float {
