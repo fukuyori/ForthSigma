@@ -138,7 +138,7 @@ VARIABLE AB@TIMER-NOW
 : AB@TIMER-ADVANCE ( delta t -- )
  DUP CELLS AB@TIMER-DIVISORS + @ DUP 0= IF DROP 2DROP EXIT THEN
  >R SWAP OVER CELLS AB@TIMER-RATES + @ * OVER 1 AB@TIMER-S @ + R>
- 2DUP MOD 3 PICK 1 AB@TIMER-S ! / SWAP
+ 2DUP MOD >R / SWAP R> OVER 1 AB@TIMER-S !
  DUP AB@TIMER-DEADLINE @ AB@TIMER-NOW @ <= IF
  DUP >R AB@TIMER-TICKS R> AB@TIMER-RESCHEDULE
  ELSE
@@ -465,3 +465,13 @@ for name in ('timers', 'irq'):
     text = re.sub(r'(?<![\w@-])(\d+) AB@TIMER-S\b',
                   lambda m: '17 * ' + (m[1] + ' + ' if int(m[1]) else '') + 'CELLS AB@TIMER-STATE +', text)
     p.write_text(text, encoding='utf-8', newline='\n')
+
+import re
+def wrappers(s):
+ # Token replacement only, never execution tokens or public definitions.
+ for w,v in [('AB-PC@','AB@STATE-PC @'),('AB-CYCLES@','AB@STATE-CYCLE @'),('AB-SREG@','AB@STATE-DATA 95 + C@'),('AB@BUS-RAW@','AB@STATE-DATA + C@')]:
+  s=re.sub(r"(?<!\S)"+re.escape(w)+r"(?!\S)",lambda m: m[0] if re.search(r"(?:\['\]|'|:)\s+$", s[:m.start()]) else v,s)
+ return s
+
+for path in (root/'peripherals').glob('*.fs'):
+ path.write_text(wrappers(path.read_text()), encoding='utf-8', newline='\n')

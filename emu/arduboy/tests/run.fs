@@ -29,6 +29,7 @@ VARIABLE AB@TEST-NAME VARIABLE AB@TEST-NAME-N
 ' AB@STATE-NOTHING AB@IRQ-OUTPUT-XT !
 INCLUDE emu/arduboy/tests/test-trace.fs
 INCLUDE emu/arduboy/tests/test-cpu.fs
+INCLUDE emu/arduboy/tests/test-flag-equivalence.fs
 INCLUDE emu/arduboy/tests/test-loader.fs
 INCLUDE emu/arduboy/tests/test-peripherals.fs
 INCLUDE emu/arduboy/tests/test-timer-oracle.fs
