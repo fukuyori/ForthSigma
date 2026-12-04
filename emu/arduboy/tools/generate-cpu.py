@@ -3,7 +3,7 @@ root=Path('emu/arduboy')
 def put(name,s): (root/name).write_text(s,encoding='utf-8',newline='\n')
 s=r'''\ Original CPU from the normative spec. Generated handlers have no locals.
 \ Regenerate with python emu/arduboy/tools/generate-cpu.py.
-\ キャッシュ行と実行用オペランドは先頭9セルが同じ配置。行末に命令語を保持する。
+\ キャッシュ行と実行用オペランドは先頭9セルが同じ配置。行末に命令語と事前計算した NEXT を保持する。
 CREATE AB@CPU-OPERANDS 9 CELLS ALLOT
 AB@CPU-OPERANDS CONSTANT AB@CPU-XT
 AB@CPU-OPERANDS 1 CELLS + CONSTANT AB@CPU-D
@@ -307,5 +307,48 @@ def wrappers(s):
  for w,v in [('AB-PC@','AB@STATE-PC @'),('AB-CYCLES@','AB@STATE-CYCLE @'),('AB-SREG@','AB@STATE-DATA 95 + C@'),('AB@BUS-RAW@','AB@STATE-DATA + C@')]:
   s=re.sub(r"(?<!\S)"+re.escape(w)+r"(?!\S)",lambda m: m[0] if re.search(r"(?:\['\]|'|:)\s+$", s[:m.start()]) else v,s)
  return s
+
+
+# RUN の展開も共通の語本体から生成し、STEP と処理順をそろえる。
+def body(text, name):
+ return re.search(r': '+re.escape(name)+r' \( -- \)\n(.*?) ;', text, re.S)[1]
+
+def specialize(text, *, pc=True, fold=True, next_row=True, irq=True):
+ if next_row:
+  # flow=0 の NEXT が範囲外なら XT を消し、失敗行を warm hit にしない。
+  text=text.replace('16384 10 * CELLS', '16384 11 * CELLS')
+  text=text.replace('DUP 10 * CELLS AB@CPU-CACHE +', 'DUP 11 * CELLS AB@CPU-CACHE +')
+  text=text.replace('DUP AB@CPU-OPERANDS 9 CELLS MOVE',
+   'DUP AB@CPU-OPERANDS 9 CELLS MOVE\n 10 CELLS + @ AB@CPU-NEXT !')
+  text=text.replace('AB@CPU-TARGET @ OVER 8 CELLS + ! THEN\n DROP AB@STATE-PC @ AB@CPU-LENGTH @ + AB@CPU-NEXT !\n AB@CPU-FLOW @ 0= IF AB@CPU-NEXT @ AB@BUS-PC DROP THEN ;',
+   'AB@CPU-TARGET @ OVER 8 CELLS + !\n'
+   ' AB@STATE-PC @ AB@CPU-LENGTH @ + DUP AB@CPU-NEXT ! OVER 10 CELLS + !\n'
+   ' AB@CPU-FLOW @ 0= IF AB@CPU-NEXT @ 16384 U< 0= IF\n'
+   ' 0 OVER ! AB@CPU-NEXT @ -4303 AB@BUS-FAIL THEN THEN DROP THEN ;')
+ if pc:
+  text=text.replace('DUP AB@STATE-START ! AB@BUS-PC',
+   'DUP AB@STATE-START ! DUP 16384 U< 0= IF -4303 AB@BUS-FAIL THEN')
+ if fold:
+  instruction=body(text, 'AB@CPU-INSTRUCTION')
+  awake=body(text, 'AB@CPU-AWAKE').replace('AB@CPU-INSTRUCTION', instruction)
+  # DECODE に EXIT がないことを保ち、ループ本体へ展開する。
+  decode=body(text, 'AB@CPU-DECODE')
+  awake=awake.replace('AB@CPU-DECODE', decode)
+  text=text.replace(' AB@CPU-AWAKE REPEAT ;', ' '+awake+' REPEAT ;')
+ if irq:
+  a=text.index(': AB@CPU-IRQ ( -- )')
+  b=text.index(': AB@CPU-SLEEP-STEP', a)
+  original=text[a:b]
+  prefix=' AB@STATE-DELAY @ IF -1 AB@STATE-DELAY +! EXIT THEN\n AB@STATE-PENDING @ 0= IF EXIT THEN\n'
+  ready=original.replace(': AB@CPU-IRQ ( -- )', ': AB@CPU-IRQ-READY ( -- )').replace(prefix, '')
+  text=text[:a]+ready+': AB@CPU-IRQ ( -- )\n'+prefix+' AB@CPU-IRQ-READY ;\n'+text[b:]
+  guard='AB@STATE-DELAY @ IF -1 AB@STATE-DELAY +! ELSE\n AB@STATE-PENDING @ IF AB@CPU-IRQ-READY THEN THEN'
+  a=text.index(': AB@CPU-RUN-AWAKE' if fold else ': AB@CPU-INSTRUCTION')
+  tail='AB@CPU-IRQ REPEAT' if fold else 'AB@CPU-IRQ ;'
+  text=text[:a]+text[a:].replace(tail, guard+(' REPEAT' if fold else ' ;'),1)
+
+ return text
+
+s=specialize(s)
 
 put('cpu.fs',wrappers(s))
