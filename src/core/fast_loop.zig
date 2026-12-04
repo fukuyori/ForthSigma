@@ -482,11 +482,28 @@ noinline fn runHot(self: *forth.State, boundary: *Boundary) align(64) HotResult 
         },
         .local_store, .local_fetch, .local_address => |kind| {
             const op = self.code[pc];
-            // Other local types retain the existing path, before consuming the op.
-            if (op.value >> 32 != @backingInt(defs.LocalKind.cell)) return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self));
             pc += 1;
             if (boundary.running.locals_frame == 0) return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, error.InvalidAddress));
             const address: Cell = @as(Cell, boundary.running.locals_frame) + (op.value & 0xffff_ffff);
+            // Typed locals use the canonical checked accessors. Publish the
+            // data depth before calling them and retain partial pops on error.
+            if (op.value >> 32 != @backingInt(defs.LocalKind.cell)) {
+                self.data_depth = depth;
+                const local_kind: defs.LocalKind = @fromBackingInt(@intCast(op.value >> 32));
+                // Addressed float locals and double locals are cheaper in the
+                // canonical loop. Leave their first operation unconsumed.
+                if (local_kind == .double or (kind == .local_address and local_kind == .float))
+                    return finish(self, boundary, pc - 1, depth, loop_depth, hotHandoff(self));
+                const result = if (kind == .local_store)
+                    self.storeLocal(address, local_kind)
+                else if (kind == .local_fetch)
+                    self.fetchLocal(address, local_kind)
+                else
+                    self.push(address);
+                depth = self.data_depth;
+                result catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+                continue :dispatch (next(self, pc));
+            }
             var data = Data{ .state = self, .data_stack = stack, .data_depth = depth };
             const result = if (kind == .local_store)
                 @import("local_variables.zig").storeCell(&data, address)

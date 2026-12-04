@@ -879,7 +879,7 @@ test "S4 cell locals zero fill capacity repeated frame invalid address and relea
     }
 }
 
-test "S4 locals nested recursive catch early exit and typed handoff" {
+test "S4 locals nested recursive catch early exit and typed access" {
     for ([_][]const u8{
         ": F { n } n 2 < IF n ELSE n 1- RECURSE n 2 - RECURSE + THEN ; : RUN 8 F ;",
         ": LEAF { x } x 1+ ; : MID { y } y LEAF y + ; : RUN 20 MID ;",
@@ -896,7 +896,7 @@ test "S4 locals nested recursive catch early exit and typed handoff" {
         const p = try Pair.init(&oa, &ob, source);
         defer p.deinit();
         try p.run(&oa, &ob, "RUN");
-        if (index >= 5) try std.testing.expect(p.a.fast_loop_test_handoffs != 0);
+        try std.testing.expectEqual(index == 5 or index == 8, p.a.fast_loop_test_handoffs != 0);
     }
     for (0..2) |variant| {
         var oa = support.Output{};
@@ -912,7 +912,7 @@ test "S4 locals nested recursive catch early exit and typed handoff" {
         const p = try Pair.init(&oa, &ob, ": RUN 3E { F: x } x ;");
         defer p.deinit();
         try p.run(&oa, &ob, "RUN");
-        try std.testing.expect(p.a.fast_loop_test_handoffs != 0);
+        try std.testing.expectEqual(@as(usize, 0), p.a.fast_loop_test_handoffs);
     }
 }
 
@@ -1549,4 +1549,103 @@ test "specialized local stores still notify registered local memory" {
     }
     try p.run(&oa, &ob, "RUN");
     try std.testing.expectEqualDeep(p.b.addresses.records[0], p.a.addresses.records[0]);
+}
+
+test "typed locals preserve partial failures and selective fast paths" {
+    for ([_][]const u8{
+        ": RUN { D: x } x ;",
+        ": RUN 1 { D: x } x ;",
+        ": RUN { C: x } x ;",
+        ": RUN 257 { C: x } 258 TO x x ;",
+        ": RUN 1. { D^ x } 2. x 2! x 2@ ;",
+        ": BAD { D: x } x ; : RUN ['] BAD CATCH ;",
+    }) |source| {
+        var oa = support.Output{};
+        var ob = support.Output{};
+        const p = try Pair.init(&oa, &ob, source);
+        defer p.deinit();
+        try p.run(&oa, &ob, "RUN");
+        const wide = std.mem.indexOf(u8, source, "D:") != null or std.mem.indexOf(u8, source, "D^") != null;
+        try std.testing.expectEqual(wide, p.a.fast_loop_test_handoffs != 0);
+    }
+    if (!defs.float_enabled) return error.SkipZigTest;
+    for ([_][]const u8{
+        ": RUN { F: x } x ;",
+        ": RUN 3e { F: x } x 2e F+ TO x x ;",
+        ": RUN 3e { F^ x } 4e x F! x F@ ;",
+        ": BAD { F: x } x ; : RUN ['] BAD CATCH ;",
+        ": BAD 3e { F: x } FDROP ; : RUN ['] BAD CATCH ;",
+        ": F { n F: x } n IF n 1- x 1e F+ RECURSE ELSE x THEN ; : RUN 8 2e F ;",
+    }) |source| {
+        var oa = support.Output{};
+        var ob = support.Output{};
+        const p = try Pair.init(&oa, &ob, source);
+        defer p.deinit();
+        try p.run(&oa, &ob, "RUN");
+        try std.testing.expectEqual(std.mem.indexOf(u8, source, "F^") != null, p.a.fast_loop_test_handoffs != 0);
+    }
+}
+
+test "float memory preserves partial pops checks and registered writes" {
+    if (!defs.float_enabled) return error.SkipZigTest;
+    const registry = @import("../core/address_registry.zig");
+    for ([_][]const u8{
+        "F@",            "F!",        "F+!",       "DF@",          "DF!",
+        "-1 F@",         "-1 F!",     "-1 F+!",    "-1 DF@",       "-1 DF!",
+        "3e -1 F!",      "3e -1 F+!", "3e -1 DF!", "V F@",         "V F!",
+        "V F+!",         "V DF@",     "V DF!",     "3e V F! V F@", "3e V DF! V DF@",
+        "3e V F+! V F@",
+    }) |body| {
+        for (0..3) |variant| {
+            var oa = support.Output{};
+            var ob = support.Output{};
+            var buffer: [256]u8 = undefined;
+            const source = try std.fmt.bufPrint(&buffer, "AVARIABLE V : RUN {s} ;", .{body});
+            const p = try Pair.init(&oa, &ob, source);
+            defer p.deinit();
+            for ([_]*forth.State{ p.a, p.b }) |m| {
+                const address = m.words[try m.lookupOrFail("V")].value;
+                registry.written(m, address, 1, false);
+                if (variant == 1) {
+                    @memset(m.float_stack, 1);
+                    m.float_depth = m.float_stack.len;
+                } else if (variant == 2) {
+                    // Exercise canonical builtin ops as well as CALL_BUILTIN.
+                    const run = m.words[try m.lookupOrFail("RUN")];
+                    for (m.code[run.code_start..run.code_end]) |*op| {
+                        if (op.kind == .call_builtin) op.* = .{ .kind = .builtin, .value = @intCast(@backingInt(m.words[@intCast(op.value)].builtin)) };
+                    }
+                }
+            }
+            try p.run(&oa, &ob, "RUN");
+            try std.testing.expectEqualDeep(p.b.addresses.records[0..p.b.addresses.count], p.a.addresses.records[0..p.a.addresses.count]);
+        }
+    }
+}
+
+test "float writes match canonical cell writes and notification state" {
+    if (!defs.float_enabled) return error.SkipZigTest;
+    const registry = @import("../core/address_registry.zig");
+    for (0..2) |clean| {
+        var oa = support.Output{};
+        var ob = support.Output{};
+        const p = try Pair.init(&oa, &ob, "AVARIABLE V");
+        defer p.deinit();
+        const slot = p.a.words[try p.a.lookupOrFail("V")].value;
+        for ([_]*forth.State{ p.a, p.b }) |m| {
+            registry.written(m, slot, 1, false);
+            if (clean != 0) for (0..40) |_| try m.writeCell(slot, 0);
+        }
+        for ([_]forth.Cell{ slot, slot + 1, p.a.locals_top, -1, @as(forth.Cell, @intCast(p.a.memory.len)) - 4 }, 0..) |address, index| {
+            const bits: u64 = 0x7ff8_0000_0000_1234 + index;
+            const actual: ?forth.RuntimeError = if (p.a.writeFloat(address, defs.bitsFloat(@bitCast(bits)))) |_| null else |err| err;
+            const expected: ?forth.RuntimeError = if (p.b.writeCell(address, @bitCast(bits))) |_| null else |err| err;
+            try std.testing.expectEqual(expected, actual);
+            try std.testing.expectEqualSlices(u8, p.b.memory, p.a.memory);
+            try std.testing.expectEqualDeep(p.b.addresses.records[0..p.b.addresses.count], p.a.addresses.records[0..p.a.addresses.count]);
+            try std.testing.expectEqual(p.b.addresses.index_dirty, p.a.addresses.index_dirty);
+            try std.testing.expectEqual(p.b.addresses.stable_writes, p.a.addresses.stable_writes);
+            try std.testing.expectEqual(p.b.addresses.memory_count, p.a.addresses.memory_count);
+        }
+    }
 }

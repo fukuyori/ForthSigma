@@ -2957,8 +2957,14 @@ pub const State = struct {
         return bitsFloat(try self.readCell(address));
     }
 
-    pub fn writeFloat(self: *State, address: Cell, value: Float) RuntimeError!void {
-        try self.writeCell(address, floatBits(value));
+    // Keep overlap-check temporaries out of the large generic operation loop.
+    pub noinline fn writeFloat(self: *State, address: Cell, value: Float) RuntimeError!void {
+        const start = try self.memoryAddress(address, cell_size);
+        std.mem.writeInt(Cell, self.memory[start..][0..cell_size], floatBits(value), .little);
+        // As in the cell fast path, a clean index proves that ordinary locals
+        // above every registered slot need no write notification.
+        const registry = @import("core/address_registry.zig");
+        if (registry.mayOverlap(self, address)) registry.written(self, address, cell_size, true);
     }
 
     pub fn reserveData(self: *State, amount: Cell) RuntimeError!void {
