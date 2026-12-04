@@ -1,0 +1,559 @@
+--- a/src/core/decompiler.zig
++++ b/src/core/decompiler.zig
+@@ -316,7 +316,7 @@
+         },
+         .does => out.text(&.{"DOES>"}),
+         .exit => out.text(&.{"EXIT"}),
+-        .local_frame_cells, .local_cell_store, .local_cell_fetch => unreachable,
++        .loop_normal, .loop_memory_up, .loop_memory_down, .loop_countdown, .index_known, .plus_loop_positive, .local_frame_cells, .local_cell_store, .local_cell_fetch => unreachable,
+         .local_frame => {},
+         .local_store, .local_fetch, .local_address, .local_execute => {
+             const slot = std.fmt.bufPrint(&offset_text, "L#{d}", .{@divTrunc(op.value & 0xffff_ffff, cell_size)}) catch unreachable;
+--- a/src/core/defs.zig
++++ b/src/core/defs.zig
+@@ -1479,6 +1479,12 @@
+     local_cell_store,
+     local_cell_fetch,
+     local_frame_cells,
++    plus_loop_positive,
++    loop_normal,
++    loop_memory_up,
++    loop_memory_down,
++    loop_countdown,
++    index_known,
+ };
+ 
+ pub fn isPrimitiveOp(kind: OpKind) bool {
+@@ -1528,6 +1534,10 @@
+ /// Runtime local operands retain byte offsets; frame metadata is derived from code.
+ pub fn canonicalLocal(op: Op) Op {
+     return switch (op.kind) {
++        .loop_normal, .loop_memory_up, .loop_memory_down => .{ .kind = .loop, .value = op.value },
++        .loop_countdown => .{ .kind = .next_loop, .value = op.value },
++        .index_known => .{ .kind = .index, .value = op.value },
++        .plus_loop_positive => .{ .kind = .plus_loop, .value = op.value },
+         .local_cell_store => .{ .kind = .local_store, .value = op.value },
+         .local_cell_fetch => .{ .kind = .local_fetch, .value = op.value },
+         .local_frame_cells => .{ .kind = .local_frame, .value = op.value & 0xffff },
+--- a/src/core/dictionary_image.zig
++++ b/src/core/dictionary_image.zig
+@@ -212,7 +212,7 @@
+             .print_string, .string_literal, .counted_string, .abort_string => {
+                 op.value += data_delta;
+             },
+-            .local_frame_cells, .local_cell_store, .local_cell_fetch => unreachable,
++            .loop_normal, .loop_memory_up, .loop_memory_down, .loop_countdown, .index_known, .plus_loop_positive, .local_frame_cells, .local_cell_store, .local_cell_fetch => unreachable,
+             .builtin, .call_builtin, .literal, .float_literal, .leave, .does, .exit, .local_store, .local_fetch, .local_address, .local_execute => {},
+             inline else => |kind| {
+                 _ = comptime defs.primitiveBuiltin(kind);
+--- a/src/core/fast_loop.zig
++++ b/src/core/fast_loop.zig
+@@ -157,9 +157,9 @@
+ pub const Class = enum { direct, slow, control, handoff };
+ pub fn classify(kind: defs.OpKind) Class {
+     return switch (kind) {
+-        .branch, .branch_zero, .dup, .drop, .swap, .over, .rot, .nip, .tuck, .two_dup, .two_drop, .sub, .equal, .not_equal, .less, .greater, .zero_equal, .zero_less, .bit_or, .bit_xor, .bit_complement, .negate, .one_plus, .one_minus, .cells, .cell_plus, .two_star, .two_slash, .lshift, .rshift, .q_do_loop, .plus_loop, .leave, .index_2, .local_frame_cells, .local_cell_store, .local_cell_fetch, .local_frame, .local_store, .local_fetch, .local_address, .literal, .index, .do_loop, .loop, .fetch, .add, .mul, .bit_and, .store, .add_store, .call, .call_colon, .variable_address, .value_fetch, .variable_fetch, .variable_store, .variable_add_store, .exit => .direct,
++        .branch, .branch_zero, .dup, .drop, .swap, .over, .rot, .nip, .tuck, .two_dup, .two_drop, .sub, .equal, .not_equal, .less, .greater, .zero_equal, .zero_less, .bit_or, .bit_xor, .bit_complement, .negate, .one_plus, .one_minus, .cells, .cell_plus, .two_star, .two_slash, .lshift, .rshift, .q_do_loop, .for_loop, .memory_up_do, .memory_down_do, .loop_normal, .loop_memory_up, .loop_memory_down, .loop_countdown, .index_known, .plus_loop_positive, .plus_loop, .leave, .index_2, .local_frame_cells, .local_cell_store, .local_cell_fetch, .local_frame, .local_store, .local_fetch, .local_address, .literal, .index, .do_loop, .loop, .fetch, .add, .mul, .bit_and, .store, .add_store, .call, .call_colon, .variable_address, .value_fetch, .variable_fetch, .variable_store, .variable_add_store, .exit => .direct,
+         .compile_call, .builtin, .float_literal, .execution_token, .store_value, .add_value, .call_builtin, .print_string, .counted_string, .abort_string, .string_literal, .to_r, .from_r, .r_fetch, .cfetch, .cstore, .f_add, .f_sub, .f_mul, .f_div, .f_dup, .f_drop, .f_swap, .f_over => .slow,
+-        .does, .local_execute, .positive_do, .unsigned_positive_do, .negative_do, .unsigned_negative_do, .inclusive_negative_do, .unsigned_inclusive_negative_do, .for_loop, .memory_up_do, .memory_down_do, .negative_loop, .next_loop, .execute => .control,
++        .does, .local_execute, .positive_do, .unsigned_positive_do, .negative_do, .unsigned_negative_do, .inclusive_negative_do, .unsigned_inclusive_negative_do, .negative_loop, .next_loop, .execute => .control,
+     };
+ }
+ 
+@@ -208,6 +208,7 @@
+     var stack = self.data_stack;
+     var depth = self.data_depth;
+     var loop_depth = self.loop_depth;
++    var loop_top: [*]defs.Loop = self.loop_stack.ptr + loop_depth;
+     dispatch: switch (next(ip)) {
+         .variable_address => {
+             const address = self.words[@intCast(operation(ip).*.value)].value;
+@@ -372,12 +373,12 @@
+             result catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
+             continue :dispatch (next(ip));
+         },
+-        inline .index, .index_2 => |kind| {
++        inline .index, .index_2, .index_known => |kind| {
+             ip += @sizeOf(defs.Op);
+             if (kind == .index_2 and comptime defs.isExcludedBuiltin(.index_2)) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), error.InvalidExecutionToken));
+-            const offset: usize = if (kind == .index) 1 else 2;
+-            if (loop_depth < offset) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), error.LoopMismatch));
+-            depth = push(stack, depth, self.loop_stack[loop_depth - offset].index) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++            const offset: usize = if (kind != .index_2) 1 else 2;
++            if (kind != .index_known and loop_depth < offset) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), error.LoopMismatch));
++            depth = push(stack, depth, (loop_top - offset)[0].index) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
+             continue :dispatch (next(ip));
+         },
+         .do_loop, .q_do_loop => {
+@@ -399,28 +400,74 @@
+             if (loop_depth == self.loop_stack.len) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), error.StackOverflow));
+             self.loop_stack[loop_depth] = .{ .index = first, .limit = limit, .exit_pc = exit_pc, .leave_keeps_frame = keep };
+             loop_depth += 1;
++            loop_top += 1;
+             if (op.kind == .q_do_loop and first == limit) {
+                 ip = codeAddress(self, exit_pc);
+                 if (ip -% range_start >= range_len) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, hotHandoff(self));
+             }
+             continue :dispatch (next(ip));
+         },
+-        inline .loop, .plus_loop => |kind| {
++        .for_loop, .memory_up_do, .memory_down_do => {
++            const op = operation(ip).*;
++            ip += @sizeOf(defs.Op);
++            self.data_depth = depth;
++            self.loop_depth = loop_depth;
++            const entered = loops.enter(self, op.kind, op.value);
++            depth = self.data_depth;
++            loop_depth = self.loop_depth;
++            loop_top = self.loop_stack.ptr + loop_depth;
++            const skip = entered catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++            if (skip) {
++                ip = codeAddress(self, @intCast(loops.target(op.value)));
++                if (ip -% range_start >= range_len) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, hotHandoff(self));
++            }
++            continue :dispatch (next(ip));
++        },
++        inline .loop_normal, .loop_countdown, .loop_memory_up, .loop_memory_down => |kind| {
++            const op = operation(ip).*;
++            const frame = &(loop_top - 1)[0];
++            const again = switch (kind) {
++                .loop_normal => frame.index +% 1 != frame.limit,
++                .loop_countdown => frame.index != 0,
++                .loop_memory_up => frame.stride < @as(map.UCell, @bitCast(frame.limit -% frame.index)),
++                .loop_memory_down => frame.stride <= @as(map.UCell, @bitCast(frame.index -% frame.limit)),
++                else => unreachable,
++            };
++            frame.index +%= switch (kind) {
++                .loop_normal => 1,
++                .loop_countdown => -1,
++                .loop_memory_up => @as(Cell, @bitCast(frame.stride)),
++                .loop_memory_down => -%@as(Cell, @bitCast(frame.stride)),
++                else => unreachable,
++            };
++            ip += @sizeOf(defs.Op);
++            if (again) {
++                ip = codeAddress(self, @intCast(op.value));
++                if (ip -% range_start >= range_len) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, hotHandoff(self));
++            } else {
++                loop_depth -= 1;
++                loop_top -= 1;
++            }
++            continue :dispatch (next(ip));
++        },
++        inline .loop, .plus_loop, .plus_loop_positive => |kind| {
+             const op = operation(ip).*;
+             if (loop_depth == 0) {
+                 ip += @sizeOf(defs.Op);
+                 return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), error.LoopMismatch));
+             }
+-            const frame = &self.loop_stack[loop_depth - 1];
++            const frame = &(loop_top - 1)[0];
+             if (frame.mode != .normal) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, hotHandoff(self));
+             ip += @sizeOf(defs.Op);
+             var step: Cell = 1;
+-            if (kind == .plus_loop) {
++            if (kind != .loop) {
+                 const step_pop = pop(stack, depth) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
+                 depth = step_pop.depth;
+                 step = step_pop.value;
+             }
+-            const crossed = if (kind == .plus_loop) @import("integer_math.zig").loopCrossed(frame.index, frame.limit, step) else false;
++            const crossed = if (kind == .plus_loop_positive)
++                @as(map.UCell, @bitCast(frame.limit -% frame.index -% 1)) < @as(map.UCell, @bitCast(step))
++            else if (kind == .plus_loop) @import("integer_math.zig").loopCrossed(frame.index, frame.limit, step) else false;
+             frame.index +%= step;
+             const again = if (kind == .loop) frame.index != frame.limit else !crossed;
+             if (again) {
+@@ -428,15 +475,19 @@
+                 if (ip -% range_start >= range_len) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, hotHandoff(self));
+             } else {
+                 loop_depth -= 1;
++                loop_top -= 1;
+             }
+             continue :dispatch (next(ip));
+         },
+         .leave => {
+-            if (loop_depth != 0 and self.loop_stack[loop_depth - 1].mode != .normal) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, hotHandoff(self));
++            if (loop_depth != 0 and (loop_top - 1)[0].mode != .normal) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, hotHandoff(self));
+             ip += @sizeOf(defs.Op);
+             if (loop_depth == 0) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), error.LoopMismatch));
+-            const frame = self.loop_stack[loop_depth - 1];
+-            if (!frame.leave_keeps_frame) loop_depth -= 1;
++            const frame = (loop_top - 1)[0];
++            if (!frame.leave_keeps_frame) {
++                loop_depth -= 1;
++                loop_top -= 1;
++            }
+             ip = codeAddress(self, frame.exit_pc);
+             if (ip -% range_start >= range_len) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, hotHandoff(self));
+             continue :dispatch (next(ip));
+@@ -666,6 +717,7 @@
+                 ip = codeAddress(self, boundary.running.pc);
+                 depth = self.data_depth;
+                 loop_depth = self.loop_depth;
++                loop_top = self.loop_stack.ptr + loop_depth;
+                 stack = self.data_stack;
+                 result catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
+                 boundary.range_start = if (boundary.running.defining_word) |wid| self.words[wid].code_start else boundary.initial_start;
+@@ -691,6 +743,7 @@
+             ip = codeAddress(self, left.pc);
+             depth = left.depth;
+             loop_depth = left.loop_depth;
++            loop_top = self.loop_stack.ptr + loop_depth;
+             if (left.err) |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
+             if (left.result == .complete) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, .{});
+             if (left.result == .handoff) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, .{ .result = .handoff });
+@@ -699,7 +752,7 @@
+             continue :dispatch (next(ip));
+         },
+         // Enumerate the remaining tags so dispatch is exhaustive over canonical ops.
+-        .compile_call, .builtin, .call_builtin, .print_string, .abort_string, .does, .local_execute, .positive_do, .unsigned_positive_do, .negative_do, .unsigned_negative_do, .inclusive_negative_do, .unsigned_inclusive_negative_do, .for_loop, .memory_up_do, .memory_down_do, .negative_loop, .next_loop => |kind| {
++        .compile_call, .builtin, .call_builtin, .print_string, .abort_string, .does, .local_execute, .positive_do, .unsigned_positive_do, .negative_do, .unsigned_negative_do, .inclusive_negative_do, .unsigned_inclusive_negative_do, .negative_loop, .next_loop => |kind| {
+             if (classify(kind) != .slow) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, hotHandoff(self));
+             const op = operation(ip).*;
+             ip += @sizeOf(defs.Op);
+@@ -747,6 +800,7 @@
+             ip = codeAddress(self, boundary.running.pc);
+             depth = self.data_depth;
+             loop_depth = self.loop_depth;
++            loop_top = self.loop_stack.ptr + loop_depth;
+             stack = self.data_stack;
+             result catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
+             boundary.range_start = if (boundary.running.defining_word) |id| self.words[id].code_start else boundary.initial_start;
+--- a/src/core/image_format.zig
++++ b/src/core/image_format.zig
+@@ -436,7 +436,7 @@
+     inline for (.{ defs.WordKind, defs.OpKind, defs.Builtin }) |E| {
+         inline for (@typeInfo(E).@"enum".field_names) |name| {
+             // Derived runtime tags never appear in images and do not change ABI.
+-            if (comptime E == defs.OpKind and (defs.isDirectVariableOp(@field(E, name)) or defs.isSpecializedLocal(@field(E, name)))) continue;
++            if (comptime E == defs.OpKind and (defs.isDirectVariableOp(@field(E, name)) or defs.isSpecializedLocal(@field(E, name)) or @field(E, name) == .plus_loop_positive or @field(E, name) == .loop_normal or @field(E, name) == .loop_memory_up or @field(E, name) == .loop_memory_down or @field(E, name) == .loop_countdown or @field(E, name) == .index_known)) continue;
+             hashValue(&hash, @backingInt(@field(E, name)));
+             for (name) |byte| hashValue(&hash, byte);
+             hashValue(&hash, 0);
+--- a/src/core/lint.zig
++++ b/src/core/lint.zig
+@@ -362,7 +362,7 @@
+                     else => fixed(1, 0),
+                 };
+             },
+-            .local_frame_cells, .local_cell_store, .local_cell_fetch => unreachable,
++            .loop_normal, .loop_memory_up, .loop_memory_down, .loop_countdown, .index_known, .plus_loop_positive, .local_frame_cells, .local_cell_store, .local_cell_fetch => unreachable,
+             .local_store, .local_fetch => {
+                 const kind: defs.LocalKind = @fromBackingInt(@intCast(op.value >> 32));
+                 const store = op.kind == .local_store;
+--- a/src/core/local_variables.zig
++++ b/src/core/local_variables.zig
+@@ -149,7 +149,11 @@
+ /// Derive runtime-only tags without adding/removing operations or changing PCs.
+ /// Only an immediately following, complete cell-store prefix may avoid zero fill.
+ pub fn specialize(self: *State, start: usize, end: usize) void {
++    @import("loop_specialize.zig").specialize(self, start, end);
+     for (self.code[start..end], start..) |*op, pc| {
++        if (op.kind == .plus_loop and pc > start and self.code[pc - 1].kind == .literal and self.code[pc - 1].value > 0 and !loopEntryTarget(self, pc)) {
++            op.kind = .plus_loop_positive;
++        }
+         if (op.kind == .local_frame and op.value >= 0 and op.value < self.word_count) {
+             const size = self.words[@intCast(op.value)].locals_size;
+             var prefix: Cell = 0;
+@@ -174,3 +178,18 @@
+         }
+     }
+ }
++
++// A branch can bypass the preceding literal (for example IF 2 THEN +LOOP).
++fn loopEntryTarget(self: *State, pc: usize) bool {
++    for (self.code[0..self.code_count]) |original| {
++        const op = defs.canonicalLocal(original);
++        const loops = @import("words_loops.zig");
++        if (loops.isEntry(op.kind)) {
++            if (loops.target(op.value) == pc) return true;
++        } else switch (op.kind) {
++            .branch, .branch_zero, .loop, .plus_loop, .negative_loop, .next_loop => if (op.value == pc) return true,
++            else => {},
++        }
++    }
++    return false;
++}
+--- /dev/null
++++ b/src/core/loop_specialize.zig
+@@ -0,0 +1,38 @@
++//! Specialize only closed loop bodies that cannot remove or replace their frame.
++const forth = @import("../forth.zig");
++const defs = @import("defs.zig");
++const loops = @import("words_loops.zig");
++pub fn specialize(self: *forth.State, start: usize, end: usize) void {
++    for (self.code[start..end], start..) |*ending, pc| {
++        if (ending.kind != .loop and ending.kind != .next_loop) continue;
++        if (ending.value <= start or ending.value > pc) continue;
++        const first: usize = @intCast(ending.value);
++        const entry = self.code[first - 1];
++        if (entry.value & loops.done_flag != 0 or loops.target(entry.value) != pc + 1) continue;
++        const kind: defs.OpKind = switch (entry.kind) {
++            .do_loop, .q_do_loop => .loop_normal,
++            .memory_up_do => .loop_memory_up,
++            .memory_down_do => .loop_memory_down,
++            .for_loop => .loop_countdown,
++            else => continue,
++        };
++        if ((ending.kind == .next_loop) != (kind == .loop_countdown)) continue;
++        const safe = for (self.code[first..pc]) |op| {
++            switch (op.kind) {
++                .branch, .branch_zero => {
++                    if (op.value < first or op.value > pc) break false;
++                },
++                .literal, .index, .index_2, .index_known, .variable_address, .value_fetch, .variable_fetch, .variable_store, .variable_add_store => {},
++                else => {
++                    // Pure data/float primitives cannot mutate the loop stack.
++                    if (!defs.isPrimitiveOp(op.kind) or op.kind == .execute) break false;
++                },
++            }
++        } else true;
++        if (!safe) continue;
++        ending.kind = kind;
++        for (self.code[first..pc]) |*op| if (op.kind == .index) {
++            op.kind = .index_known;
++        };
++    }
++}
+--- a/src/core/native_codegen.zig
++++ b/src/core/native_codegen.zig
+@@ -58,7 +58,8 @@
+         else => false,
+     };
+ }
+-pub fn builtinFor(self: *const forth.State, op: defs.Op) ?defs.Builtin {
++pub fn builtinFor(self: *const forth.State, original: defs.Op) ?defs.Builtin {
++    const op = defs.canonicalLocal(original);
+     const primitive: ?defs.Builtin = switch (op.kind) {
+         inline .dup, .drop, .swap, .over, .rot, .nip, .tuck, .two_dup, .two_drop, .add, .sub, .mul, .equal, .not_equal, .less, .greater, .zero_equal, .zero_less, .bit_and, .bit_or, .bit_xor, .bit_complement, .negate, .one_plus, .one_minus, .to_r, .from_r, .r_fetch, .fetch, .store, .cfetch, .cstore, .add_store, .index, .index_2, .cells, .cell_plus, .two_star, .two_slash, .lshift, .rshift, .f_add, .f_sub, .f_mul, .f_div, .f_dup, .f_drop, .f_swap, .f_over, .execute => |kind| (comptime defs.primitiveBuiltin(kind)),
+         else => null,
+@@ -136,7 +137,8 @@
+         if ((other.quotation and other.code_start < w.code_end and other.code_end > w.code_start) or
+             (other.has_does and other.does_code_start < w.code_end and other.does_code_end > w.code_start)) return error.Ineligible;
+     }
+-    for (self.code[w.code_start..w.code_end]) |op| {
++    for (self.code[w.code_start..w.code_end]) |original| {
++        const op = defs.canonicalLocal(original);
+         if (vmOnlyOp(self, op)) return error.Ineligible;
+         if (rewriteable(self, op)) {
+             // A site without a captured entry would hand off on every call,
+@@ -187,7 +189,7 @@
+             depth -= 1;
+             continue;
+         }
+-        const op = self.code[node.pc];
++        const op = defs.canonicalLocal(self.code[node.pc]);
+         node.pc += 1;
+         if (vmOnlyOp(self, op)) return error.Ineligible;
+         if (rewriteable(self, op) or constantCall(self, op) or mutationOp(self, op)) continue;
+@@ -236,7 +238,8 @@
+     const product = level == .l1 and l1.product(self);
+     // Product includes both proved and individually checked copies.
+     var rewrite_count: usize = 0;
+-    for (self.code[w.code_start..w.code_end]) |op| {
++    for (self.code[w.code_start..w.code_end]) |original| {
++        const op = defs.canonicalLocal(original);
+         if (rewriteable(self, op)) rewrite_count += 1;
+     }
+     const base_size = try std.math.mul(usize, count, if (product) 2048 else if (level == .l1) 768 else 96);
+@@ -247,7 +250,8 @@
+     unit.targets = try a.alloc(?*native.Unit, count);
+     @memset(unit.targets, null);
+     unit.map.ranges = try a.alloc(Position, count * (if (product) @as(usize, 4) else 3) + 3);
+-    for (self.code[w.code_start..w.code_end], 0..) |op, i| {
++    for (self.code[w.code_start..w.code_end], 0..) |original, i| {
++        const op = defs.canonicalLocal(original);
+         if (staticColon(self, op) and op.value != id) {
+             const record = cache.record(@intCast(op.value)) orelse {
+                 if (rewriteable(self, op)) continue;
+@@ -293,7 +297,8 @@
+     @memset(boundaries, false);
+     boundaries[0] = true;
+     boundaries[count] = true;
+-    for (self.code[w.code_start..w.code_end], 0..) |op, i| {
++    for (self.code[w.code_start..w.code_end], 0..) |original, i| {
++        const op = defs.canonicalLocal(original);
+         if (!l1.direct(self, op)) {
+             boundaries[i] = true;
+             boundaries[i + 1] = true;
+@@ -312,7 +317,7 @@
+     var remaining = count;
+     while (remaining != 0) {
+         remaining -= 1;
+-        const op = self.code[w.code_start + remaining];
++        const op = defs.canonicalLocal(self.code[w.code_start + remaining]);
+         var needs = l1.requirements(op, builtinFor(self, op));
+         const loops = l1.loopRequirements(op, builtinFor(self, op));
+         needs.loop_required = loops.loop_required;
+@@ -338,7 +343,8 @@
+     unit.map.ranges[0] = .{ .start = 0, .end = e.len, .op_pc = w.code_start, .next_pc = w.code_start, .role = .host_entry };
+     var range_index: usize = 1;
+     if (product) {
+-        for (self.code[w.code_start..w.code_end], 0..) |op, i| {
++        for (self.code[w.code_start..w.code_end], 0..) |original, i| {
++            const op = defs.canonicalLocal(original);
+             const pc: u16 = @intCast(w.code_start + i);
+             try e.bind(bodies[i]);
+             const start = e.len;
+@@ -359,7 +365,7 @@
+             const pc: u16 = @intCast(w.code_start + i);
+             try e.bind(op_labels[i]);
+             entry.* = e.len;
+-            const op = self.code[pc];
++            const op = defs.canonicalLocal(self.code[pc]);
+             const target = switch (op.kind) {
+                 .branch, .branch_zero, .loop => op_labels[@as(usize, @intCast(op.value)) - w.code_start],
+                 else => null,
+@@ -427,7 +433,7 @@
+     if (product) {
+         for (unit.map.entries, 0..) |*entry, i| {
+             const pc: u16 = @intCast(w.code_start + i);
+-            const op = self.code[pc];
++            const op = defs.canonicalLocal(self.code[pc]);
+             try e.bind(op_labels[i]);
+             entry.* = e.len;
+             const target = switch (op.kind) {
+@@ -634,7 +640,7 @@
+     const slow = try e.newLabel();
+     const unchanged = try e.newLabel();
+     if (fast) {
+-        const op = self.code[pc];
++        const op = defs.canonicalLocal(self.code[pc]);
+         // State.code backing storage is fixed for the lifetime of State.
+         try e.emitMov(.r10, @intFromPtr(&self.code[pc]));
+         try e.emitLoad8(.rax, .r10, @offsetOf(defs.Op, "kind"));
+--- a/src/core/native_helpers.zig
++++ b/src/core/native_helpers.zig
+@@ -42,7 +42,7 @@
+     if (comptime @import("build_options").native_code_proof) {
+         if (unit.code.phase != .published or self.native_cache.?.session.resume_vm) self.native_proof.invalid_executions += 1;
+     }
+-    const op = self.code[@intCast(pc)];
++    const op = defs.canonicalLocal(self.code[@intCast(pc)]);
+     if (comptime @import("build_options").native_code_proof) {
+         self.native_proof.l0[@backingInt(op.kind)] += 1;
+     }
+--- a/src/core/native_l1.zig
++++ b/src/core/native_l1.zig
+@@ -28,7 +28,7 @@
+     if (comptime @import("build_options").native_code_proof) {
+         if (unit.code.phase != .published or self.native_cache.?.session.resume_vm) self.native_proof.invalid_executions += 1;
+     }
+-    const op = self.code[@intCast(pc)];
++    const op = defs.canonicalLocal(self.code[@intCast(pc)]);
+     const b = gen.builtinFor(self, op);
+     const needs = requirements(op, b);
+     if (self.data_depth < needs.required or self.data_stack.len - self.data_depth < needs.extra) return 0;
+@@ -184,7 +184,7 @@
+     return emitMode(observed_build, false, self, e, unit, pc, next_label, target);
+ }
+ fn emitMode(comptime observed: bool, comptime cached: bool, self: *const forth.State, e: *E, unit: *native.Unit, pc: u16, next_label: x64.Label, target: ?x64.Label) !bool {
+-    const op = self.code[pc];
++    const op = defs.canonicalLocal(self.code[pc]);
+     const b = gen.builtinFor(self, op);
+     if (b == .throw and (observed or cached)) return false;
+     const control = switch (op.kind) {
+--- a/src/forth.zig
++++ b/src/forth.zig
+@@ -2577,7 +2577,7 @@
+                         if (!try self.returnToCaller(&boundary_running, entry_frames)) return;
+                     }
+                 },
+-                .local_frame_cells, .local_cell_store, .local_cell_fetch => unreachable,
++                .loop_normal, .loop_memory_up, .loop_memory_down, .loop_countdown, .index_known, .plus_loop_positive, .local_frame_cells, .local_cell_store, .local_cell_fetch => unreachable,
+                 .local_frame => if (running.locals_frame == 0) {
+                     const size = self.words[try self.wordId(op.value)].locals_size;
+                     if (self.sizes.localsEnd() - self.locals_top < size) return error.ReturnStackOverflow;
+--- a/src/tests/fast_loop_test.zig
++++ b/src/tests/fast_loop_test.zig
+@@ -1720,3 +1720,78 @@
+         }
+     }
+ }
++
++test "fast positive literal loop boundary and bypass equivalence" {
++    const cases = [_][]const u8{
++        ": RUN 0 10 0 DO I + 3 +LOOP ;",
++        ": RUN 0 10 10 ?DO I + 3 +LOOP ;",
++        ": RUN 0 -9223372036854775807 9223372036854775806 DO I XOR 3 +LOOP ;",
++        ": RUN 0 9223372036854775807 0 DO I XOR 9223372036854775807 +LOOP ;",
++        ": RUN 0 0 -9223372036854775808 DO I XOR 9223372036854775807 +LOOP ;",
++        ": RUN 0 0 10 DO I + -3 +LOOP ;",
++        ": RUN 0 10 0 DO I + 3 DUP DROP +LOOP ;",
++        ": RUN -3 0 10 DO 0 IF 3 THEN +LOOP ;",
++        ": RUN 0 10 0 DO I + I 4 > IF LEAVE THEN 3 +LOOP ;",
++        ": INNER UNLOOP EXIT ; : RUN 10 0 DO INNER EXIT 3 +LOOP ;",
++        ": BAD 10 0 DO -123 THROW 3 +LOOP ; : RUN ['] BAD CATCH ;",
++        ": RUN 0 3 FOR I + NEXT ;",
++        ": RUN 0 100 5 2 MEM+DO I + LOOP ;",
++        ": RUN 0 100 5 2 MEM-DO I + LOOP ;",
++        ": RUN 0 3 0 DO 3 0 DO I J + + 2 +LOOP LOOP ;",
++    };
++    for (cases) |source| {
++        var oa = support.Output{};
++        var ob = support.Output{};
++        const p = try Pair.init(&oa, &ob, source);
++        defer p.deinit();
++        try p.run(&oa, &ob, "RUN");
++    }
++}
++
++test "1513 all loop families errors and stack-changing boundaries" {
++    const cases = [_][]const u8{
++        ": RUN 3 0 +DO I LOOP 0 3 -DO I -1 +LOOP ;",
++        ": RUN 3 0 U+DO I LOOP 0 3 U-DO I -1 +LOOP ;",
++        ": RUN 0 3 -[DO I -1 +LOOP 0 3 U-[DO I -1 +LOOP ;",
++        ": RUN 0 5 DO I 2 -LOOP ;",
++        ": RUN 0 5 DO I -1 -LOOP ;",
++        ": RUN 0 FOR I NEXT ;",
++        ": RUN 100 0 2 MEM+DO I LOOP 100 1 3 MEM-DO I LOOP ;",
++        ": RUN 100 4 0 MEM+DO I LOOP ;",
++        ": RUN -2 4 1 MEM+DO I LOOP ;",
++        ": RUN 100 4 9223372036854775807 MEM-DO I LOOP ;",
++        ": RUN 10 0 DO I LEAVE 0 +LOOP ;",
++        ": RUN 3 3 ?DO 99 LOOP ;",
++        ": RUN 3 3 ?DO 99 LEAVE DONE UNLOOP ;",
++        ": RUN 3 FOR I LEAVE NEXT ;",
++        ": RUN 100 6 2 MEM+DO I LEAVE LOOP ;",
++        ": RUN 100 6 2 MEM-DO I UNLOOP EXIT LOOP ;",
++        ": RUN 3 FOR I UNLOOP EXIT NEXT ;",
++        ": RUN 3 0 DO I EXIT LOOP ;",
++        ": H I ; : RUN 3 0 DO ['] H EXECUTE LOOP ;",
++        ": H I ; : RUN ['] H EXECUTE ;",
++        ": BAD I -123 THROW ; : RUN 3 0 DO ['] BAD CATCH LOOP ;",
++        ": BAD 3 FOR I -123 THROW NEXT ; : RUN 3 0 DO ['] BAD CATCH I LOOP ;",
++        ": BAD 100 5 2 MEM+DO I -123 THROW LOOP ; : RUN ['] BAD CATCH ;",
++        ": RUN 2 FOR 100 5 2 MEM+DO I J + LOOP NEXT ;",
++    };
++    for (cases) |source| {
++        var oa = support.Output{};
++        var ob = support.Output{};
++        const p = try Pair.init(&oa, &ob, source);
++        defer p.deinit();
++        try p.run(&oa, &ob, "RUN");
++    }
++}
++
++test "1513 positive unsigned comparison matches canonical crossing at cell boundaries" {
++    const math = @import("../core/integer_math.zig");
++    const Cell = forth.Cell;
++    const UCell = @import("../core/memory_map.zig").UCell;
++    const values = [_]Cell{ std.math.minInt(Cell), std.math.minInt(Cell) + 1, -3, -1, 0, 1, 3, std.math.maxInt(Cell) - 1, std.math.maxInt(Cell) };
++    const steps = [_]Cell{ 1, 2, 3, std.math.maxInt(Cell) - 1, std.math.maxInt(Cell) };
++    for (values) |index| for (values) |limit| for (steps) |step| {
++        const crossed = @as(UCell, @bitCast(limit -% index -% 1)) < @as(UCell, @bitCast(step));
++        try std.testing.expectEqual(math.loopCrossed(index, limit, step), crossed);
++    };
++}
+--- a/src/tests/native_codegen_test.zig
++++ b/src/tests/native_codegen_test.zig
+@@ -53,7 +53,7 @@
+             m.code[pc] = .{ .kind = kind };
+             if (gen.allowedBuiltin((comptime defs.primitiveBuiltin(kind))) or gen.mutationBuiltin((comptime defs.primitiveBuiltin(kind)))) try gen.analyzeWord(m, id) else try t.expectError(error.Ineligible, gen.analyzeWord(m, id));
+         } else switch (kind) {
+-            .literal, .execution_token, .string_literal, .exit, .call, .call_colon, .branch, .branch_zero, .do_loop, .loop, .builtin, .call_builtin => {},
++            .literal, .execution_token, .string_literal, .exit, .call, .call_colon, .branch, .branch_zero, .do_loop, .loop, .loop_normal, .loop_memory_up, .loop_memory_down, .index_known, .builtin, .call_builtin => {},
+             else => {
+                 m.code[pc] = .{ .kind = kind };
+                 try t.expectError(error.Ineligible, gen.analyzeWord(m, id));
