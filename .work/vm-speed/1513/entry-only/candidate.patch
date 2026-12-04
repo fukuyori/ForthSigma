@@ -1,0 +1,202 @@
+--- a/src/core/fast_loop.zig
++++ b/src/core/fast_loop.zig
+@@ -157,9 +157,9 @@
+ pub const Class = enum { direct, slow, control, handoff };
+ pub fn classify(kind: defs.OpKind) Class {
+     return switch (kind) {
+-        .branch, .branch_zero, .dup, .drop, .swap, .over, .rot, .nip, .tuck, .two_dup, .two_drop, .sub, .equal, .not_equal, .less, .greater, .zero_equal, .zero_less, .bit_or, .bit_xor, .bit_complement, .negate, .one_plus, .one_minus, .cells, .cell_plus, .two_star, .two_slash, .lshift, .rshift, .q_do_loop, .plus_loop, .leave, .index_2, .local_frame_cells, .local_cell_store, .local_cell_fetch, .local_frame, .local_store, .local_fetch, .local_address, .literal, .index, .do_loop, .loop, .fetch, .add, .mul, .bit_and, .store, .add_store, .call, .call_colon, .variable_address, .value_fetch, .variable_fetch, .variable_store, .variable_add_store, .exit => .direct,
++        .branch, .branch_zero, .dup, .drop, .swap, .over, .rot, .nip, .tuck, .two_dup, .two_drop, .sub, .equal, .not_equal, .less, .greater, .zero_equal, .zero_less, .bit_or, .bit_xor, .bit_complement, .negate, .one_plus, .one_minus, .cells, .cell_plus, .two_star, .two_slash, .lshift, .rshift, .q_do_loop, .plus_loop, .leave, .index_2, .local_frame_cells, .local_cell_store, .local_cell_fetch, .local_frame, .local_store, .local_fetch, .local_address, .literal, .index, .do_loop, .loop, .fetch, .add, .mul, .bit_and, .store, .add_store, .call, .call_colon, .variable_address, .value_fetch, .variable_fetch, .variable_store, .variable_add_store, .exit, .for_loop, .memory_up_do, .memory_down_do, .next_loop => .direct,
+         .compile_call, .builtin, .float_literal, .execution_token, .store_value, .add_value, .call_builtin, .print_string, .counted_string, .abort_string, .string_literal, .to_r, .from_r, .r_fetch, .cfetch, .cstore, .f_add, .f_sub, .f_mul, .f_div, .f_dup, .f_drop, .f_swap, .f_over => .slow,
+-        .does, .local_execute, .positive_do, .unsigned_positive_do, .negative_do, .unsigned_negative_do, .inclusive_negative_do, .unsigned_inclusive_negative_do, .for_loop, .memory_up_do, .memory_down_do, .negative_loop, .next_loop, .execute => .control,
++        .does, .local_execute, .positive_do, .unsigned_positive_do, .negative_do, .unsigned_negative_do, .inclusive_negative_do, .unsigned_inclusive_negative_do, .negative_loop, .execute => .control,
+     };
+ }
+ 
+@@ -197,6 +197,16 @@
+ }
+ inline fn codeIndex(self: *forth.State, address: usize) usize {
+     return (address - @intFromPtr(&self.code)) / @sizeOf(defs.Op);
++}
++
++// Extended entries and tails share the canonical checks outside hot dispatch.
++noinline fn extendedLoop(self: *forth.State, op: defs.Op, ip: usize, depth: usize, loop_depth: usize) struct { ip: usize, depth: usize, loop_depth: usize, err: ?Error = null } {
++    self.data_depth = depth;
++    self.loop_depth = loop_depth;
++    const branch = (if (loops.isEntry(op.kind)) loops.enter(self, op.kind, op.value) else loops.finish(self, op.kind)) catch |err| {
++        return .{ .ip = ip, .depth = self.data_depth, .loop_depth = self.loop_depth, .err = err };
++    };
++    return .{ .ip = if (branch) codeAddress(self, @intCast(loops.target(op.value))) else ip, .depth = self.data_depth, .loop_depth = self.loop_depth };
+ }
+ 
+ noinline fn runHot(self: *forth.State, boundary: *Boundary) align(64) HotResult {
+@@ -405,6 +415,16 @@
+             }
+             continue :dispatch (next(ip));
+         },
++        .for_loop, .memory_up_do, .memory_down_do, .next_loop => {
++            const op = operation(ip).*;
++            const result = extendedLoop(self, op, ip + @sizeOf(defs.Op), depth, loop_depth);
++            ip = result.ip;
++            depth = result.depth;
++            loop_depth = result.loop_depth;
++            if (result.err) |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++            if (ip -% range_start >= range_len) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, hotHandoff(self));
++            continue :dispatch (next(ip));
++        },
+         inline .loop, .plus_loop => |kind| {
+             const op = operation(ip).*;
+             if (loop_depth == 0) {
+@@ -412,7 +432,16 @@
+                 return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), error.LoopMismatch));
+             }
+             const frame = &self.loop_stack[loop_depth - 1];
+-            if (frame.mode != .normal) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, hotHandoff(self));
++            if (frame.mode != .normal) {
++                if (kind == .plus_loop) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, hotHandoff(self));
++                const result = extendedLoop(self, op, ip + @sizeOf(defs.Op), depth, loop_depth);
++                ip = result.ip;
++                depth = result.depth;
++                loop_depth = result.loop_depth;
++                if (result.err) |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                if (ip -% range_start >= range_len) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, hotHandoff(self));
++                continue :dispatch (next(ip));
++            }
+             ip += @sizeOf(defs.Op);
+             var step: Cell = 1;
+             if (kind == .plus_loop) {
+@@ -699,7 +728,7 @@
+             continue :dispatch (next(ip));
+         },
+         // Enumerate the remaining tags so dispatch is exhaustive over canonical ops.
+-        .compile_call, .builtin, .call_builtin, .print_string, .abort_string, .does, .local_execute, .positive_do, .unsigned_positive_do, .negative_do, .unsigned_negative_do, .inclusive_negative_do, .unsigned_inclusive_negative_do, .for_loop, .memory_up_do, .memory_down_do, .negative_loop, .next_loop => |kind| {
++        .compile_call, .builtin, .call_builtin, .print_string, .abort_string, .does, .local_execute, .positive_do, .unsigned_positive_do, .negative_do, .unsigned_negative_do, .inclusive_negative_do, .unsigned_inclusive_negative_do, .negative_loop => |kind| {
+             if (classify(kind) != .slow) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, hotHandoff(self));
+             const op = operation(ip).*;
+             ip += @sizeOf(defs.Op);
+--- a/src/tests/fast_loop_test.zig
++++ b/src/tests/fast_loop_test.zig
+@@ -1720,3 +1720,124 @@
+         }
+     }
+ }
++
++test "1513 entry and tail canonical equivalence" {
++    const cases = [_][]const u8{
++        ": RUN 0 3 FOR I + NEXT ;",
++        ": RUN 0 FOR I NEXT ;",
++        ": RUN 100 0 2 MEM+DO I LOOP 100 1 3 MEM-DO I LOOP ;",
++        ": RUN 0 100 5 2 MEM+DO I + LOOP ;",
++        ": RUN 0 100 5 2 MEM-DO I + LOOP ;",
++        ": RUN 100 4 0 MEM+DO I LOOP ;",
++        ": RUN 100 4 -1 MEM-DO I LOOP ;",
++        ": RUN -2 4 1 MEM+DO I LOOP ;",
++        ": RUN 100 4 9223372036854775807 MEM-DO I LOOP ;",
++        ": RUN FOR I NEXT ;",
++        ": RUN 100 MEM+DO I LOOP ;",
++        ": RUN 100 4 MEM-DO I LOOP ;",
++        ": RUN 3 FOR I LEAVE NEXT ;",
++        ": RUN 100 6 2 MEM+DO I LEAVE LOOP ;",
++        ": RUN 100 6 2 MEM-DO I UNLOOP EXIT LOOP ;",
++        ": RUN 3 FOR I UNLOOP EXIT NEXT ;",
++        ": RUN 3 FOR I EXIT NEXT ;",
++        ": BAD 3 FOR I -123 THROW NEXT ; : RUN 3 0 DO ['] BAD CATCH I LOOP ;",
++        ": BAD 100 5 2 MEM+DO I -123 THROW LOOP ; : RUN ['] BAD CATCH ;",
++        ": BAD 100 5 2 MEM-DO I -123 THROW LOOP ; : RUN ['] BAD CATCH ;",
++        ": BAD -123 THROW ; : RUN 3 FOR ['] BAD CATCH I NEXT ;",
++        ": RUN 2 FOR 100 5 2 MEM+DO I J + LOOP NEXT ;",
++        ": RUN 2 FOR 2 FOR I J + NEXT NEXT ;",
++        ": RUN 2 FOR I LEAVE DONE UNLOOP ;",
++        ": RUN 100 0 2 MEM+DO I LEAVE DONE UNLOOP ;",
++        ": RUN 100 0 2 MEM-DO I LEAVE DONE UNLOOP ;",
++    };
++    for (cases) |source| {
++        var oa = support.Output{};
++        var ob = support.Output{};
++        const p = try Pair.init(&oa, &ob, source);
++        defer p.deinit();
++        try p.run(&oa, &ob, "RUN");
++    }
++}
++
++test "1513 entries and tails stay hot" {
++    for ([_][]const u8{
++        ": RUN 0 3 FOR I + NEXT ;",
++        ": RUN 0 100 5 2 MEM+DO I + LOOP ;",
++        ": RUN 0 100 5 2 MEM-DO I + LOOP ;",
++    }) |source| {
++        var oa = support.Output{};
++        var ob = support.Output{};
++        const p = try Pair.init(&oa, &ob, source);
++        defer p.deinit();
++        try p.run(&oa, &ob, "RUN");
++        try std.testing.expectEqual(@as(usize, 0), p.a.fast_loop_test_handoffs);
++    }
++}
++
++test "1513 full loop stack and tail mismatch preserve partial state" {
++    for (0..5) |variant| {
++        var oa = support.Output{};
++        var ob = support.Output{};
++        const p = try Pair.init(&oa, &ob, ": RUN 3 FOR I NEXT ;");
++        defer p.deinit();
++        for ([_]*forth.State{ p.a, p.b }) |m| {
++            if (variant == 0) {
++                @memset(m.loop_stack, .{ .index = 0, .limit = 0, .exit_pc = 0 });
++                m.loop_depth = m.loop_stack.len;
++            } else {
++                const run = m.words[try m.lookupOrFail("RUN")];
++                m.code[run.code_start] = .{ .kind = .next_loop };
++                if (variant >= 2) {
++                    m.loop_depth = 1;
++                    m.loop_stack[0] = .{ .index = 0, .limit = 0, .exit_pc = 0, .mode = if (variant == 2) .normal else .countdown };
++                    if (variant >= 3) m.code[run.code_start].kind = if (variant == 3) .loop else .plus_loop;
++                }
++            }
++        }
++        try p.run(&oa, &ob, "RUN");
++    }
++}
++
++test "1513 images SEE profile and step limits preserve canonical observations" {
++    const source = ": RUN 0 3 FOR I + NEXT 100 5 2 MEM+DO I + LOOP 100 5 2 MEM-DO I + LOOP ;";
++    for (0..40) |limit| {
++        var oa = support.Output{};
++        var ob = support.Output{};
++        const p = try Pair.init(&oa, &ob, source);
++        defer p.deinit();
++        if (limit == 0) {
++            const image = try std.testing.allocator.alloc(u8, forth.State.imageCapacity(.small));
++            defer std.testing.allocator.free(image);
++            const len = try p.a.encodeImage(image);
++            try p.a.restoreImage(image[0..len]);
++            try p.b.restoreImage(image[0..len]);
++            try p.run(&oa, &ob, "RUN");
++            try p.a.interpretLine(support.see("SEE RUN"));
++            try p.b.interpretLine(support.see("SEE RUN"));
++            try std.testing.expectEqualStrings(ob.written(), oa.written());
++        } else {
++            if (!defs.debug_enabled) continue;
++            const pa = try std.testing.allocator.create(forth.Profile);
++            defer std.testing.allocator.destroy(pa);
++            const pb = try std.testing.allocator.create(forth.Profile);
++            defer std.testing.allocator.destroy(pb);
++            pa.reset();
++            pb.reset();
++            p.a.profile = pa;
++            p.b.profile = pb;
++            for ([_]*forth.State{ p.a, p.b }) |m| {
++                m.step_limit = if (limit == 39) 0 else limit;
++                m.resetSteps();
++            }
++            const ra = p.a.executeWord(try p.a.lookupOrFail("RUN"));
++            const rb = p.b.executeWord(try p.b.lookupOrFail("RUN"));
++            if (rb) |_| try ra else |err| try std.testing.expectError(err, ra);
++            inline for (.{ "data_depth", "loop_depth", "steps_left", "failed_pc" }) |field| {
++                try std.testing.expectEqual(@field(p.b, field), @field(p.a, field));
++            }
++            try std.testing.expectEqualSlices(forth.Cell, p.b.data_stack, p.a.data_stack);
++            try std.testing.expectEqual(pa.operations, pb.operations);
++            try std.testing.expectEqualSlices(u64, &pa.op_counts, &pb.op_counts);
++        }
++    }
++}
