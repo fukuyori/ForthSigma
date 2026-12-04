@@ -1,0 +1,798 @@
+diff --git a/src/core/fast_loop.zig b/src/core/fast_loop.zig
+index d6b1b68..43c5921 100644
+--- a/src/core/fast_loop.zig
++++ b/src/core/fast_loop.zig
+@@ -15,9 +15,12 @@ fn handoff(self: *forth.State) Result {
+ fn eligible(self: *forth.State, running: forth.State.Running, start: usize) bool {
+     return start < running.end_pc and running.pc >= start and running.pc < running.end_pc and running.end_pc <= self.code_count and self.code[running.end_pc - 1].kind == .exit;
+ }
+-inline fn next(self: *forth.State, pc: usize) defs.OpKind {
++inline fn operation(address: usize) *const defs.Op {
++    return @ptrFromInt(address);
++}
++inline fn next(address: usize) defs.OpKind {
+     // Direct kernels cannot halt or reenter; external boundaries check halted.
+-    return self.code[pc].kind;
++    return operation(address).kind;
+ }
+ inline fn pop(stack: []Cell, depth: usize) Error!struct { value: Cell, depth: usize } {
+     if (depth == 0) return error.StackUnderflow;
+@@ -188,222 +191,232 @@ pub fn countedActive(self: *forth.State) bool {
+     return defs.debug_enabled and (self.step_limit != 0 or self.tracing or self.profile != null or self.keep_counting or self.cell_watch_count != 0 or self.stepper != .off or @import("execution_control.zig").active(self));
+ }
+ 
++// State PCs remain operation indices; only the hot dispatch uses byte addresses.
++inline fn codeAddress(self: *forth.State, pc: usize) usize {
++    return @intFromPtr(&self.code) + pc * @sizeOf(defs.Op);
++}
++inline fn codeIndex(self: *forth.State, address: usize) usize {
++    return (address - @intFromPtr(&self.code)) / @sizeOf(defs.Op);
++}
++
+ noinline fn runHot(self: *forth.State, boundary: *Boundary) align(64) HotResult {
+-    var pc: usize = boundary.running.pc;
+-    var range_start = boundary.range_start;
+-    var range_len = boundary.running.end_pc - range_start;
++    @setEvalBranchQuota(10_000);
++    // An instruction address needs no separate code-base register at dispatch.
++    var ip = codeAddress(self, boundary.running.pc);
++    var range_start = codeAddress(self, boundary.range_start);
++    var range_len = codeAddress(self, boundary.running.end_pc) - range_start;
+     var stack = self.data_stack;
+     var depth = self.data_depth;
+     var loop_depth = self.loop_depth;
+-    dispatch: switch (next(self, pc)) {
++    dispatch: switch (next(ip)) {
+         .variable_address => {
+-            const address = self.words[@intCast(self.code[pc].value)].value;
+-            pc += 1;
+-            depth = push(stack, depth, address) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+-            continue :dispatch (next(self, pc));
++            const address = self.words[@intCast(operation(ip).*.value)].value;
++            ip += @sizeOf(defs.Op);
++            depth = push(stack, depth, address) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++            continue :dispatch (next(ip));
+         },
+         .value_fetch => {
+-            const address = self.words[@intCast(self.code[pc].value)].value;
+-            pc += 1;
+-            const value = self.readCell(address) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+-            depth = push(stack, depth, value) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+-            continue :dispatch (next(self, pc));
++            const address = self.words[@intCast(operation(ip).*.value)].value;
++            ip += @sizeOf(defs.Op);
++            const value = self.readCell(address) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++            depth = push(stack, depth, value) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++            continue :dispatch (next(ip));
+         },
+         .variable_fetch => {
+-            const address = self.words[@intCast(self.code[pc].value)].value;
+-            pc += 1;
+-            depth = push(stack, depth, address) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+-            pc += 1;
++            const address = self.words[@intCast(operation(ip).*.value)].value;
++            ip += @sizeOf(defs.Op);
++            depth = push(stack, depth, address) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++            ip += @sizeOf(defs.Op);
+             depth -= 1;
+-            const value = self.readCell(address) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+-            depth = push(stack, depth, value) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+-            continue :dispatch (next(self, pc));
++            const value = self.readCell(address) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++            depth = push(stack, depth, value) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++            continue :dispatch (next(ip));
+         },
+         .variable_store => {
+-            const address = self.words[@intCast(self.code[pc].value)].value;
+-            pc += 1;
+-            depth = push(stack, depth, address) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+-            pc += 1;
++            const address = self.words[@intCast(operation(ip).*.value)].value;
++            ip += @sizeOf(defs.Op);
++            depth = push(stack, depth, address) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++            ip += @sizeOf(defs.Op);
+             depth -= 1;
+-            const item = pop(stack, depth) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
++            const item = pop(stack, depth) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
+             depth = item.depth;
+-            self.writeCell(address, item.value) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+-            continue :dispatch (next(self, pc));
++            self.writeCell(address, item.value) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++            continue :dispatch (next(ip));
+         },
+         .variable_add_store => {
+-            const address = self.words[@intCast(self.code[pc].value)].value;
+-            pc += 1;
+-            depth = push(stack, depth, address) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+-            pc += 1;
++            const address = self.words[@intCast(operation(ip).*.value)].value;
++            ip += @sizeOf(defs.Op);
++            depth = push(stack, depth, address) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++            ip += @sizeOf(defs.Op);
+             depth -= 1;
+-            const item = pop(stack, depth) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
++            const item = pop(stack, depth) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
+             depth = item.depth;
+-            const old = self.readCell(address) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+-            self.writeCell(address, old +% item.value) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+-            continue :dispatch (next(self, pc));
++            const old = self.readCell(address) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++            self.writeCell(address, old +% item.value) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++            continue :dispatch (next(ip));
+         },
+         .literal, .execution_token => {
+-            const value = self.code[pc].value;
+-            pc += 1;
+-            depth = push(stack, depth, value) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+-            continue :dispatch (next(self, pc));
++            const value = operation(ip).*.value;
++            ip += @sizeOf(defs.Op);
++            depth = push(stack, depth, value) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++            continue :dispatch (next(ip));
+         },
+         inline .f_add, .f_sub, .f_mul, .f_div => |kind| {
+-            pc += 1;
+-            floatBinary(self, kind) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+-            continue :dispatch (next(self, pc));
++            ip += @sizeOf(defs.Op);
++            floatBinary(self, kind) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++            continue :dispatch (next(ip));
+         },
+         inline .f_dup, .f_drop, .f_swap, .f_over => |kind| {
+-            pc += 1;
+-            @call(.always_inline, forth.State.fastPrimitive, .{ self, kind }) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+-            continue :dispatch (next(self, pc));
++            ip += @sizeOf(defs.Op);
++            @call(.always_inline, forth.State.fastPrimitive, .{ self, kind }) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++            continue :dispatch (next(ip));
+         },
+         .float_literal => {
+-            const value = self.code[pc].value;
+-            pc += 1;
+-            @call(.always_inline, forth.State.fpush, .{ self, defs.bitsFloat(value) }) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+-            continue :dispatch (next(self, pc));
++            const value = operation(ip).*.value;
++            ip += @sizeOf(defs.Op);
++            @call(.always_inline, forth.State.fpush, .{ self, defs.bitsFloat(value) }) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++            continue :dispatch (next(ip));
+         },
+         inline .to_r, .from_r, .r_fetch, .cfetch, .cstore => |kind| {
+-            pc += 1;
++            ip += @sizeOf(defs.Op);
+             self.data_depth = depth;
+             const result = self.fastPrimitive(kind);
+             depth = self.data_depth;
+-            result catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+-            continue :dispatch (next(self, pc));
++            result catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++            continue :dispatch (next(ip));
+         },
+         .add_value => {
+-            const op = self.code[pc];
+-            pc += 1;
+-            const id = self.wordId(op.value) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
++            const op = operation(ip).*;
++            ip += @sizeOf(defs.Op);
++            const id = self.wordId(op.value) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
+             const word = self.words[id];
+             if (comptime defs.isExcludedBuiltin(.csv_quote)) {
+-                if (word.builtin == .csv_quote or word.builtin == .csv_separator) return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, error.InvalidExecutionToken));
++                if (word.builtin == .csv_quote or word.builtin == .csv_separator) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), error.InvalidExecutionToken));
+             }
+             if (word.kind == .value) {
+-                const old = self.readCell(word.value) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+-                const value = pop(stack, depth) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
++                const old = self.readCell(word.value) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                const value = pop(stack, depth) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
+                 depth = value.depth;
+-                self.writeCell(word.value, old +% value.value) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
++                self.writeCell(word.value, old +% value.value) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
+             } else {
+                 self.data_depth = depth;
+                 const result = self.addToValue(id);
+                 depth = self.data_depth;
+-                result catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
++                result catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
+             }
+-            continue :dispatch (next(self, pc));
++            continue :dispatch (next(ip));
+         },
+         .store_value => {
+-            const op = self.code[pc];
+-            pc += 1;
+-            const id = self.wordId(op.value) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
++            const op = operation(ip).*;
++            ip += @sizeOf(defs.Op);
++            const id = self.wordId(op.value) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
+             const word = self.words[id];
+             if (comptime defs.isExcludedBuiltin(.csv_quote)) {
+-                if (word.builtin == .csv_quote or word.builtin == .csv_separator) return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, error.InvalidExecutionToken));
++                if (word.builtin == .csv_quote or word.builtin == .csv_separator) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), error.InvalidExecutionToken));
+             }
+             switch (word.kind) {
+                 .fvalue, .two_value, .string_value => {
+                     self.data_depth = depth;
+                     const result = self.fastSlowOperation(op, boundary.running);
+                     depth = self.data_depth;
+-                    result catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
++                    result catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
+                 },
+                 else => {
+-                    const value = pop(stack, depth) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
++                    const value = pop(stack, depth) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
+                     depth = value.depth;
+-                    self.writeCell(word.value, value.value) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
++                    self.writeCell(word.value, value.value) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
+                 },
+             }
+-            continue :dispatch (next(self, pc));
++            continue :dispatch (next(ip));
+         },
+         .counted_string, .string_literal => {
+-            const op = self.code[pc];
+-            pc += 1;
++            const op = operation(ip).*;
++            ip += @sizeOf(defs.Op);
+             self.data_depth = depth;
+             const result = self.fastSlowOperation(op, boundary.running);
+             depth = self.data_depth;
+-            result catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+-            continue :dispatch (next(self, pc));
++            result catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++            continue :dispatch (next(ip));
+         },
+         .branch, .branch_zero => |kind| {
+-            const op = self.code[pc];
+-            pc += 1;
++            const op = operation(ip).*;
++            ip += @sizeOf(defs.Op);
+             var take = kind == .branch;
+             if (kind == .branch_zero) {
+-                const condition = pop(stack, depth) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
++                const condition = pop(stack, depth) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
+                 depth = condition.depth;
+                 take = condition.value == 0;
+             }
+-            if (take) pc = @as(u16, @intCast(op.value));
+-            if (pc -% range_start >= range_len) return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self));
+-            continue :dispatch (next(self, pc));
++            if (take) ip = codeAddress(self, @as(u16, @intCast(op.value)));
++            if (ip -% range_start >= range_len) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, hotHandoff(self));
++            continue :dispatch (next(ip));
+         },
+         inline .dup, .drop, .swap, .over, .rot, .nip, .tuck, .two_dup, .two_drop => |kind| {
+-            pc += 1;
++            ip += @sizeOf(defs.Op);
+             const builtin = comptime defs.primitiveBuiltin(kind);
+-            if (comptime defs.isExcludedBuiltin(builtin)) return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, error.InvalidExecutionToken));
++            if (comptime defs.isExcludedBuiltin(builtin)) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), error.InvalidExecutionToken));
+             var data = Data{ .state = self, .data_stack = stack, .data_depth = depth };
+             const result = @call(.always_inline, @import("words_stack.zig").execute, .{ &data, builtin });
+             depth = data.data_depth;
+-            result catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+-            continue :dispatch (next(self, pc));
++            result catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++            continue :dispatch (next(ip));
+         },
+         inline .sub, .equal, .not_equal, .less, .greater, .zero_equal, .zero_less, .bit_or, .bit_xor, .bit_complement, .negate, .one_plus, .one_minus, .cells, .cell_plus, .two_star, .two_slash, .lshift, .rshift => |kind| {
+-            pc += 1;
++            ip += @sizeOf(defs.Op);
+             const builtin = comptime defs.primitiveBuiltin(kind);
+-            if (comptime defs.isExcludedBuiltin(builtin)) return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, error.InvalidExecutionToken));
++            if (comptime defs.isExcludedBuiltin(builtin)) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), error.InvalidExecutionToken));
+             var data = Data{ .state = self, .data_stack = stack, .data_depth = depth };
+             const module = if (kind == .cells or kind == .cell_plus) @import("words_memory.zig") else @import("words_arithmetic.zig");
+             const result = @call(.always_inline, module.execute, .{ &data, builtin });
+             depth = data.data_depth;
+-            result catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+-            continue :dispatch (next(self, pc));
++            result catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++            continue :dispatch (next(ip));
+         },
+         inline .index, .index_2 => |kind| {
+-            pc += 1;
+-            if (kind == .index_2 and comptime defs.isExcludedBuiltin(.index_2)) return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, error.InvalidExecutionToken));
++            ip += @sizeOf(defs.Op);
++            if (kind == .index_2 and comptime defs.isExcludedBuiltin(.index_2)) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), error.InvalidExecutionToken));
+             const offset: usize = if (kind == .index) 1 else 2;
+-            if (loop_depth < offset) return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, error.LoopMismatch));
+-            depth = push(stack, depth, self.loop_stack[loop_depth - offset].index) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+-            continue :dispatch (next(self, pc));
++            if (loop_depth < offset) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), error.LoopMismatch));
++            depth = push(stack, depth, self.loop_stack[loop_depth - offset].index) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++            continue :dispatch (next(ip));
+         },
+         .do_loop, .q_do_loop => {
+-            const op = self.code[pc];
+-            pc += 1;
+-            const first_pop = pop(stack, depth) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
++            const op = operation(ip).*;
++            ip += @sizeOf(defs.Op);
++            const first_pop = pop(stack, depth) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
+             depth = first_pop.depth;
+             const first = first_pop.value;
+-            const limit_pop = pop(stack, depth) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
++            const limit_pop = pop(stack, depth) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
+             depth = limit_pop.depth;
+             const limit = limit_pop.value;
+             const exit_pc: u16 = @intCast(loops.target(op.value));
+             const keep = op.value & loops.done_flag != 0;
+             if (op.kind == .q_do_loop and first == limit and !keep) {
+-                pc = exit_pc;
+-                if (pc -% range_start >= range_len) return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self));
+-                continue :dispatch (next(self, pc));
++                ip = codeAddress(self, exit_pc);
++                if (ip -% range_start >= range_len) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, hotHandoff(self));
++                continue :dispatch (next(ip));
+             }
+-            if (loop_depth == self.loop_stack.len) return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, error.StackOverflow));
++            if (loop_depth == self.loop_stack.len) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), error.StackOverflow));
+             self.loop_stack[loop_depth] = .{ .index = first, .limit = limit, .exit_pc = exit_pc, .leave_keeps_frame = keep };
+             loop_depth += 1;
+             if (op.kind == .q_do_loop and first == limit) {
+-                pc = exit_pc;
+-                if (pc -% range_start >= range_len) return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self));
++                ip = codeAddress(self, exit_pc);
++                if (ip -% range_start >= range_len) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, hotHandoff(self));
+             }
+-            continue :dispatch (next(self, pc));
++            continue :dispatch (next(ip));
+         },
+         inline .loop, .plus_loop => |kind| {
+-            const op = self.code[pc];
++            const op = operation(ip).*;
+             if (loop_depth == 0) {
+-                pc += 1;
+-                return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, error.LoopMismatch));
++                ip += @sizeOf(defs.Op);
++                return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), error.LoopMismatch));
+             }
+             const frame = &self.loop_stack[loop_depth - 1];
+-            if (frame.mode != .normal) return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self));
+-            pc += 1;
++            if (frame.mode != .normal) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, hotHandoff(self));
++            ip += @sizeOf(defs.Op);
+             var step: Cell = 1;
+             if (kind == .plus_loop) {
+-                const step_pop = pop(stack, depth) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
++                const step_pop = pop(stack, depth) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
+                 depth = step_pop.depth;
+                 step = step_pop.value;
+             }
+@@ -411,29 +424,29 @@ noinline fn runHot(self: *forth.State, boundary: *Boundary) align(64) HotResult
+             frame.index +%= step;
+             const again = if (kind == .loop) frame.index != frame.limit else !crossed;
+             if (again) {
+-                pc = @intCast(op.value);
+-                if (pc -% range_start >= range_len) return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self));
++                ip = codeAddress(self, @intCast(op.value));
++                if (ip -% range_start >= range_len) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, hotHandoff(self));
+             } else {
+                 loop_depth -= 1;
+             }
+-            continue :dispatch (next(self, pc));
++            continue :dispatch (next(ip));
+         },
+         .leave => {
+-            if (loop_depth != 0 and self.loop_stack[loop_depth - 1].mode != .normal) return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self));
+-            pc += 1;
+-            if (loop_depth == 0) return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, error.LoopMismatch));
++            if (loop_depth != 0 and self.loop_stack[loop_depth - 1].mode != .normal) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, hotHandoff(self));
++            ip += @sizeOf(defs.Op);
++            if (loop_depth == 0) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), error.LoopMismatch));
+             const frame = self.loop_stack[loop_depth - 1];
+             if (!frame.leave_keeps_frame) loop_depth -= 1;
+-            pc = frame.exit_pc;
+-            if (pc -% range_start >= range_len) return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self));
+-            continue :dispatch (next(self, pc));
++            ip = codeAddress(self, frame.exit_pc);
++            if (ip -% range_start >= range_len) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, hotHandoff(self));
++            continue :dispatch (next(ip));
+         },
+         .local_frame_cells => {
+-            const operand = self.code[pc].value;
+-            pc += 1;
++            const operand = operation(ip).*.value;
++            ip += @sizeOf(defs.Op);
+             if (boundary.running.locals_frame == 0) {
+                 const size: usize = @intCast((operand >> 16) & 0xffff);
+-                if (self.sizes.localsEnd() - self.locals_top < size) return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, error.ReturnStackOverflow));
++                if (self.sizes.localsEnd() - self.locals_top < size) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), error.ReturnStackOverflow));
+                 const prefix: usize = @intCast(operand >> 32);
+                 // With missing arguments the canonical frame is fully zeroed
+                 // before any store pops, including a failing store.
+@@ -450,12 +463,12 @@ noinline fn runHot(self: *forth.State, boundary: *Boundary) align(64) HotResult
+                 boundary.running.locals_frame = self.locals_top;
+                 self.locals_top += @intCast(size);
+             }
+-            continue :dispatch (next(self, pc));
++            continue :dispatch (next(ip));
+         },
+         inline .local_cell_store, .local_cell_fetch => |kind| {
+-            const offset = self.code[pc].value;
+-            pc += 1;
+-            if (boundary.running.locals_frame == 0) return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, error.InvalidAddress));
++            const offset = operation(ip).*.value;
++            ip += @sizeOf(defs.Op);
++            if (boundary.running.locals_frame == 0) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), error.InvalidAddress));
+             const address = boundary.running.locals_frame + offset;
+             var data = Data{ .state = self, .data_stack = stack, .data_depth = depth };
+             const result = if (kind == .local_cell_store)
+@@ -463,27 +476,27 @@ noinline fn runHot(self: *forth.State, boundary: *Boundary) align(64) HotResult
+             else
+                 @import("local_variables.zig").fetchCell(&data, address);
+             depth = data.data_depth;
+-            result catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+-            continue :dispatch (next(self, pc));
++            result catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++            continue :dispatch (next(ip));
+         },
+         .local_frame => {
+-            const op = self.code[pc];
+-            pc += 1;
++            const op = operation(ip).*;
++            ip += @sizeOf(defs.Op);
+             if (boundary.running.locals_frame == 0) {
+-                const id = self.wordId(op.value) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
++                const id = self.wordId(op.value) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
+                 const size = self.words[id].locals_size;
+-                if (self.sizes.localsEnd() - self.locals_top < size) return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, error.ReturnStackOverflow));
++                if (self.sizes.localsEnd() - self.locals_top < size) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), error.ReturnStackOverflow));
+                 const start: usize = @intCast(self.locals_top);
+                 @memset(self.memory[start .. start + size], 0);
+                 boundary.running.locals_frame = self.locals_top;
+                 self.locals_top += size;
+             }
+-            continue :dispatch (next(self, pc));
++            continue :dispatch (next(ip));
+         },
+         .local_store, .local_fetch, .local_address => |kind| {
+-            const op = self.code[pc];
+-            pc += 1;
+-            if (boundary.running.locals_frame == 0) return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, error.InvalidAddress));
++            const op = operation(ip).*;
++            ip += @sizeOf(defs.Op);
++            if (boundary.running.locals_frame == 0) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), error.InvalidAddress));
+             const address: Cell = @as(Cell, boundary.running.locals_frame) + (op.value & 0xffff_ffff);
+             // Typed locals use the canonical checked accessors. Publish the
+             // data depth before calling them and retain partial pops on error.
+@@ -493,7 +506,7 @@ noinline fn runHot(self: *forth.State, boundary: *Boundary) align(64) HotResult
+                 // Addressed float locals and double locals are cheaper in the
+                 // canonical loop. Leave their first operation unconsumed.
+                 if (local_kind == .double or (kind == .local_address and local_kind == .float))
+-                    return finish(self, boundary, pc - 1, depth, loop_depth, hotHandoff(self));
++                    return finish(self, boundary, codeIndex(self, ip - @sizeOf(defs.Op)), depth, loop_depth, hotHandoff(self));
+                 const result = if (kind == .local_store)
+                     self.storeLocal(address, local_kind)
+                 else if (kind == .local_fetch)
+@@ -501,8 +514,8 @@ noinline fn runHot(self: *forth.State, boundary: *Boundary) align(64) HotResult
+                 else
+                     self.push(address);
+                 depth = self.data_depth;
+-                result catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+-                continue :dispatch (next(self, pc));
++                result catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                continue :dispatch (next(ip));
+             }
+             var data = Data{ .state = self, .data_stack = stack, .data_depth = depth };
+             const result = if (kind == .local_store)
+@@ -512,81 +525,81 @@ noinline fn runHot(self: *forth.State, boundary: *Boundary) align(64) HotResult
+             else
+                 data.push(address);
+             depth = data.data_depth;
+-            result catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+-            continue :dispatch (next(self, pc));
++            result catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++            continue :dispatch (next(ip));
+         },
+         .fetch => {
+-            pc += 1;
+-            const address_pop = pop(stack, depth) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
++            ip += @sizeOf(defs.Op);
++            const address_pop = pop(stack, depth) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
+             depth = address_pop.depth;
+             const address = address_pop.value;
+-            const value = self.readCell(address) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+-            depth = push(stack, depth, value) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+-            continue :dispatch (next(self, pc));
++            const value = self.readCell(address) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++            depth = push(stack, depth, value) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++            continue :dispatch (next(ip));
+         },
+         .add => {
+-            pc += 1;
+-            const b_pop = pop(stack, depth) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
++            ip += @sizeOf(defs.Op);
++            const b_pop = pop(stack, depth) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
+             depth = b_pop.depth;
+             const b = b_pop.value;
+-            const a_pop = pop(stack, depth) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
++            const a_pop = pop(stack, depth) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
+             depth = a_pop.depth;
+             const a = a_pop.value;
+-            depth = push(stack, depth, a +% b) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+-            continue :dispatch (next(self, pc));
++            depth = push(stack, depth, a +% b) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++            continue :dispatch (next(ip));
+         },
+         .mul => {
+-            pc += 1;
+-            const b_pop = pop(stack, depth) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
++            ip += @sizeOf(defs.Op);
++            const b_pop = pop(stack, depth) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
+             depth = b_pop.depth;
+             const b = b_pop.value;
+-            const a_pop = pop(stack, depth) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
++            const a_pop = pop(stack, depth) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
+             depth = a_pop.depth;
+             const a = a_pop.value;
+-            depth = push(stack, depth, a *% b) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+-            continue :dispatch (next(self, pc));
++            depth = push(stack, depth, a *% b) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++            continue :dispatch (next(ip));
+         },
+         .bit_and => {
+-            pc += 1;
+-            const b_pop = pop(stack, depth) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
++            ip += @sizeOf(defs.Op);
++            const b_pop = pop(stack, depth) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
+             depth = b_pop.depth;
+             const b = b_pop.value;
+-            const a_pop = pop(stack, depth) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
++            const a_pop = pop(stack, depth) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
+             depth = a_pop.depth;
+             const a = a_pop.value;
+-            depth = push(stack, depth, a & b) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+-            continue :dispatch (next(self, pc));
++            depth = push(stack, depth, a & b) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++            continue :dispatch (next(ip));
+         },
+         .store => {
+-            pc += 1;
+-            const address_pop = pop(stack, depth) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
++            ip += @sizeOf(defs.Op);
++            const address_pop = pop(stack, depth) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
+             depth = address_pop.depth;
+             const address = address_pop.value;
+-            const value_pop = pop(stack, depth) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
++            const value_pop = pop(stack, depth) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
+             depth = value_pop.depth;
+             const value = value_pop.value;
+-            self.writeCell(address, value) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+-            continue :dispatch (next(self, pc));
++            self.writeCell(address, value) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++            continue :dispatch (next(ip));
+         },
+         .add_store => {
+-            pc += 1;
+-            const address_pop = pop(stack, depth) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
++            ip += @sizeOf(defs.Op);
++            const address_pop = pop(stack, depth) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
+             depth = address_pop.depth;
+             const address = address_pop.value;
+-            const value_pop = pop(stack, depth) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
++            const value_pop = pop(stack, depth) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
+             depth = value_pop.depth;
+             const value = value_pop.value;
+-            const old = self.readCell(address) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+-            self.writeCell(address, old +% value) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+-            continue :dispatch (next(self, pc));
++            const old = self.readCell(address) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++            self.writeCell(address, old +% value) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++            continue :dispatch (next(ip));
+         },
+         .call, .call_colon, .execute => {
+-            const op = self.code[pc];
+-            pc += 1;
++            const op = operation(ip).*;
++            ip += @sizeOf(defs.Op);
+             if (op.kind == .call_colon and calls.isInline(op)) {
+-                if (calls.wordId(op.value) >= self.word_count) return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, error.InvalidExecutionToken));
+-                if (self.call_depth + calls.depth(op.value) > self.frames.len) return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, error.ReturnStackOverflow));
+-                continue :dispatch (next(self, pc));
++                if (calls.wordId(op.value) >= self.word_count) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), error.InvalidExecutionToken));
++                if (self.call_depth + calls.depth(op.value) > self.frames.len) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), error.ReturnStackOverflow));
++                continue :dispatch (next(ip));
+             }
+             var id: u16 = undefined;
+             if (comptime @import("native_code.zig").available) {
+@@ -597,16 +610,16 @@ noinline fn runHot(self: *forth.State, boundary: *Boundary) align(64) HotResult
+             // and returning across the VM/native boundary on every iteration.
+             const static_colon = if (comptime @import("native_code.zig").available) op.kind == .call_colon else {};
+             if (op.kind == .execute) {
+-                const xt = pop(stack, depth) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
++                const xt = pop(stack, depth) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
+                 depth = xt.depth;
+-                id = self.synonymTarget(self.wordId(xt.value) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err)));
+-            } else id = self.wordId(op.value) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
++                id = self.synonymTarget(self.wordId(xt.value) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err)));
++            } else id = self.wordId(op.value) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
+             var word = &self.words[id];
+             if (op.kind == .call and word.kind == .deferred) {
+                 if (comptime @import("native_code.zig").available) {
+                     boundary.native_allowed = false;
+                 }
+-                const action = self.readCell(word.value) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
++                const action = self.readCell(word.value) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
+                 const target: ?u16 = if (action < 0 or action >= self.word_count) null else self.synonymTarget(@intCast(action));
+                 if (target != null and self.words[target.?].kind == .colon) {
+                     id = target.?;
+@@ -615,33 +628,33 @@ noinline fn runHot(self: *forth.State, boundary: *Boundary) align(64) HotResult
+             }
+             if (op.kind == .call_colon) @import("std").debug.assert(word.kind == .colon);
+             if (op.kind == .call and (word.kind == .constant or word.kind == .array or ((word.kind == .variable or word.kind == .created) and !word.has_does))) {
+-                depth = push(stack, depth, word.value) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+-                continue :dispatch (next(self, pc));
++                depth = push(stack, depth, word.value) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                continue :dispatch (next(ip));
+             }
+             if (op.kind == .call and word.kind == .value) {
+                 if (comptime defs.isExcludedBuiltin(.csv_quote)) {
+-                    if (id < self.builtin_count and (word.builtin == .csv_quote or word.builtin == .csv_separator)) return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, error.InvalidExecutionToken));
++                    if (id < self.builtin_count and (word.builtin == .csv_quote or word.builtin == .csv_separator)) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), error.InvalidExecutionToken));
+                 }
+-                const value = self.readCell(word.value) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+-                depth = push(stack, depth, value) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+-                continue :dispatch (next(self, pc));
++                const value = self.readCell(word.value) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                depth = push(stack, depth, value) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                continue :dispatch (next(ip));
+             }
+             if (op.kind == .call and (word.kind == .fconstant or word.kind == .fvalue)) {
+                 if (comptime defs.isExcludedBuiltin(.csv_quote)) {
+-                    if (id < self.builtin_count and (word.builtin == .csv_quote or word.builtin == .csv_separator)) return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, error.InvalidExecutionToken));
++                    if (id < self.builtin_count and (word.builtin == .csv_quote or word.builtin == .csv_separator)) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), error.InvalidExecutionToken));
+                 }
+-                const value = if (word.kind == .fconstant) defs.bitsFloat(word.value) else self.readFloat(word.value) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+-                self.fpush(value) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+-                continue :dispatch (next(self, pc));
++                const value = if (word.kind == .fconstant) defs.bitsFloat(word.value) else self.readFloat(word.value) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                self.fpush(value) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                continue :dispatch (next(ip));
+             }
+             if (word.kind != .colon) {
+                 if (comptime @import("native_code.zig").available) {
+                     boundary.native_allowed = false;
+                 }
+-                boundary.running.pc = @intCast(pc);
++                boundary.running.pc = @intCast(codeIndex(self, ip));
+                 self.data_depth = depth;
+                 self.loop_depth = loop_depth;
+-                if (defs.debug_enabled) self.outer_pc = @intCast(pc);
++                if (defs.debug_enabled) self.outer_pc = @intCast(codeIndex(self, ip));
+                 const native_blocked = if (comptime @import("native_code.zig").available) self.native_blocked else {};
+                 if (comptime @import("native_code.zig").available) {
+                     self.native_blocked = true;
+@@ -650,46 +663,46 @@ noinline fn runHot(self: *forth.State, boundary: *Boundary) align(64) HotResult
+                 if (comptime @import("native_code.zig").available) {
+                     self.native_blocked = native_blocked;
+                 }
+-                pc = boundary.running.pc;
++                ip = codeAddress(self, boundary.running.pc);
+                 depth = self.data_depth;
+                 loop_depth = self.loop_depth;
+                 stack = self.data_stack;
+-                result catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
++                result catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
+                 boundary.range_start = if (boundary.running.defining_word) |wid| self.words[wid].code_start else boundary.initial_start;
+-                if (self.halted or countedActive(self) or !eligible(self, boundary.running.*, boundary.range_start)) return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self));
+-                range_start = boundary.range_start;
+-                range_len = boundary.running.end_pc - range_start;
+-                continue :dispatch (next(self, pc));
++                if (self.halted or countedActive(self) or !eligible(self, boundary.running.*, boundary.range_start)) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, hotHandoff(self));
++                range_start = codeAddress(self, boundary.range_start);
++                range_len = codeAddress(self, boundary.running.end_pc) - range_start;
++                continue :dispatch (next(ip));
+             }
+-            const entered = enterColon(self, boundary, id, pc) catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+-            pc = entered.pc;
++            const entered = enterColon(self, boundary, id, codeIndex(self, ip)) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++            ip = codeAddress(self, entered.pc);
+             if (comptime @import("native_code.zig").available) {
+                 if (self.native_published[id] and boundary.native_allowed and static_colon and @import("native_code.zig").lookup(self, id) != null and !self.in_counted and !countedActive(self))
+-                    return finish(self, boundary, pc, depth, loop_depth, .{ .result = .resume_native });
++                    return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, .{ .result = .resume_native });
+             }
+-            if (!entered.eligible) return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self));
+-            range_start = boundary.range_start;
+-            range_len = boundary.running.end_pc - range_start;
+-            continue :dispatch (next(self, pc));
++            if (!entered.eligible) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, hotHandoff(self));
++            range_start = codeAddress(self, boundary.range_start);
++            range_len = codeAddress(self, boundary.running.end_pc) - range_start;
++            continue :dispatch (next(ip));
+         },
+         .exit => {
+-            pc += 1;
+-            const left = leaveColon(self, boundary, pc, depth, loop_depth);
+-            pc = left.pc;
++            ip += @sizeOf(defs.Op);
++            const left = leaveColon(self, boundary, codeIndex(self, ip), depth, loop_depth);
++            ip = codeAddress(self, left.pc);
+             depth = left.depth;
+             loop_depth = left.loop_depth;
+-            if (left.err) |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
+-            if (left.result == .complete) return finish(self, boundary, pc, depth, loop_depth, .{});
+-            if (left.result == .handoff) return finish(self, boundary, pc, depth, loop_depth, .{ .result = .handoff });
+-            range_start = boundary.range_start;
+-            range_len = boundary.running.end_pc - range_start;
+-            continue :dispatch (next(self, pc));
++            if (left.err) |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++            if (left.result == .complete) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, .{});
++            if (left.result == .handoff) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, .{ .result = .handoff });
++            range_start = codeAddress(self, boundary.range_start);
++            range_len = codeAddress(self, boundary.running.end_pc) - range_start;
++            continue :dispatch (next(ip));
+         },
+         // Enumerate the remaining tags so dispatch is exhaustive over canonical ops.
+         .compile_call, .builtin, .call_builtin, .print_string, .abort_string, .does, .local_execute, .positive_do, .unsigned_positive_do, .negative_do, .unsigned_negative_do, .inclusive_negative_do, .unsigned_inclusive_negative_do, .for_loop, .memory_up_do, .memory_down_do, .negative_loop, .next_loop => |kind| {
+-            if (classify(kind) != .slow) return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self));
+-            const op = self.code[pc];
+-            pc += 1;
++            if (classify(kind) != .slow) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, hotHandoff(self));
++            const op = operation(ip).*;
++            ip += @sizeOf(defs.Op);
+             // A direct CATCH of a colon xt has no callback or dictionary mutation.
+             const builtin: ?defs.Builtin = switch (op.kind) {
+                 .builtin => @fromBackingInt(@intCast(op.value)),
+@@ -700,24 +713,24 @@ noinline fn runHot(self: *forth.State, boundary: *Boundary) align(64) HotResult
+                 const xt = stack[depth - 1];
+                 if (xt >= 0 and xt < self.word_count and self.words[self.synonymTarget(@intCast(xt))].kind == .colon) {
+                     var running = boundary.running.*;
+-                    running.pc = @intCast(pc);
++                    running.pc = @intCast(codeIndex(self, ip));
+                     self.data_depth = depth;
+                     self.loop_depth = loop_depth;
+                     if (defs.debug_enabled) self.outer_pc = running.pc;
+                     const result = self.enterCatch(false, &running, builtin.? == .catch_nobt);
+                     boundary.running.* = running;
+-                    pc = running.pc;
++                    ip = codeAddress(self, running.pc);
+                     depth = self.data_depth;
+-                    _ = result catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
++                    _ = result catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
+                     if (comptime @import("native_code.zig").available) {
+                         if (boundary.native_allowed and self.native_published[running.defining_word.?] and !self.no_native_code and !self.native_blocked and !self.in_counted and !countedActive(self))
+-                            return finish(self, boundary, pc, depth, loop_depth, .{ .result = .resume_native });
++                            return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, .{ .result = .resume_native });
+                     }
+                     boundary.range_start = self.words[running.defining_word.?].code_start;
+-                    if (!eligible(self, running, boundary.range_start)) return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self));
+-                    range_start = boundary.range_start;
+-                    range_len = running.end_pc - range_start;
+-                    continue :dispatch (next(self, pc));
++                    if (!eligible(self, running, boundary.range_start)) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, hotHandoff(self));
++                    range_start = codeAddress(self, boundary.range_start);
++                    range_len = codeAddress(self, running.end_pc) - range_start;
++                    continue :dispatch (next(ip));
+                 }
+             }
+             // Unclassified builtins can execute callbacks or change Running.
+@@ -727,20 +740,20 @@ noinline fn runHot(self: *forth.State, boundary: *Boundary) align(64) HotResult
+                     if (!@import("native_codegen.zig").allowedBuiltin(b)) boundary.native_allowed = false;
+                 }
+             }
+-            boundary.running.pc = @intCast(pc);
++            boundary.running.pc = @intCast(codeIndex(self, ip));
+             self.data_depth = depth;
+             self.loop_depth = loop_depth;
+             const result = self.fastSlowOperation(op, boundary.running);
+-            pc = boundary.running.pc;
++            ip = codeAddress(self, boundary.running.pc);
+             depth = self.data_depth;
+             loop_depth = self.loop_depth;
+             stack = self.data_stack;
+-            result catch |err| return finish(self, boundary, pc, depth, loop_depth, failed(self, pc, err));
++            result catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
+             boundary.range_start = if (boundary.running.defining_word) |id| self.words[id].code_start else boundary.initial_start;
+-            if (self.halted or countedActive(self) or !eligible(self, boundary.running.*, boundary.range_start)) return finish(self, boundary, pc, depth, loop_depth, hotHandoff(self));
+-            range_start = boundary.range_start;
+-            range_len = boundary.running.end_pc - range_start;
+-            continue :dispatch (next(self, pc));
++            if (self.halted or countedActive(self) or !eligible(self, boundary.running.*, boundary.range_start)) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, hotHandoff(self));
++            range_start = codeAddress(self, boundary.range_start);
++            range_len = codeAddress(self, boundary.running.end_pc) - range_start;
++            continue :dispatch (next(ip));
+         },
+     }
+ }
