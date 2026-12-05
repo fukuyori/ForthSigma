@@ -1,12 +1,12 @@
 # ForthSigma 作業引き継ぎ
 
-## 再開時の要点（2026-12-05 昼、1495 完了、1612 途中、i7 の時間のぶれの原因）
+## 再開時の要点（2026-12-05 午後、1495・1612 完了、i7 の時間のぶれの原因）
 
 ### 状態
 
 - main の最新は 1612 P1e の `65f22ed` と、この引き継ぎ。作業ツリーは .work 以外きれい。
 - 1495 は完了：C3（`f75a879`、セルの書き込みですべての型つきスロットより上なら登録表への通知を省く）。命令比 variable-traffic 0.66、emulator-like 0.86、Arduboy 0.93。記録 `.work/vm-speed/1495/notes.md`。
-- 1612（高速ループの呼び出しと EXIT）は途中（30%）。P1e（enterColon でフレームを u64 2つで写す）を採用。calls 0.975、LOGO 0.991、Arduboy 0.989。EXIT 側の同じ変更は +LOOP のループの深さのレジスタを r9→r11 に動かし、baseline で plus-loop・leave などの命令数が約1%増えるので採らず。残り：eligible の再判定、native_published の lookup、EXIT。記録 `.work/vm-speed/1612/notes.md`。
+- 1612（高速ループの呼び出しと EXIT）は完了。P1e（enterColon でフレームを u64 2つで写す）を採用。calls 0.975、LOGO 0.991、Arduboy 0.989。EXIT 側の同じ変更は +LOOP のループの深さのレジスタを r9→r11 に動かし、baseline で plus-loop・leave などの命令数が約1%増えるので採らず。EXIT を noinline にする P5 は全体が +5〜12% で採らず。呼び出し側の残り（eligible 約9命令、native_published は1バイト読むだけ）は小さい。記録 `.work/vm-speed/1612/notes.md`。
 
 ### i7 で時間が配置で動く原因（いちばん大事な発見）
 
@@ -19,7 +19,8 @@
 
 ### 次にやること
 
-- 1612 の続き（呼ばれる語の eligible を語ごとに前もって持つ、`--no-native-code` で native_published の lookup を省く、EXIT）。計測は `.work/vm-speed/1612/measure.py`（命令数、Zig 版）と `measure-lay.py`＋`layout/build.sh`（i7 の時間）。
+- 新タスク 1613「高速ループ runHot のレジスタ割り当ての崩れやすさを調べる」（親 1491）。runHot の一部を変えると無関係の処理の割り当てが動く問題（1513・1495・1612）。これが解けると EXIT（約75命令）を減らせる。まだ始めていない。始めるかは利用者に確認する。
+- 計測は `.work/vm-speed/1612/measure.py`（命令数、Zig 版）と `measure-lay.py`＋`layout/build.sh`（i7 の時間）。
 - 製品に分岐の詰め物を入れるかの検討（新タスクが要る）。
 
 ## 再開時の要点（2026-12-05 未明、1513 完了＝不採用、1495 開始・中断）
