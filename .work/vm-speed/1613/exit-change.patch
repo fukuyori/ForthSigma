@@ -1,0 +1,41 @@
+--- ../1612/p1e-tree/src/core/fast_loop.zig	2026-12-05 09:18:12.974951557 +0900
++++ ../1612/p1-tree/src/core/fast_loop.zig	2026-12-05 09:10:11.877110879 +0900
+@@ -132,15 +132,17 @@
+     loop_depth: usize,
+ };
+ inline fn leaveColon(self: *forth.State, boundary: *Boundary, pc: usize, depth: usize, loop_depth: usize) Left {
+-    var running = boundary.running.*;
+-    running.pc = @intCast(pc);
+-    defer boundary.running.* = running;
++    const running = boundary.running;
+     var returned_depth = depth;
+     const resumed = self.frame_depth != boundary.entry_frames;
+-    if (resumed) {
++    if (!resumed) {
++        running.pc = @intCast(pc);
++        return .{ .pc = running.pc, .depth = depth, .loop_depth = loop_depth };
++    }
++    {
+         if (running.locals_frame != 0) self.locals_top = running.locals_frame;
+         self.frame_depth -= 1;
+-        running = self.frames[self.frame_depth];
++        copyFrame(running, &self.frames[self.frame_depth]);
+         self.call_depth -= 1;
+         if (self.catch_depth != 0 and self.catches[self.catch_depth - 1].frame_depth == self.frame_depth) {
+             self.catch_depth -= 1;
+@@ -151,12 +153,9 @@
+             };
+         }
+     }
+-    var result: Return = .complete;
+-    if (resumed) {
+-        boundary.range_start = if (running.defining_word) |id| self.words[id].code_start else boundary.initial_start;
+-        result = if (eligible(self, running, boundary.range_start)) .resume_loop else .handoff;
+-        if (result == .handoff) _ = handoff(self);
+-    }
++    boundary.range_start = if (running.defining_word) |id| self.words[id].code_start else boundary.initial_start;
++    const result: Return = if (eligible(self, running.*, boundary.range_start)) .resume_loop else .handoff;
++    if (result == .handoff) _ = handoff(self);
+     return .{ .result = result, .pc = running.pc, .depth = returned_depth, .loop_depth = loop_depth };
+ }
+ 
