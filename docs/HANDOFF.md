@@ -1,5 +1,15 @@
 # ForthSigma 作業引き継ぎ
 
+## 再開時の要点（2026-12-05 夕方2、1614 途中＝U6 採用）
+
+- main の最新は 1614 U6 の `2aaf324`。作業ツリーは .work 以外きれい。
+- 1614（高速ループから低速の命令への受け渡し）は途中（60%）。
+  - 計測用の版で数えると、低速の道に渡るのは LOGO では浮動小数の組込み語（S>F・F=・F!・F@ など）と MIN・MAX など、Arduboy では U<・?DUP・<=・MOVE・MIN・WITHIN など、emulator-like では OF が埋め込む OVER・=・DROP。低速の組込み語1回は約230命令（専用の命令は約5）で、うち約150は runHot の低速の分岐。
+  - **U6 を採用**：OF・ENDCASE・?DUP-0=-IF の埋め込みを specializeCall に通して専用の命令に。fastSlowOperation で小さな整数・浮動小数の語を executeBuiltin を通さず実行。runHot は不変。命令数 emulator-like 0.68、LOGO 0.94、Arduboy 0.95、leave 0.86、増加なし。時間 i7（分岐をそろえた版）0.978、Ryzen 0.986／0.981、M5 0.985。
+  - runHot の低速の分岐に近道を置く案（U2〜U4）は、関数の外に出しても割り当てが崩れ、関係のない項目が +1〜12%。採らず。
+  - 残り：runHot の低速の分岐そのもの（約150命令）、LOGO のグラフィックの組込み語（約1600万回、wordInLoop 経由）、MOVE。
+  - 記録 `.work/vm-speed/1614/notes.md`。他の機械への一式 `.work/vm-speed/1614/peer-u6/`。
+
 ## 再開時の要点（2026-12-05 夕方、1613 完了＝対策は採らず）
 
 ### 状態
