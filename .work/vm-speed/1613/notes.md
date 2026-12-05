@@ -43,3 +43,18 @@ runHot の switch の本体を、種類ごとの関数にコンパイル時に�
 ## 脇の発見：フレームポインタを省く（runHot のまま）
 
 - baseline 幾何平均 0.975（locals-read・locals-uninitialized だけ +1.0〜1.5%）、native 1.033（float +13%、f-dup-drop +14%）（`quick-basefp.txt`）。割り当ての当たり外れで、単独では採れない。
+
+## T6 の時間（3台、40項目、t6/base の幾何平均）
+
+| 機械 | baseline | native |
+| --- | ---: | ---: |
+| i7-8700K（分岐の位置をそろえた版どうし、3回の中央値） | **1.098**（0.943〜1.421） | — |
+| i7-8700K（Zig の版どうし） | 1.015（0.828〜1.167） | — |
+| Ryzen 7 7700（WSL、CPU 時間、5回） | 1.023 | 1.040 |
+| Apple M5（壁時計、5回、ソースから構築） | — | 1.062 |
+
+- 命令数（i7 baseline）は幾何平均 +10〜12%。
+- どの機械でも T6 は遅い。速くなるのは FOR/NEXT・MEM 系（Ryzen 0.81）、arithmetic（Ryzen 0.80）、float-address など一部。遅いのは variables・variable-traffic（+18〜24%）、float-local（Ryzen +35〜41%）、constant-literal（M5 +39%）など。
+- aarch64（aarch64_preserve_none）でも構築・実行できる。Debug（Zig 独自の x86_64 バックエンド）は preserve_none を扱えないので、試作では LLVM のときだけ使う。
+- 全試験：fast・debug とも、作業用の木の場所による 16 件の失敗（変更なしの b2-tree でも同じ）以外は通る。Arduboy・LOGO・turtle は baseline・native とも全件通過。
+- 記録：`t6-layout.json`・`t6-layout-report.md`、他の機械の表は会話で受け取ったもの（上の表）。
