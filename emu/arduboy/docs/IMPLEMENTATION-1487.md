@@ -207,3 +207,44 @@ SPI/Timer4を推測で拡張せず、現状の診断を維持した。
 途中でForth/runner/fast実行体/ROMが変われば、次のゲームへ進む前に停止し、異なる条件を混ぜない。
 再実行時は新しい出力先を使うか、条件が同一の場合だけ`-Resume`を使う。
 自動実行後もPNGの目視・停止原因の修正・必要な再調査・本記録の最終表は残る。
+
+## 2026-12-05 Linux での全件調査と Timer4 の対応
+
+### 調査の条件
+
+- 実行体：main `303171c`（1614 U8 まで）の fast 版（`-Doptimize=fast -Dfast-loop=on -Dnative-code=l1`、i7-8700K）。
+- 1491〜1614 の高速化で、1943 の0.1仮想秒は 44.1秒（11/28、Windows）から 0.49秒になった。3仮想秒は14秒。
+- runner は `tools/game-runner.fs` のまま。Linux 用の逐次の代わりに、`.work/arduboy/1487/run_survey.py` で1本1プロセスを6本並べて実行した（結果は決定的）。
+- 条件：入力なし、48000000 cycle（3仮想秒）。
+
+### 317本×3秒の結果（`.work/arduboy/1487/survey-3s/`）
+
+| 結果 | 本数 |
+| --- | ---: |
+| 3秒分を停止なしで完走 | 304 |
+| -4304 TCCR4A=42（Timer4 COM4A=01 の PWM） | 5 |
+| -4304 TCCR1B=10／12（Timer1 の PWM の TOP=ICR1 が0） | 2 |
+| -4304 SPSR（0x4D）の直後（SPI 転送中の端子の検査の疑い。未確認） | 2 |
+| -4304 SPDR 書込み（SPCR=5C、SPI mode3） | 2 |
+| -4303 data 範囲外（0x0AFF より上） | 2 |
+| 合計 | 317 |
+
+- 完走304本のうち画面が空のまま終わったのは3本。完走は入力なしで止まらないことだけを示し、遊べることの確認ではない。
+- Tiny 系5本（Tiny Depth、Tiny NS-Tower、Tiny Sokoban、Tiny Asteroids、Tiny Digital Invader）は完走するが、3仮想秒に約820秒かかる（1943 の約60倍）。プロファイルでは時間の大半が Timer の同期（AB@TIMER-ADVANCE、AB@IRQ-SYNC がほぼ1命令ごと）。
+- 停止したゲーム：TCCR4A は Evade 2、BiriBiriBeat、abSynth FM、Sensitive、Ardletics。TCCR1B は HP35boy、CyberHack。SPSR は TTyGO、Little Rook Chess。SPI mode3 は Starduino、Starduino Turbo。範囲外は Ardynia（cycle 11001、0x18C6 へ STS）、Arduminer（cycle 18385048、0x286F へ ST）。
+
+### Timer4 の対応
+
+一次資料は Microchip の ATmega16U4/32U4 datasheet（Atmel-7766J、04/2016）の PDF。2026-12-05 に利用者の許可を得て取得し、手元で文字に起こして読んだ（本文は取り込んでいない）。
+
+- COM4A=01 かつ PWM4A（Table 15-6／15-7）：OC4A（PC7）は COM4A=10 と同じ波形、/OC4A（PC6）はその反転。ArduboyTones の大音量の出し方。channel B/D の相補出力は対象外として停止を続ける。DT4=0 だけを受け付けるので dead time はない。
+- TCCR4E の ENHC4（15.6.2）：OCR4A/B/D は書いた値を読み返し、比較には右へ1bitずらした値を使う。LSB による同じ timer clock の逆側の端での一致（半 clock の遅れ）は表さない。OC4OE（PWM6）は停止を続ける。
+- TCCR4B の PWM4X（15.12.2）：PWM の channel の OC4x と /OC4x を両方反転する。
+- 試験：`tests/test-peripherals.fs` に PC6/PC7 の波形、COM4A=10 での PC6 の切離し、ENHC4 の比較値、channel B と OC4OE の停止、PWM4X の反転を追加。Arduboy の試験は fast 版の既定と `--no-native-code` で passed 75992706 failed 0。arduboy-long の命令数は +0.008%。
+- 5本を3秒で再実行（`.work/arduboy/1487/t4-3s/`）：Evade 2、abSynth FM、Sensitive、Ardletics は完走し、音の標本は無音と異なる。BiriBiriBeat は PWM4X で止まったので PWM4X を加え、完走を確認した。
+
+### 残り
+
+- TCCR1B（ICR1=0 の PWM）、SPSR の直後の停止、SPI mode3、data 範囲外の各2本は、原因の確定と仕様の判断が要る。
+- Tiny 系の Timer の同期の速さ。
+- core set 20本の10秒の入力あり／なしの比較と PNG の目視は未実施。

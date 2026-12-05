@@ -39,9 +39,16 @@ VARIABLE AB@TIMER-GPIO-XT
  11 OF t 17 * 4 + CELLS AB@TIMER-STATE + @ ENDOF 15 OF t 17 * 4 + CELLS AB@TIMER-STATE + @ ENDOF
  8 OF t 17 * 11 + CELLS AB@TIMER-STATE + @ ENDOF 10 OF t 17 * 11 + CELLS AB@TIMER-STATE + @ ENDOF
  12 OF t 17 * 11 + CELLS AB@TIMER-STATE + @ ENDOF 14 OF t 17 * 11 + CELLS AB@TIMER-STATE + @ ENDOF 65535 SWAP ENDCASE ;
+\ Timer4 COM4A=01 with PWM4A (datasheet Tables 15-6, 15-7): OC4A (PC7) runs as with COM4A=10
+\ and /OC4A (PC6) carries its complement. DT4 stays 0 (irq.fs), so there is no dead time.
+: AB@TIMER-COMPLEMENT? ( -- flag ) 192 AB@TIMER-V 194 AND 66 = ;
 : AB@TIMER-COM { t ch -- com }
- t 3 = ch 2 = AND IF 194 AB@TIMER-V 2 RSHIFT 3 AND EXIT THEN
+ t 3 = IF ch 2 = IF 194 AB@TIMER-V 2 RSHIFT 3 AND EXIT THEN
+ ch 0= IF AB@TIMER-COMPLEMENT? IF 2 EXIT THEN THEN THEN
  t 0 AB@TIMER-C AB@TIMER-V 6 ch 2 * - RSHIFT 3 AND ;
+: AB@TIMER-INVERT? { t ch -- flag }
+ \ PWM4X (datasheet 15.12.2) inverts both outputs of a Timer4 PWM channel.
+ t 3 = IF 193 AB@TIMER-V 128 AND 0<> t ch AB@TIMER-CHANNEL-PWM? AND ELSE FALSE THEN ;
 : AB@TIMER-BIT { t ch -- bit }
  t 3 = IF ch CASE 0 OF 64 ENDOF 1 OF 32 ENDOF 2 OF 128 ENDOF ENDCASE ELSE 2 ch LSHIFT THEN ;
 : AB@TIMER-OVBIT ( t -- bit ) 3 = IF 4 ELSE 1 THEN ;
@@ -65,8 +72,14 @@ VARIABLE AB@TIMER-GPIO-XT
  82 AB@STATE-DATA + C@ 48 AND 73 AB@STATE-DATA + C@ 2 AND 0= AND IF 0 EXIT THEN
  1 cs 1- LSHIFT ELSE cs CASE 1 OF 1 ENDOF 2 OF 8 ENDOF 3 OF 64 ENDOF 4 OF 256 ENDOF 5 OF 1024 ENDOF ENDCASE THEN ;
 : AB@TIMER-RATE ( t -- ratio ) 3 = 82 AB@STATE-DATA + C@ 48 AND 0<> AND IF 4 ELSE 1 THEN ;
+\ Timer4 Enhanced Compare/PWM mode (ENHC4, datasheet 15.6.2): OCR4A/B/D hold one more bit, and
+\ the compare value is the written value shifted right. The LSB only moves the match to the
+\ opposite edge of the same timer clock; that half clock is below this model's resolution.
+\ OCR4C stays 10-bit. Registers read back as written.
+: AB@TIMER-ENHANCED? ( -- flag ) 196 AB@STATE-DATA + C@ 64 AND 0<> ;
+: AB@TIMER-TRUE ( value t -- compare ) 3 = AB@TIMER-ENHANCED? AND IF 1 RSHIFT THEN ;
 : AB@TIMER-BUFFER { t -- }
- 3 0 DO t 17 * 10 + CELLS AB@TIMER-STATE + @ 1 I LSHIFT AND IF t I 7 + AB@TIMER-S @ t I 4 + AB@TIMER-S ! THEN LOOP
+ 3 0 DO t 17 * 10 + CELLS AB@TIMER-STATE + @ 1 I LSHIFT AND IF t I 7 + AB@TIMER-S @ t AB@TIMER-TRUE t I 4 + AB@TIMER-S ! THEN LOOP
  t 17 * 10 + CELLS AB@TIMER-STATE + @ 8 AND IF t 17 * 15 + CELLS AB@TIMER-STATE + @ t 17 * 11 + CELLS AB@TIMER-STATE + ! THEN
  0 t 17 * 10 + CELLS AB@TIMER-STATE + ! ;
 : AB@TIMER-OUT { t ch action | latch bit -- }
@@ -168,7 +181,7 @@ VARIABLE AB@TIMER-NOW
  value t role AB@TIMER-REGMASK AND TO value
  address AB@TIMER-OVERRIDE ! value AB@TIMER-OVALUE ! t AB@TIMER-MODE TO m
  t 3 = IF m 2 > IF -1 AB@TIMER-OVERRIDE ! -4304 AB@BUS-FAIL THEN
- address 193 = value 176 AND 0<> AND address 196 = value 0<> AND OR
+ address 193 = value 48 AND 0<> AND address 196 = value 191 AND 0<> AND OR
  address 195 = value 252 AND 0<> AND OR
  ELSE t 0= IF m 4 = m 6 = OR ELSE m 13 = THEN
  address t 1 AB@TIMER-C = value 7 AND 5 > AND OR
@@ -186,14 +199,14 @@ VARIABLE AB@TIMER-NOW
  role 10 >= IF
  role 2 / 5 - CASE 0 OF 0 ENDOF 1 OF 11 ENDOF 2 OF 4 ENDOF 3 OF 5 ENDOF 4 OF 6 ENDOF ENDCASE TO field
  role 1 AND IF value t 17 * 12 + CELLS AB@TIMER-STATE + ! EXIT THEN
- t 0= IF value ELSE t 3 = IF 191 AB@STATE-DATA + C@ 3 AND ELSE t 17 * 12 + CELLS AB@TIMER-STATE + @ THEN 8 LSHIFT value OR THEN TO combined
+ t 0= IF value ELSE t 3 = IF 191 AB@STATE-DATA + C@ field 4 7 WITHIN IF 7 ELSE 3 THEN AND ELSE t 17 * 12 + CELLS AB@TIMER-STATE + @ THEN 8 LSHIFT value OR THEN TO combined
  field 0= IF combined t 17 * CELLS AB@TIMER-STATE + ! TRUE t 17 * 3 + CELLS AB@TIMER-STATE + ! 0 t 17 * 16 + CELLS AB@TIMER-STATE + ! EXIT THEN
  field 11 = IF t 3 = IF combined t 17 * 15 + CELLS AB@TIMER-STATE + !
  t AB@TIMER-PWM? IF t 17 * 10 + CELLS AB@TIMER-STATE + DUP @ 8 OR SWAP ! ELSE combined t 17 * 11 + CELLS AB@TIMER-STATE + ! THEN
  ELSE combined t 17 * 11 + CELLS AB@TIMER-STATE + ! THEN EXIT THEN
  t field 4 - AB@TIMER-CHANNEL-PWM? IF combined t field 3 + AB@TIMER-S !
  t 17 * 10 + CELLS AB@TIMER-STATE + DUP @ 1 field 4 - LSHIFT OR SWAP !
- ELSE combined t field AB@TIMER-S ! combined t field 3 + AB@TIMER-S ! THEN EXIT THEN
+ ELSE combined t AB@TIMER-TRUE t field AB@TIMER-S ! combined t field 3 + AB@TIMER-S ! THEN EXIT THEN
  role 3 8 WITHIN IF value t role AB@TIMER-REGMASK AND TO value THEN
  role 4 = IF value t 1 AB@TIMER-C AB@STATE-DATA + C@ XOR t 3 = IF 15 ELSE 7 THEN AND IF 0 t 17 * 1 + CELLS AB@TIMER-STATE + ! THEN THEN
  \ FOC uses the new COM setting in the same write, and never sets flags.
@@ -210,14 +223,16 @@ VARIABLE AB@TIMER-NOW
  pwm t AB@TIMER-PWM? 0= AND IF t AB@TIMER-BUFFER THEN
  t AB@TIMER-PWM? 0= IF 0 t 17 * 16 + CELLS AB@TIMER-STATE + ! THEN
  t AB@TIMER-PHASE? 0= IF 0 t 17 * 2 + CELLS AB@TIMER-STATE + ! THEN t AB@TIMER-ENDPOINTS
- owned t AB@TIMER-OWNED XOR ?DUP IF t SWAP AB@TIMER-GPIO-XT @ EXECUTE THEN ;
+ owned t AB@TIMER-OWNED XOR ?DUP IF t SWAP AB@TIMER-GPIO-XT @ EXECUTE THEN
+ \ COM4A 10<->01, PWM4x and PWM4X change /OC4A and the inversion without changing the owned set.
+ address 192 = address 193 = OR IF 3 7 AB@TIMER-GPIO-XT @ EXECUTE THEN ;
 : AB@TIMER-WRITE ( value address -- )
  DUP >R AB@TIMER-WRITE-INNER R> CELLS AB@TIMER-MAP + @ AB@TIMER-RESCHEDULE ;
 : AB@TIMER-RESET ( -- ) AB@TIMER-STATE 4 17 * CELLS ERASE 255 3 17 * 11 + CELLS AB@TIMER-STATE + ! 255 3 17 * 15 + CELLS AB@TIMER-STATE + ! -1 AB@TIMER-OVERRIDE ! 0 AB@TIMER-NOW ! AB@TIMER-RESCHEDULE-ALL ;
 : AB@TIMER-REGISTER { t role address -- }
  t AB@TIMER-MAP address CELLS + ! role AB@TIMER-ROLE address CELLS + !
  ['] AB@TIMER-READ ['] AB@TIMER-WRITE ['] AB@TIMER-CHECK address AB@BUS-INSTALL ;
-: AB@TIMER-HIGH! ( value address -- ) SWAP 3 AND SWAP AB@BUS-RAW! ;
+: AB@TIMER-HIGH! ( value address -- ) SWAP AB@TIMER-ENHANCED? IF 7 ELSE 3 THEN AND SWAP AB@BUS-RAW! ;
 : AB@TIMER-INSTALL
  4 0 DO
  I 1 I 3 AB@TIMER-C AB@TIMER-REGISTER I 2 I 4 AB@TIMER-C AB@TIMER-REGISTER

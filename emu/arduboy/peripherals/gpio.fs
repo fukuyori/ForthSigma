@@ -19,12 +19,13 @@ AB@GPIO-BUTTON-MASKS 320 ERASE
  DUP C@ 1 AB@GPIO-BUTTON-BIT I CELLS + @ LSHIFT OR SWAP C! THEN LOOP LOOP ;
 AB@GPIO-BUILD-BUTTONS
 \ Per-port timer descriptors: mask, timer, channel. No pin-table search.
+\ Channel 3 of timer 3 is /OC4A on PC6: the complement of OC4A while COM4A=01 with PWM4A.
 CREATE AB@GPIO-TIMER-PINS
  32 , 1 , 0 , 64 , 3 , 1 , 128 , 0 , 0 ,
- 64 , 2 , 0 , 128 , 3 , 0 ,
+ 64 , 2 , 0 , 128 , 3 , 0 , 64 , 3 , 3 ,
  128 , 3 , 2 , 1 , 0 , 1 ,
-CREATE AB@GPIO-TIMER-START 0 , 3 , 5 , 7 , 7 ,
-CREATE AB@GPIO-TIMER-COUNT 3 , 2 , 2 , 0 , 0 ,
+CREATE AB@GPIO-TIMER-START 0 , 3 , 6 , 8 , 8 ,
+CREATE AB@GPIO-TIMER-COUNT 3 , 3 , 2 , 0 , 0 ,
 CREATE AB@GPIO-TIMER-PORTS 1 , 4 , 0 , 1 , 0 , 0 , 2 , 0 , 0 , 2 , 1 , 4 ,
 : AB@GPIO-TIMER-CHANGED { t bits | ports -- }
  0 TO ports 3 0 DO bits 1 I LSHIFT AND IF
@@ -42,8 +43,10 @@ CREATE AB@GPIO-TIMER-PORTS 1 , 4 , 0 , 1 , 0 , 0 , 2 , 0 , 0 , 2 , 1 , 4 ,
  AB@GPIO-TIMER-START index CELLS + @ I + 3 * CELLS AB@GPIO-TIMER-PINS + TO entry
  entry @ ddr AND TO mask
  mask IF entry CELL+ @ TO t entry 2 CELLS + @ TO ch
+ ch 3 = IF AB@TIMER-COMPLEMENT? IF owned mask OR TO owned
+ t 14 AB@TIMER-S @ 1 AND 0= t 0 AB@TIMER-INVERT? XOR IF high mask OR TO high THEN THEN ELSE
  t ch AB@TIMER-COM IF owned mask OR TO owned
- t 14 AB@TIMER-S @ 1 ch LSHIFT AND IF high mask OR TO high THEN THEN THEN LOOP
+ t 14 AB@TIMER-S @ 1 ch LSHIFT AND 0<> t ch AB@TIMER-INVERT? XOR IF high mask OR TO high THEN THEN THEN THEN LOOP
  value owned INVERT AND high OR ;
 : AB@GPIO-PORT ( port -- value )
  DUP AB@GPIO-INDEX
