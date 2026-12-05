@@ -100,12 +100,18 @@ const Boundary = struct {
 
 const Entered = struct { pc: usize, eligible: bool };
 
+// Copy a frame as two words, rather than field by field around its padding.
+inline fn copyFrame(destination: *forth.State.Running, source: *const forth.State.Running) void {
+    comptime @import("std").debug.assert(@sizeOf(forth.State.Running) == 16);
+    @as(*[2]u64, @ptrCast(destination)).* = @as(*const [2]u64, @ptrCast(source)).*;
+}
+
 inline fn enterColon(self: *forth.State, boundary: *Boundary, id: u16, pc: usize) Error!Entered {
     if (self.call_depth == self.frames.len) return error.ReturnStackOverflow;
     self.call_depth += 1;
-    var saved = boundary.running.*;
+    const saved = &self.frames[self.frame_depth];
+    copyFrame(saved, boundary.running);
     saved.pc = @intCast(pc);
-    self.frames[self.frame_depth] = saved;
     self.frame_depth += 1;
     // Read the code range only once the word is known to be a colon definition.
     const word = &self.words[id];

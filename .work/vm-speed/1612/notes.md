@@ -58,3 +58,8 @@ perf の front-end の計数（baseline、1回、CPU 2）：
   - **p1e/base を ljcc どうしで比べると 1.000（0.967〜1.035）**。lzig どうしでは 1.057（0.916〜1.181）、lplain どうしでは 1.053（0.907〜1.208）。ぶれは分岐の位置でほぼ消える。
 - 結論：i7 で命令数が同じなのに時間が ±10〜20% 動いていたのは、主に JCC erratum。i7 の時間の比較は ljcc 版で行えば安定する。P1e は ljcc 版の i7 で 1.000、Ryzen 0.988、M5 0.996。
 - 製品の構築に詰め物を入れるかは別の判断（構築に clang 21 が要る、命令数 +3.6%、Ryzen での影響は未測定）。
+
+## P1e の採用（2026-12-05）
+
+- 利用者の決定：i7 の時間は分岐の位置をそろえた版（ljcc）どうしで比べる。P1e は ljcc の i7 で 1.000、Ryzen 0.988、M5 0.996（3台の幾何平均 0.995）。命令数は 80組すべてで増加なし。
+- main に適用（`p1e.patch` と同じ。p1e-tree の fast_loop.zig と一致）。`zig build test` 終了0（`test-main.log`）。p1e の両製品で Arduboy VM／既定 passed 75992627 failed 0、LOGO 19830、turtle 3415 failed 0（`verify-p1e-*.log`）。
