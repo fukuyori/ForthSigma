@@ -63,3 +63,11 @@ perf の front-end の計数（baseline、1回、CPU 2）：
 
 - 利用者の決定：i7 の時間は分岐の位置をそろえた版（ljcc）どうしで比べる。P1e は ljcc の i7 で 1.000、Ryzen 0.988、M5 0.996（3台の幾何平均 0.995）。命令数は 80組すべてで増加なし。
 - main に適用（`p1e.patch` と同じ。p1e-tree の fast_loop.zig と一致）。`zig build test` 終了0（`test-main.log`）。p1e の両製品で Arduboy VM／既定 passed 75992627 failed 0、LOGO 19830、turtle 3415 failed 0（`verify-p1e-*.log`）。
+
+## P1e の後の試作（2026-12-05 午後）
+
+- 呼び出しの経路は分岐を含め約70命令（perf annotate、calls）。そのうち呼ばれる語の eligible は約9命令（pc == start なので比較が減り、code[end-1] の読み1回）。前もって語ごとに持っても数命令しか減らない。`--no-native-code` では native_published の1バイトを読むだけで lookup は呼ばない（1495 の見立てより軽い）。calls 項目の BENCH-A は inline 呼び出しで、本当の呼び出しは BENCH-B・BENCH-C。
+- EXIT は約75命令。フレームを欄ごとに読み（10命令）、欄ごとに書き（8命令）、スタックへの退避がある。
+- **P5**（EXIT を noinline の関数に出し、結果を u64 1つで返す）：baseline で calls +12.6%、float +11%、LOGO +7.8%、Arduboy +7.9% など、ほぼ全項目が増える。runHot 全体で、呼び出しで壊れるレジスタの退避が増えるため。採らず（`quick-p5.txt`）。
+- **P6**（呼び出し側の新しい Running を copyFrame で書く）：baseline の製品が P1e と同一（コンパイラが同じコードにする）。
+- 結論：EXIT 側は、inline のまま変えると +LOOP の割り当てが動き（P1・P1x・P3）、外に出すと全体が悪くなる（P5）。runHot のレジスタ割り当ての作り（1513 と同じ問題）に手を入れない限り、ここからの改善は小さい。
