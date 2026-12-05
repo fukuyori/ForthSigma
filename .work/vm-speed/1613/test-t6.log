@@ -1,0 +1,213 @@
+test
++- run test 175 pass, 21 skip, 16 fail (212 total)
+error: 'main.test.filesystem sync preserves pending input EOF and ownership and rejects standard and readonly' failed:
+       expected 0, found -514
+       /usr/lib/zig/std/testing.zig:93:17: 0x12d4ee3 in expectEqualInner__func_961 (std.zig)
+                       return error.TestExpectedEqual;
+                       ^
+       /usr/lib/zig/std/testing.zig:57:5: 0x188b291 in expectEqual (main.zig)
+           return expectEqualInner(T, expected, actual);
+           ^
+       /home/fuk/source/zig/ForthSigma/.work/vm-speed/1613/t6-tree/src/main.zig:1054:5: 0x188b30f in test.filesystem sync preserves pending input EOF and ownership and rejects standard and readonly (main.zig)
+           try std.testing.expectEqual(@as(forth.Cell, 0), opened.ior);
+           ^
+error: 'main.test.INCLUDE through the host reads CR LF lines and limits a line to 4096 bytes' failed:
+       /home/fuk/source/zig/ForthSigma/.work/vm-speed/1613/t6-tree/src/main.zig:4191:43: 0x17b5d4c in writeTestFile (main.zig)
+           const file = fopen(path, "wb") orelse return error.TestUnexpectedResult;
+                                                 ^
+       /home/fuk/source/zig/ForthSigma/.work/vm-speed/1613/t6-tree/src/main.zig:4205:5: 0x18863be in test.INCLUDE through the host reads CR LF lines and limits a line to 4096 bytes (main.zig)
+           try writeTestFile(".zig-cache/sigma-include-fit.fs", fit);
+           ^
+error: 'main.test.SLURP-FILE through the host reads every byte as it is' failed:
+       /home/fuk/source/zig/ForthSigma/.work/vm-speed/1613/t6-tree/src/main.zig:4191:43: 0x17b5d4c in writeTestFile (main.zig)
+           const file = fopen(path, "wb") orelse return error.TestUnexpectedResult;
+                                                 ^
+       /home/fuk/source/zig/ForthSigma/.work/vm-speed/1613/t6-tree/src/main.zig:4233:5: 0x1883d95 in test.SLURP-FILE through the host reads every byte as it is (main.zig)
+           try writeTestFile(".zig-cache/sigma-slurp.txt", text);
+           ^
+error: 'main.test.file words through the host: position, resize, flush, status, rename over a file, delete' failed:
+       /home/fuk/source/zig/ForthSigma/.work/vm-speed/1613/t6-tree/src/main.zig:4191:43: 0x17b5d4c in writeTestFile (main.zig)
+           const file = fopen(path, "wb") orelse return error.TestUnexpectedResult;
+                                                 ^
+       /home/fuk/source/zig/ForthSigma/.work/vm-speed/1613/t6-tree/src/main.zig:4257:5: 0x18810ab in test.file words through the host: position, resize, flush, status, rename over a file, delete (main.zig)
+           try writeTestFile(".zig-cache/sigma-files-b.txt", "old");
+           ^
+error: 'main.test.file names and commands other than ASCII: create, include, status, rename, delete, SYSTEM' failed:
+       /home/fuk/source/zig/ForthSigma/.work/vm-speed/1613/t6-tree/src/core/words_system.zig:285:13: 0x168dfcc in execute__func_1568 (main.zig)
+                   return error.Thrown;
+                   ^
+       /home/fuk/source/zig/ForthSigma/.work/vm-speed/1613/t6-tree/src/forth.zig:2715:9: 0x14b9c12 in executeBuiltin (main.zig)
+               try result;
+               ^
+       /home/fuk/source/zig/ForthSigma/.work/vm-speed/1613/t6-tree/src/forth.zig:2689:9: 0x13af713 in executeBuiltinMode (main.zig)
+               try self.executeBuiltin(builtin);
+               ^
+       /home/fuk/source/zig/ForthSigma/.work/vm-speed/1613/t6-tree/src/forth.zig:1723:25: 0x13af767 in executeWordMode__func_1204 (main.zig)
+                   .builtin => try self.executeBuiltinMode(worker, word.builtin),
+                               ^
+       /home/fuk/source/zig/ForthSigma/.work/vm-speed/1613/t6-tree/src/forth.zig:1707:9: 0x13af165 in executeWord (main.zig)
+               return self.executeWordMode(false, id);
+               ^
+       /home/fuk/source/zig/ForthSigma/.work/vm-speed/1613/t6-tree/src/forth.zig:1502:13: 0x13aed96 in handleWord (main.zig)
+                   try self.executeWord(if (self.compiling) action.target else id);
+                   ^
+       /home/fuk/source/zig/ForthSigma/.work/vm-speed/1613/t6-tree/src/forth.zig:1412:25: 0x136fb6c in handleToken (main.zig)
+               if (found) |id| return self.handleWord(id);
+                               ^
+       /home/fuk/source/zig/ForthSigma/.work/vm-speed/1613/t6-tree/src/forth.zig:822:13: 0x136c528 in interpretSource (main.zig)
+                   try self.handleToken(token);
+                   ^
+       /home/fuk/source/zig/ForthSigma/.work/vm-speed/1613/t6-tree/src/forth.zig:689:9: 0x136838c in interpretLine (main.zig)
+               return self.interpretSource(self.memory[start .. start + input.len], .terminal);
+               ^
+       /home/fuk/source/zig/ForthSigma/.work/vm-speed/1613/t6-tree/src/main.zig:4298:5: 0x187f575 in test.file names and commands other than ASCII: create, include, status, rename, delete, SYSTEM (main.zig)
+           try machine.interpretLine("S\" .zig-cache/sigma-日本語.fs\" W/O CREATE-FILE THROW VALUE F S\" 6 7 *\" F WRITE-FILE F CLOSE-FILE");
+           ^
+error: 'main.test.SAVE and LOAD through the host keep the words, also when loaded twice' failed:
+       /home/fuk/source/zig/ForthSigma/.work/vm-speed/1613/t6-tree/src/main.zig:2935:55: 0x18130ad in saveDictionary (main.zig)
+           const file = fopen(&terminated_path, "wb") orelse return error.FileUnavailable;
+                                                             ^
+       /home/fuk/source/zig/ForthSigma/.work/vm-speed/1613/t6-tree/src/core/words_system.zig:216:13: 0x16ad029 in execute__func_1406 (main.zig)
+                   try save_fn(self.writer.context, path, self);
+                   ^
+       /home/fuk/source/zig/ForthSigma/.work/vm-speed/1613/t6-tree/src/forth.zig:2715:9: 0x14b9c12 in executeBuiltin (main.zig)
+               try result;
+               ^
+       /home/fuk/source/zig/ForthSigma/.work/vm-speed/1613/t6-tree/src/forth.zig:2689:9: 0x13af713 in executeBuiltinMode (main.zig)
+               try self.executeBuiltin(builtin);
+               ^
+       /home/fuk/source/zig/ForthSigma/.work/vm-speed/1613/t6-tree/src/forth.zig:1723:25: 0x13af767 in executeWordMode__func_1204 (main.zig)
+                   .builtin => try self.executeBuiltinMode(worker, word.builtin),
+                               ^
+       /home/fuk/source/zig/ForthSigma/.work/vm-speed/1613/t6-tree/src/forth.zig:1707:9: 0x13af165 in executeWord (main.zig)
+               return self.executeWordMode(false, id);
+               ^
+       /home/fuk/source/zig/ForthSigma/.work/vm-speed/1613/t6-tree/src/forth.zig:1502:13: 0x13aed96 in handleWord (main.zig)
+                   try self.executeWord(if (self.compiling) action.target else id);
+                   ^
+       /home/fuk/source/zig/ForthSigma/.work/vm-speed/1613/t6-tree/src/forth.zig:1412:25: 0x136fb6c in handleToken (main.zig)
+               if (found) |id| return self.handleWord(id);
+                               ^
+       /home/fuk/source/zig/ForthSigma/.work/vm-speed/1613/t6-tree/src/forth.zig:822:13: 0x136c528 in interpretSource (main.zig)
+                   try self.handleToken(token);
+                   ^
+       /home/fuk/source/zig/ForthSigma/.work/vm-speed/1613/t6-tree/src/forth.zig:689:9: 0x136838c in interpretLine (main.zig)
+               return self.interpretSource(self.memory[start .. start + input.len], .terminal);
+               ^
+       /home/fuk/source/zig/ForthSigma/.work/vm-speed/1613/t6-tree/src/main.zig:4328:5: 0x1810278 in test.SAVE and LOAD through the host keep the words, also when loaded twice (main.zig)
+           try source.interpretLine(": SQ DUP * ; :NONAME 7 ; DROP VARIABLE V 11 V ! SAVE .zig-cache/sigma-load-test.sigma");
+           ^
+error: 'main.test.file key readiness sees stdio buffered bytes and preserves flags and EOF' failed:
+       expected 0, found -514
+       /usr/lib/zig/std/testing.zig:93:17: 0x12d4ee3 in expectEqualInner__func_961 (std.zig)
+                       return error.TestExpectedEqual;
+                       ^
+       /usr/lib/zig/std/testing.zig:57:5: 0x17e5f08 in expectEqual (main.zig)
+           return expectEqualInner(T, expected, actual);
+           ^
+       /home/fuk/source/zig/ForthSigma/.work/vm-speed/1613/t6-tree/src/main.zig:4501:5: 0x17e5f86 in test.file key readiness sees stdio buffered bytes and preserves flags and EOF (main.zig)
+           try std.testing.expectEqual(@as(forth.Cell, 0), opened.ior);
+           ^
+error: 'main.test.file key readiness mixes with READ-FILE READ-LINE and file size' failed:
+       expected 0, found -514
+       /usr/lib/zig/std/testing.zig:93:17: 0x12d4ee3 in expectEqualInner__func_961 (std.zig)
+                       return error.TestExpectedEqual;
+                       ^
+       /usr/lib/zig/std/testing.zig:57:5: 0x17e4721 in expectEqual (main.zig)
+           return expectEqualInner(T, expected, actual);
+           ^
+       /home/fuk/source/zig/ForthSigma/.work/vm-speed/1613/t6-tree/src/main.zig:4534:5: 0x17e479f in test.file key readiness mixes with READ-FILE READ-LINE and file size (main.zig)
+           try std.testing.expectEqual(@as(forth.Cell, 0), opened.ior);
+           ^
+error: 'main.test.native pipe shutdown reaps writers and rejects foreign closes and seeks' failed:
+       sh: 1: cannot create .zig-cache/p06b-pipe-cleanup.txt: Directory nonexistent
+       expected 0, found -514
+       /usr/lib/zig/std/testing.zig:93:17: 0x12d4ee3 in expectEqualInner__func_961 (std.zig)
+                       return error.TestExpectedEqual;
+                       ^
+       /usr/lib/zig/std/testing.zig:57:5: 0x17de6eb in expectEqual (main.zig)
+           return expectEqualInner(T, expected, actual);
+           ^
+       /home/fuk/source/zig/ForthSigma/.work/vm-speed/1613/t6-tree/src/main.zig:4685:5: 0x17de76e in test.native pipe shutdown reaps writers and rejects foreign closes and seeks (main.zig)
+           try std.testing.expectEqual(@as(forth.Cell, 0), regular.ior);
+           ^
+error: 'main.test.file timed input shares UTF-8 prefix with byte reads positions and CR pushback' failed:
+       expected 0, found -514
+       /usr/lib/zig/std/testing.zig:93:17: 0x12d4ee3 in expectEqualInner__func_961 (std.zig)
+                       return error.TestExpectedEqual;
+                       ^
+       /usr/lib/zig/std/testing.zig:57:5: 0x17d7ba1 in expectEqual (main.zig)
+           return expectEqualInner(T, expected, actual);
+           ^
+       /home/fuk/source/zig/ForthSigma/.work/vm-speed/1613/t6-tree/src/main.zig:4748:5: 0x17d7c1f in test.file timed input shares UTF-8 prefix with byte reads positions and CR pushback (main.zig)
+           try std.testing.expectEqual(@as(forth.Cell, 0), opened.ior);
+           ^
+error: 'main.test.file timed input decodes scalars but leaves ESC and CtrlC as file characters' failed:
+       expected 0, found -514
+       /usr/lib/zig/std/testing.zig:93:17: 0x12d4ee3 in expectEqualInner__func_961 (std.zig)
+                       return error.TestExpectedEqual;
+                       ^
+       /usr/lib/zig/std/testing.zig:57:5: 0x17d6da0 in expectEqual (main.zig)
+           return expectEqualInner(T, expected, actual);
+           ^
+       /home/fuk/source/zig/ForthSigma/.work/vm-speed/1613/t6-tree/src/main.zig:4780:5: 0x17d6e2a in test.file timed input decodes scalars but leaves ESC and CtrlC as file characters (main.zig)
+           try std.testing.expectEqual(@as(forth.Cell, 0), opened.ior);
+           ^
+error: 'main.test.file prefix precedes observed EOF and is cleared on seek close and ID reuse' failed:
+       expected 0, found -521
+       /usr/lib/zig/std/testing.zig:93:17: 0x12d4ee3 in expectEqualInner__func_961 (std.zig)
+                       return error.TestExpectedEqual;
+                       ^
+       /usr/lib/zig/std/testing.zig:57:5: 0x17d4d9d in expectEqual (main.zig)
+           return expectEqualInner(T, expected, actual);
+           ^
+       /home/fuk/source/zig/ForthSigma/.work/vm-speed/1613/t6-tree/src/main.zig:4800:5: 0x17d4e48 in test.file prefix precedes observed EOF and is cleared on seek close and ID reuse (main.zig)
+           try std.testing.expectEqual(@as(forth.Cell, 0), fileWrite(null, id, "A"));
+           ^
+error: 'main.test.file wait cleanup interruption and fetched-byte restoration failure preserve prefix order' failed:
+       expected 0, found -514
+       /usr/lib/zig/std/testing.zig:93:17: 0x12d4ee3 in expectEqualInner__func_961 (std.zig)
+                       return error.TestExpectedEqual;
+                       ^
+       /usr/lib/zig/std/testing.zig:57:5: 0x17cf636 in expectEqual (main.zig)
+           return expectEqualInner(T, expected, actual);
+           ^
+       /home/fuk/source/zig/ForthSigma/.work/vm-speed/1613/t6-tree/src/main.zig:4829:5: 0x17cf6c3 in test.file wait cleanup interruption and fetched-byte restoration failure preserve prefix order (main.zig)
+           try std.testing.expectEqual(@as(forth.Cell, 0), opened.ior);
+           ^
+error: 'main.test.update stream reading then writing preserves logical position without an unread prefix' failed:
+       expected 0, found -514
+       /usr/lib/zig/std/testing.zig:93:17: 0x12d4ee3 in expectEqualInner__func_961 (std.zig)
+                       return error.TestExpectedEqual;
+                       ^
+       /usr/lib/zig/std/testing.zig:57:5: 0x17cdab0 in expectEqual (main.zig)
+           return expectEqualInner(T, expected, actual);
+           ^
+       /home/fuk/source/zig/ForthSigma/.work/vm-speed/1613/t6-tree/src/main.zig:4864:5: 0x17cdb3a in test.update stream reading then writing preserves logical position without an unread prefix (main.zig)
+           try std.testing.expectEqual(@as(forth.Cell, 0), opened.ior);
+           ^
+error: 'main.test.native process pipes share FILE slots and stale proc references cannot close a reused file' failed:
+       expected 5, found 0
+       /usr/lib/zig/std/testing.zig:93:17: 0x12d8103 in expectEqualInner__func_975 (std.zig)
+                       return error.TestExpectedEqual;
+                       ^
+       /usr/lib/zig/std/testing.zig:57:5: 0x17cc9bf in expectEqual (main.zig)
+           return expectEqualInner(T, expected, actual);
+           ^
+       /home/fuk/source/zig/ForthSigma/.work/vm-speed/1613/t6-tree/src/main.zig:4921:5: 0x17cca79 in test.native process pipes share FILE slots and stale proc references cannot close a reused file (main.zig)
+           try std.testing.expectEqual(out.value, reused.value);
+           ^
+error: 'main.test.SAVESYS atomic publication retains prior output at every injected failure' failed:
+       /home/fuk/source/zig/ForthSigma/.work/vm-speed/1613/t6-tree/src/main.zig:4191:43: 0x17b5d4c in writeTestFile (main.zig)
+           const file = fopen(path, "wb") orelse return error.TestUnexpectedResult;
+                                                 ^
+       /home/fuk/source/zig/ForthSigma/.work/vm-speed/1613/t6-tree/src/main.zig:4992:5: 0x17b5ed4 in test.SAVESYS atomic publication retains prior output at every injected failure (main.zig)
+           try writeTestFile(source, "private program bytes without a saved image footer");
+           ^
+failed command: /home/fuk/source/zig/ForthSigma/.work/vm-speed/1613/cache-t6-test/o/bcbddc15a424e26fdf68578b05a4c92e/test --cache-dir=/home/fuk/source/zig/ForthSigma/.work/vm-speed/1613/cache-t6-test --seed=0x2eda34dc --listen=-
+
+Build Summary: 26/28 steps succeeded (1 failed); 1756/1884 tests passed (112 skipped, 16 failed)
+test transitive failure
++- run test 175 pass, 21 skip, 16 fail (212 total)
+
+exit 1

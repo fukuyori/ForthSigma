@@ -64,6 +64,7 @@ fn runTail(self: *forth.State, boundary: *Boundary) HotResult {
     return tail_table[kindByte(ip)](self, ip, self.data_depth, self.data_stack.ptr, self.data_stack.len, self.loop_depth, boundary, range_start, range_len, &tail_table);
 }'''.split('\n')
 L=L[:e+1]+gen+L[e+1:]
-s='\n'.join(L).replace('    const hot = runHot(self, &boundary);','    const hot = runTail(self, &boundary);')
+s='\n'.join(L).replace('    const hot = runHot(self, &boundary);','    const hot = if (comptime use_tail) runTail(self, &boundary) else runHot(self, &boundary);')
 assert 'runTail(self, &boundary)' in s
+s=s.replace('// Each operation kind runs in its own function','// Only LLVM lowers these tail calls; other backends keep the switch loop.\nconst use_tail = @import("builtin").zig_backend == .stage2_llvm;\n// Each operation kind runs in its own function',1)
 dst.write_text(s)

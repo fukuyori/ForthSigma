@@ -1,0 +1,625 @@
+--- a/src/core/fast_loop.zig	2026-12-05 13:19:42.831471865 +0900
++++ b/src/core/fast_loop.zig	2026-12-05 15:57:08.851065218 +0900
+@@ -173,7 +173,7 @@
+     var boundary = Boundary{ .running = saved, .initial_start = saved.pc, .range_start = saved.pc, .entry_frames = entry_frames };
+     if (@import("builtin").is_test) self.fast_loop_test_entries += 1;
+     if (self.halted or !eligible(self, saved.*, boundary.range_start)) return handoff(self);
+-    const hot = runHot(self, &boundary);
++    const hot = if (comptime use_tail) runTail(self, &boundary) else runHot(self, &boundary);
+     if (hot.failure != 0) return @errorCast(@errorFromInt(hot.failure));
+     return hot.result;
+ }
+@@ -763,3 +763,602 @@
+         },
+     }
+ }
++
++// Only LLVM lowers these tail calls; other backends keep the switch loop.
++const use_tail = @import("builtin").zig_backend == .stage2_llvm;
++// Each operation kind runs in its own function and tail-calls the next one. The
++// dispatch state travels in argument registers, so every handler is allocated alone
++// and a change to one handler cannot move another one's registers.
++const TailCc: @import("std").builtin.CallingConvention = switch (@import("builtin").cpu.arch) {
++    .x86_64 => .{ .x86_64_preserve_none = .{} },
++    .aarch64 => .{ .aarch64_preserve_none = .{} },
++    else => .auto,
++};
++const Tail = *const fn (*forth.State, usize, usize, [*]Cell, usize, usize, *Boundary, usize, usize, *const anyopaque) callconv(TailCc) HotResult;
++const TailTable = [256]Tail;
++const tail_table: TailTable = table: {
++    const kinds = @import("std").enums.values(defs.OpKind);
++    // Indexed by the raw kind byte, so dispatch needs no mask to the enum's width.
++    var table: TailTable = @splat(&tailInvalid);
++    for (kinds) |kind| table[@intFromEnum(kind)] = tailHandler(kind);
++    break :table table;
++};
++fn tailInvalid(_: *forth.State, _: usize, _: usize, _: [*]Cell, _: usize, _: usize, _: *Boundary, _: usize, _: usize, _: *const anyopaque) callconv(TailCc) HotResult {
++    @trap();
++}
++// The table passes as an opaque pointer, since its own type names the handler type.
++inline fn tableOf(table: *const anyopaque) *const TailTable {
++    return @ptrCast(@alignCast(table));
++}
++inline fn kindByte(address: usize) u8 {
++    return @as(*const u8, @ptrFromInt(address + @offsetOf(defs.Op, "kind"))).*;
++}
++fn tailHandler(comptime this_kind: defs.OpKind) Tail {
++    return struct {
++        fn handle(self: *forth.State, ip_in: usize, depth_in: usize, stack_ptr: [*]Cell, stack_len: usize, loop_depth_in: usize, boundary: *Boundary, range_start_in: usize, range_len_in: usize, table: *const anyopaque) callconv(TailCc) HotResult {
++            @setEvalBranchQuota(10_000);
++            var ip = ip_in;
++            var stack = stack_ptr[0..stack_len];
++            var depth = depth_in;
++            var loop_depth = loop_depth_in;
++            var range_start = range_start_in;
++            var range_len = range_len_in;
++            _ = .{ &ip, &stack, &depth, &loop_depth, &range_start, &range_len, table };
++            switch (this_kind) {
++
++                .variable_address => {
++                    const address = self.words[@intCast(operation(ip).*.value)].value;
++                    ip += @sizeOf(defs.Op);
++                    depth = push(stack, depth, address) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    return @call(.always_tail, tableOf(table)[kindByte(ip)], .{ self, ip, depth, stack.ptr, stack.len, loop_depth, boundary, range_start, range_len, table });
++                },
++                .value_fetch => {
++                    const address = self.words[@intCast(operation(ip).*.value)].value;
++                    ip += @sizeOf(defs.Op);
++                    const value = self.readCell(address) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    depth = push(stack, depth, value) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    return @call(.always_tail, tableOf(table)[kindByte(ip)], .{ self, ip, depth, stack.ptr, stack.len, loop_depth, boundary, range_start, range_len, table });
++                },
++                .variable_fetch => {
++                    const address = self.words[@intCast(operation(ip).*.value)].value;
++                    ip += @sizeOf(defs.Op);
++                    depth = push(stack, depth, address) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    ip += @sizeOf(defs.Op);
++                    depth -= 1;
++                    const value = self.readCell(address) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    depth = push(stack, depth, value) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    return @call(.always_tail, tableOf(table)[kindByte(ip)], .{ self, ip, depth, stack.ptr, stack.len, loop_depth, boundary, range_start, range_len, table });
++                },
++                .variable_store => {
++                    const address = self.words[@intCast(operation(ip).*.value)].value;
++                    ip += @sizeOf(defs.Op);
++                    depth = push(stack, depth, address) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    ip += @sizeOf(defs.Op);
++                    depth -= 1;
++                    const item = pop(stack, depth) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    depth = item.depth;
++                    self.writeCell(address, item.value) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    return @call(.always_tail, tableOf(table)[kindByte(ip)], .{ self, ip, depth, stack.ptr, stack.len, loop_depth, boundary, range_start, range_len, table });
++                },
++                .variable_add_store => {
++                    const address = self.words[@intCast(operation(ip).*.value)].value;
++                    ip += @sizeOf(defs.Op);
++                    depth = push(stack, depth, address) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    ip += @sizeOf(defs.Op);
++                    depth -= 1;
++                    const item = pop(stack, depth) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    depth = item.depth;
++                    const old = self.readCell(address) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    self.writeCell(address, old +% item.value) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    return @call(.always_tail, tableOf(table)[kindByte(ip)], .{ self, ip, depth, stack.ptr, stack.len, loop_depth, boundary, range_start, range_len, table });
++                },
++                .literal, .execution_token => {
++                    const value = operation(ip).*.value;
++                    ip += @sizeOf(defs.Op);
++                    depth = push(stack, depth, value) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    return @call(.always_tail, tableOf(table)[kindByte(ip)], .{ self, ip, depth, stack.ptr, stack.len, loop_depth, boundary, range_start, range_len, table });
++                },
++                inline .f_add, .f_sub, .f_mul, .f_div => |kind| {
++                    ip += @sizeOf(defs.Op);
++                    floatBinary(self, kind) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    return @call(.always_tail, tableOf(table)[kindByte(ip)], .{ self, ip, depth, stack.ptr, stack.len, loop_depth, boundary, range_start, range_len, table });
++                },
++                inline .f_dup, .f_drop, .f_swap, .f_over => |kind| {
++                    ip += @sizeOf(defs.Op);
++                    @call(.always_inline, forth.State.fastPrimitive, .{ self, kind }) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    return @call(.always_tail, tableOf(table)[kindByte(ip)], .{ self, ip, depth, stack.ptr, stack.len, loop_depth, boundary, range_start, range_len, table });
++                },
++                .float_literal => {
++                    const value = operation(ip).*.value;
++                    ip += @sizeOf(defs.Op);
++                    @call(.always_inline, forth.State.fpush, .{ self, defs.bitsFloat(value) }) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    return @call(.always_tail, tableOf(table)[kindByte(ip)], .{ self, ip, depth, stack.ptr, stack.len, loop_depth, boundary, range_start, range_len, table });
++                },
++                inline .to_r, .from_r, .r_fetch, .cfetch, .cstore => |kind| {
++                    ip += @sizeOf(defs.Op);
++                    self.data_depth = depth;
++                    const result = self.fastPrimitive(kind);
++                    depth = self.data_depth;
++                    result catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    return @call(.always_tail, tableOf(table)[kindByte(ip)], .{ self, ip, depth, stack.ptr, stack.len, loop_depth, boundary, range_start, range_len, table });
++                },
++                .add_value => {
++                    const op = operation(ip).*;
++                    ip += @sizeOf(defs.Op);
++                    const id = self.wordId(op.value) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    const word = self.words[id];
++                    if (comptime defs.isExcludedBuiltin(.csv_quote)) {
++                        if (word.builtin == .csv_quote or word.builtin == .csv_separator) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), error.InvalidExecutionToken));
++                    }
++                    if (word.kind == .value) {
++                        const old = self.readCell(word.value) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                        const value = pop(stack, depth) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                        depth = value.depth;
++                        self.writeCell(word.value, old +% value.value) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    } else {
++                        self.data_depth = depth;
++                        const result = self.addToValue(id);
++                        depth = self.data_depth;
++                        result catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    }
++                    return @call(.always_tail, tableOf(table)[kindByte(ip)], .{ self, ip, depth, stack.ptr, stack.len, loop_depth, boundary, range_start, range_len, table });
++                },
++                .store_value => {
++                    const op = operation(ip).*;
++                    ip += @sizeOf(defs.Op);
++                    const id = self.wordId(op.value) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    const word = self.words[id];
++                    if (comptime defs.isExcludedBuiltin(.csv_quote)) {
++                        if (word.builtin == .csv_quote or word.builtin == .csv_separator) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), error.InvalidExecutionToken));
++                    }
++                    switch (word.kind) {
++                        .fvalue, .two_value, .string_value => {
++                            self.data_depth = depth;
++                            const result = self.fastSlowOperation(op, boundary.running);
++                            depth = self.data_depth;
++                            result catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                        },
++                        else => {
++                            const value = pop(stack, depth) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                            depth = value.depth;
++                            self.writeCell(word.value, value.value) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                        },
++                    }
++                    return @call(.always_tail, tableOf(table)[kindByte(ip)], .{ self, ip, depth, stack.ptr, stack.len, loop_depth, boundary, range_start, range_len, table });
++                },
++                .counted_string, .string_literal => {
++                    const op = operation(ip).*;
++                    ip += @sizeOf(defs.Op);
++                    self.data_depth = depth;
++                    const result = self.fastSlowOperation(op, boundary.running);
++                    depth = self.data_depth;
++                    result catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    return @call(.always_tail, tableOf(table)[kindByte(ip)], .{ self, ip, depth, stack.ptr, stack.len, loop_depth, boundary, range_start, range_len, table });
++                },
++                .branch, .branch_zero => |kind| {
++                    const op = operation(ip).*;
++                    ip += @sizeOf(defs.Op);
++                    var take = kind == .branch;
++                    if (kind == .branch_zero) {
++                        const condition = pop(stack, depth) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                        depth = condition.depth;
++                        take = condition.value == 0;
++                    }
++                    if (take) ip = codeAddress(self, @as(u16, @intCast(op.value)));
++                    if (ip -% range_start >= range_len) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, hotHandoff(self));
++                    return @call(.always_tail, tableOf(table)[kindByte(ip)], .{ self, ip, depth, stack.ptr, stack.len, loop_depth, boundary, range_start, range_len, table });
++                },
++                inline .dup, .drop, .swap, .over, .rot, .nip, .tuck, .two_dup, .two_drop => |kind| {
++                    ip += @sizeOf(defs.Op);
++                    const builtin = comptime defs.primitiveBuiltin(kind);
++                    if (comptime defs.isExcludedBuiltin(builtin)) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), error.InvalidExecutionToken));
++                    var data = Data{ .state = self, .data_stack = stack, .data_depth = depth };
++                    const result = @call(.always_inline, @import("words_stack.zig").execute, .{ &data, builtin });
++                    depth = data.data_depth;
++                    result catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    return @call(.always_tail, tableOf(table)[kindByte(ip)], .{ self, ip, depth, stack.ptr, stack.len, loop_depth, boundary, range_start, range_len, table });
++                },
++                inline .sub, .equal, .not_equal, .less, .greater, .zero_equal, .zero_less, .bit_or, .bit_xor, .bit_complement, .negate, .one_plus, .one_minus, .cells, .cell_plus, .two_star, .two_slash, .lshift, .rshift => |kind| {
++                    ip += @sizeOf(defs.Op);
++                    const builtin = comptime defs.primitiveBuiltin(kind);
++                    if (comptime defs.isExcludedBuiltin(builtin)) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), error.InvalidExecutionToken));
++                    var data = Data{ .state = self, .data_stack = stack, .data_depth = depth };
++                    const module = if (kind == .cells or kind == .cell_plus) @import("words_memory.zig") else @import("words_arithmetic.zig");
++                    const result = @call(.always_inline, module.execute, .{ &data, builtin });
++                    depth = data.data_depth;
++                    result catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    return @call(.always_tail, tableOf(table)[kindByte(ip)], .{ self, ip, depth, stack.ptr, stack.len, loop_depth, boundary, range_start, range_len, table });
++                },
++                inline .index, .index_2 => |kind| {
++                    ip += @sizeOf(defs.Op);
++                    if (kind == .index_2 and comptime defs.isExcludedBuiltin(.index_2)) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), error.InvalidExecutionToken));
++                    const offset: usize = if (kind == .index) 1 else 2;
++                    if (loop_depth < offset) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), error.LoopMismatch));
++                    depth = push(stack, depth, self.loop_stack[loop_depth - offset].index) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    return @call(.always_tail, tableOf(table)[kindByte(ip)], .{ self, ip, depth, stack.ptr, stack.len, loop_depth, boundary, range_start, range_len, table });
++                },
++                .do_loop, .q_do_loop => {
++                    const op = operation(ip).*;
++                    ip += @sizeOf(defs.Op);
++                    const first_pop = pop(stack, depth) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    depth = first_pop.depth;
++                    const first = first_pop.value;
++                    const limit_pop = pop(stack, depth) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    depth = limit_pop.depth;
++                    const limit = limit_pop.value;
++                    const exit_pc: u16 = @intCast(loops.target(op.value));
++                    const keep = op.value & loops.done_flag != 0;
++                    if (op.kind == .q_do_loop and first == limit and !keep) {
++                        ip = codeAddress(self, exit_pc);
++                        if (ip -% range_start >= range_len) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, hotHandoff(self));
++                        return @call(.always_tail, tableOf(table)[kindByte(ip)], .{ self, ip, depth, stack.ptr, stack.len, loop_depth, boundary, range_start, range_len, table });
++                    }
++                    if (loop_depth == self.loop_stack.len) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), error.StackOverflow));
++                    self.loop_stack[loop_depth] = .{ .index = first, .limit = limit, .exit_pc = exit_pc, .leave_keeps_frame = keep };
++                    loop_depth += 1;
++                    if (op.kind == .q_do_loop and first == limit) {
++                        ip = codeAddress(self, exit_pc);
++                        if (ip -% range_start >= range_len) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, hotHandoff(self));
++                    }
++                    return @call(.always_tail, tableOf(table)[kindByte(ip)], .{ self, ip, depth, stack.ptr, stack.len, loop_depth, boundary, range_start, range_len, table });
++                },
++                inline .loop, .plus_loop => |kind| {
++                    const op = operation(ip).*;
++                    if (loop_depth == 0) {
++                        ip += @sizeOf(defs.Op);
++                        return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), error.LoopMismatch));
++                    }
++                    const frame = &self.loop_stack[loop_depth - 1];
++                    if (frame.mode != .normal) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, hotHandoff(self));
++                    ip += @sizeOf(defs.Op);
++                    var step: Cell = 1;
++                    if (kind == .plus_loop) {
++                        const step_pop = pop(stack, depth) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                        depth = step_pop.depth;
++                        step = step_pop.value;
++                    }
++                    const crossed = if (kind == .plus_loop) @import("integer_math.zig").loopCrossed(frame.index, frame.limit, step) else false;
++                    frame.index +%= step;
++                    const again = if (kind == .loop) frame.index != frame.limit else !crossed;
++                    if (again) {
++                        ip = codeAddress(self, @intCast(op.value));
++                        if (ip -% range_start >= range_len) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, hotHandoff(self));
++                    } else {
++                        loop_depth -= 1;
++                    }
++                    return @call(.always_tail, tableOf(table)[kindByte(ip)], .{ self, ip, depth, stack.ptr, stack.len, loop_depth, boundary, range_start, range_len, table });
++                },
++                .leave => {
++                    if (loop_depth != 0 and self.loop_stack[loop_depth - 1].mode != .normal) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, hotHandoff(self));
++                    ip += @sizeOf(defs.Op);
++                    if (loop_depth == 0) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), error.LoopMismatch));
++                    const frame = self.loop_stack[loop_depth - 1];
++                    if (!frame.leave_keeps_frame) loop_depth -= 1;
++                    ip = codeAddress(self, frame.exit_pc);
++                    if (ip -% range_start >= range_len) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, hotHandoff(self));
++                    return @call(.always_tail, tableOf(table)[kindByte(ip)], .{ self, ip, depth, stack.ptr, stack.len, loop_depth, boundary, range_start, range_len, table });
++                },
++                .local_frame_cells => {
++                    const operand = operation(ip).*.value;
++                    ip += @sizeOf(defs.Op);
++                    if (boundary.running.locals_frame == 0) {
++                        const size: usize = @intCast((operand >> 16) & 0xffff);
++                        if (self.sizes.localsEnd() - self.locals_top < size) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), error.ReturnStackOverflow));
++                        const prefix: usize = @intCast(operand >> 32);
++                        // With missing arguments the canonical frame is fully zeroed
++                        // before any store pops, including a failing store.
++                        const skip = if (depth >= prefix / map.cell_size) prefix else 0;
++                        const start: usize = @intCast(self.locals_top);
++                        const bytes = self.memory[start + skip .. start + size];
++                        // Keep the common tiny ranges out of an external memset call.
++                        switch (bytes.len) {
++                            0 => {},
++                            8 => @import("std").mem.writeInt(Cell, bytes[0..8], 0, .little),
++                            16 => @memset(bytes[0..16], 0),
++                            else => @memset(bytes, 0),
++                        }
++                        boundary.running.locals_frame = self.locals_top;
++                        self.locals_top += @intCast(size);
++                    }
++                    return @call(.always_tail, tableOf(table)[kindByte(ip)], .{ self, ip, depth, stack.ptr, stack.len, loop_depth, boundary, range_start, range_len, table });
++                },
++                inline .local_cell_store, .local_cell_fetch => |kind| {
++                    const offset = operation(ip).*.value;
++                    ip += @sizeOf(defs.Op);
++                    if (boundary.running.locals_frame == 0) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), error.InvalidAddress));
++                    const address = boundary.running.locals_frame + offset;
++                    var data = Data{ .state = self, .data_stack = stack, .data_depth = depth };
++                    const result = if (kind == .local_cell_store)
++                        @import("local_variables.zig").storeCell(&data, address)
++                    else
++                        @import("local_variables.zig").fetchCell(&data, address);
++                    depth = data.data_depth;
++                    result catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    return @call(.always_tail, tableOf(table)[kindByte(ip)], .{ self, ip, depth, stack.ptr, stack.len, loop_depth, boundary, range_start, range_len, table });
++                },
++                .local_frame => {
++                    const op = operation(ip).*;
++                    ip += @sizeOf(defs.Op);
++                    if (boundary.running.locals_frame == 0) {
++                        const id = self.wordId(op.value) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                        const size = self.words[id].locals_size;
++                        if (self.sizes.localsEnd() - self.locals_top < size) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), error.ReturnStackOverflow));
++                        const start: usize = @intCast(self.locals_top);
++                        @memset(self.memory[start .. start + size], 0);
++                        boundary.running.locals_frame = self.locals_top;
++                        self.locals_top += size;
++                    }
++                    return @call(.always_tail, tableOf(table)[kindByte(ip)], .{ self, ip, depth, stack.ptr, stack.len, loop_depth, boundary, range_start, range_len, table });
++                },
++                .local_store, .local_fetch, .local_address => |kind| {
++                    const op = operation(ip).*;
++                    ip += @sizeOf(defs.Op);
++                    if (boundary.running.locals_frame == 0) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), error.InvalidAddress));
++                    const address: Cell = @as(Cell, boundary.running.locals_frame) + (op.value & 0xffff_ffff);
++                    // Typed locals use the canonical checked accessors. Publish the
++                    // data depth before calling them and retain partial pops on error.
++                    if (op.value >> 32 != @backingInt(defs.LocalKind.cell)) {
++                        self.data_depth = depth;
++                        const local_kind: defs.LocalKind = @fromBackingInt(@intCast(op.value >> 32));
++                        // Addressed float locals and double locals are cheaper in the
++                        // canonical loop. Leave their first operation unconsumed.
++                        if (local_kind == .double or (kind == .local_address and local_kind == .float))
++                            return finish(self, boundary, codeIndex(self, ip - @sizeOf(defs.Op)), depth, loop_depth, hotHandoff(self));
++                        const result = if (kind == .local_store)
++                            self.storeLocal(address, local_kind)
++                        else if (kind == .local_fetch)
++                            self.fetchLocal(address, local_kind)
++                        else
++                            self.push(address);
++                        depth = self.data_depth;
++                        result catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                        return @call(.always_tail, tableOf(table)[kindByte(ip)], .{ self, ip, depth, stack.ptr, stack.len, loop_depth, boundary, range_start, range_len, table });
++                    }
++                    var data = Data{ .state = self, .data_stack = stack, .data_depth = depth };
++                    const result = if (kind == .local_store)
++                        @import("local_variables.zig").storeCell(&data, address)
++                    else if (kind == .local_fetch)
++                        @import("local_variables.zig").fetchCell(&data, address)
++                    else
++                        data.push(address);
++                    depth = data.data_depth;
++                    result catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    return @call(.always_tail, tableOf(table)[kindByte(ip)], .{ self, ip, depth, stack.ptr, stack.len, loop_depth, boundary, range_start, range_len, table });
++                },
++                .fetch => {
++                    ip += @sizeOf(defs.Op);
++                    const address_pop = pop(stack, depth) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    depth = address_pop.depth;
++                    const address = address_pop.value;
++                    const value = self.readCell(address) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    depth = push(stack, depth, value) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    return @call(.always_tail, tableOf(table)[kindByte(ip)], .{ self, ip, depth, stack.ptr, stack.len, loop_depth, boundary, range_start, range_len, table });
++                },
++                .add => {
++                    ip += @sizeOf(defs.Op);
++                    const b_pop = pop(stack, depth) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    depth = b_pop.depth;
++                    const b = b_pop.value;
++                    const a_pop = pop(stack, depth) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    depth = a_pop.depth;
++                    const a = a_pop.value;
++                    depth = push(stack, depth, a +% b) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    return @call(.always_tail, tableOf(table)[kindByte(ip)], .{ self, ip, depth, stack.ptr, stack.len, loop_depth, boundary, range_start, range_len, table });
++                },
++                .mul => {
++                    ip += @sizeOf(defs.Op);
++                    const b_pop = pop(stack, depth) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    depth = b_pop.depth;
++                    const b = b_pop.value;
++                    const a_pop = pop(stack, depth) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    depth = a_pop.depth;
++                    const a = a_pop.value;
++                    depth = push(stack, depth, a *% b) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    return @call(.always_tail, tableOf(table)[kindByte(ip)], .{ self, ip, depth, stack.ptr, stack.len, loop_depth, boundary, range_start, range_len, table });
++                },
++                .bit_and => {
++                    ip += @sizeOf(defs.Op);
++                    const b_pop = pop(stack, depth) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    depth = b_pop.depth;
++                    const b = b_pop.value;
++                    const a_pop = pop(stack, depth) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    depth = a_pop.depth;
++                    const a = a_pop.value;
++                    depth = push(stack, depth, a & b) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    return @call(.always_tail, tableOf(table)[kindByte(ip)], .{ self, ip, depth, stack.ptr, stack.len, loop_depth, boundary, range_start, range_len, table });
++                },
++                .store => {
++                    ip += @sizeOf(defs.Op);
++                    const address_pop = pop(stack, depth) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    depth = address_pop.depth;
++                    const address = address_pop.value;
++                    const value_pop = pop(stack, depth) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    depth = value_pop.depth;
++                    const value = value_pop.value;
++                    self.writeCell(address, value) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    return @call(.always_tail, tableOf(table)[kindByte(ip)], .{ self, ip, depth, stack.ptr, stack.len, loop_depth, boundary, range_start, range_len, table });
++                },
++                .add_store => {
++                    ip += @sizeOf(defs.Op);
++                    const address_pop = pop(stack, depth) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    depth = address_pop.depth;
++                    const address = address_pop.value;
++                    const value_pop = pop(stack, depth) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    depth = value_pop.depth;
++                    const value = value_pop.value;
++                    const old = self.readCell(address) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    self.writeCell(address, old +% value) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    return @call(.always_tail, tableOf(table)[kindByte(ip)], .{ self, ip, depth, stack.ptr, stack.len, loop_depth, boundary, range_start, range_len, table });
++                },
++                .call, .call_colon, .execute => {
++                    const op = operation(ip).*;
++                    ip += @sizeOf(defs.Op);
++                    if (op.kind == .call_colon and calls.isInline(op)) {
++                        if (calls.wordId(op.value) >= self.word_count) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), error.InvalidExecutionToken));
++                        if (self.call_depth + calls.depth(op.value) > self.frames.len) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), error.ReturnStackOverflow));
++                        return @call(.always_tail, tableOf(table)[kindByte(ip)], .{ self, ip, depth, stack.ptr, stack.len, loop_depth, boundary, range_start, range_len, table });
++                    }
++                    var id: u16 = undefined;
++                    if (comptime @import("native_code.zig").available) {
++                        if (op.kind == .execute) boundary.native_allowed = false;
++                    }
++                    // Generic calls include resolved FORWARD operands. Keep their VM
++                    // dispatch in this loop rather than entering a tiny native target
++                    // and returning across the VM/native boundary on every iteration.
++                    const static_colon = if (comptime @import("native_code.zig").available) op.kind == .call_colon else {};
++                    if (op.kind == .execute) {
++                        const xt = pop(stack, depth) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                        depth = xt.depth;
++                        id = self.synonymTarget(self.wordId(xt.value) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err)));
++                    } else id = self.wordId(op.value) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    var word = &self.words[id];
++                    if (op.kind == .call and word.kind == .deferred) {
++                        if (comptime @import("native_code.zig").available) {
++                            boundary.native_allowed = false;
++                        }
++                        const action = self.readCell(word.value) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                        const target: ?u16 = if (action < 0 or action >= self.word_count) null else self.synonymTarget(@intCast(action));
++                        if (target != null and self.words[target.?].kind == .colon) {
++                            id = target.?;
++                            word = &self.words[id];
++                        }
++                    }
++                    if (op.kind == .call_colon) @import("std").debug.assert(word.kind == .colon);
++                    if (op.kind == .call and (word.kind == .constant or word.kind == .array or ((word.kind == .variable or word.kind == .created) and !word.has_does))) {
++                        depth = push(stack, depth, word.value) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                        return @call(.always_tail, tableOf(table)[kindByte(ip)], .{ self, ip, depth, stack.ptr, stack.len, loop_depth, boundary, range_start, range_len, table });
++                    }
++                    if (op.kind == .call and word.kind == .value) {
++                        if (comptime defs.isExcludedBuiltin(.csv_quote)) {
++                            if (id < self.builtin_count and (word.builtin == .csv_quote or word.builtin == .csv_separator)) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), error.InvalidExecutionToken));
++                        }
++                        const value = self.readCell(word.value) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                        depth = push(stack, depth, value) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                        return @call(.always_tail, tableOf(table)[kindByte(ip)], .{ self, ip, depth, stack.ptr, stack.len, loop_depth, boundary, range_start, range_len, table });
++                    }
++                    if (op.kind == .call and (word.kind == .fconstant or word.kind == .fvalue)) {
++                        if (comptime defs.isExcludedBuiltin(.csv_quote)) {
++                            if (id < self.builtin_count and (word.builtin == .csv_quote or word.builtin == .csv_separator)) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), error.InvalidExecutionToken));
++                        }
++                        const value = if (word.kind == .fconstant) defs.bitsFloat(word.value) else self.readFloat(word.value) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                        self.fpush(value) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                        return @call(.always_tail, tableOf(table)[kindByte(ip)], .{ self, ip, depth, stack.ptr, stack.len, loop_depth, boundary, range_start, range_len, table });
++                    }
++                    if (word.kind != .colon) {
++                        if (comptime @import("native_code.zig").available) {
++                            boundary.native_allowed = false;
++                        }
++                        boundary.running.pc = @intCast(codeIndex(self, ip));
++                        self.data_depth = depth;
++                        self.loop_depth = loop_depth;
++                        if (defs.debug_enabled) self.outer_pc = @intCast(codeIndex(self, ip));
++                        const native_blocked = if (comptime @import("native_code.zig").available) self.native_blocked else {};
++                        if (comptime @import("native_code.zig").available) {
++                            self.native_blocked = true;
++                        }
++                        const result = self.wordInLoop(false, false, id, boundary.running);
++                        if (comptime @import("native_code.zig").available) {
++                            self.native_blocked = native_blocked;
++                        }
++                        ip = codeAddress(self, boundary.running.pc);
++                        depth = self.data_depth;
++                        loop_depth = self.loop_depth;
++                        stack = self.data_stack;
++                        result catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                        boundary.range_start = if (boundary.running.defining_word) |wid| self.words[wid].code_start else boundary.initial_start;
++                        if (self.halted or countedActive(self) or !eligible(self, boundary.running.*, boundary.range_start)) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, hotHandoff(self));
++                        range_start = codeAddress(self, boundary.range_start);
++                        range_len = codeAddress(self, boundary.running.end_pc) - range_start;
++                        return @call(.always_tail, tableOf(table)[kindByte(ip)], .{ self, ip, depth, stack.ptr, stack.len, loop_depth, boundary, range_start, range_len, table });
++                    }
++                    const entered = enterColon(self, boundary, id, codeIndex(self, ip)) catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    ip = codeAddress(self, entered.pc);
++                    if (comptime @import("native_code.zig").available) {
++                        if (self.native_published[id] and boundary.native_allowed and static_colon and @import("native_code.zig").lookup(self, id) != null and !self.in_counted and !countedActive(self))
++                            return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, .{ .result = .resume_native });
++                    }
++                    if (!entered.eligible) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, hotHandoff(self));
++                    range_start = codeAddress(self, boundary.range_start);
++                    range_len = codeAddress(self, boundary.running.end_pc) - range_start;
++                    return @call(.always_tail, tableOf(table)[kindByte(ip)], .{ self, ip, depth, stack.ptr, stack.len, loop_depth, boundary, range_start, range_len, table });
++                },
++                .exit => {
++                    ip += @sizeOf(defs.Op);
++                    const left = leaveColon(self, boundary, codeIndex(self, ip), depth, loop_depth);
++                    ip = codeAddress(self, left.pc);
++                    depth = left.depth;
++                    loop_depth = left.loop_depth;
++                    if (left.err) |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    if (left.result == .complete) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, .{});
++                    if (left.result == .handoff) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, .{ .result = .handoff });
++                    range_start = codeAddress(self, boundary.range_start);
++                    range_len = codeAddress(self, boundary.running.end_pc) - range_start;
++                    return @call(.always_tail, tableOf(table)[kindByte(ip)], .{ self, ip, depth, stack.ptr, stack.len, loop_depth, boundary, range_start, range_len, table });
++                },
++                // Enumerate the remaining tags so dispatch is exhaustive over canonical ops.
++                .compile_call, .builtin, .call_builtin, .print_string, .abort_string, .does, .local_execute, .positive_do, .unsigned_positive_do, .negative_do, .unsigned_negative_do, .inclusive_negative_do, .unsigned_inclusive_negative_do, .for_loop, .memory_up_do, .memory_down_do, .negative_loop, .next_loop => |kind| {
++                    if (classify(kind) != .slow) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, hotHandoff(self));
++                    const op = operation(ip).*;
++                    ip += @sizeOf(defs.Op);
++                    // A direct CATCH of a colon xt has no callback or dictionary mutation.
++                    const builtin: ?defs.Builtin = switch (op.kind) {
++                        .builtin => @fromBackingInt(@intCast(op.value)),
++                        .call_builtin => if (op.value >= 0 and op.value < self.builtin_count) self.words[@intCast(op.value)].builtin else null,
++                        else => null,
++                    };
++                    if (builtin != null and (builtin.? == .catch_word or builtin.? == .catch_nobt) and depth != 0 and self.call_depth < self.frames.len) {
++                        const xt = stack[depth - 1];
++                        if (xt >= 0 and xt < self.word_count and self.words[self.synonymTarget(@intCast(xt))].kind == .colon) {
++                            var running = boundary.running.*;
++                            running.pc = @intCast(codeIndex(self, ip));
++                            self.data_depth = depth;
++                            self.loop_depth = loop_depth;
++                            if (defs.debug_enabled) self.outer_pc = running.pc;
++                            const result = self.enterCatch(false, &running, builtin.? == .catch_nobt);
++                            boundary.running.* = running;
++                            ip = codeAddress(self, running.pc);
++                            depth = self.data_depth;
++                            _ = result catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                            if (comptime @import("native_code.zig").available) {
++                                if (boundary.native_allowed and self.native_published[running.defining_word.?] and !self.no_native_code and !self.native_blocked and !self.in_counted and !countedActive(self))
++                                    return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, .{ .result = .resume_native });
++                            }
++                            boundary.range_start = self.words[running.defining_word.?].code_start;
++                            if (!eligible(self, running, boundary.range_start)) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, hotHandoff(self));
++                            range_start = codeAddress(self, boundary.range_start);
++                            range_len = codeAddress(self, running.end_pc) - range_start;
++                            return @call(.always_tail, tableOf(table)[kindByte(ip)], .{ self, ip, depth, stack.ptr, stack.len, loop_depth, boundary, range_start, range_len, table });
++                        }
++                    }
++                    // Unclassified builtins can execute callbacks or change Running.
++                    // Keep the remainder of this VM run native-free in the prototype.
++                    if (comptime @import("native_code.zig").available) {
++                        if (builtin) |b| {
++                            if (!@import("native_codegen.zig").allowedBuiltin(b)) boundary.native_allowed = false;
++                        }
++                    }
++                    boundary.running.pc = @intCast(codeIndex(self, ip));
++                    self.data_depth = depth;
++                    self.loop_depth = loop_depth;
++                    const result = self.fastSlowOperation(op, boundary.running);
++                    ip = codeAddress(self, boundary.running.pc);
++                    depth = self.data_depth;
++                    loop_depth = self.loop_depth;
++                    stack = self.data_stack;
++                    result catch |err| return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, failed(self, codeIndex(self, ip), err));
++                    boundary.range_start = if (boundary.running.defining_word) |id| self.words[id].code_start else boundary.initial_start;
++                    if (self.halted or countedActive(self) or !eligible(self, boundary.running.*, boundary.range_start)) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, hotHandoff(self));
++                    range_start = codeAddress(self, boundary.range_start);
++                    range_len = codeAddress(self, boundary.running.end_pc) - range_start;
++                    return @call(.always_tail, tableOf(table)[kindByte(ip)], .{ self, ip, depth, stack.ptr, stack.len, loop_depth, boundary, range_start, range_len, table });
++                },
++            }
++        }
++    }.handle;
++}
++fn runTail(self: *forth.State, boundary: *Boundary) HotResult {
++    const range_start = codeAddress(self, boundary.range_start);
++    const range_len = codeAddress(self, boundary.running.end_pc) - range_start;
++    const ip = codeAddress(self, boundary.running.pc);
++    return tail_table[kindByte(ip)](self, ip, self.data_depth, self.data_stack.ptr, self.data_stack.len, self.loop_depth, boundary, range_start, range_len, &tail_table);
++}
+--- a/build.zig	2026-12-02 09:07:32.150837452 +0900
++++ b/build.zig	2026-12-05 15:06:24.117621039 +0900
+@@ -59,6 +59,8 @@
+         }),
+     });
+     exe.root_module.addOptions("build_options", options);
++    if (b.option(bool, "proto-omit-fp", "prototype: omit frame pointers")) |v| exe.root_module.omit_frame_pointer = v;
++    if (b.option(bool, "proto-pie", "prototype: position independent executable")) |v| exe.pie = v;
+     exe.root_module.addCSourceFile(.{
+         .file = b.path("src/host_file_stdio.c"),
+         .flags = &.{"-std=gnu11"},
