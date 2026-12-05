@@ -248,3 +248,14 @@ SPI/Timer4を推測で拡張せず、現状の診断を維持した。
 - TCCR1B（ICR1=0 の PWM）、SPSR の直後の停止、SPI mode3、data 範囲外の各2本は、原因の確定と仕様の判断が要る。
 - Tiny 系の Timer の同期の速さ。
 - core set 20本の10秒の入力あり／なしの比較と PNG の目視は未実施。
+
+## 2026-12-06 core set の受け入れ確認（Linux、10仮想秒）
+
+- runner は `.work/arduboy/1487/run_core.py OUTDIR [JOBS]`（入力なしと入力あり：3秒A・5秒B・7秒Right を各0.5秒。run-games.ps1 の core と同じ）。実行体は `sigma-u8-native`（src は `303171c` から不変）。結果は `.work/arduboy/1487/core-10s/`。
+- 20本×2回の40回すべてが停止なしで10秒を完走（reason=budget）。12本並べて約37分。
+- 入力で最終画面が変わったのは18本。変わらなかったのは2本：
+  - Nohzdyve：両方とも ACCEPT/REFUSE の画面（A・B・Right では先へ進まない画面と見られる）。
+  - Ardu-Racer：両方ともタイトルの menu（Cont が選ばれたまま）。A が効いていないように見える。原因は未調査。
+- Helii の入力ありの最終画面は大部分が黒で、白い帯だけが残る。場面の切り替えの途中か崩れかは未確認。
+- **画面の向き**：AB-FRAMEBUFFER は SSD1306 の chip から見た向き（A1・C8 を仕様書どおりに適用）。Arduboy のゲームは起動時に A1・C8 を送り、実機は panel を180度回して付けているので、PNG は全部が180度回って見える。180度回すと、40枚すべてがタイトル・menu・遊んでいる画面として正しく見える。
+- Tiny 以外にも遅い ROM がある：Bangi・Helii・Ardu-man・Nohzdyve・Galaxion は10秒に約15〜37分かかる。
