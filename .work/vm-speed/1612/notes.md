@@ -39,3 +39,22 @@ perf の front-end の計数（baseline、1回、CPU 2）：
 - Skylake 系の JCC erratum（32 バイト境界をまたぐ／境界で終わる分岐は DSB に載らない）と DSB の容量・連想度の当たり外れが疑われる。分岐の位置だけの単純な数え（`runHot-*-raw.asm`）では、ホットな処理の違いをはっきり説明できなかった（cmp と融合した分岐の扱いを数えていない）。
 - Zig 0.17.1 には LLVM の `-mbranches-within-32B-boundaries` 相当を渡す手段が見当たらない（`-mllvm` なし）。clang 21 はある（`-femit-llvm-bc` 経由で試せる可能性）。
 - これまでの「配置で ±7〜17%」はこの現象で説明できる可能性が高い。Ryzen（Zen 4）・M5 は JCC erratum がないので、i7 の baseline だけで出る差かもしれない。
+
+## 他の機械での P1e の時間（`peer-p1e/`、baseline、5回の中央値、logo-big を除く39項目）
+
+- Ryzen 7 7700（WSL、CPU 時間）：幾何平均 **0.988**。遅い項目は execute 1.044、int-same-shape 1.040 程度。float-local 0.727。
+- Apple M5（ソースから構築、壁時計）：幾何平均 **0.996**。for-next 1.068、mem-down 1.050 は1回だけの外れの可能性。
+- i7-8700K（同じ run.py、1回）：1.042（`peer-p1e/table-i7-8700k-runs1.txt`）。
+- → P1e の遅れは i7 だけ。i7 の front-end（DSB）の当たり外れの説と合う。
+- logo-big は `.work/vm-speed/1610/drawing-big.lg` が git にないので、他の機械では測れなかった。
+
+## 分岐の位置をそろえた構築（i7、`layout/build.sh`、`layout-6-report.md`）
+
+- 作り方：Zig の構築命令（`zig build --verbose` から取る）に `-femit-asm -fno-emit-bin` を付けて全体のアセンブリを出し、clang 21 で組み立てて（`-mbranches-within-32B-boundaries` あり・なし）、C の部分・libc とともに zig でリンクし直す。Zig 0.17.1 は LLVM 22 なので、LLVM 21 の llc はビットコードを読めない。
+- 注意：機械語とアセンブリを同じ実行で出すと、2回目のコード生成が1回目に変えられた IR を使うので、アセンブリが少し違うコードになる（命令数が −40%〜+10% 違った。最初の計測 `layout-6-bad-asm*` は無効）。別々に出せば runHot の大きさも命令の並びも一致し、組み立て直しただけの版（lplain）の命令数は Zig 版と同じ。
+- 結果（baseline、40項目、5回の中央値、cycles の比）：
+  - lplain/lzig：1.002（emulator-like 1.129、f-dup-drop 1.093 だけ外れ）。組み立て直しただけでは変わらない。
+  - **ljcc/lzig：0.907**（命令数 +3.6%、詰め物の nop）。for-next・mem 系 0.70、locals 0.80、execute 0.81、calls 0.86。遅いのは value-plus-to 1.098 だけ。
+  - **p1e/base を ljcc どうしで比べると 1.000（0.967〜1.035）**。lzig どうしでは 1.057（0.916〜1.181）、lplain どうしでは 1.053（0.907〜1.208）。ぶれは分岐の位置でほぼ消える。
+- 結論：i7 で命令数が同じなのに時間が ±10〜20% 動いていたのは、主に JCC erratum。i7 の時間の比較は ljcc 版で行えば安定する。P1e は ljcc 版の i7 で 1.000、Ryzen 0.988、M5 0.996。
+- 製品の構築に詰め物を入れるかは別の判断（構築に clang 21 が要る、命令数 +3.6%、Ryzen での影響は未測定）。
