@@ -1,5 +1,27 @@
 # ForthSigma 作業引き継ぎ
 
+## 再開時の要点（2026-12-05 昼、1495 完了、1612 途中、i7 の時間のぶれの原因）
+
+### 状態
+
+- main の最新は 1612 P1e の `65f22ed` と、この引き継ぎ。作業ツリーは .work 以外きれい。
+- 1495 は完了：C3（`f75a879`、セルの書き込みですべての型つきスロットより上なら登録表への通知を省く）。命令比 variable-traffic 0.66、emulator-like 0.86、Arduboy 0.93。記録 `.work/vm-speed/1495/notes.md`。
+- 1612（高速ループの呼び出しと EXIT）は途中（30%）。P1e（enterColon でフレームを u64 2つで写す）を採用。calls 0.975、LOGO 0.991、Arduboy 0.989。EXIT 側の同じ変更は +LOOP のループの深さのレジスタを r9→r11 に動かし、baseline で plus-loop・leave などの命令数が約1%増えるので採らず。残り：eligible の再判定、native_published の lookup、EXIT。記録 `.work/vm-speed/1612/notes.md`。
+
+### i7 で時間が配置で動く原因（いちばん大事な発見）
+
+- 命令数が同じなのに i7-8700K の時間が ±10〜20% 動いていたのは、主に JCC erratum（分岐が 32 バイト境界にかかると μop キャッシュに載らない）。perf の front-end の計数で、遅い版は DSB からの μop が減り MITE からが増えていた。Ryzen 7 7700 と M5 では P1e の遅れは出ない（0.988・0.996）。
+- `.work/vm-speed/1612/layout/build.sh 変種名` で、Zig の構築命令にアセンブリだけを出させ（`-femit-asm -fno-emit-bin`。機械語と同時に出すとコードが変わるので別々に）、clang 21 で `-mbranches-within-32B-boundaries` を付けて組み立て直し、zig でリンクする。組み立て直しただけの版は Zig 版と命令数が一致する。
+- 分岐をそろえた版どうしでは P1e/base が 1.000（0.967〜1.035）で、ぶれがほぼ消える。そろえた版は Zig 版より i7 で 0.907（命令数 +3.6%）。
+- **利用者の決定：i7 の時間で採否を見るときは、分岐の位置をそろえた版どうしで比べる。** 命令数の条件（40項目×baseline・native で増えない）は今までどおり Zig の版で見る。
+- 製品の構築に詰め物を入れるかは未決（構築に clang 21 が要る、命令数 +3.6%、Ryzen での影響は未測定）。
+- 他の機械への計測の一式：`.work/vm-speed/1612/peer-p1e/`（run.py、README）。logo-big の入力 `.work/vm-speed/1610/drawing-big.lg` は git にないので他の機械では測れない。
+
+### 次にやること
+
+- 1612 の続き（呼ばれる語の eligible を語ごとに前もって持つ、`--no-native-code` で native_published の lookup を省く、EXIT）。計測は `.work/vm-speed/1612/measure.py`（命令数、Zig 版）と `measure-lay.py`＋`layout/build.sh`（i7 の時間）。
+- 製品に分岐の詰め物を入れるかの検討（新タスクが要る）。
+
 ## 再開時の要点（2026-12-05 未明、1513 完了＝不採用、1495 開始・中断）
 
 ### 状態
