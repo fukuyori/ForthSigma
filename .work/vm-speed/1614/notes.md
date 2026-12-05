@@ -30,8 +30,16 @@
 - 時間（u6/base の幾何平均、40項目）：i7 分岐をそろえた版 **0.978**（最大 1.003、`u6-layout-report.md`）、i7 Zig の版 0.986、Ryzen baseline **0.986**・native **0.981**、M5 **0.985**。
   - emulator-like：i7 0.659、Ryzen 0.68、M5 0.724。LOGO：i7 0.898、Ryzen 0.90〜0.91、M5 0.909。Arduboy：i7 0.938、Ryzen 0.93〜0.94、M5 0.966。leave：i7 0.793、Ryzen 0.81〜0.85、M5 0.879。
 
+## U8：GFX- の語（2026-12-05 夜）
+
+- 計測用の版で一般の語の経路（runHot の非コロン語 → wordInLoop）を語ごとに数えると、LOGO では GFX-WIDTH 600万、GFX-HEIGHT 400万、GFX-PSET 400万、GFX-TARGET 200万、GFX-PIXEL 31万回。REQUIRE-GRAPHICS が builtin_count の後ろに足す組込み語なので、specializeCall が専用の呼び出しに変えない（call_builtin は builtin_count 未満が前提で、画像の形式もそう検査する）。
+- U7（U6 の近道の表に4語を足し、wordInLoop からも呼ぶ）：U6 比で LOGO 0.994 だが、Arduboy +0.09%、leave +0.28%（fastSlowOperation 側の振り分けが変わる）。採らず（`quick-u7-vs-u6.txt`）。
+- **U8**（4語だけの別の近道 quickDrawing を wordInLoop の組込み語の分岐に、worker でないときだけ）：U6 比で LOGO 0.989／0.987、ほかは全項目で同一（`quick-u8-vs-u6.txt`）。
+- 試験：main に適用して `zig build test` 終了0、Arduboy・LOGO・turtle 全件（`test-u8-main.log`、`verify-u8-*.log`）。
+- 時間（u8/u6）：i7 分岐をそろえた版 0.998（LOGO 0.950、`u8-layout-report.md`）、Zig の版 0.999、Ryzen baseline 1.003・native 1.009（f-mul の1回が 1.557 の外れ。両方の版で 24ms と 37ms に分かれ、測り直すと 0.99。除けば約 0.998）、LOGO 0.975／0.983、M5 0.998（LOGO 0.981）。
+
 ## 残り
 
 - runHot の低速の分岐そのものの約150命令（runHot を変えると割り当てが崩れる）。
-- LOGO のグラフィックの組込み語（約1600万回、wordInLoop 経由）。
+- LOGO のグラフィックの組込み語は U8 で近道に。runHot の非コロン語の経路そのもの（状態の書き戻しと再確認）は残る。
 - Arduboy の MOVE（223万）は近道に入れていない（メモリの登録表を通る）。

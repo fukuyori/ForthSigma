@@ -1,0 +1,4242 @@
+{
+ "baseline/arithmetic": {
+  "u6_lzig-baseline": [
+   {
+    "instructions:u": 950008947,
+    "cycles:u": 301012840,
+    "seconds": 0.06623649499670137,
+    "result": "BENCH-DONE 33025"
+   },
+   {
+    "instructions:u": 950009139,
+    "cycles:u": 300508520,
+    "seconds": 0.06790695500239963,
+    "result": "BENCH-DONE 33025"
+   },
+   {
+    "instructions:u": 950009138,
+    "cycles:u": 300467803,
+    "seconds": 0.06516478800040204,
+    "result": "BENCH-DONE 33025"
+   },
+   {
+    "instructions:u": 950008945,
+    "cycles:u": 300629695,
+    "seconds": 0.06553982199693564,
+    "result": "BENCH-DONE 33025"
+   }
+  ],
+  "u6_ljcc-baseline": [
+   {
+    "instructions:u": 970009333,
+    "cycles:u": 254214649,
+    "seconds": 0.05690062099893112,
+    "result": "BENCH-DONE 33025"
+   },
+   {
+    "instructions:u": 970009332,
+    "cycles:u": 254040361,
+    "seconds": 0.05564773399964906,
+    "result": "BENCH-DONE 33025"
+   },
+   {
+    "instructions:u": 970009332,
+    "cycles:u": 254079798,
+    "seconds": 0.054977808002149686,
+    "result": "BENCH-DONE 33025"
+   },
+   {
+    "instructions:u": 970009331,
+    "cycles:u": 254011390,
+    "seconds": 0.05478446599590825,
+    "result": "BENCH-DONE 33025"
+   }
+  ],
+  "u8_lzig-baseline": [
+   {
+    "instructions:u": 950009139,
+    "cycles:u": 300760797,
+    "seconds": 0.06692145499982871,
+    "result": "BENCH-DONE 33025"
+   },
+   {
+    "instructions:u": 950009138,
+    "cycles:u": 300654461,
+    "seconds": 0.06596942999749444,
+    "result": "BENCH-DONE 33025"
+   },
+   {
+    "instructions:u": 950009137,
+    "cycles:u": 300440925,
+    "seconds": 0.06530885400570696,
+    "result": "BENCH-DONE 33025"
+   },
+   {
+    "instructions:u": 950009137,
+    "cycles:u": 300221540,
+    "seconds": 0.06492854600219289,
+    "result": "BENCH-DONE 33025"
+   }
+  ],
+  "u8_ljcc-baseline": [
+   {
+    "instructions:u": 970009335,
+    "cycles:u": 254530487,
+    "seconds": 0.05904248200386064,
+    "result": "BENCH-DONE 33025"
+   },
+   {
+    "instructions:u": 970009332,
+    "cycles:u": 254520777,
+    "seconds": 0.056035927998891566,
+    "result": "BENCH-DONE 33025"
+   },
+   {
+    "instructions:u": 970009332,
+    "cycles:u": 254100579,
+    "seconds": 0.054926361997786444,
+    "result": "BENCH-DONE 33025"
+   },
+   {
+    "instructions:u": 970009332,
+    "cycles:u": 254386899,
+    "seconds": 0.055401947000063956,
+    "result": "BENCH-DONE 33025"
+   }
+  ]
+ },
+ "baseline/stacks": {
+  "u6_lzig-baseline": [
+   {
+    "instructions:u": 1910009253,
+    "cycles:u": 622096331,
+    "seconds": 0.13580234699475113,
+    "result": "BENCH-DONE 57798"
+   },
+   {
+    "instructions:u": 1910009252,
+    "cycles:u": 622612874,
+    "seconds": 0.1342322369964677,
+    "result": "BENCH-DONE 57798"
+   },
+   {
+    "instructions:u": 1910009253,
+    "cycles:u": 623667526,
+    "seconds": 0.13472067499969853,
+    "result": "BENCH-DONE 57798"
+   },
+   {
+    "instructions:u": 1910009259,
+    "cycles:u": 621910966,
+    "seconds": 0.1408887979996507,
+    "result": "BENCH-DONE 57798"
+   }
+  ],
+  "u6_ljcc-baseline": [
+   {
+    "instructions:u": 2010009458,
+    "cycles:u": 625382770,
+    "seconds": 0.13532308799767634,
+    "result": "BENCH-DONE 57798"
+   },
+   {
+    "instructions:u": 2010009457,
+    "cycles:u": 625700622,
+    "seconds": 0.13543512099568034,
+    "result": "BENCH-DONE 57798"
+   },
+   {
+    "instructions:u": 2010009457,
+    "cycles:u": 625226931,
+    "seconds": 0.13479587199981324,
+    "result": "BENCH-DONE 57798"
+   },
+   {
+    "instructions:u": 2010009458,
+    "cycles:u": 625514042,
+    "seconds": 0.13564910199784208,
+    "result": "BENCH-DONE 57798"
+   }
+  ],
+  "u8_lzig-baseline": [
+   {
+    "instructions:u": 1910009251,
+    "cycles:u": 615947306,
+    "seconds": 0.1333576860051835,
+    "result": "BENCH-DONE 57798"
+   },
+   {
+    "instructions:u": 1910009252,
+    "cycles:u": 616796356,
+    "seconds": 0.13351308800338302,
+    "result": "BENCH-DONE 57798"
+   },
+   {
+    "instructions:u": 1910009251,
+    "cycles:u": 615875718,
+    "seconds": 0.1327358449998428,
+    "result": "BENCH-DONE 57798"
+   },
+   {
+    "instructions:u": 1910009251,
+    "cycles:u": 615694823,
+    "seconds": 0.13291659200331196,
+    "result": "BENCH-DONE 57798"
+   }
+  ],
+  "u8_ljcc-baseline": [
+   {
+    "instructions:u": 2010009457,
+    "cycles:u": 625568666,
+    "seconds": 0.1354382510035066,
+    "result": "BENCH-DONE 57798"
+   },
+   {
+    "instructions:u": 2010009457,
+    "cycles:u": 625132355,
+    "seconds": 0.13483994999842253,
+    "result": "BENCH-DONE 57798"
+   },
+   {
+    "instructions:u": 2010009458,
+    "cycles:u": 625474670,
+    "seconds": 0.13616139499936253,
+    "result": "BENCH-DONE 57798"
+   },
+   {
+    "instructions:u": 2010009460,
+    "cycles:u": 624405906,
+    "seconds": 0.13721507100126473,
+    "result": "BENCH-DONE 57798"
+   }
+  ]
+ },
+ "baseline/calls": {
+  "u6_lzig-baseline": [
+   {
+    "instructions:u": 3170009891,
+    "cycles:u": 1053064046,
+    "seconds": 0.2281685169946286,
+    "result": "BENCH-DONE 40000000"
+   },
+   {
+    "instructions:u": 3170009890,
+    "cycles:u": 1052410854,
+    "seconds": 0.2273286189956707,
+    "result": "BENCH-DONE 40000000"
+   },
+   {
+    "instructions:u": 3170009895,
+    "cycles:u": 1061997989,
+    "seconds": 0.23266795800009277,
+    "result": "BENCH-DONE 40000000"
+   },
+   {
+    "instructions:u": 3170009894,
+    "cycles:u": 1060159111,
+    "seconds": 0.23095462899800623,
+    "result": "BENCH-DONE 40000000"
+   }
+  ],
+  "u6_ljcc-baseline": [
+   {
+    "instructions:u": 3360010048,
+    "cycles:u": 801911093,
+    "seconds": 0.17242347900173627,
+    "result": "BENCH-DONE 40000000"
+   },
+   {
+    "instructions:u": 3360010052,
+    "cycles:u": 801509270,
+    "seconds": 0.17546122900239425,
+    "result": "BENCH-DONE 40000000"
+   },
+   {
+    "instructions:u": 3360010049,
+    "cycles:u": 801392183,
+    "seconds": 0.17322869000054197,
+    "result": "BENCH-DONE 40000000"
+   },
+   {
+    "instructions:u": 3360010051,
+    "cycles:u": 801747261,
+    "seconds": 0.1746409500046866,
+    "result": "BENCH-DONE 40000000"
+   }
+  ],
+  "u8_lzig-baseline": [
+   {
+    "instructions:u": 3170009890,
+    "cycles:u": 1054041842,
+    "seconds": 0.22737326999776997,
+    "result": "BENCH-DONE 40000000"
+   },
+   {
+    "instructions:u": 3170009896,
+    "cycles:u": 1065605973,
+    "seconds": 0.23340161799569614,
+    "result": "BENCH-DONE 40000000"
+   },
+   {
+    "instructions:u": 3170009890,
+    "cycles:u": 1051433350,
+    "seconds": 0.2274778220016742,
+    "result": "BENCH-DONE 40000000"
+   },
+   {
+    "instructions:u": 3170009891,
+    "cycles:u": 1053937364,
+    "seconds": 0.2280418610025663,
+    "result": "BENCH-DONE 40000000"
+   }
+  ],
+  "u8_ljcc-baseline": [
+   {
+    "instructions:u": 3360010050,
+    "cycles:u": 802163128,
+    "seconds": 0.1734763800050132,
+    "result": "BENCH-DONE 40000000"
+   },
+   {
+    "instructions:u": 3360010060,
+    "cycles:u": 844058716,
+    "seconds": 0.18335064499842701,
+    "result": "BENCH-DONE 40000000"
+   },
+   {
+    "instructions:u": 3360010064,
+    "cycles:u": 861342966,
+    "seconds": 0.18706944700534223,
+    "result": "BENCH-DONE 40000000"
+   },
+   {
+    "instructions:u": 3360010054,
+    "cycles:u": 813009274,
+    "seconds": 0.17772194999997737,
+    "result": "BENCH-DONE 40000000"
+   }
+  ]
+ },
+ "baseline/variables": {
+  "u6_lzig-baseline": [
+   {
+    "instructions:u": 1180009824,
+    "cycles:u": 384307857,
+    "seconds": 0.08344548799504992,
+    "result": "BENCH-DONE 70000000"
+   },
+   {
+    "instructions:u": 1180009824,
+    "cycles:u": 384923135,
+    "seconds": 0.08321662499656668,
+    "result": "BENCH-DONE 70000000"
+   },
+   {
+    "instructions:u": 1180009826,
+    "cycles:u": 387867199,
+    "seconds": 0.0848689979975461,
+    "result": "BENCH-DONE 70000000"
+   },
+   {
+    "instructions:u": 1180009824,
+    "cycles:u": 385446378,
+    "seconds": 0.08298377000028268,
+    "result": "BENCH-DONE 70000000"
+   }
+  ],
+  "u6_ljcc-baseline": [
+   {
+    "instructions:u": 1240010026,
+    "cycles:u": 316609042,
+    "seconds": 0.06905468500190182,
+    "result": "BENCH-DONE 70000000"
+   },
+   {
+    "instructions:u": 1240010025,
+    "cycles:u": 315741408,
+    "seconds": 0.06906776800315129,
+    "result": "BENCH-DONE 70000000"
+   },
+   {
+    "instructions:u": 1240010025,
+    "cycles:u": 315116213,
+    "seconds": 0.06829956699948525,
+    "result": "BENCH-DONE 70000000"
+   },
+   {
+    "instructions:u": 1240010024,
+    "cycles:u": 314210361,
+    "seconds": 0.06846921399846906,
+    "result": "BENCH-DONE 70000000"
+   }
+  ],
+  "u8_lzig-baseline": [
+   {
+    "instructions:u": 1180009824,
+    "cycles:u": 380585021,
+    "seconds": 0.08330179499898804,
+    "result": "BENCH-DONE 70000000"
+   },
+   {
+    "instructions:u": 1180009824,
+    "cycles:u": 380743645,
+    "seconds": 0.08247772899630945,
+    "result": "BENCH-DONE 70000000"
+   },
+   {
+    "instructions:u": 1180009823,
+    "cycles:u": 380340184,
+    "seconds": 0.08227243999863276,
+    "result": "BENCH-DONE 70000000"
+   },
+   {
+    "instructions:u": 1180009823,
+    "cycles:u": 380654453,
+    "seconds": 0.08193462399503915,
+    "result": "BENCH-DONE 70000000"
+   }
+  ],
+  "u8_ljcc-baseline": [
+   {
+    "instructions:u": 1240010026,
+    "cycles:u": 320427634,
+    "seconds": 0.07013273800112074,
+    "result": "BENCH-DONE 70000000"
+   },
+   {
+    "instructions:u": 1240010024,
+    "cycles:u": 312961732,
+    "seconds": 0.06795282199891517,
+    "result": "BENCH-DONE 70000000"
+   },
+   {
+    "instructions:u": 1240010026,
+    "cycles:u": 314758784,
+    "seconds": 0.06907793499703985,
+    "result": "BENCH-DONE 70000000"
+   },
+   {
+    "instructions:u": 1240010024,
+    "cycles:u": 316013998,
+    "seconds": 0.06813556099950802,
+    "result": "BENCH-DONE 70000000"
+   }
+  ]
+ },
+ "baseline/loops": {
+  "u6_lzig-baseline": [
+   {
+    "instructions:u": 750009717,
+    "cycles:u": 250176966,
+    "seconds": 0.054124445996421855,
+    "result": "BENCH-DONE 35000000"
+   },
+   {
+    "instructions:u": 750009526,
+    "cycles:u": 250466032,
+    "seconds": 0.054739801002142485,
+    "result": "BENCH-DONE 35000000"
+   },
+   {
+    "instructions:u": 750009717,
+    "cycles:u": 250149977,
+    "seconds": 0.05393463800282916,
+    "result": "BENCH-DONE 35000000"
+   },
+   {
+    "instructions:u": 750009717,
+    "cycles:u": 250343828,
+    "seconds": 0.054118736006785184,
+    "result": "BENCH-DONE 35000000"
+   }
+  ],
+  "u6_ljcc-baseline": [
+   {
+    "instructions:u": 770009918,
+    "cycles:u": 197004485,
+    "seconds": 0.04256342299777316,
+    "result": "BENCH-DONE 35000000"
+   },
+   {
+    "instructions:u": 770009920,
+    "cycles:u": 197004474,
+    "seconds": 0.04252638600155478,
+    "result": "BENCH-DONE 35000000"
+   },
+   {
+    "instructions:u": 770009918,
+    "cycles:u": 197017084,
+    "seconds": 0.04264524699829053,
+    "result": "BENCH-DONE 35000000"
+   },
+   {
+    "instructions:u": 770009919,
+    "cycles:u": 197016281,
+    "seconds": 0.042682816994783934,
+    "result": "BENCH-DONE 35000000"
+   }
+  ],
+  "u8_lzig-baseline": [
+   {
+    "instructions:u": 750009717,
+    "cycles:u": 250387794,
+    "seconds": 0.05421820899937302,
+    "result": "BENCH-DONE 35000000"
+   },
+   {
+    "instructions:u": 750009719,
+    "cycles:u": 257659045,
+    "seconds": 0.05638444600481307,
+    "result": "BENCH-DONE 35000000"
+   },
+   {
+    "instructions:u": 750009717,
+    "cycles:u": 250370439,
+    "seconds": 0.05410975799895823,
+    "result": "BENCH-DONE 35000000"
+   },
+   {
+    "instructions:u": 750009717,
+    "cycles:u": 250254813,
+    "seconds": 0.05444954999984475,
+    "result": "BENCH-DONE 35000000"
+   }
+  ],
+  "u8_ljcc-baseline": [
+   {
+    "instructions:u": 770009918,
+    "cycles:u": 197003878,
+    "seconds": 0.04245578400150407,
+    "result": "BENCH-DONE 35000000"
+   },
+   {
+    "instructions:u": 770009919,
+    "cycles:u": 197031209,
+    "seconds": 0.0427591379993828,
+    "result": "BENCH-DONE 35000000"
+   },
+   {
+    "instructions:u": 770009919,
+    "cycles:u": 197014430,
+    "seconds": 0.04261326399864629,
+    "result": "BENCH-DONE 35000000"
+   },
+   {
+    "instructions:u": 770009919,
+    "cycles:u": 197296755,
+    "seconds": 0.04302407200157177,
+    "result": "BENCH-DONE 35000000"
+   }
+  ]
+ },
+ "baseline/plus-loop": {
+  "u6_lzig-baseline": [
+   {
+    "instructions:u": 525009696,
+    "cycles:u": 165136152,
+    "seconds": 0.035738620994379744,
+    "result": "BENCH-DONE 15000000"
+   },
+   {
+    "instructions:u": 525009695,
+    "cycles:u": 165265894,
+    "seconds": 0.03573344500182429,
+    "result": "BENCH-DONE 15000000"
+   },
+   {
+    "instructions:u": 525009699,
+    "cycles:u": 176282109,
+    "seconds": 0.03835694799636258,
+    "result": "BENCH-DONE 15000000"
+   },
+   {
+    "instructions:u": 525009696,
+    "cycles:u": 165125392,
+    "seconds": 0.035680757006048225,
+    "result": "BENCH-DONE 15000000"
+   }
+  ],
+  "u6_ljcc-baseline": [
+   {
+    "instructions:u": 535009903,
+    "cycles:u": 137819252,
+    "seconds": 0.029849448997993022,
+    "result": "BENCH-DONE 15000000"
+   },
+   {
+    "instructions:u": 535009903,
+    "cycles:u": 137902790,
+    "seconds": 0.030529622999893036,
+    "result": "BENCH-DONE 15000000"
+   },
+   {
+    "instructions:u": 535009903,
+    "cycles:u": 137811180,
+    "seconds": 0.02982526300183963,
+    "result": "BENCH-DONE 15000000"
+   },
+   {
+    "instructions:u": 535009903,
+    "cycles:u": 137807536,
+    "seconds": 0.029756390998954885,
+    "result": "BENCH-DONE 15000000"
+   }
+  ],
+  "u8_lzig-baseline": [
+   {
+    "instructions:u": 525009696,
+    "cycles:u": 165340783,
+    "seconds": 0.036420903001271654,
+    "result": "BENCH-DONE 15000000"
+   },
+   {
+    "instructions:u": 525009695,
+    "cycles:u": 165128941,
+    "seconds": 0.03568050200556172,
+    "result": "BENCH-DONE 15000000"
+   },
+   {
+    "instructions:u": 525009696,
+    "cycles:u": 165116922,
+    "seconds": 0.03563738699449459,
+    "result": "BENCH-DONE 15000000"
+   },
+   {
+    "instructions:u": 525009696,
+    "cycles:u": 165281980,
+    "seconds": 0.03586687800270738,
+    "result": "BENCH-DONE 15000000"
+   }
+  ],
+  "u8_ljcc-baseline": [
+   {
+    "instructions:u": 535009903,
+    "cycles:u": 137830837,
+    "seconds": 0.029841835996194277,
+    "result": "BENCH-DONE 15000000"
+   },
+   {
+    "instructions:u": 535009903,
+    "cycles:u": 137826745,
+    "seconds": 0.029936908002127893,
+    "result": "BENCH-DONE 15000000"
+   },
+   {
+    "instructions:u": 535009903,
+    "cycles:u": 137825811,
+    "seconds": 0.030037657998036593,
+    "result": "BENCH-DONE 15000000"
+   },
+   {
+    "instructions:u": 535009903,
+    "cycles:u": 137837813,
+    "seconds": 0.030125622994091827,
+    "result": "BENCH-DONE 15000000"
+   }
+  ]
+ },
+ "baseline/extended": {
+  "u6_lzig-baseline": [
+   {
+    "instructions:u": 1200009154,
+    "cycles:u": 381033516,
+    "seconds": 0.082032286998583,
+    "result": "BENCH-DONE 59859"
+   },
+   {
+    "instructions:u": 1200009154,
+    "cycles:u": 381388610,
+    "seconds": 0.0821903569958522,
+    "result": "BENCH-DONE 59859"
+   },
+   {
+    "instructions:u": 1200009154,
+    "cycles:u": 380961491,
+    "seconds": 0.0820966050014249,
+    "result": "BENCH-DONE 59859"
+   },
+   {
+    "instructions:u": 1200009155,
+    "cycles:u": 381221843,
+    "seconds": 0.08309197400376434,
+    "result": "BENCH-DONE 59859"
+   }
+  ],
+  "u6_ljcc-baseline": [
+   {
+    "instructions:u": 1240009349,
+    "cycles:u": 337464080,
+    "seconds": 0.07311931199365063,
+    "result": "BENCH-DONE 59859"
+   },
+   {
+    "instructions:u": 1240009349,
+    "cycles:u": 335040709,
+    "seconds": 0.07293734199629398,
+    "result": "BENCH-DONE 59859"
+   },
+   {
+    "instructions:u": 1240009348,
+    "cycles:u": 334663998,
+    "seconds": 0.07201442299992777,
+    "result": "BENCH-DONE 59859"
+   },
+   {
+    "instructions:u": 1240009349,
+    "cycles:u": 334767123,
+    "seconds": 0.07255890699889278,
+    "result": "BENCH-DONE 59859"
+   }
+  ],
+  "u8_lzig-baseline": [
+   {
+    "instructions:u": 1200009155,
+    "cycles:u": 381055316,
+    "seconds": 0.08252445400285069,
+    "result": "BENCH-DONE 59859"
+   },
+   {
+    "instructions:u": 1200009154,
+    "cycles:u": 380544579,
+    "seconds": 0.08204667900281493,
+    "result": "BENCH-DONE 59859"
+   },
+   {
+    "instructions:u": 1200009155,
+    "cycles:u": 382186236,
+    "seconds": 0.08332048900047084,
+    "result": "BENCH-DONE 59859"
+   },
+   {
+    "instructions:u": 1200009155,
+    "cycles:u": 380799320,
+    "seconds": 0.08254508100071689,
+    "result": "BENCH-DONE 59859"
+   }
+  ],
+  "u8_ljcc-baseline": [
+   {
+    "instructions:u": 1240009349,
+    "cycles:u": 334806174,
+    "seconds": 0.07267824500013376,
+    "result": "BENCH-DONE 59859"
+   },
+   {
+    "instructions:u": 1240009155,
+    "cycles:u": 334941649,
+    "seconds": 0.07237775000248803,
+    "result": "BENCH-DONE 59859"
+   },
+   {
+    "instructions:u": 1240009348,
+    "cycles:u": 334963776,
+    "seconds": 0.07275826200202573,
+    "result": "BENCH-DONE 59859"
+   },
+   {
+    "instructions:u": 1240009348,
+    "cycles:u": 335625056,
+    "seconds": 0.0727229729964165,
+    "result": "BENCH-DONE 59859"
+   }
+  ]
+ },
+ "baseline/float": {
+  "u6_lzig-baseline": [
+   {
+    "instructions:u": 2130010028,
+    "cycles:u": 772170423,
+    "seconds": 0.1672210129981977,
+    "result": "BENCH-DONE 30000000"
+   },
+   {
+    "instructions:u": 2130010027,
+    "cycles:u": 771976715,
+    "seconds": 0.16625093900074717,
+    "result": "BENCH-DONE 30000000"
+   },
+   {
+    "instructions:u": 2130010027,
+    "cycles:u": 772277604,
+    "seconds": 0.16711684599431464,
+    "result": "BENCH-DONE 30000000"
+   },
+   {
+    "instructions:u": 2130010027,
+    "cycles:u": 771902916,
+    "seconds": 0.16662428000563523,
+    "result": "BENCH-DONE 30000000"
+   }
+  ],
+  "u6_ljcc-baseline": [
+   {
+    "instructions:u": 2220010258,
+    "cycles:u": 806290431,
+    "seconds": 0.1752036699981545,
+    "result": "BENCH-DONE 30000000"
+   },
+   {
+    "instructions:u": 2220010250,
+    "cycles:u": 776028419,
+    "seconds": 0.16813193200505339,
+    "result": "BENCH-DONE 30000000"
+   },
+   {
+    "instructions:u": 2220010249,
+    "cycles:u": 770936326,
+    "seconds": 0.16749817399977474,
+    "result": "BENCH-DONE 30000000"
+   },
+   {
+    "instructions:u": 2220010248,
+    "cycles:u": 770833121,
+    "seconds": 0.16655780400469666,
+    "result": "BENCH-DONE 30000000"
+   }
+  ],
+  "u8_lzig-baseline": [
+   {
+    "instructions:u": 2130010027,
+    "cycles:u": 772226509,
+    "seconds": 0.16643736900005024,
+    "result": "BENCH-DONE 30000000"
+   },
+   {
+    "instructions:u": 2130010027,
+    "cycles:u": 772157308,
+    "seconds": 0.16686672400101088,
+    "result": "BENCH-DONE 30000000"
+   },
+   {
+    "instructions:u": 2130010029,
+    "cycles:u": 787300232,
+    "seconds": 0.16947169299965026,
+    "result": "BENCH-DONE 30000000"
+   },
+   {
+    "instructions:u": 2130010027,
+    "cycles:u": 771938846,
+    "seconds": 0.1669924349989742,
+    "result": "BENCH-DONE 30000000"
+   }
+  ],
+  "u8_ljcc-baseline": [
+   {
+    "instructions:u": 2220010247,
+    "cycles:u": 770391090,
+    "seconds": 0.16573974399943836,
+    "result": "BENCH-DONE 30000000"
+   },
+   {
+    "instructions:u": 2220010249,
+    "cycles:u": 770842708,
+    "seconds": 0.16681287599931238,
+    "result": "BENCH-DONE 30000000"
+   },
+   {
+    "instructions:u": 2220010249,
+    "cycles:u": 770705019,
+    "seconds": 0.16655464399809716,
+    "result": "BENCH-DONE 30000000"
+   },
+   {
+    "instructions:u": 2220010249,
+    "cycles:u": 771145120,
+    "seconds": 0.16725866699562175,
+    "result": "BENCH-DONE 30000000"
+   }
+  ]
+ },
+ "baseline/empty-loop": {
+  "u6_lzig-baseline": [
+   {
+    "instructions:u": 250008302,
+    "cycles:u": 80376692,
+    "seconds": 0.017561746994033456,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 250008302,
+    "cycles:u": 80220991,
+    "seconds": 0.0176734549968387,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 250008302,
+    "cycles:u": 80052147,
+    "seconds": 0.017588830000022426,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 250008301,
+    "cycles:u": 80062824,
+    "seconds": 0.017651895999733824,
+    "result": "BENCH-DONE 0"
+   }
+  ],
+  "u6_ljcc-baseline": [
+   {
+    "instructions:u": 260008494,
+    "cycles:u": 82593419,
+    "seconds": 0.018009842999163084,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 260008494,
+    "cycles:u": 81720135,
+    "seconds": 0.018057834000501316,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 260008494,
+    "cycles:u": 81668186,
+    "seconds": 0.01805420399614377,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 260008494,
+    "cycles:u": 81366238,
+    "seconds": 0.018036573004792444,
+    "result": "BENCH-DONE 0"
+   }
+  ],
+  "u8_lzig-baseline": [
+   {
+    "instructions:u": 250008302,
+    "cycles:u": 80102157,
+    "seconds": 0.017472603998612612,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 250008301,
+    "cycles:u": 80134582,
+    "seconds": 0.017657559001236223,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 250008301,
+    "cycles:u": 80048114,
+    "seconds": 0.017590540999663062,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 250008302,
+    "cycles:u": 80118258,
+    "seconds": 0.017898213998705614,
+    "result": "BENCH-DONE 0"
+   }
+  ],
+  "u8_ljcc-baseline": [
+   {
+    "instructions:u": 260008494,
+    "cycles:u": 81744465,
+    "seconds": 0.01782750600250438,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 260008494,
+    "cycles:u": 82069863,
+    "seconds": 0.01801186900411267,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 260008494,
+    "cycles:u": 81563682,
+    "seconds": 0.017998621995502617,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 260008494,
+    "cycles:u": 80485956,
+    "seconds": 0.01772818099561846,
+    "result": "BENCH-DONE 0"
+   }
+  ]
+ },
+ "baseline/execute": {
+  "u6_lzig-baseline": [
+   {
+    "instructions:u": 2150009845,
+    "cycles:u": 684517092,
+    "seconds": 0.15066570199996931,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 2150009842,
+    "cycles:u": 679975284,
+    "seconds": 0.14726021800015587,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 2150009842,
+    "cycles:u": 680571138,
+    "seconds": 0.14703077399462927,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 2150009845,
+    "cycles:u": 686676653,
+    "seconds": 0.14905149299738696,
+    "result": "BENCH-DONE 10000000"
+   }
+  ],
+  "u6_ljcc-baseline": [
+   {
+    "instructions:u": 2230010037,
+    "cycles:u": 583568780,
+    "seconds": 0.1265298209982575,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 2230010038,
+    "cycles:u": 585888640,
+    "seconds": 0.1281329339981312,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 2230010039,
+    "cycles:u": 588371487,
+    "seconds": 0.12889818599796854,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 2230010040,
+    "cycles:u": 598962699,
+    "seconds": 0.13018283300334588,
+    "result": "BENCH-DONE 10000000"
+   }
+  ],
+  "u8_lzig-baseline": [
+   {
+    "instructions:u": 2150009841,
+    "cycles:u": 675490452,
+    "seconds": 0.14671422600076767,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 2150009854,
+    "cycles:u": 712109926,
+    "seconds": 0.1586169429938309,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 2150009842,
+    "cycles:u": 675564776,
+    "seconds": 0.14616362100059632,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 2150009842,
+    "cycles:u": 678139020,
+    "seconds": 0.14739569399534957,
+    "result": "BENCH-DONE 10000000"
+   }
+  ],
+  "u8_ljcc-baseline": [
+   {
+    "instructions:u": 2230010042,
+    "cycles:u": 610942405,
+    "seconds": 0.13225896999938414,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 2230010037,
+    "cycles:u": 583666398,
+    "seconds": 0.12678497500019148,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 2230010039,
+    "cycles:u": 591524722,
+    "seconds": 0.1285371620033402,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 2230010038,
+    "cycles:u": 583620169,
+    "seconds": 0.12796503699792083,
+    "result": "BENCH-DONE 10000000"
+   }
+  ]
+ },
+ "baseline/value-fetch": {
+  "u6_lzig-baseline": [
+   {
+    "instructions:u": 590009701,
+    "cycles:u": 174609631,
+    "seconds": 0.038554341001145076,
+    "result": "BENCH-DONE 70000000"
+   },
+   {
+    "instructions:u": 590009701,
+    "cycles:u": 174590482,
+    "seconds": 0.03789976500411285,
+    "result": "BENCH-DONE 70000000"
+   },
+   {
+    "instructions:u": 590009701,
+    "cycles:u": 174647027,
+    "seconds": 0.03837235700484598,
+    "result": "BENCH-DONE 70000000"
+   },
+   {
+    "instructions:u": 590009701,
+    "cycles:u": 174907831,
+    "seconds": 0.03866623399517266,
+    "result": "BENCH-DONE 70000000"
+   }
+  ],
+  "u6_ljcc-baseline": [
+   {
+    "instructions:u": 600009914,
+    "cycles:u": 175386509,
+    "seconds": 0.038109852001070976,
+    "result": "BENCH-DONE 70000000"
+   },
+   {
+    "instructions:u": 600009915,
+    "cycles:u": 175505908,
+    "seconds": 0.038484249998873565,
+    "result": "BENCH-DONE 70000000"
+   },
+   {
+    "instructions:u": 600009915,
+    "cycles:u": 175331469,
+    "seconds": 0.038513504005095456,
+    "result": "BENCH-DONE 70000000"
+   },
+   {
+    "instructions:u": 600009915,
+    "cycles:u": 175369282,
+    "seconds": 0.038496790002682246,
+    "result": "BENCH-DONE 70000000"
+   }
+  ],
+  "u8_lzig-baseline": [
+   {
+    "instructions:u": 590009701,
+    "cycles:u": 174944938,
+    "seconds": 0.03808971199759981,
+    "result": "BENCH-DONE 70000000"
+   },
+   {
+    "instructions:u": 590009700,
+    "cycles:u": 174664081,
+    "seconds": 0.037882471006014384,
+    "result": "BENCH-DONE 70000000"
+   },
+   {
+    "instructions:u": 590009702,
+    "cycles:u": 174734753,
+    "seconds": 0.038329971001076046,
+    "result": "BENCH-DONE 70000000"
+   },
+   {
+    "instructions:u": 590009705,
+    "cycles:u": 185917041,
+    "seconds": 0.041380566006409936,
+    "result": "BENCH-DONE 70000000"
+   }
+  ],
+  "u8_ljcc-baseline": [
+   {
+    "instructions:u": 600009914,
+    "cycles:u": 175401911,
+    "seconds": 0.03809417100274004,
+    "result": "BENCH-DONE 70000000"
+   },
+   {
+    "instructions:u": 600009915,
+    "cycles:u": 175447953,
+    "seconds": 0.03896785499819089,
+    "result": "BENCH-DONE 70000000"
+   },
+   {
+    "instructions:u": 600009914,
+    "cycles:u": 175325772,
+    "seconds": 0.03827373900276143,
+    "result": "BENCH-DONE 70000000"
+   },
+   {
+    "instructions:u": 600009914,
+    "cycles:u": 175383358,
+    "seconds": 0.03822657900309423,
+    "result": "BENCH-DONE 70000000"
+   }
+  ]
+ },
+ "baseline/value-to": {
+  "u6_lzig-baseline": [
+   {
+    "instructions:u": 1010009551,
+    "cycles:u": 341829308,
+    "seconds": 0.0739594609985943,
+    "result": "BENCH-DONE 9999999"
+   },
+   {
+    "instructions:u": 1010009552,
+    "cycles:u": 342698457,
+    "seconds": 0.07435665200318908,
+    "result": "BENCH-DONE 9999999"
+   },
+   {
+    "instructions:u": 1010009551,
+    "cycles:u": 341762920,
+    "seconds": 0.07393187100387877,
+    "result": "BENCH-DONE 9999999"
+   },
+   {
+    "instructions:u": 1010009551,
+    "cycles:u": 341555956,
+    "seconds": 0.07381839400477475,
+    "result": "BENCH-DONE 9999999"
+   }
+  ],
+  "u6_ljcc-baseline": [
+   {
+    "instructions:u": 1040009739,
+    "cycles:u": 241366405,
+    "seconds": 0.05249714600358857,
+    "result": "BENCH-DONE 9999999"
+   },
+   {
+    "instructions:u": 1040009739,
+    "cycles:u": 241835450,
+    "seconds": 0.05241920300613856,
+    "result": "BENCH-DONE 9999999"
+   },
+   {
+    "instructions:u": 1040009739,
+    "cycles:u": 241850728,
+    "seconds": 0.05278277799516218,
+    "result": "BENCH-DONE 9999999"
+   },
+   {
+    "instructions:u": 1040009739,
+    "cycles:u": 241695788,
+    "seconds": 0.052394531994650606,
+    "result": "BENCH-DONE 9999999"
+   }
+  ],
+  "u8_lzig-baseline": [
+   {
+    "instructions:u": 1010009552,
+    "cycles:u": 345371244,
+    "seconds": 0.0749464699983946,
+    "result": "BENCH-DONE 9999999"
+   },
+   {
+    "instructions:u": 1010009552,
+    "cycles:u": 345199181,
+    "seconds": 0.07491343499714276,
+    "result": "BENCH-DONE 9999999"
+   },
+   {
+    "instructions:u": 1010009552,
+    "cycles:u": 345697603,
+    "seconds": 0.07461219299875665,
+    "result": "BENCH-DONE 9999999"
+   },
+   {
+    "instructions:u": 1010009553,
+    "cycles:u": 346123778,
+    "seconds": 0.0759931360007613,
+    "result": "BENCH-DONE 9999999"
+   }
+  ],
+  "u8_ljcc-baseline": [
+   {
+    "instructions:u": 1040009739,
+    "cycles:u": 241379002,
+    "seconds": 0.052160866995109245,
+    "result": "BENCH-DONE 9999999"
+   },
+   {
+    "instructions:u": 1040009739,
+    "cycles:u": 241251145,
+    "seconds": 0.052216110001609195,
+    "result": "BENCH-DONE 9999999"
+   },
+   {
+    "instructions:u": 1040009740,
+    "cycles:u": 241645249,
+    "seconds": 0.05290887700539315,
+    "result": "BENCH-DONE 9999999"
+   },
+   {
+    "instructions:u": 1040009741,
+    "cycles:u": 240353778,
+    "seconds": 0.05206041700148489,
+    "result": "BENCH-DONE 9999999"
+   }
+  ]
+ },
+ "baseline/value-plus-to": {
+  "u6_lzig-baseline": [
+   {
+    "instructions:u": 910009809,
+    "cycles:u": 290307556,
+    "seconds": 0.06321383300382877,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 910009809,
+    "cycles:u": 290422459,
+    "seconds": 0.06298275899462169,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 910009809,
+    "cycles:u": 290360347,
+    "seconds": 0.06355032599822152,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 910009809,
+    "cycles:u": 290242969,
+    "seconds": 0.0629045129971928,
+    "result": "BENCH-DONE 10000000"
+   }
+  ],
+  "u6_ljcc-baseline": [
+   {
+    "instructions:u": 950010018,
+    "cycles:u": 261675669,
+    "seconds": 0.05720196000038413,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 950010018,
+    "cycles:u": 261556431,
+    "seconds": 0.05716014200152131,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 950010017,
+    "cycles:u": 260563089,
+    "seconds": 0.056136596998840105,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 950010018,
+    "cycles:u": 261154943,
+    "seconds": 0.05647246700391406,
+    "result": "BENCH-DONE 10000000"
+   }
+  ],
+  "u8_lzig-baseline": [
+   {
+    "instructions:u": 910009809,
+    "cycles:u": 290475946,
+    "seconds": 0.06361712099896977,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 910009809,
+    "cycles:u": 290247558,
+    "seconds": 0.06292850400495809,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 910009809,
+    "cycles:u": 290223725,
+    "seconds": 0.06281580399809172,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 910009809,
+    "cycles:u": 290294090,
+    "seconds": 0.06281216299976222,
+    "result": "BENCH-DONE 10000000"
+   }
+  ],
+  "u8_ljcc-baseline": [
+   {
+    "instructions:u": 950010018,
+    "cycles:u": 260114144,
+    "seconds": 0.05703301200264832,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 950010018,
+    "cycles:u": 260524603,
+    "seconds": 0.05676617200515466,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 950010019,
+    "cycles:u": 260244318,
+    "seconds": 0.05685764000372728,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 950010017,
+    "cycles:u": 260211485,
+    "seconds": 0.05632084099488566,
+    "result": "BENCH-DONE 10000000"
+   }
+  ]
+ },
+ "baseline/locals-read": {
+  "u6_lzig-baseline": [
+   {
+    "instructions:u": 3960010116,
+    "cycles:u": 1176698752,
+    "seconds": 0.25453658100013854,
+    "result": "BENCH-DONE 100000000"
+   },
+   {
+    "instructions:u": 3960010115,
+    "cycles:u": 1176114206,
+    "seconds": 0.2541776959988056,
+    "result": "BENCH-DONE 100000000"
+   },
+   {
+    "instructions:u": 3960010116,
+    "cycles:u": 1177887028,
+    "seconds": 0.25455293300183257,
+    "result": "BENCH-DONE 100000000"
+   },
+   {
+    "instructions:u": 3960010118,
+    "cycles:u": 1175629204,
+    "seconds": 0.25681187100417446,
+    "result": "BENCH-DONE 100000000"
+   }
+  ],
+  "u6_ljcc-baseline": [
+   {
+    "instructions:u": 4080010289,
+    "cycles:u": 979117208,
+    "seconds": 0.21137275300134206,
+    "result": "BENCH-DONE 100000000"
+   },
+   {
+    "instructions:u": 4080010292,
+    "cycles:u": 996219523,
+    "seconds": 0.21486545299558202,
+    "result": "BENCH-DONE 100000000"
+   },
+   {
+    "instructions:u": 4080010288,
+    "cycles:u": 981355778,
+    "seconds": 0.21137212999747135,
+    "result": "BENCH-DONE 100000000"
+   },
+   {
+    "instructions:u": 4080010289,
+    "cycles:u": 979411787,
+    "seconds": 0.21201006499904906,
+    "result": "BENCH-DONE 100000000"
+   }
+  ],
+  "u8_lzig-baseline": [
+   {
+    "instructions:u": 3960010115,
+    "cycles:u": 1176420868,
+    "seconds": 0.2542360750012449,
+    "result": "BENCH-DONE 100000000"
+   },
+   {
+    "instructions:u": 3960010117,
+    "cycles:u": 1184312873,
+    "seconds": 0.2557895810023183,
+    "result": "BENCH-DONE 100000000"
+   },
+   {
+    "instructions:u": 3960010117,
+    "cycles:u": 1179748831,
+    "seconds": 0.2555475889967056,
+    "result": "BENCH-DONE 100000000"
+   },
+   {
+    "instructions:u": 3960010115,
+    "cycles:u": 1174637733,
+    "seconds": 0.25349802499840735,
+    "result": "BENCH-DONE 100000000"
+   }
+  ],
+  "u8_ljcc-baseline": [
+   {
+    "instructions:u": 4080010289,
+    "cycles:u": 979095044,
+    "seconds": 0.21125475100416224,
+    "result": "BENCH-DONE 100000000"
+   },
+   {
+    "instructions:u": 4080010308,
+    "cycles:u": 1070471099,
+    "seconds": 0.23114853400329594,
+    "result": "BENCH-DONE 100000000"
+   },
+   {
+    "instructions:u": 4080010289,
+    "cycles:u": 979373684,
+    "seconds": 0.21130316400376614,
+    "result": "BENCH-DONE 100000000"
+   },
+   {
+    "instructions:u": 4080010288,
+    "cycles:u": 979123255,
+    "seconds": 0.2115381069961586,
+    "result": "BENCH-DONE 100000000"
+   }
+  ]
+ },
+ "baseline/locals-uninitialized": {
+  "u6_lzig-baseline": [
+   {
+    "instructions:u": 4560010152,
+    "cycles:u": 1339362499,
+    "seconds": 0.29028227800154127,
+    "result": "BENCH-DONE 100000000"
+   },
+   {
+    "instructions:u": 4560010145,
+    "cycles:u": 1313043796,
+    "seconds": 0.28422887100168737,
+    "result": "BENCH-DONE 100000000"
+   },
+   {
+    "instructions:u": 4560010145,
+    "cycles:u": 1314723760,
+    "seconds": 0.2837734500062652,
+    "result": "BENCH-DONE 100000000"
+   },
+   {
+    "instructions:u": 4560010144,
+    "cycles:u": 1313313934,
+    "seconds": 0.283722010004567,
+    "result": "BENCH-DONE 100000000"
+   }
+  ],
+  "u6_ljcc-baseline": [
+   {
+    "instructions:u": 4700010346,
+    "cycles:u": 1239637257,
+    "seconds": 0.2687600910066976,
+    "result": "BENCH-DONE 100000000"
+   },
+   {
+    "instructions:u": 4700010319,
+    "cycles:u": 1127702625,
+    "seconds": 0.24268818800192093,
+    "result": "BENCH-DONE 100000000"
+   },
+   {
+    "instructions:u": 4700010320,
+    "cycles:u": 1124742210,
+    "seconds": 0.24320750599872554,
+    "result": "BENCH-DONE 100000000"
+   },
+   {
+    "instructions:u": 4700010322,
+    "cycles:u": 1127753525,
+    "seconds": 0.24429461699764943,
+    "result": "BENCH-DONE 100000000"
+   }
+  ],
+  "u8_lzig-baseline": [
+   {
+    "instructions:u": 4560010147,
+    "cycles:u": 1317198406,
+    "seconds": 0.28492515200196067,
+    "result": "BENCH-DONE 100000000"
+   },
+   {
+    "instructions:u": 4560010145,
+    "cycles:u": 1314638015,
+    "seconds": 0.2843328480012133,
+    "result": "BENCH-DONE 100000000"
+   },
+   {
+    "instructions:u": 4560010145,
+    "cycles:u": 1315120095,
+    "seconds": 0.2837003940003342,
+    "result": "BENCH-DONE 100000000"
+   },
+   {
+    "instructions:u": 4560010149,
+    "cycles:u": 1318116816,
+    "seconds": 0.2869595919983112,
+    "result": "BENCH-DONE 100000000"
+   }
+  ],
+  "u8_ljcc-baseline": [
+   {
+    "instructions:u": 4700010321,
+    "cycles:u": 1124411288,
+    "seconds": 0.24375041899475036,
+    "result": "BENCH-DONE 100000000"
+   },
+   {
+    "instructions:u": 4700010325,
+    "cycles:u": 1132948008,
+    "seconds": 0.24756779800372897,
+    "result": "BENCH-DONE 100000000"
+   },
+   {
+    "instructions:u": 4700010324,
+    "cycles:u": 1129566427,
+    "seconds": 0.2472649929986801,
+    "result": "BENCH-DONE 100000000"
+   },
+   {
+    "instructions:u": 4700010321,
+    "cycles:u": 1127963573,
+    "seconds": 0.2439865530031966,
+    "result": "BENCH-DONE 100000000"
+   }
+  ]
+ },
+ "baseline/variable-traffic": {
+  "u6_lzig-baseline": [
+   {
+    "instructions:u": 1780009871,
+    "cycles:u": 599225987,
+    "seconds": 0.13034948999847984,
+    "result": "BENCH-DONE 30000000"
+   },
+   {
+    "instructions:u": 1780009869,
+    "cycles:u": 590676076,
+    "seconds": 0.1278747949982062,
+    "result": "BENCH-DONE 30000000"
+   },
+   {
+    "instructions:u": 1780009870,
+    "cycles:u": 594220374,
+    "seconds": 0.1288034390017856,
+    "result": "BENCH-DONE 30000000"
+   },
+   {
+    "instructions:u": 1780009869,
+    "cycles:u": 592699951,
+    "seconds": 0.12810301299759885,
+    "result": "BENCH-DONE 30000000"
+   }
+  ],
+  "u6_ljcc-baseline": [
+   {
+    "instructions:u": 1830010059,
+    "cycles:u": 474572614,
+    "seconds": 0.10295619899989106,
+    "result": "BENCH-DONE 30000000"
+   },
+   {
+    "instructions:u": 1830010059,
+    "cycles:u": 474487256,
+    "seconds": 0.10262841999792727,
+    "result": "BENCH-DONE 30000000"
+   },
+   {
+    "instructions:u": 1830010059,
+    "cycles:u": 474438095,
+    "seconds": 0.10286397599702468,
+    "result": "BENCH-DONE 30000000"
+   },
+   {
+    "instructions:u": 1830010059,
+    "cycles:u": 474472055,
+    "seconds": 0.10234878699702676,
+    "result": "BENCH-DONE 30000000"
+   }
+  ],
+  "u8_lzig-baseline": [
+   {
+    "instructions:u": 1780009868,
+    "cycles:u": 585208500,
+    "seconds": 0.12644279000232928,
+    "result": "BENCH-DONE 30000000"
+   },
+   {
+    "instructions:u": 1780009869,
+    "cycles:u": 586584662,
+    "seconds": 0.12714419799885945,
+    "result": "BENCH-DONE 30000000"
+   },
+   {
+    "instructions:u": 1780009870,
+    "cycles:u": 591568399,
+    "seconds": 0.12897786800022004,
+    "result": "BENCH-DONE 30000000"
+   },
+   {
+    "instructions:u": 1780009867,
+    "cycles:u": 583828850,
+    "seconds": 0.12626132600416895,
+    "result": "BENCH-DONE 30000000"
+   }
+  ],
+  "u8_ljcc-baseline": [
+   {
+    "instructions:u": 1830010059,
+    "cycles:u": 474406750,
+    "seconds": 0.10240336599963484,
+    "result": "BENCH-DONE 30000000"
+   },
+   {
+    "instructions:u": 1830010059,
+    "cycles:u": 474508928,
+    "seconds": 0.10246055799507303,
+    "result": "BENCH-DONE 30000000"
+   },
+   {
+    "instructions:u": 1830010060,
+    "cycles:u": 474816159,
+    "seconds": 0.10411199500231305,
+    "result": "BENCH-DONE 30000000"
+   },
+   {
+    "instructions:u": 1830010059,
+    "cycles:u": 474623438,
+    "seconds": 0.10262636999686947,
+    "result": "BENCH-DONE 30000000"
+   }
+  ]
+ },
+ "baseline/constant-literal": {
+  "u6_lzig-baseline": [
+   {
+    "instructions:u": 980009732,
+    "cycles:u": 320233847,
+    "seconds": 0.0693321319995448,
+    "result": "BENCH-DONE 90000000"
+   },
+   {
+    "instructions:u": 980009733,
+    "cycles:u": 320260253,
+    "seconds": 0.06942036999680568,
+    "result": "BENCH-DONE 90000000"
+   },
+   {
+    "instructions:u": 980009733,
+    "cycles:u": 320442620,
+    "seconds": 0.06957427199813537,
+    "result": "BENCH-DONE 90000000"
+   },
+   {
+    "instructions:u": 980009734,
+    "cycles:u": 322375325,
+    "seconds": 0.07058210200193571,
+    "result": "BENCH-DONE 90000000"
+   }
+  ],
+  "u6_ljcc-baseline": [
+   {
+    "instructions:u": 1030009933,
+    "cycles:u": 261509135,
+    "seconds": 0.05731721300253412,
+    "result": "BENCH-DONE 90000000"
+   },
+   {
+    "instructions:u": 1030009933,
+    "cycles:u": 262691467,
+    "seconds": 0.056960203997732606,
+    "result": "BENCH-DONE 90000000"
+   },
+   {
+    "instructions:u": 1030009933,
+    "cycles:u": 260410387,
+    "seconds": 0.05665037700237008,
+    "result": "BENCH-DONE 90000000"
+   },
+   {
+    "instructions:u": 1030009933,
+    "cycles:u": 260316175,
+    "seconds": 0.05674957299925154,
+    "result": "BENCH-DONE 90000000"
+   }
+  ],
+  "u8_lzig-baseline": [
+   {
+    "instructions:u": 980009734,
+    "cycles:u": 320396568,
+    "seconds": 0.07039641599840252,
+    "result": "BENCH-DONE 90000000"
+   },
+   {
+    "instructions:u": 980009733,
+    "cycles:u": 320306196,
+    "seconds": 0.06960107299528318,
+    "result": "BENCH-DONE 90000000"
+   },
+   {
+    "instructions:u": 980009733,
+    "cycles:u": 321429782,
+    "seconds": 0.06957856000371976,
+    "result": "BENCH-DONE 90000000"
+   },
+   {
+    "instructions:u": 980009732,
+    "cycles:u": 320424307,
+    "seconds": 0.0695552730030613,
+    "result": "BENCH-DONE 90000000"
+   }
+  ],
+  "u8_ljcc-baseline": [
+   {
+    "instructions:u": 1030009932,
+    "cycles:u": 260250057,
+    "seconds": 0.05678174599597696,
+    "result": "BENCH-DONE 90000000"
+   },
+   {
+    "instructions:u": 1030009932,
+    "cycles:u": 260262762,
+    "seconds": 0.05625048599904403,
+    "result": "BENCH-DONE 90000000"
+   },
+   {
+    "instructions:u": 1030009932,
+    "cycles:u": 260211348,
+    "seconds": 0.05625574000441702,
+    "result": "BENCH-DONE 90000000"
+   },
+   {
+    "instructions:u": 1030009934,
+    "cycles:u": 260282158,
+    "seconds": 0.057069427995884325,
+    "result": "BENCH-DONE 90000000"
+   }
+  ]
+ },
+ "baseline/emulator-like": {
+  "u6_lzig-baseline": [
+   {
+    "instructions:u": 13340009930,
+    "cycles:u": 4478707375,
+    "seconds": 0.9715013780005393,
+    "result": "BENCH-DONE 170"
+   },
+   {
+    "instructions:u": 13340009930,
+    "cycles:u": 4481190434,
+    "seconds": 0.9712285799978417,
+    "result": "BENCH-DONE 170"
+   },
+   {
+    "instructions:u": 13340009927,
+    "cycles:u": 4481181599,
+    "seconds": 0.9671584600000642,
+    "result": "BENCH-DONE 170"
+   },
+   {
+    "instructions:u": 13340009922,
+    "cycles:u": 4478709556,
+    "seconds": 0.963891996005259,
+    "result": "BENCH-DONE 170"
+   }
+  ],
+  "u6_ljcc-baseline": [
+   {
+    "instructions:u": 13740009915,
+    "cycles:u": 3480311696,
+    "seconds": 0.7516949380005826,
+    "result": "BENCH-DONE 170"
+   },
+   {
+    "instructions:u": 13740009909,
+    "cycles:u": 3460619384,
+    "seconds": 0.7473832010000478,
+    "result": "BENCH-DONE 170"
+   },
+   {
+    "instructions:u": 13740009907,
+    "cycles:u": 3456398044,
+    "seconds": 0.7458210509939818,
+    "result": "BENCH-DONE 170"
+   },
+   {
+    "instructions:u": 13740009908,
+    "cycles:u": 3456220179,
+    "seconds": 0.7448321120027686,
+    "result": "BENCH-DONE 170"
+   }
+  ],
+  "u8_lzig-baseline": [
+   {
+    "instructions:u": 13340009925,
+    "cycles:u": 4473108421,
+    "seconds": 0.9665683600032935,
+    "result": "BENCH-DONE 170"
+   },
+   {
+    "instructions:u": 13340009922,
+    "cycles:u": 4461738030,
+    "seconds": 0.9638022460057982,
+    "result": "BENCH-DONE 170"
+   },
+   {
+    "instructions:u": 13340009925,
+    "cycles:u": 4476576238,
+    "seconds": 0.9664609680039575,
+    "result": "BENCH-DONE 170"
+   },
+   {
+    "instructions:u": 13340009919,
+    "cycles:u": 4467797373,
+    "seconds": 0.9611953160056146,
+    "result": "BENCH-DONE 170"
+   }
+  ],
+  "u8_ljcc-baseline": [
+   {
+    "instructions:u": 13740009911,
+    "cycles:u": 3463049760,
+    "seconds": 0.7489008089978597,
+    "result": "BENCH-DONE 170"
+   },
+   {
+    "instructions:u": 13740009910,
+    "cycles:u": 3458850880,
+    "seconds": 0.7481969250002294,
+    "result": "BENCH-DONE 170"
+   },
+   {
+    "instructions:u": 13740009914,
+    "cycles:u": 3475153746,
+    "seconds": 0.751675546001934,
+    "result": "BENCH-DONE 170"
+   },
+   {
+    "instructions:u": 13740009907,
+    "cycles:u": 3459582292,
+    "seconds": 0.7451955669966992,
+    "result": "BENCH-DONE 170"
+   }
+  ]
+ },
+ "baseline/f-empty": {
+  "u6_lzig-baseline": [
+   {
+    "instructions:u": 250008498,
+    "cycles:u": 80103813,
+    "seconds": 0.01742966599704232,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 250008499,
+    "cycles:u": 80042663,
+    "seconds": 0.017534503997012507,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 250008498,
+    "cycles:u": 80089139,
+    "seconds": 0.01741233700158773,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 250008498,
+    "cycles:u": 80125725,
+    "seconds": 0.017561574997671414,
+    "result": "BENCH-DONE 0"
+   }
+  ],
+  "u6_ljcc-baseline": [
+   {
+    "instructions:u": 260008701,
+    "cycles:u": 83007462,
+    "seconds": 0.01891494599840371,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 260008700,
+    "cycles:u": 82432310,
+    "seconds": 0.017987147002713755,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 260008699,
+    "cycles:u": 81906671,
+    "seconds": 0.01778078399365768,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 260008700,
+    "cycles:u": 82418999,
+    "seconds": 0.01806095599749824,
+    "result": "BENCH-DONE 0"
+   }
+  ],
+  "u8_lzig-baseline": [
+   {
+    "instructions:u": 250008499,
+    "cycles:u": 80153063,
+    "seconds": 0.017560350999701768,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 250008499,
+    "cycles:u": 80102394,
+    "seconds": 0.017475868997280486,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 250008499,
+    "cycles:u": 80094970,
+    "seconds": 0.017424155004846398,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 250008498,
+    "cycles:u": 80083624,
+    "seconds": 0.017360621997795533,
+    "result": "BENCH-DONE 0"
+   }
+  ],
+  "u8_ljcc-baseline": [
+   {
+    "instructions:u": 260008700,
+    "cycles:u": 80991836,
+    "seconds": 0.01775661900319392,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 260008700,
+    "cycles:u": 80986028,
+    "seconds": 0.01786670199362561,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 260008700,
+    "cycles:u": 81177872,
+    "seconds": 0.01768109400290996,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 260008700,
+    "cycles:u": 82077088,
+    "seconds": 0.017832296995038632,
+    "result": "BENCH-DONE 0"
+   }
+  ]
+ },
+ "baseline/f-lit-drop": {
+  "u6_lzig-baseline": [
+   {
+    "instructions:u": 440008511,
+    "cycles:u": 140102297,
+    "seconds": 0.03023663799831411,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 440008511,
+    "cycles:u": 140124513,
+    "seconds": 0.030386509002710227,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 440008511,
+    "cycles:u": 140106300,
+    "seconds": 0.03025148800224997,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 440008511,
+    "cycles:u": 140336836,
+    "seconds": 0.030467632997897454,
+    "result": "BENCH-DONE 0"
+   }
+  ],
+  "u6_ljcc-baseline": [
+   {
+    "instructions:u": 470008710,
+    "cycles:u": 129429657,
+    "seconds": 0.02802452800096944,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 470008710,
+    "cycles:u": 129622772,
+    "seconds": 0.0280932390014641,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 470008711,
+    "cycles:u": 129651540,
+    "seconds": 0.02868394100369187,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 470008710,
+    "cycles:u": 129230532,
+    "seconds": 0.02791414000239456,
+    "result": "BENCH-DONE 0"
+   }
+  ],
+  "u8_lzig-baseline": [
+   {
+    "instructions:u": 440008512,
+    "cycles:u": 141324095,
+    "seconds": 0.03081395600020187,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 440008511,
+    "cycles:u": 140115993,
+    "seconds": 0.030299583995656576,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 440008511,
+    "cycles:u": 140242339,
+    "seconds": 0.0303006309986813,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 440008512,
+    "cycles:u": 140124832,
+    "seconds": 0.03038124199520098,
+    "result": "BENCH-DONE 0"
+   }
+  ],
+  "u8_ljcc-baseline": [
+   {
+    "instructions:u": 470008710,
+    "cycles:u": 129367985,
+    "seconds": 0.028001557999232318,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 470008710,
+    "cycles:u": 129212080,
+    "seconds": 0.027951711999776307,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 470008711,
+    "cycles:u": 133285794,
+    "seconds": 0.028786832001060247,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 470008712,
+    "cycles:u": 139515932,
+    "seconds": 0.030138486996293068,
+    "result": "BENCH-DONE 0"
+   }
+  ]
+ },
+ "baseline/f-dup-drop": {
+  "u6_lzig-baseline": [
+   {
+    "instructions:u": 450008514,
+    "cycles:u": 152006565,
+    "seconds": 0.03296199300530134,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 450008322,
+    "cycles:u": 152362121,
+    "seconds": 0.03293755900085671,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 450008514,
+    "cycles:u": 152862574,
+    "seconds": 0.033321971000987105,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 450008514,
+    "cycles:u": 152538946,
+    "seconds": 0.03309893400000874,
+    "result": "BENCH-DONE 0"
+   }
+  ],
+  "u6_ljcc-baseline": [
+   {
+    "instructions:u": 480008711,
+    "cycles:u": 135143747,
+    "seconds": 0.02918941599637037,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 480008712,
+    "cycles:u": 135224420,
+    "seconds": 0.02959292400191771,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 480008711,
+    "cycles:u": 135171981,
+    "seconds": 0.02941089100204408,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 480008712,
+    "cycles:u": 135151343,
+    "seconds": 0.02927949299919419,
+    "result": "BENCH-DONE 0"
+   }
+  ],
+  "u8_lzig-baseline": [
+   {
+    "instructions:u": 450008513,
+    "cycles:u": 152353693,
+    "seconds": 0.03296653099823743,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 450008514,
+    "cycles:u": 152501012,
+    "seconds": 0.032979254006932024,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 450008514,
+    "cycles:u": 151688009,
+    "seconds": 0.03287300699594198,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 450008514,
+    "cycles:u": 152572899,
+    "seconds": 0.03299564600456506,
+    "result": "BENCH-DONE 0"
+   }
+  ],
+  "u8_ljcc-baseline": [
+   {
+    "instructions:u": 480008711,
+    "cycles:u": 135128621,
+    "seconds": 0.029177102995163295,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 480008711,
+    "cycles:u": 135143366,
+    "seconds": 0.029223961995739955,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 480008711,
+    "cycles:u": 135194477,
+    "seconds": 0.02926315700460691,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 480008712,
+    "cycles:u": 136815249,
+    "seconds": 0.029587602002720814,
+    "result": "BENCH-DONE 0"
+   }
+  ]
+ },
+ "baseline/f-add": {
+  "u6_lzig-baseline": [
+   {
+    "instructions:u": 480009706,
+    "cycles:u": 175940164,
+    "seconds": 0.03823130700038746,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 480009892,
+    "cycles:u": 148854089,
+    "seconds": 0.032265569003357086,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 480009892,
+    "cycles:u": 148696853,
+    "seconds": 0.032217855005001184,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 480009892,
+    "cycles:u": 148774379,
+    "seconds": 0.03221390900580445,
+    "result": "BENCH-DONE 10000000"
+   }
+  ],
+  "u6_ljcc-baseline": [
+   {
+    "instructions:u": 500010116,
+    "cycles:u": 155858516,
+    "seconds": 0.03387911299796542,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 500010114,
+    "cycles:u": 146652142,
+    "seconds": 0.0316954150039237,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 500010116,
+    "cycles:u": 159367494,
+    "seconds": 0.034471409002435394,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 500010114,
+    "cycles:u": 146789726,
+    "seconds": 0.03180884700122988,
+    "result": "BENCH-DONE 10000000"
+   }
+  ],
+  "u8_lzig-baseline": [
+   {
+    "instructions:u": 480009892,
+    "cycles:u": 148750392,
+    "seconds": 0.0321664930015686,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 480009893,
+    "cycles:u": 148727505,
+    "seconds": 0.032495211002242286,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 480009892,
+    "cycles:u": 148655287,
+    "seconds": 0.03212884199456312,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 480009892,
+    "cycles:u": 148763982,
+    "seconds": 0.03215242800069973,
+    "result": "BENCH-DONE 10000000"
+   }
+  ],
+  "u8_ljcc-baseline": [
+   {
+    "instructions:u": 500010114,
+    "cycles:u": 146818209,
+    "seconds": 0.03222964300221065,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 500010113,
+    "cycles:u": 146624388,
+    "seconds": 0.0318459259942756,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 500010113,
+    "cycles:u": 146746134,
+    "seconds": 0.03174518400192028,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 500010114,
+    "cycles:u": 146824206,
+    "seconds": 0.03193654099595733,
+    "result": "BENCH-DONE 10000000"
+   }
+  ]
+ },
+ "baseline/f-mul": {
+  "u6_lzig-baseline": [
+   {
+    "instructions:u": 480008513,
+    "cycles:u": 148812399,
+    "seconds": 0.03209322200564202,
+    "result": "BENCH-DONE 1"
+   },
+   {
+    "instructions:u": 480008514,
+    "cycles:u": 148806030,
+    "seconds": 0.03227104599500308,
+    "result": "BENCH-DONE 1"
+   },
+   {
+    "instructions:u": 480008513,
+    "cycles:u": 148755182,
+    "seconds": 0.032738125999458134,
+    "result": "BENCH-DONE 1"
+   },
+   {
+    "instructions:u": 480008513,
+    "cycles:u": 148555076,
+    "seconds": 0.03210897800454404,
+    "result": "BENCH-DONE 1"
+   }
+  ],
+  "u6_ljcc-baseline": [
+   {
+    "instructions:u": 500008714,
+    "cycles:u": 146729442,
+    "seconds": 0.03179088299657451,
+    "result": "BENCH-DONE 1"
+   },
+   {
+    "instructions:u": 500008714,
+    "cycles:u": 147000179,
+    "seconds": 0.03210060700075701,
+    "result": "BENCH-DONE 1"
+   },
+   {
+    "instructions:u": 500008714,
+    "cycles:u": 146772138,
+    "seconds": 0.03177054000116186,
+    "result": "BENCH-DONE 1"
+   },
+   {
+    "instructions:u": 500008714,
+    "cycles:u": 146620608,
+    "seconds": 0.031747909997648094,
+    "result": "BENCH-DONE 1"
+   }
+  ],
+  "u8_lzig-baseline": [
+   {
+    "instructions:u": 480008514,
+    "cycles:u": 150393062,
+    "seconds": 0.032626214997435454,
+    "result": "BENCH-DONE 1"
+   },
+   {
+    "instructions:u": 480008513,
+    "cycles:u": 148974013,
+    "seconds": 0.03258701699814992,
+    "result": "BENCH-DONE 1"
+   },
+   {
+    "instructions:u": 480008514,
+    "cycles:u": 148910318,
+    "seconds": 0.032357044001400936,
+    "result": "BENCH-DONE 1"
+   },
+   {
+    "instructions:u": 480008513,
+    "cycles:u": 148705586,
+    "seconds": 0.03221402599592693,
+    "result": "BENCH-DONE 1"
+   }
+  ],
+  "u8_ljcc-baseline": [
+   {
+    "instructions:u": 500008714,
+    "cycles:u": 146626711,
+    "seconds": 0.031769404995429795,
+    "result": "BENCH-DONE 1"
+   },
+   {
+    "instructions:u": 500008714,
+    "cycles:u": 146716263,
+    "seconds": 0.031758831995830406,
+    "result": "BENCH-DONE 1"
+   },
+   {
+    "instructions:u": 500008714,
+    "cycles:u": 146758265,
+    "seconds": 0.031779381999513134,
+    "result": "BENCH-DONE 1"
+   },
+   {
+    "instructions:u": 500008714,
+    "cycles:u": 146613767,
+    "seconds": 0.03173707699897932,
+    "result": "BENCH-DONE 1"
+   }
+  ]
+ },
+ "baseline/f-swap": {
+  "u6_lzig-baseline": [
+   {
+    "instructions:u": 350008524,
+    "cycles:u": 110099257,
+    "seconds": 0.023851445999753196,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 350008524,
+    "cycles:u": 110100350,
+    "seconds": 0.023827436998544727,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 350008524,
+    "cycles:u": 110149409,
+    "seconds": 0.024070997998933308,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 350008524,
+    "cycles:u": 110094016,
+    "seconds": 0.023806949000572786,
+    "result": "BENCH-DONE 0"
+   }
+  ],
+  "u6_ljcc-baseline": [
+   {
+    "instructions:u": 360008726,
+    "cycles:u": 104379139,
+    "seconds": 0.022639814000285696,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 360008532,
+    "cycles:u": 104215054,
+    "seconds": 0.022581242003070656,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 360008726,
+    "cycles:u": 105739074,
+    "seconds": 0.023054531004163437,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 360008725,
+    "cycles:u": 104274975,
+    "seconds": 0.022615084002609365,
+    "result": "BENCH-DONE 0"
+   }
+  ],
+  "u8_lzig-baseline": [
+   {
+    "instructions:u": 350008523,
+    "cycles:u": 110106562,
+    "seconds": 0.023860850000346545,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 350008523,
+    "cycles:u": 110100945,
+    "seconds": 0.023828999997931533,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 350008524,
+    "cycles:u": 110118482,
+    "seconds": 0.023924774999613874,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 350008526,
+    "cycles:u": 122703076,
+    "seconds": 0.026608098996803164,
+    "result": "BENCH-DONE 0"
+   }
+  ],
+  "u8_ljcc-baseline": [
+   {
+    "instructions:u": 360008726,
+    "cycles:u": 104394416,
+    "seconds": 0.022578625001187902,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 360008726,
+    "cycles:u": 104395260,
+    "seconds": 0.022619117000431288,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 360008725,
+    "cycles:u": 104539895,
+    "seconds": 0.022701403002429288,
+    "result": "BENCH-DONE 0"
+   },
+   {
+    "instructions:u": 360008725,
+    "cycles:u": 104346290,
+    "seconds": 0.02280246400187025,
+    "result": "BENCH-DONE 0"
+   }
+  ]
+ },
+ "baseline/int-same-shape": {
+  "u6_lzig-baseline": [
+   {
+    "instructions:u": 720009710,
+    "cycles:u": 220123561,
+    "seconds": 0.047403853001014795,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 720009711,
+    "cycles:u": 220270460,
+    "seconds": 0.04777611600002274,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 720009712,
+    "cycles:u": 220421445,
+    "seconds": 0.048374318997957744,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 720009518,
+    "cycles:u": 220118699,
+    "seconds": 0.0473861830032547,
+    "result": "BENCH-DONE 10000000"
+   }
+  ],
+  "u6_ljcc-baseline": [
+   {
+    "instructions:u": 730009917,
+    "cycles:u": 191027736,
+    "seconds": 0.04135387999849627,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 730009917,
+    "cycles:u": 190882125,
+    "seconds": 0.04125583600398386,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 730009917,
+    "cycles:u": 190871867,
+    "seconds": 0.04122125900175888,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 730009917,
+    "cycles:u": 190905259,
+    "seconds": 0.041401777998544276,
+    "result": "BENCH-DONE 10000000"
+   }
+  ],
+  "u8_lzig-baseline": [
+   {
+    "instructions:u": 720009711,
+    "cycles:u": 220237660,
+    "seconds": 0.04751617099827854,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 720009711,
+    "cycles:u": 220266352,
+    "seconds": 0.047450894002395216,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 720009711,
+    "cycles:u": 220155249,
+    "seconds": 0.047563281004840974,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 720009711,
+    "cycles:u": 220269769,
+    "seconds": 0.04775495999638224,
+    "result": "BENCH-DONE 10000000"
+   }
+  ],
+  "u8_ljcc-baseline": [
+   {
+    "instructions:u": 730009918,
+    "cycles:u": 191222952,
+    "seconds": 0.041477399005088955,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 730009917,
+    "cycles:u": 190876618,
+    "seconds": 0.04119462899689097,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 730009917,
+    "cycles:u": 191021582,
+    "seconds": 0.0412003410019679,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 730009918,
+    "cycles:u": 192311325,
+    "seconds": 0.04169395499775419,
+    "result": "BENCH-DONE 10000000"
+   }
+  ]
+ },
+ "baseline/float-local": {
+  "u6_lzig-baseline": [
+   {
+    "instructions:u": 5580010002,
+    "cycles:u": 1696139597,
+    "seconds": 0.3655858070051181,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 5580010004,
+    "cycles:u": 1701394261,
+    "seconds": 0.3657374430040363,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 5580010003,
+    "cycles:u": 1698263630,
+    "seconds": 0.36539968800207134,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 5580010005,
+    "cycles:u": 1700127028,
+    "seconds": 0.36743231199943693,
+    "result": "BENCH-DONE 10000000"
+   }
+  ],
+  "u6_ljcc-baseline": [
+   {
+    "instructions:u": 5850010157,
+    "cycles:u": 1431492549,
+    "seconds": 0.30766129300172906,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 5850010159,
+    "cycles:u": 1441128440,
+    "seconds": 0.3100536510028178,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 5850010158,
+    "cycles:u": 1433098360,
+    "seconds": 0.30844221499864943,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 5850010160,
+    "cycles:u": 1435116056,
+    "seconds": 0.31013326100219274,
+    "result": "BENCH-DONE 10000000"
+   }
+  ],
+  "u8_lzig-baseline": [
+   {
+    "instructions:u": 5580010002,
+    "cycles:u": 1696811309,
+    "seconds": 0.3653679400013061,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 5580010002,
+    "cycles:u": 1694511753,
+    "seconds": 0.3651447010051925,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 5580010002,
+    "cycles:u": 1692585024,
+    "seconds": 0.36473103699972853,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 5580010004,
+    "cycles:u": 1699032535,
+    "seconds": 0.36761061099969083,
+    "result": "BENCH-DONE 10000000"
+   }
+  ],
+  "u8_ljcc-baseline": [
+   {
+    "instructions:u": 5850010159,
+    "cycles:u": 1434710765,
+    "seconds": 0.3099683990003541,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 5850010159,
+    "cycles:u": 1432952062,
+    "seconds": 0.30911749900405994,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 5850010157,
+    "cycles:u": 1431966323,
+    "seconds": 0.3086458539983141,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 5850010160,
+    "cycles:u": 1434110730,
+    "seconds": 0.3103879609989235,
+    "result": "BENCH-DONE 10000000"
+   }
+  ]
+ },
+ "baseline/float-address": {
+  "u6_lzig-baseline": [
+   {
+    "instructions:u": 9330010381,
+    "cycles:u": 3237185495,
+    "seconds": 0.6992830010058242,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 9330010381,
+    "cycles:u": 3237325405,
+    "seconds": 0.6987577559993952,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 9330010381,
+    "cycles:u": 3237386644,
+    "seconds": 0.6986841640027706,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 9330010383,
+    "cycles:u": 3237519523,
+    "seconds": 0.7004586409966578,
+    "result": "BENCH-DONE 10000000"
+   }
+  ],
+  "u6_ljcc-baseline": [
+   {
+    "instructions:u": 9620010456,
+    "cycles:u": 2590206496,
+    "seconds": 0.5595228680031141,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 9620010455,
+    "cycles:u": 2593215710,
+    "seconds": 0.5595268269971712,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 9620010456,
+    "cycles:u": 2591035927,
+    "seconds": 0.5603978090002784,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 9620010458,
+    "cycles:u": 2589017734,
+    "seconds": 0.5600856259989087,
+    "result": "BENCH-DONE 10000000"
+   }
+  ],
+  "u8_lzig-baseline": [
+   {
+    "instructions:u": 9330010401,
+    "cycles:u": 3318014383,
+    "seconds": 0.716901981002593,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 9330010402,
+    "cycles:u": 3323820316,
+    "seconds": 0.719365671997366,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 9330010402,
+    "cycles:u": 3318926273,
+    "seconds": 0.7183335859954241,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 9330010400,
+    "cycles:u": 3324540056,
+    "seconds": 0.7179160920059076,
+    "result": "BENCH-DONE 10000000"
+   }
+  ],
+  "u8_ljcc-baseline": [
+   {
+    "instructions:u": 9620010465,
+    "cycles:u": 2633641763,
+    "seconds": 0.5687218610037235,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 9620010467,
+    "cycles:u": 2628297026,
+    "seconds": 0.5707862069975818,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 9620010464,
+    "cycles:u": 2630244184,
+    "seconds": 0.5681316660047742,
+    "result": "BENCH-DONE 10000000"
+   },
+   {
+    "instructions:u": 9620010467,
+    "cycles:u": 2636336584,
+    "seconds": 0.5708163529998274,
+    "result": "BENCH-DONE 10000000"
+   }
+  ]
+ },
+ "baseline/char-local": {
+  "u6_lzig-baseline": [
+   {
+    "instructions:u": 3900008724,
+    "cycles:u": 1233972372,
+    "seconds": 0.269228559001931,
+    "result": "BENCH-DONE 128"
+   },
+   {
+    "instructions:u": 3900008720,
+    "cycles:u": 1229064050,
+    "seconds": 0.26568234900332754,
+    "result": "BENCH-DONE 128"
+   },
+   {
+    "instructions:u": 3900008721,
+    "cycles:u": 1232314461,
+    "seconds": 0.26563404600165086,
+    "result": "BENCH-DONE 128"
+   },
+   {
+    "instructions:u": 3900008722,
+    "cycles:u": 1232439350,
+    "seconds": 0.26670842499879654,
+    "result": "BENCH-DONE 128"
+   }
+  ],
+  "u6_ljcc-baseline": [
+   {
+    "instructions:u": 4090008870,
+    "cycles:u": 1038730983,
+    "seconds": 0.22611290900385939,
+    "result": "BENCH-DONE 128"
+   },
+   {
+    "instructions:u": 4090008864,
+    "cycles:u": 1020395046,
+    "seconds": 0.22076081900013378,
+    "result": "BENCH-DONE 128"
+   },
+   {
+    "instructions:u": 4090008861,
+    "cycles:u": 1009134446,
+    "seconds": 0.2181955550040584,
+    "result": "BENCH-DONE 128"
+   },
+   {
+    "instructions:u": 4090008862,
+    "cycles:u": 1013089449,
+    "seconds": 0.21922115000052145,
+    "result": "BENCH-DONE 128"
+   }
+  ],
+  "u8_lzig-baseline": [
+   {
+    "instructions:u": 3900008719,
+    "cycles:u": 1223792492,
+    "seconds": 0.2638203850001446,
+    "result": "BENCH-DONE 128"
+   },
+   {
+    "instructions:u": 3900008720,
+    "cycles:u": 1224012401,
+    "seconds": 0.2641170400020201,
+    "result": "BENCH-DONE 128"
+   },
+   {
+    "instructions:u": 3900008719,
+    "cycles:u": 1221037605,
+    "seconds": 0.2644049320006161,
+    "result": "BENCH-DONE 128"
+   },
+   {
+    "instructions:u": 3900008720,
+    "cycles:u": 1228338054,
+    "seconds": 0.2657119759969646,
+    "result": "BENCH-DONE 128"
+   }
+  ],
+  "u8_ljcc-baseline": [
+   {
+    "instructions:u": 4090008887,
+    "cycles:u": 1126585956,
+    "seconds": 0.2439162730006501,
+    "result": "BENCH-DONE 128"
+   },
+   {
+    "instructions:u": 4090008670,
+    "cycles:u": 1007663829,
+    "seconds": 0.2188739089979208,
+    "result": "BENCH-DONE 128"
+   },
+   {
+    "instructions:u": 4090008861,
+    "cycles:u": 1007570024,
+    "seconds": 0.21844921299634734,
+    "result": "BENCH-DONE 128"
+   },
+   {
+    "instructions:u": 4090008861,
+    "cycles:u": 1007720938,
+    "seconds": 0.2181205509987194,
+    "result": "BENCH-DONE 128"
+   }
+  ]
+ },
+ "baseline/logo-big": {
+  "u6_lzig-baseline": [
+   {
+    "instructions:u": 117821012918,
+    "cycles:u": 45544820919,
+    "seconds": 9.908152351999888,
+    "result": "BENCH-DONE 3249829163"
+   },
+   {
+    "instructions:u": 117821012834,
+    "cycles:u": 45496040400,
+    "seconds": 9.829532159004884,
+    "result": "BENCH-DONE 3249829163"
+   },
+   {
+    "instructions:u": 117821012838,
+    "cycles:u": 45470921812,
+    "seconds": 9.831288383997162,
+    "result": "BENCH-DONE 3249829163"
+   },
+   {
+    "instructions:u": 117821012844,
+    "cycles:u": 45491407116,
+    "seconds": 9.833402661999571,
+    "result": "BENCH-DONE 3249829163"
+   }
+  ],
+  "u6_ljcc-baseline": [
+   {
+    "instructions:u": 122531060233,
+    "cycles:u": 42682822968,
+    "seconds": 9.225013818999287,
+    "result": "BENCH-DONE 3249829163"
+   },
+   {
+    "instructions:u": 122531060261,
+    "cycles:u": 42823690126,
+    "seconds": 9.253289141001005,
+    "result": "BENCH-DONE 3249829163"
+   },
+   {
+    "instructions:u": 122531060243,
+    "cycles:u": 42735800842,
+    "seconds": 9.234035327994206,
+    "result": "BENCH-DONE 3249829163"
+   },
+   {
+    "instructions:u": 122531060204,
+    "cycles:u": 42558594032,
+    "seconds": 9.194789875000424,
+    "result": "BENCH-DONE 3249829163"
+   }
+  ],
+  "u8_lzig-baseline": [
+   {
+    "instructions:u": 116482844236,
+    "cycles:u": 44752354053,
+    "seconds": 9.672513691002678,
+    "result": "BENCH-DONE 3249829163"
+   },
+   {
+    "instructions:u": 116482844169,
+    "cycles:u": 44412872350,
+    "seconds": 9.59850120399642,
+    "result": "BENCH-DONE 3249829163"
+   },
+   {
+    "instructions:u": 116482844178,
+    "cycles:u": 44503578160,
+    "seconds": 9.610506637996878,
+    "result": "BENCH-DONE 3249829163"
+   },
+   {
+    "instructions:u": 116482844208,
+    "cycles:u": 44597509154,
+    "seconds": 9.63877223599411,
+    "result": "BENCH-DONE 3249829163"
+   }
+  ],
+  "u8_ljcc-baseline": [
+   {
+    "instructions:u": 121186120143,
+    "cycles:u": 40646637006,
+    "seconds": 8.786346842993225,
+    "result": "BENCH-DONE 3249829163"
+   },
+   {
+    "instructions:u": 121186120168,
+    "cycles:u": 40783717947,
+    "seconds": 8.81393663900235,
+    "result": "BENCH-DONE 3249829163"
+   },
+   {
+    "instructions:u": 121186120105,
+    "cycles:u": 40511491931,
+    "seconds": 8.749741995998193,
+    "result": "BENCH-DONE 3249829163"
+   },
+   {
+    "instructions:u": 121186120093,
+    "cycles:u": 40516926523,
+    "seconds": 8.740693050000118,
+    "result": "BENCH-DONE 3249829163"
+   }
+  ]
+ },
+ "baseline/arduboy-long": {
+  "u6_lzig-baseline": [
+   {
+    "instructions:u": 14808683769,
+    "cycles:u": 5743350258,
+    "seconds": 1.2379560029949062,
+    "result": "BENCH-DONE 4000002"
+   },
+   {
+    "instructions:u": 14808683768,
+    "cycles:u": 5729264156,
+    "seconds": 1.235628913003893,
+    "result": "BENCH-DONE 4000002"
+   },
+   {
+    "instructions:u": 14808683767,
+    "cycles:u": 5730498393,
+    "seconds": 1.2344835769981728,
+    "result": "BENCH-DONE 4000002"
+   },
+   {
+    "instructions:u": 14808683772,
+    "cycles:u": 5733174576,
+    "seconds": 1.2390719819959486,
+    "result": "BENCH-DONE 4000002"
+   }
+  ],
+  "u6_ljcc-baseline": [
+   {
+    "instructions:u": 15488677197,
+    "cycles:u": 5356189782,
+    "seconds": 1.1538125940060127,
+    "result": "BENCH-DONE 4000002"
+   },
+   {
+    "instructions:u": 15488677194,
+    "cycles:u": 5339714916,
+    "seconds": 1.1515824489979423,
+    "result": "BENCH-DONE 4000002"
+   },
+   {
+    "instructions:u": 15488677190,
+    "cycles:u": 5323646680,
+    "seconds": 1.1475807980023092,
+    "result": "BENCH-DONE 4000002"
+   },
+   {
+    "instructions:u": 15488677192,
+    "cycles:u": 5318740394,
+    "seconds": 1.1487151740002446,
+    "result": "BENCH-DONE 4000002"
+   }
+  ],
+  "u8_lzig-baseline": [
+   {
+    "instructions:u": 14808683785,
+    "cycles:u": 5801956560,
+    "seconds": 1.2515956279967213,
+    "result": "BENCH-DONE 4000002"
+   },
+   {
+    "instructions:u": 14808683778,
+    "cycles:u": 5788024932,
+    "seconds": 1.2464627399967867,
+    "result": "BENCH-DONE 4000002"
+   },
+   {
+    "instructions:u": 14808683778,
+    "cycles:u": 5783792846,
+    "seconds": 1.2458157290020608,
+    "result": "BENCH-DONE 4000002"
+   },
+   {
+    "instructions:u": 14808683781,
+    "cycles:u": 5793574510,
+    "seconds": 1.2485172119995696,
+    "result": "BENCH-DONE 4000002"
+   }
+  ],
+  "u8_ljcc-baseline": [
+   {
+    "instructions:u": 15488677185,
+    "cycles:u": 5293252882,
+    "seconds": 1.1409718350041658,
+    "result": "BENCH-DONE 4000002"
+   },
+   {
+    "instructions:u": 15488677182,
+    "cycles:u": 5275562386,
+    "seconds": 1.1362573290025466,
+    "result": "BENCH-DONE 4000002"
+   },
+   {
+    "instructions:u": 15488677186,
+    "cycles:u": 5288134432,
+    "seconds": 1.1413601719978033,
+    "result": "BENCH-DONE 4000002"
+   },
+   {
+    "instructions:u": 15488677187,
+    "cycles:u": 5290859638,
+    "seconds": 1.1437145829986548,
+    "result": "BENCH-DONE 4000002"
+   }
+  ]
+ },
+ "baseline/do-loop": {
+  "u6_lzig-baseline": [
+   {
+    "instructions:u": 520010882,
+    "cycles:u": 170212793,
+    "seconds": 0.0372224470047513,
+    "result": "BENCH-DONE 49999995000000"
+   },
+   {
+    "instructions:u": 520010882,
+    "cycles:u": 170123119,
+    "seconds": 0.037306755999452434,
+    "result": "BENCH-DONE 49999995000000"
+   },
+   {
+    "instructions:u": 520010882,
+    "cycles:u": 170123019,
+    "seconds": 0.03673609599354677,
+    "result": "BENCH-DONE 49999995000000"
+   },
+   {
+    "instructions:u": 520010882,
+    "cycles:u": 170122474,
+    "seconds": 0.036756526002136525,
+    "result": "BENCH-DONE 49999995000000"
+   }
+  ],
+  "u6_ljcc-baseline": [
+   {
+    "instructions:u": 530010912,
+    "cycles:u": 131949417,
+    "seconds": 0.029270548999193124,
+    "result": "BENCH-DONE 49999995000000"
+   },
+   {
+    "instructions:u": 530011104,
+    "cycles:u": 131804894,
+    "seconds": 0.028589471003215294,
+    "result": "BENCH-DONE 49999995000000"
+   },
+   {
+    "instructions:u": 530011105,
+    "cycles:u": 131805725,
+    "seconds": 0.02856689599866513,
+    "result": "BENCH-DONE 49999995000000"
+   },
+   {
+    "instructions:u": 530011105,
+    "cycles:u": 131792069,
+    "seconds": 0.028465713003242854,
+    "result": "BENCH-DONE 49999995000000"
+   }
+  ],
+  "u8_lzig-baseline": [
+   {
+    "instructions:u": 520010882,
+    "cycles:u": 170092146,
+    "seconds": 0.03710141700139502,
+    "result": "BENCH-DONE 49999995000000"
+   },
+   {
+    "instructions:u": 520010882,
+    "cycles:u": 170133341,
+    "seconds": 0.03680651199829299,
+    "result": "BENCH-DONE 49999995000000"
+   },
+   {
+    "instructions:u": 520010882,
+    "cycles:u": 170396652,
+    "seconds": 0.0373349759975099,
+    "result": "BENCH-DONE 49999995000000"
+   },
+   {
+    "instructions:u": 520010883,
+    "cycles:u": 170202810,
+    "seconds": 0.037112088000867516,
+    "result": "BENCH-DONE 49999995000000"
+   }
+  ],
+  "u8_ljcc-baseline": [
+   {
+    "instructions:u": 530011105,
+    "cycles:u": 131743601,
+    "seconds": 0.028850522998254746,
+    "result": "BENCH-DONE 49999995000000"
+   },
+   {
+    "instructions:u": 530011104,
+    "cycles:u": 131805025,
+    "seconds": 0.02851415800250834,
+    "result": "BENCH-DONE 49999995000000"
+   },
+   {
+    "instructions:u": 530011105,
+    "cycles:u": 131825260,
+    "seconds": 0.028560444006870966,
+    "result": "BENCH-DONE 49999995000000"
+   },
+   {
+    "instructions:u": 530011104,
+    "cycles:u": 131891481,
+    "seconds": 0.02859825800260296,
+    "result": "BENCH-DONE 49999995000000"
+   }
+  ]
+ },
+ "baseline/qdo": {
+  "u6_lzig-baseline": [
+   {
+    "instructions:u": 520010882,
+    "cycles:u": 170145440,
+    "seconds": 0.0368603430033545,
+    "result": "BENCH-DONE 49999995000000"
+   },
+   {
+    "instructions:u": 520010882,
+    "cycles:u": 170123839,
+    "seconds": 0.03675407700211508,
+    "result": "BENCH-DONE 49999995000000"
+   },
+   {
+    "instructions:u": 520010882,
+    "cycles:u": 170167869,
+    "seconds": 0.03697000599640887,
+    "result": "BENCH-DONE 49999995000000"
+   },
+   {
+    "instructions:u": 520010882,
+    "cycles:u": 170223693,
+    "seconds": 0.037237671996990684,
+    "result": "BENCH-DONE 49999995000000"
+   }
+  ],
+  "u6_ljcc-baseline": [
+   {
+    "instructions:u": 530011105,
+    "cycles:u": 131845174,
+    "seconds": 0.028733272003591992,
+    "result": "BENCH-DONE 49999995000000"
+   },
+   {
+    "instructions:u": 530011104,
+    "cycles:u": 131803796,
+    "seconds": 0.02852997899753973,
+    "result": "BENCH-DONE 49999995000000"
+   },
+   {
+    "instructions:u": 530011105,
+    "cycles:u": 131825631,
+    "seconds": 0.02858665799431037,
+    "result": "BENCH-DONE 49999995000000"
+   },
+   {
+    "instructions:u": 530011105,
+    "cycles:u": 131801017,
+    "seconds": 0.02849473399692215,
+    "result": "BENCH-DONE 49999995000000"
+   }
+  ],
+  "u8_lzig-baseline": [
+   {
+    "instructions:u": 520010883,
+    "cycles:u": 170147440,
+    "seconds": 0.036881558000459336,
+    "result": "BENCH-DONE 49999995000000"
+   },
+   {
+    "instructions:u": 520010882,
+    "cycles:u": 170120980,
+    "seconds": 0.03672328300308436,
+    "result": "BENCH-DONE 49999995000000"
+   },
+   {
+    "instructions:u": 520010882,
+    "cycles:u": 170179342,
+    "seconds": 0.037040307004645,
+    "result": "BENCH-DONE 49999995000000"
+   },
+   {
+    "instructions:u": 520010881,
+    "cycles:u": 170163039,
+    "seconds": 0.036951041998690926,
+    "result": "BENCH-DONE 49999995000000"
+   }
+  ],
+  "u8_ljcc-baseline": [
+   {
+    "instructions:u": 530011104,
+    "cycles:u": 131822956,
+    "seconds": 0.02855716599879088,
+    "result": "BENCH-DONE 49999995000000"
+   },
+   {
+    "instructions:u": 530011104,
+    "cycles:u": 131796808,
+    "seconds": 0.028461255998990964,
+    "result": "BENCH-DONE 49999995000000"
+   },
+   {
+    "instructions:u": 530011104,
+    "cycles:u": 131806073,
+    "seconds": 0.02849466800398659,
+    "result": "BENCH-DONE 49999995000000"
+   },
+   {
+    "instructions:u": 530011109,
+    "cycles:u": 143343299,
+    "seconds": 0.031303738003771286,
+    "result": "BENCH-DONE 49999995000000"
+   }
+  ]
+ },
+ "baseline/plus-literal": {
+  "u6_lzig-baseline": [
+   {
+    "instructions:u": 273344249,
+    "cycles:u": 83432891,
+    "seconds": 0.018166296002164017,
+    "result": "BENCH-DONE 16666668333333"
+   },
+   {
+    "instructions:u": 273344249,
+    "cycles:u": 83435501,
+    "seconds": 0.018177067002397962,
+    "result": "BENCH-DONE 16666668333333"
+   },
+   {
+    "instructions:u": 273344248,
+    "cycles:u": 83520123,
+    "seconds": 0.01811483900382882,
+    "result": "BENCH-DONE 16666668333333"
+   },
+   {
+    "instructions:u": 273344248,
+    "cycles:u": 83439257,
+    "seconds": 0.01819318300113082,
+    "result": "BENCH-DONE 16666668333333"
+   }
+  ],
+  "u6_ljcc-baseline": [
+   {
+    "instructions:u": 276677810,
+    "cycles:u": 69928622,
+    "seconds": 0.015246249997289851,
+    "result": "BENCH-DONE 16666668333333"
+   },
+   {
+    "instructions:u": 276677810,
+    "cycles:u": 69807958,
+    "seconds": 0.015221660003589932,
+    "result": "BENCH-DONE 16666668333333"
+   },
+   {
+    "instructions:u": 276677811,
+    "cycles:u": 69806156,
+    "seconds": 0.015274727993528359,
+    "result": "BENCH-DONE 16666668333333"
+   },
+   {
+    "instructions:u": 276677810,
+    "cycles:u": 69788544,
+    "seconds": 0.015133988003071863,
+    "result": "BENCH-DONE 16666668333333"
+   }
+  ],
+  "u8_lzig-baseline": [
+   {
+    "instructions:u": 273344248,
+    "cycles:u": 83437715,
+    "seconds": 0.018192565999925137,
+    "result": "BENCH-DONE 16666668333333"
+   },
+   {
+    "instructions:u": 273344248,
+    "cycles:u": 83449546,
+    "seconds": 0.018273027999384794,
+    "result": "BENCH-DONE 16666668333333"
+   },
+   {
+    "instructions:u": 273344248,
+    "cycles:u": 83432712,
+    "seconds": 0.018170262999774422,
+    "result": "BENCH-DONE 16666668333333"
+   },
+   {
+    "instructions:u": 273344248,
+    "cycles:u": 83439247,
+    "seconds": 0.018195453005318996,
+    "result": "BENCH-DONE 16666668333333"
+   }
+  ],
+  "u8_ljcc-baseline": [
+   {
+    "instructions:u": 276677810,
+    "cycles:u": 69807774,
+    "seconds": 0.01516931300284341,
+    "result": "BENCH-DONE 16666668333333"
+   },
+   {
+    "instructions:u": 276677810,
+    "cycles:u": 69805163,
+    "seconds": 0.01526220500090858,
+    "result": "BENCH-DONE 16666668333333"
+   },
+   {
+    "instructions:u": 276677810,
+    "cycles:u": 69843794,
+    "seconds": 0.015380140997876879,
+    "result": "BENCH-DONE 16666668333333"
+   },
+   {
+    "instructions:u": 276677810,
+    "cycles:u": 69959168,
+    "seconds": 0.01526681799441576,
+    "result": "BENCH-DONE 16666668333333"
+   }
+  ]
+ },
+ "baseline/plus-variable": {
+  "u6_lzig-baseline": [
+   {
+    "instructions:u": 313344259,
+    "cycles:u": 96828278,
+    "seconds": 0.0210443519972614,
+    "result": "BENCH-DONE 16666668333333"
+   },
+   {
+    "instructions:u": 313344260,
+    "cycles:u": 96803205,
+    "seconds": 0.02101824800047325,
+    "result": "BENCH-DONE 16666668333333"
+   },
+   {
+    "instructions:u": 313344259,
+    "cycles:u": 96803604,
+    "seconds": 0.021015048994740937,
+    "result": "BENCH-DONE 16666668333333"
+   },
+   {
+    "instructions:u": 313344259,
+    "cycles:u": 96799914,
+    "seconds": 0.02102248500159476,
+    "result": "BENCH-DONE 16666668333333"
+   }
+  ],
+  "u6_ljcc-baseline": [
+   {
+    "instructions:u": 320011155,
+    "cycles:u": 83445814,
+    "seconds": 0.018107807001797482,
+    "result": "BENCH-DONE 16666668333333"
+   },
+   {
+    "instructions:u": 320011156,
+    "cycles:u": 83467730,
+    "seconds": 0.018493921001208946,
+    "result": "BENCH-DONE 16666668333333"
+   },
+   {
+    "instructions:u": 320011155,
+    "cycles:u": 83456373,
+    "seconds": 0.018110811004589777,
+    "result": "BENCH-DONE 16666668333333"
+   },
+   {
+    "instructions:u": 320011156,
+    "cycles:u": 83532493,
+    "seconds": 0.018438473998685367,
+    "result": "BENCH-DONE 16666668333333"
+   }
+  ],
+  "u8_lzig-baseline": [
+   {
+    "instructions:u": 313344260,
+    "cycles:u": 96822999,
+    "seconds": 0.02103964800335234,
+    "result": "BENCH-DONE 16666668333333"
+   },
+   {
+    "instructions:u": 313344259,
+    "cycles:u": 96991531,
+    "seconds": 0.021198553004069254,
+    "result": "BENCH-DONE 16666668333333"
+   },
+   {
+    "instructions:u": 313344259,
+    "cycles:u": 96820518,
+    "seconds": 0.02103891300066607,
+    "result": "BENCH-DONE 16666668333333"
+   },
+   {
+    "instructions:u": 313344259,
+    "cycles:u": 96882381,
+    "seconds": 0.02136672100459691,
+    "result": "BENCH-DONE 16666668333333"
+   }
+  ],
+  "u8_ljcc-baseline": [
+   {
+    "instructions:u": 320011155,
+    "cycles:u": 83454577,
+    "seconds": 0.018133085999579635,
+    "result": "BENCH-DONE 16666668333333"
+   },
+   {
+    "instructions:u": 320011155,
+    "cycles:u": 83455447,
+    "seconds": 0.018193463001807686,
+    "result": "BENCH-DONE 16666668333333"
+   },
+   {
+    "instructions:u": 320010962,
+    "cycles:u": 83417806,
+    "seconds": 0.018110876000719145,
+    "result": "BENCH-DONE 16666668333333"
+   },
+   {
+    "instructions:u": 320011155,
+    "cycles:u": 83489585,
+    "seconds": 0.018261420998896938,
+    "result": "BENCH-DONE 16666668333333"
+   }
+  ]
+ },
+ "baseline/plus-negative": {
+  "u6_lzig-baseline": [
+   {
+    "instructions:u": 273344248,
+    "cycles:u": 83373917,
+    "seconds": 0.018260110999108292,
+    "result": "BENCH-DONE 16666671666667"
+   },
+   {
+    "instructions:u": 273344248,
+    "cycles:u": 83418803,
+    "seconds": 0.018071562000841368,
+    "result": "BENCH-DONE 16666671666667"
+   },
+   {
+    "instructions:u": 273344248,
+    "cycles:u": 83428555,
+    "seconds": 0.018420141997921746,
+    "result": "BENCH-DONE 16666671666667"
+   },
+   {
+    "instructions:u": 273344248,
+    "cycles:u": 83427553,
+    "seconds": 0.01815062799869338,
+    "result": "BENCH-DONE 16666671666667"
+   }
+  ],
+  "u6_ljcc-baseline": [
+   {
+    "instructions:u": 276677811,
+    "cycles:u": 69780017,
+    "seconds": 0.015321838000090793,
+    "result": "BENCH-DONE 16666671666667"
+   },
+   {
+    "instructions:u": 276677811,
+    "cycles:u": 69798847,
+    "seconds": 0.015133927001443226,
+    "result": "BENCH-DONE 16666671666667"
+   },
+   {
+    "instructions:u": 276677810,
+    "cycles:u": 69775703,
+    "seconds": 0.015291832001821604,
+    "result": "BENCH-DONE 16666671666667"
+   },
+   {
+    "instructions:u": 276677810,
+    "cycles:u": 69762619,
+    "seconds": 0.015286668000044301,
+    "result": "BENCH-DONE 16666671666667"
+   }
+  ],
+  "u8_lzig-baseline": [
+   {
+    "instructions:u": 273344249,
+    "cycles:u": 83384301,
+    "seconds": 0.018331462997593917,
+    "result": "BENCH-DONE 16666671666667"
+   },
+   {
+    "instructions:u": 273344248,
+    "cycles:u": 83417216,
+    "seconds": 0.018074423001962714,
+    "result": "BENCH-DONE 16666671666667"
+   },
+   {
+    "instructions:u": 273344248,
+    "cycles:u": 83535628,
+    "seconds": 0.018679762004467193,
+    "result": "BENCH-DONE 16666671666667"
+   },
+   {
+    "instructions:u": 273344248,
+    "cycles:u": 83381398,
+    "seconds": 0.01829776100203162,
+    "result": "BENCH-DONE 16666671666667"
+   }
+  ],
+  "u8_ljcc-baseline": [
+   {
+    "instructions:u": 276677810,
+    "cycles:u": 69801380,
+    "seconds": 0.015241979999700561,
+    "result": "BENCH-DONE 16666671666667"
+   },
+   {
+    "instructions:u": 276677810,
+    "cycles:u": 69786695,
+    "seconds": 0.015140825998969376,
+    "result": "BENCH-DONE 16666671666667"
+   },
+   {
+    "instructions:u": 276677811,
+    "cycles:u": 69809579,
+    "seconds": 0.015284547996998299,
+    "result": "BENCH-DONE 16666671666667"
+   },
+   {
+    "instructions:u": 276677811,
+    "cycles:u": 69794270,
+    "seconds": 0.015224014998239,
+    "result": "BENCH-DONE 16666671666667"
+   }
+  ]
+ },
+ "baseline/for-next": {
+  "u6_lzig-baseline": [
+   {
+    "instructions:u": 1240011226,
+    "cycles:u": 477164952,
+    "seconds": 0.10294986499502556,
+    "result": "BENCH-DONE 50000005000000"
+   },
+   {
+    "instructions:u": 1240011225,
+    "cycles:u": 475590820,
+    "seconds": 0.10257613800058607,
+    "result": "BENCH-DONE 50000005000000"
+   },
+   {
+    "instructions:u": 1240011226,
+    "cycles:u": 475933318,
+    "seconds": 0.10270340099668829,
+    "result": "BENCH-DONE 50000005000000"
+   },
+   {
+    "instructions:u": 1240011226,
+    "cycles:u": 476416528,
+    "seconds": 0.10284521900030086,
+    "result": "BENCH-DONE 50000005000000"
+   }
+  ],
+  "u6_ljcc-baseline": [
+   {
+    "instructions:u": 1300011435,
+    "cycles:u": 340225294,
+    "seconds": 0.07324169400089886,
+    "result": "BENCH-DONE 50000005000000"
+   },
+   {
+    "instructions:u": 1300011434,
+    "cycles:u": 340255761,
+    "seconds": 0.07355827400169801,
+    "result": "BENCH-DONE 50000005000000"
+   },
+   {
+    "instructions:u": 1300011435,
+    "cycles:u": 340215301,
+    "seconds": 0.07336652399681043,
+    "result": "BENCH-DONE 50000005000000"
+   },
+   {
+    "instructions:u": 1300011435,
+    "cycles:u": 340408498,
+    "seconds": 0.07365334800124401,
+    "result": "BENCH-DONE 50000005000000"
+   }
+  ],
+  "u8_lzig-baseline": [
+   {
+    "instructions:u": 1240011227,
+    "cycles:u": 477377980,
+    "seconds": 0.10306523899635067,
+    "result": "BENCH-DONE 50000005000000"
+   },
+   {
+    "instructions:u": 1240011227,
+    "cycles:u": 474092092,
+    "seconds": 0.10276671100291423,
+    "result": "BENCH-DONE 50000005000000"
+   },
+   {
+    "instructions:u": 1240011227,
+    "cycles:u": 474404170,
+    "seconds": 0.10262265799974557,
+    "result": "BENCH-DONE 50000005000000"
+   },
+   {
+    "instructions:u": 1240011227,
+    "cycles:u": 478611376,
+    "seconds": 0.10313673299970105,
+    "result": "BENCH-DONE 50000005000000"
+   }
+  ],
+  "u8_ljcc-baseline": [
+   {
+    "instructions:u": 1300011434,
+    "cycles:u": 340181687,
+    "seconds": 0.07318291000410682,
+    "result": "BENCH-DONE 50000005000000"
+   },
+   {
+    "instructions:u": 1300011435,
+    "cycles:u": 340421356,
+    "seconds": 0.07365992599807214,
+    "result": "BENCH-DONE 50000005000000"
+   },
+   {
+    "instructions:u": 1300011435,
+    "cycles:u": 340411556,
+    "seconds": 0.07379544799914584,
+    "result": "BENCH-DONE 50000005000000"
+   },
+   {
+    "instructions:u": 1300011434,
+    "cycles:u": 340197942,
+    "seconds": 0.07329966100223828,
+    "result": "BENCH-DONE 50000005000000"
+   }
+  ]
+ },
+ "baseline/mem-up": {
+  "u6_lzig-baseline": [
+   {
+    "instructions:u": 615011085,
+    "cycles:u": 233734879,
+    "seconds": 0.05087373800051864,
+    "result": "BENCH-DONE 24999995000000"
+   },
+   {
+    "instructions:u": 615011085,
+    "cycles:u": 235159936,
+    "seconds": 0.051264337002066895,
+    "result": "BENCH-DONE 24999995000000"
+   },
+   {
+    "instructions:u": 615011086,
+    "cycles:u": 234774083,
+    "seconds": 0.05175404899637215,
+    "result": "BENCH-DONE 24999995000000"
+   },
+   {
+    "instructions:u": 615011085,
+    "cycles:u": 234546358,
+    "seconds": 0.050677060993621126,
+    "result": "BENCH-DONE 24999995000000"
+   }
+  ],
+  "u6_ljcc-baseline": [
+   {
+    "instructions:u": 645011304,
+    "cycles:u": 170262142,
+    "seconds": 0.03680083800281864,
+    "result": "BENCH-DONE 24999995000000"
+   },
+   {
+    "instructions:u": 645011304,
+    "cycles:u": 170139686,
+    "seconds": 0.03677142000378808,
+    "result": "BENCH-DONE 24999995000000"
+   },
+   {
+    "instructions:u": 645011304,
+    "cycles:u": 170127619,
+    "seconds": 0.03673366400471423,
+    "result": "BENCH-DONE 24999995000000"
+   },
+   {
+    "instructions:u": 645011304,
+    "cycles:u": 170083128,
+    "seconds": 0.03723843500483781,
+    "result": "BENCH-DONE 24999995000000"
+   }
+  ],
+  "u8_lzig-baseline": [
+   {
+    "instructions:u": 615011085,
+    "cycles:u": 235252446,
+    "seconds": 0.051144830002158415,
+    "result": "BENCH-DONE 24999995000000"
+   },
+   {
+    "instructions:u": 615011085,
+    "cycles:u": 235217755,
+    "seconds": 0.050726736000797246,
+    "result": "BENCH-DONE 24999995000000"
+   },
+   {
+    "instructions:u": 615011085,
+    "cycles:u": 235631008,
+    "seconds": 0.051487572003679816,
+    "result": "BENCH-DONE 24999995000000"
+   },
+   {
+    "instructions:u": 615011085,
+    "cycles:u": 233306604,
+    "seconds": 0.05109619900031248,
+    "result": "BENCH-DONE 24999995000000"
+   }
+  ],
+  "u8_ljcc-baseline": [
+   {
+    "instructions:u": 645011111,
+    "cycles:u": 170297735,
+    "seconds": 0.03756026199698681,
+    "result": "BENCH-DONE 24999995000000"
+   },
+   {
+    "instructions:u": 645011305,
+    "cycles:u": 170139365,
+    "seconds": 0.036766845994861796,
+    "result": "BENCH-DONE 24999995000000"
+   },
+   {
+    "instructions:u": 645011304,
+    "cycles:u": 170151722,
+    "seconds": 0.03686627099523321,
+    "result": "BENCH-DONE 24999995000000"
+   },
+   {
+    "instructions:u": 645011304,
+    "cycles:u": 170165168,
+    "seconds": 0.0369215440005064,
+    "result": "BENCH-DONE 24999995000000"
+   }
+  ]
+ },
+ "baseline/mem-down": {
+  "u6_lzig-baseline": [
+   {
+    "instructions:u": 630011091,
+    "cycles:u": 242823492,
+    "seconds": 0.05245407100301236,
+    "result": "BENCH-DONE 24999995000000"
+   },
+   {
+    "instructions:u": 630011092,
+    "cycles:u": 244352384,
+    "seconds": 0.0531547220016364,
+    "result": "BENCH-DONE 24999995000000"
+   },
+   {
+    "instructions:u": 630011092,
+    "cycles:u": 243271097,
+    "seconds": 0.0528419260008377,
+    "result": "BENCH-DONE 24999995000000"
+   },
+   {
+    "instructions:u": 630011091,
+    "cycles:u": 242979160,
+    "seconds": 0.05253134099621093,
+    "result": "BENCH-DONE 24999995000000"
+   }
+  ],
+  "u6_ljcc-baseline": [
+   {
+    "instructions:u": 660011311,
+    "cycles:u": 170185266,
+    "seconds": 0.036862449000182096,
+    "result": "BENCH-DONE 24999995000000"
+   },
+   {
+    "instructions:u": 660011311,
+    "cycles:u": 170160581,
+    "seconds": 0.03680421099852538,
+    "result": "BENCH-DONE 24999995000000"
+   },
+   {
+    "instructions:u": 660011311,
+    "cycles:u": 170182657,
+    "seconds": 0.03684768499806523,
+    "result": "BENCH-DONE 24999995000000"
+   },
+   {
+    "instructions:u": 660011310,
+    "cycles:u": 170234839,
+    "seconds": 0.036796009997488,
+    "result": "BENCH-DONE 24999995000000"
+   }
+  ],
+  "u8_lzig-baseline": [
+   {
+    "instructions:u": 630011092,
+    "cycles:u": 243177076,
+    "seconds": 0.05266205299994908,
+    "result": "BENCH-DONE 24999995000000"
+   },
+   {
+    "instructions:u": 630011092,
+    "cycles:u": 244056831,
+    "seconds": 0.05306435199599946,
+    "result": "BENCH-DONE 24999995000000"
+   },
+   {
+    "instructions:u": 630011093,
+    "cycles:u": 243186105,
+    "seconds": 0.05346677500347141,
+    "result": "BENCH-DONE 24999995000000"
+   },
+   {
+    "instructions:u": 630011091,
+    "cycles:u": 241577046,
+    "seconds": 0.05210210299992468,
+    "result": "BENCH-DONE 24999995000000"
+   }
+  ],
+  "u8_ljcc-baseline": [
+   {
+    "instructions:u": 660011310,
+    "cycles:u": 170411335,
+    "seconds": 0.036877800994261634,
+    "result": "BENCH-DONE 24999995000000"
+   },
+   {
+    "instructions:u": 660011311,
+    "cycles:u": 170131028,
+    "seconds": 0.0367501149958116,
+    "result": "BENCH-DONE 24999995000000"
+   },
+   {
+    "instructions:u": 660011312,
+    "cycles:u": 170095236,
+    "seconds": 0.037416954000946134,
+    "result": "BENCH-DONE 24999995000000"
+   },
+   {
+    "instructions:u": 660011311,
+    "cycles:u": 170136360,
+    "seconds": 0.03676030600036029,
+    "result": "BENCH-DONE 24999995000000"
+   }
+  ]
+ },
+ "baseline/nested": {
+  "u6_lzig-baseline": [
+   {
+    "instructions:u": 875010927,
+    "cycles:u": 282546668,
+    "seconds": 0.06113744900358142,
+    "result": "BENCH-DONE 5000040000000"
+   },
+   {
+    "instructions:u": 875010927,
+    "cycles:u": 282442727,
+    "seconds": 0.06095961200480815,
+    "result": "BENCH-DONE 5000040000000"
+   },
+   {
+    "instructions:u": 875010927,
+    "cycles:u": 282288122,
+    "seconds": 0.061130694004532415,
+    "result": "BENCH-DONE 5000040000000"
+   },
+   {
+    "instructions:u": 875010927,
+    "cycles:u": 282251443,
+    "seconds": 0.06114828799763927,
+    "result": "BENCH-DONE 5000040000000"
+   }
+  ],
+  "u6_ljcc-baseline": [
+   {
+    "instructions:u": 887011154,
+    "cycles:u": 222766269,
+    "seconds": 0.048344875998736825,
+    "result": "BENCH-DONE 5000040000000"
+   },
+   {
+    "instructions:u": 887011154,
+    "cycles:u": 222771246,
+    "seconds": 0.048416511999676004,
+    "result": "BENCH-DONE 5000040000000"
+   },
+   {
+    "instructions:u": 887011153,
+    "cycles:u": 222505889,
+    "seconds": 0.047990814004151616,
+    "result": "BENCH-DONE 5000040000000"
+   },
+   {
+    "instructions:u": 887011153,
+    "cycles:u": 222707418,
+    "seconds": 0.048027705001004506,
+    "result": "BENCH-DONE 5000040000000"
+   }
+  ],
+  "u8_lzig-baseline": [
+   {
+    "instructions:u": 875010927,
+    "cycles:u": 282493830,
+    "seconds": 0.060836390002805274,
+    "result": "BENCH-DONE 5000040000000"
+   },
+   {
+    "instructions:u": 875010928,
+    "cycles:u": 282914156,
+    "seconds": 0.06144705600308953,
+    "result": "BENCH-DONE 5000040000000"
+   },
+   {
+    "instructions:u": 875010927,
+    "cycles:u": 282973012,
+    "seconds": 0.06109921500319615,
+    "result": "BENCH-DONE 5000040000000"
+   },
+   {
+    "instructions:u": 875010927,
+    "cycles:u": 282458023,
+    "seconds": 0.06091577200277243,
+    "result": "BENCH-DONE 5000040000000"
+   }
+  ],
+  "u8_ljcc-baseline": [
+   {
+    "instructions:u": 887011153,
+    "cycles:u": 222469412,
+    "seconds": 0.047994134001783095,
+    "result": "BENCH-DONE 5000040000000"
+   },
+   {
+    "instructions:u": 887011153,
+    "cycles:u": 222532688,
+    "seconds": 0.04805048900016118,
+    "result": "BENCH-DONE 5000040000000"
+   },
+   {
+    "instructions:u": 887011153,
+    "cycles:u": 222863540,
+    "seconds": 0.04856236799969338,
+    "result": "BENCH-DONE 5000040000000"
+   },
+   {
+    "instructions:u": 887011153,
+    "cycles:u": 222471924,
+    "seconds": 0.04795840500446502,
+    "result": "BENCH-DONE 5000040000000"
+   }
+  ]
+ },
+ "baseline/leave": {
+  "u6_lzig-baseline": [
+   {
+    "instructions:u": 1810011705,
+    "cycles:u": 630765527,
+    "seconds": 0.13591776699468028,
+    "result": "BENCH-DONE 12500007500001"
+   },
+   {
+    "instructions:u": 1810011706,
+    "cycles:u": 633880039,
+    "seconds": 0.13698670500161825,
+    "result": "BENCH-DONE 12500007500001"
+   },
+   {
+    "instructions:u": 1810011705,
+    "cycles:u": 630803417,
+    "seconds": 0.13615406699682353,
+    "result": "BENCH-DONE 12500007500001"
+   },
+   {
+    "instructions:u": 1810011705,
+    "cycles:u": 631892803,
+    "seconds": 0.1363986409996869,
+    "result": "BENCH-DONE 12500007500001"
+   }
+  ],
+  "u6_ljcc-baseline": [
+   {
+    "instructions:u": 1900011943,
+    "cycles:u": 494490146,
+    "seconds": 0.10695287699491018,
+    "result": "BENCH-DONE 12500007500001"
+   },
+   {
+    "instructions:u": 1900011943,
+    "cycles:u": 496543732,
+    "seconds": 0.10694215400144458,
+    "result": "BENCH-DONE 12500007500001"
+   },
+   {
+    "instructions:u": 1900011942,
+    "cycles:u": 494710047,
+    "seconds": 0.1065790909997304,
+    "result": "BENCH-DONE 12500007500001"
+   },
+   {
+    "instructions:u": 1900011943,
+    "cycles:u": 494126601,
+    "seconds": 0.1064016439995612,
+    "result": "BENCH-DONE 12500007500001"
+   }
+  ],
+  "u8_lzig-baseline": [
+   {
+    "instructions:u": 1810011705,
+    "cycles:u": 631309456,
+    "seconds": 0.136190784003702,
+    "result": "BENCH-DONE 12500007500001"
+   },
+   {
+    "instructions:u": 1810011705,
+    "cycles:u": 631899702,
+    "seconds": 0.13625966400286416,
+    "result": "BENCH-DONE 12500007500001"
+   },
+   {
+    "instructions:u": 1810011705,
+    "cycles:u": 630777682,
+    "seconds": 0.13592264500039164,
+    "result": "BENCH-DONE 12500007500001"
+   },
+   {
+    "instructions:u": 1810011706,
+    "cycles:u": 632211139,
+    "seconds": 0.13679170200339286,
+    "result": "BENCH-DONE 12500007500001"
+   }
+  ],
+  "u8_ljcc-baseline": [
+   {
+    "instructions:u": 1900011943,
+    "cycles:u": 494840075,
+    "seconds": 0.10664313999586739,
+    "result": "BENCH-DONE 12500007500001"
+   },
+   {
+    "instructions:u": 1900011943,
+    "cycles:u": 494527476,
+    "seconds": 0.1067533769964939,
+    "result": "BENCH-DONE 12500007500001"
+   },
+   {
+    "instructions:u": 1900011943,
+    "cycles:u": 495881405,
+    "seconds": 0.1070133370012627,
+    "result": "BENCH-DONE 12500007500001"
+   },
+   {
+    "instructions:u": 1900011943,
+    "cycles:u": 495371472,
+    "seconds": 0.1069428729970241,
+    "result": "BENCH-DONE 12500007500001"
+   }
+  ]
+ }
+}

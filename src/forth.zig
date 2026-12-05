@@ -1980,6 +1980,7 @@ pub const State = struct {
                 self.catches[self.catch_depth - 1].call_depth = call_depth;
             } else self.call_depth = call_depth;
         } else if (target.kind == .builtin and deferred_depth == 0) {
+            if (!worker and try self.quickDrawing(target.builtin)) return;
             try self.builtinInLoop(counted, worker, target.builtin, running);
         } else {
             try self.executeLoopWord(worker, id);
@@ -2679,6 +2680,19 @@ pub const State = struct {
     inline fn quickBuiltin(self: *State, builtin: Builtin) RuntimeError!bool {
         switch (builtin) {
             inline .u_less, .u_greater, .less_equal, .greater_equal, .min, .max, .div, .mod, .zero_greater, .zero_not_equal, .abs, .within, .true_value, .false_value, .question_dup, .s_to_f, .f_to_s, .f_equal, .f_not_equal, .f_less, .f_greater, .f_less_equal, .f_greater_equal, .f_zero_equal, .f_zero_less, .f_zero_greater, .f_fetch, .f_store, .f_floor, .f_round, .f_trunc, .f_abs, .f_negate, .f_min, .f_max, .f_sqrt, .f_sincos => |q| {
+                if (comptime defs.isExcludedBuiltin(q)) return false;
+                try @call(.always_inline, word_modules[word_owner[@backingInt(q)]].execute, .{ self, q });
+                return true;
+            },
+            else => return false,
+        }
+    }
+
+    /// The drawing words a picture calls for each point (REQUIRE-GRAPHICS adds them
+    /// after the built-in words, so they come through wordInLoop): as quickBuiltin.
+    inline fn quickDrawing(self: *State, builtin: Builtin) RuntimeError!bool {
+        switch (builtin) {
+            inline .gfx_width, .gfx_height, .gfx_pset, .gfx_target => |q| {
                 if (comptime defs.isExcludedBuiltin(q)) return false;
                 try @call(.always_inline, word_modules[word_owner[@backingInt(q)]].execute, .{ self, q });
                 return true;
