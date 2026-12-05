@@ -2624,7 +2624,9 @@ pub const State = struct {
             },
             .builtin => {
                 if (defs.debug_enabled) self.outer_pc = running.pc;
-                try self.builtinInLoop(false, false, @fromBackingInt(@intCast(op.value)), running);
+                const builtin: Builtin = @fromBackingInt(@intCast(op.value));
+                if (try self.quickBuiltin(builtin)) return;
+                try self.builtinInLoop(false, false, builtin, running);
             },
             .literal, .execution_token => try self.push(op.value),
             .float_literal => try self.fpush(bitsFloat(op.value)),
@@ -2663,9 +2665,25 @@ pub const State = struct {
             .call_builtin => {
                 if (op.value < 0 or op.value >= self.builtin_count) return error.InvalidExecutionToken;
                 if (defs.debug_enabled) self.outer_pc = running.pc;
-                try self.builtinInLoop(false, false, self.words[@intCast(op.value)].builtin, running);
+                const builtin = self.words[@intCast(op.value)].builtin;
+                if (try self.quickBuiltin(builtin)) return;
+                try self.builtinInLoop(false, false, builtin, running);
             },
             else => unreachable,
+        }
+    }
+
+    /// Small integer and float words that only work on the stacks and memory: the fast loop runs them
+    /// with their own code, without executeBuiltin's dispatch and its native and
+    /// output bookkeeping (as it runs the primitive operations). False for other words.
+    inline fn quickBuiltin(self: *State, builtin: Builtin) RuntimeError!bool {
+        switch (builtin) {
+            inline .u_less, .u_greater, .less_equal, .greater_equal, .min, .max, .div, .mod, .zero_greater, .zero_not_equal, .abs, .within, .true_value, .false_value, .question_dup, .s_to_f, .f_to_s, .f_equal, .f_not_equal, .f_less, .f_greater, .f_less_equal, .f_greater_equal, .f_zero_equal, .f_zero_less, .f_zero_greater, .f_fetch, .f_store, .f_floor, .f_round, .f_trunc, .f_abs, .f_negate, .f_min, .f_max, .f_sqrt, .f_sincos => |q| {
+                if (comptime defs.isExcludedBuiltin(q)) return false;
+                try @call(.always_inline, word_modules[word_owner[@backingInt(q)]].execute, .{ self, q });
+                return true;
+            },
+            else => return false,
         }
     }
 

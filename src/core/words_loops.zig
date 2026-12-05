@@ -73,7 +73,7 @@ pub fn execute(self: *forth.State, comptime word: defs.Builtin) forth.RuntimeErr
         .question_dup_if, .question_dup_zero_if => {
             try self.requireCompiling();
             _ = try self.emit(.{ .kind = .builtin, .value = @backingInt(defs.Builtin.question_dup) });
-            if (word == .question_dup_zero_if) _ = try self.emit(.{ .kind = .builtin, .value = @backingInt(defs.Builtin.zero_equal) });
+            if (word == .question_dup_zero_if) _ = try self.emit(self.specializeCall(.{ .kind = .call_builtin, .value = self.builtinWord(.zero_equal) }));
             try self.compileIf();
         },
         else => unreachable,

@@ -1,0 +1,285 @@
+ARDUBOY trace disabled; use AB-TRACE-ON to start recording.
+PASS 1606 trace default off and disabled dump
+ARDUBOY trace disabled; use AB-TRACE-ON to start recording.
+PASS 1606 trace on off restart and disabled dump
+PASS exhaustive arithmetic and carry chains
+PASS exhaustive unary all byte and SREG values
+PASS all register pairs arithmetic decode
+PASS all register pairs MOV AND OR EOR
+PASS all immediate registers and constants
+PASS all multiply operand forms signs fractions flags
+PASS ADIW SBIW all pairs K and word boundaries
+PASS MOVW all pairs and unary all registers STEP
+ARDUBOY error phase=cpu code=-4303  file="" line=? pc=0000 bytepc=0000 opcode=91AD cycle=0: address or operand out of range
+ARDUBOY error phase=cpu code=-4303  file="" line=? pc=0000 bytepc=0000 opcode=91BD cycle=0: address or operand out of range
+ARDUBOY error phase=cpu code=-4303  file="" line=? pc=0000 bytepc=0000 opcode=91AE cycle=0: address or operand out of range
+ARDUBOY error phase=cpu code=-4303  file="" line=? pc=0000 bytepc=0000 opcode=91BE cycle=0: address or operand out of range
+ARDUBOY error phase=cpu code=-4303  file="" line=? pc=0000 bytepc=0000 opcode=93AD cycle=0: address or operand out of range
+ARDUBOY error phase=cpu code=-4303  file="" line=? pc=0000 bytepc=0000 opcode=93BD cycle=0: address or operand out of range
+ARDUBOY error phase=cpu code=-4303  file="" line=? pc=0000 bytepc=0000 opcode=93AE cycle=0: address or operand out of range
+ARDUBOY error phase=cpu code=-4303  file="" line=? pc=0000 bytepc=0000 opcode=93BE cycle=0: address or operand out of range
+ARDUBOY error phase=cpu code=-4303  file="" line=? pc=0000 bytepc=0000 opcode=91C9 cycle=0: address or operand out of range
+ARDUBOY error phase=cpu code=-4303  file="" line=? pc=0000 bytepc=0000 opcode=91D9 cycle=0: address or operand out of range
+ARDUBOY error phase=cpu code=-4303  file="" line=? pc=0000 bytepc=0000 opcode=91CA cycle=0: address or operand out of range
+ARDUBOY error phase=cpu code=-4303  file="" line=? pc=0000 bytepc=0000 opcode=91DA cycle=0: address or operand out of range
+ARDUBOY error phase=cpu code=-4303  file="" line=? pc=0000 bytepc=0000 opcode=93C9 cycle=0: address or operand out of range
+ARDUBOY error phase=cpu code=-4303  file="" line=? pc=0000 bytepc=0000 opcode=93D9 cycle=0: address or operand out of range
+ARDUBOY error phase=cpu code=-4303  file="" line=? pc=0000 bytepc=0000 opcode=93CA cycle=0: address or operand out of range
+ARDUBOY error phase=cpu code=-4303  file="" line=? pc=0000 bytepc=0000 opcode=93DA cycle=0: address or operand out of range
+ARDUBOY error phase=cpu code=-4303  file="" line=? pc=0000 bytepc=0000 opcode=91E1 cycle=0: address or operand out of range
+ARDUBOY error phase=cpu code=-4303  file="" line=? pc=0000 bytepc=0000 opcode=91F1 cycle=0: address or operand out of range
+ARDUBOY error phase=cpu code=-4303  file="" line=? pc=0000 bytepc=0000 opcode=91E2 cycle=0: address or operand out of range
+ARDUBOY error phase=cpu code=-4303  file="" line=? pc=0000 bytepc=0000 opcode=91F2 cycle=0: address or operand out of range
+ARDUBOY error phase=cpu code=-4303  file="" line=? pc=0000 bytepc=0000 opcode=93E1 cycle=0: address or operand out of range
+ARDUBOY error phase=cpu code=-4303  file="" line=? pc=0000 bytepc=0000 opcode=93F1 cycle=0: address or operand out of range
+ARDUBOY error phase=cpu code=-4303  file="" line=? pc=0000 bytepc=0000 opcode=93E2 cycle=0: address or operand out of range
+ARDUBOY error phase=cpu code=-4303  file="" line=? pc=0000 bytepc=0000 opcode=93F2 cycle=0: address or operand out of range
+PASS LD ST X Y Z plain pre post all registers overlap rejection
+PASS LDD STD Y Z all displacements all registers
+PASS IN OUT every IO address register with test-only hooks
+ARDUBOY error phase=cpu code=-4303  file="" line=? pc=0000 bytepc=0000 opcode=91E5 cycle=0: address or operand out of range
+ARDUBOY error phase=cpu code=-4303  file="" line=? pc=0000 bytepc=0000 opcode=91F5 cycle=0: address or operand out of range
+ARDUBOY error phase=cpu code=-4303  file="" line=? pc=0000 bytepc=0000 opcode=95C8 cycle=0: address or operand out of range
+PASS LDS STS LPM all registers flash last byte overlap and range
+PASS BST BLD all registers bits BSET BCLR all aliases SREG
+PASS SBI CBI all addresses bits preserve flags
+ARDUBOY error phase=cpu code=-4303  file="" line=? pc=3FFE bytepc=7FFC opcode=1000 cycle=0: address or operand out of range
+ARDUBOY error phase=cpu code=-4303  file="" line=? pc=3FFF bytepc=7FFE opcode=1000 cycle=0: address or operand out of range
+PASS CPSE SBRC SBRS SBIC SBIS 16 and every 32bit skip boundary
+PASS BRBS BRBC all bits signed offsets taken and untaken
+PASS JMP CALL IJMP ICALL RJMP RCALL RET targets cycles byte order
+ARDUBOY error phase=cpu code=-4303  file="" line=? pc=0000 bytepc=0000 opcode=920F cycle=2: address or operand out of range
+ARDUBOY error phase=cpu code=-4303  file="" line=? pc=0000 bytepc=0000 opcode=900F cycle=0: address or operand out of range
+ARDUBOY error phase=cpu code=-4303  file="" line=? pc=0000 bytepc=0000 opcode=9508 cycle=0: address or operand out of range
+ARDUBOY error phase=cpu code=-4303  file="" line=? pc=0000 bytepc=0000 opcode=D000 cycle=0: address or operand out of range
+ARDUBOY error phase=cpu code=-4303  file="" line=? pc=0000 bytepc=0000 opcode=920F cycle=0: address or operand out of range
+PASS PUSH POP every register SRAM stack limits atomic call failure
+PASS IRQ priority pending I0 SEI CLI RETI sleep wake event batching
+ARDUBOY error phase=cpu code=-4302  file="" line=? pc=0000 bytepc=0000 opcode=FFFF cycle=0: unsupported opcode
+ARDUBOY error phase=cpu code=-4302  file="" line=? pc=0000 bytepc=0000 opcode=95E8 cycle=0: unsupported opcode
+ARDUBOY error phase=cpu code=-4302  file="" line=? pc=0000 bytepc=0000 opcode=95F8 cycle=0: unsupported opcode
+ARDUBOY error phase=cpu code=-4305  file="" line=? pc=0000 bytepc=0000 opcode=9598 cycle=0: BREAK
+ARDUBOY error phase=cpu code=-4302  file="" line=? pc=0000 bytepc=0000 opcode=95E8 cycle=0: unsupported opcode
+ARDUBOY error phase=cpu code=-4304  file="" line=? pc=0000 bytepc=0000 opcode=0000 cycle=0 peripheral=unimplemented address=0020 write value=0000: unsupported I/O or mode
+ARDUBOY error phase=cpu code=-4304  file="" line=? pc=0000 bytepc=0000 opcode=0000 cycle=0 peripheral=unimplemented address=0053 write value=0003: unsupported I/O or mode
+ARDUBOY error phase=cpu code=-4303  file="" line=? pc=0000 bytepc=0000 opcode=0000 cycle=0: address or operand out of range
+ARDUBOY error phase=cpu code=-4302  file="" line=? pc=0000 bytepc=0000 opcode=FFFF cycle=1: unsupported opcode
+PASS unsupported SPM BREAK WDR sticky stop I/O range cache invalidation
+PASS skip every register pair IO address bit and sense
+PASS every IRQ vector high PC stack bytes sleep budget deadline
+ARDUBOY error phase=cpu code=-4303  file="" line=? pc=0000 bytepc=0000 opcode=940D cycle=0: address or operand out of range
+ARDUBOY error phase=cpu code=-4303  file="" line=? pc=0000 bytepc=0000 opcode=940E cycle=0: address or operand out of range
+ARDUBOY error phase=cpu code=-4303  file="" line=? pc=0000 bytepc=0000 opcode=9000 cycle=0: address or operand out of range
+ARDUBOY error phase=cpu code=-4303  file="" line=? pc=0000 bytepc=0000 opcode=9200 cycle=0: address or operand out of range
+ARDUBOY error phase=cpu code=-4303  file="" line=? pc=0000 bytepc=0000 opcode=900E cycle=0: address or operand out of range
+ARDUBOY error phase=cpu code=-4303  file="" line=? pc=3FFF bytepc=7FFE opcode=0000 cycle=0: address or operand out of range
+ARDUBOY error phase=cpu code=-4303  file="" line=? pc=3FFF bytepc=7FFE opcode=940C cycle=0: address or operand out of range
+PASS address target operand bounds precommit and reserved SMCR bits
+ARDUBOY error phase=cpu code=-1234  file="" line=? pc=0000 bytepc=0000 opcode=0000 cycle=1: host or configuration error
+PASS bounded instruction condition runners host error preserves original sticky exception
+ARDUBOY error phase=cpu code=-4305  file="" line=? pc=0001 bytepc=0002 opcode=9598 cycle=1: BREAK
+ARDUBOY error phase=cpu code=-4303  file="" line=? pc=3FFF bytepc=7FFE opcode=0000 cycle=0: address or operand out of range
+PASS RUN batch errors preserve completed prefix and flash-end precommit
+PASS empty pending still consumes interrupt delay
+PASS 1608 warm opcode invalidation through AB-FLASH!
+ARDUBOY error phase=cpu code=-4303  file="" line=? pc=3FFF bytepc=7FFE opcode=0000 cycle=1: address or operand out of range
+ARDUBOY error phase=cpu code=-4303  file="" line=? pc=3FFF bytepc=7FFE opcode=0000 cycle=1: address or operand out of range
+ARDUBOY error phase=cpu code=-4303  file="" line=? pc=3FFE bytepc=7FFC opcode=9000 cycle=0: address or operand out of range
+PASS 1609 cached NEXT flash-end and retry
+PASS 1609 custom tick sticky STOP at next instruction
+PASS 1609 flash-end long jump cold and warm
+PASS reference flags all 16-bit results V C H and specialized masks
+PASS reference ADD SUB all byte operands and carry
+PASS reference ADIW SBIW all words and 6-bit operands with both carries
+ARDUBOY error phase=loader code=-4301  file=".work/arduboy/tests/bad-after-eof.hex" line=3 pc=? opcode=? cycle=0: content after EOF
+ARDUBOY error phase=loader code=-4301  file=".work/arduboy/tests/bad-bare-cr.hex" line=2 pc=? opcode=? cycle=0: record length does not match LL
+ARDUBOY error phase=loader code=-4301  file=".work/arduboy/tests/bad-bom.hex" line=1 pc=? opcode=? cycle=0: missing colon or BOM
+ARDUBOY error phase=loader code=-4301  file=".work/arduboy/tests/bad-boundary.hex" line=1 pc=? opcode=? cycle=0: 16bit address boundary
+ARDUBOY error phase=loader code=-4301  file=".work/arduboy/tests/bad-checksum.hex" line=1 pc=? opcode=? cycle=0: checksum mismatch
+ARDUBOY error phase=loader code=-4301  file=".work/arduboy/tests/bad-colon.hex" line=1 pc=? opcode=? cycle=0: missing colon or BOM
+ARDUBOY error phase=loader code=-4301  file=".work/arduboy/tests/bad-comment.hex" line=1 pc=? opcode=? cycle=0: record length does not match LL
+ARDUBOY error phase=loader code=-4301  file=".work/arduboy/tests/bad-cr-inside.hex" line=1 pc=? opcode=? cycle=0: record length does not match LL
+ARDUBOY error phase=loader code=-4301  file=".work/arduboy/tests/bad-digit.hex" line=1 pc=? opcode=? cycle=0: invalid hex digit
+ARDUBOY error phase=loader code=-4301  file=".work/arduboy/tests/bad-duplicate.hex" line=2 pc=? opcode=? cycle=0: duplicate flash address
+ARDUBOY error phase=loader code=-4301  file=".work/arduboy/tests/bad-empty.hex" line=1 pc=? opcode=? cycle=0: no data
+ARDUBOY error phase=loader code=-4301  file=".work/arduboy/tests/bad-eof-address.hex" line=2 pc=? opcode=? cycle=0: nonzero control record address
+ARDUBOY error phase=loader code=-4301  file=".work/arduboy/tests/bad-eof-count.hex" line=2 pc=? opcode=? cycle=0: EOF length
+ARDUBOY error phase=loader code=-4301  file=".work/arduboy/tests/bad-inside-space.hex" line=1 pc=? opcode=? cycle=0: record length does not match LL
+ARDUBOY error phase=loader code=-4301  file=".work/arduboy/tests/bad-large.hex" line=? pc=? opcode=? cycle=0: input exceeds 1MiB
+ARDUBOY error phase=loader code=-4301  file=".work/arduboy/tests/bad-length.hex" line=1 pc=? opcode=? cycle=0: record length does not match LL
+ARDUBOY error phase=loader code=-4301  file=".work/arduboy/tests/bad-linear-address.hex" line=1 pc=? opcode=? cycle=0: nonzero control record address
+ARDUBOY error phase=loader code=-4301  file=".work/arduboy/tests/bad-linear-count.hex" line=1 pc=? opcode=? cycle=0: extension record length
+ARDUBOY error phase=loader code=-4301  file=".work/arduboy/tests/bad-linear-high.hex" line=2 pc=? opcode=? cycle=0: flash range
+ARDUBOY error phase=loader code=-4301  file=".work/arduboy/tests/bad-longline.hex" line=1 pc=? opcode=? cycle=0: record length
+ARDUBOY error phase=loader code=-4301  file=".work/arduboy/tests/bad-no-eof.hex" line=1 pc=? opcode=? cycle=0: missing EOF
+ARDUBOY error phase=loader code=-4301  file=".work/arduboy/tests/bad-odd.hex" line=1 pc=? opcode=? cycle=0: record length
+ARDUBOY error phase=loader code=-4301  file=".work/arduboy/tests/bad-overlap.hex" line=2 pc=? opcode=? cycle=0: duplicate flash address
+ARDUBOY error phase=loader code=-4301  file=".work/arduboy/tests/bad-past-end.hex" line=1 pc=? opcode=? cycle=0: flash range
+ARDUBOY error phase=loader code=-4301  file=".work/arduboy/tests/bad-past-flash.hex" line=1 pc=? opcode=? cycle=0: flash range
+ARDUBOY error phase=loader code=-4301  file=".work/arduboy/tests/bad-segment-address.hex" line=1 pc=? opcode=? cycle=0: nonzero control record address
+ARDUBOY error phase=loader code=-4301  file=".work/arduboy/tests/bad-segment-count.hex" line=1 pc=? opcode=? cycle=0: extension record length
+ARDUBOY error phase=loader code=-4301  file=".work/arduboy/tests/bad-segment-high.hex" line=2 pc=? opcode=? cycle=0: flash range
+ARDUBOY error phase=loader code=-4301  file=".work/arduboy/tests/bad-start3-address.hex" line=1 pc=? opcode=? cycle=0: nonzero control record address
+ARDUBOY error phase=loader code=-4301  file=".work/arduboy/tests/bad-start3-count.hex" line=1 pc=? opcode=? cycle=0: start record length
+ARDUBOY error phase=loader code=-4301  file=".work/arduboy/tests/bad-start5-address.hex" line=1 pc=? opcode=? cycle=0: nonzero control record address
+ARDUBOY error phase=loader code=-4301  file=".work/arduboy/tests/bad-start5-count.hex" line=1 pc=? opcode=? cycle=0: start record length
+ARDUBOY error phase=loader code=-4301  file=".work/arduboy/tests/bad-two-eof.hex" line=3 pc=? opcode=? cycle=0: content after EOF
+ARDUBOY error phase=loader code=-4301  file=".work/arduboy/tests/bad-unknown.hex" line=1 pc=? opcode=? cycle=0: unsupported record type
+ARDUBOY error phase=loader code=-4301  file=".work/arduboy/tests/bad-zero-data.hex" line=2 pc=? opcode=? cycle=0: no data
+PASS HEX malformed cases keep entire existing ROM
+PASS HEX whitespace CRLF odd bytes last byte extensions starts maximums
+PASS hand assembled sum full data image STEP batch HEADLESS reset retention
+PASS 1485 PLL lock ADC independent xorshift latch left adjust reset
+PASS 1485 SPI deadlines WCOL read-clear recorded payload
+PASS 1485 EEPROM four cycle permission busy three modes read stall reset
+PASS 1485 timer prescaler W1C suppress 16bit latch Timer4 PLL x4
+PASS 1485 hand assembled PLL wait ADC SPI EEPROM permission instruction ROM
+PASS 1485 timer generated IRQ priority sleep wake RETI return instruction
+PASS 1485 every prescaler Timer0 Timer1 Timer3 Timer4 exact remainder
+PASS 1485 complete machine snapshot cycle-delta vs one-cycle and NOP STEP vs runner
+PASS 1485 FOC output phase TOP fast BOTTOM buffer PWM duty endpoints
+PASS 1485 same cycle timer event before W1C SPI completion before IO
+PASS 1485 real timer compare SPI ADC EEPROM ready vector priority acknowledgement
+PASS 1485 TSM prescaler reset PRR clock gate PLL stop remainder
+ARDUBOY error phase=cpu code=-4304  file=".work/arduboy/tests/sum.hex" line=? pc=0000 bytepc=0000 opcode=0000 cycle=0 peripheral=unimplemented address=0045 write value=0006: unsupported I/O or mode
+ARDUBOY error phase=cpu code=-4304  file=".work/arduboy/tests/sum.hex" line=? pc=0000 bytepc=0000 opcode=0000 cycle=0 peripheral=unimplemented address=007A write value=00E0: unsupported I/O or mode
+ARDUBOY error phase=cpu code=-4304  file=".work/arduboy/tests/sum.hex" line=? pc=0000 bytepc=0000 opcode=0000 cycle=0 peripheral=unimplemented address=003F write value=0030: unsupported I/O or mode
+ARDUBOY error phase=cpu code=-4304  file=".work/arduboy/tests/sum.hex" line=? pc=0000 bytepc=0000 opcode=0000 cycle=0 peripheral=unimplemented address=00C3 write value=0002: unsupported I/O or mode
+ARDUBOY error phase=cpu code=-4304  file=".work/arduboy/tests/sum.hex" line=? pc=0000 bytepc=0000 opcode=0000 cycle=0 peripheral=unimplemented address=00D4 write value=0001: unsupported I/O or mode
+ARDUBOY error phase=cpu code=-4304  file=".work/arduboy/tests/sum.hex" line=? pc=0000 bytepc=0000 opcode=0000 cycle=0 peripheral=unimplemented address=004E write value=0001: unsupported I/O or mode
+ARDUBOY error phase=cpu code=-4304  file=".work/arduboy/tests/sum.hex" line=? pc=0000 bytepc=0000 opcode=0000 cycle=0 peripheral=unimplemented address=004E write value=0001: unsupported I/O or mode
+PASS 1485 external clock free running reserved EEPROM PWM6 deadtime SPI diagnostics
+PASS 1485 all SPI divisors SPI2X PRSPI pause remaining clocks
+PASS 1485 SPI start CS DC snapshot delivery hook high CS still records
+PASS 1485 EEPROM unchanged dirty latched data address busy read and timer mode switch
+PASS 1485 variable TOP buffering preserves scheduled wrap Timer0 Timer4
+ARDUBOY error phase=cpu code=-4304  file=".work/arduboy/tests/sum.hex" line=? pc=0000 bytepc=0000 opcode=0000 cycle=0 peripheral=unimplemented address=006F write value=0020: unsupported I/O or mode
+ARDUBOY error phase=cpu code=-4304  file=".work/arduboy/tests/sum.hex" line=? pc=0000 bytepc=0000 opcode=0000 cycle=0 peripheral=unimplemented address=0086 write value=0000: unsupported I/O or mode
+PASS 1485 FOC1 FOC3 FOC4A D GPIO query capture and zero TOP rejection
+PASS 1485 fast PWM overflow at TOP not following wrap W1C boundary
+PASS 1485 FOC uses COM written in same IO operation
+PASS 1485 independent normal PWM CTC timer 0 mode 0
+PASS 1485 independent normal PWM CTC timer 0 mode 1
+PASS 1485 independent normal PWM CTC timer 0 mode 2
+PASS 1485 independent normal PWM CTC timer 0 mode 3
+PASS 1485 independent normal PWM CTC timer 0 mode 5
+PASS 1485 independent normal PWM CTC timer 0 mode 7
+PASS 1485 independent normal PWM CTC timer 1 mode 0
+PASS 1485 independent normal PWM CTC timer 1 mode 1
+PASS 1485 independent normal PWM CTC timer 1 mode 2
+PASS 1485 independent normal PWM CTC timer 1 mode 3
+PASS 1485 independent normal PWM CTC timer 1 mode 4
+PASS 1485 independent normal PWM CTC timer 1 mode 5
+PASS 1485 independent normal PWM CTC timer 1 mode 6
+PASS 1485 independent normal PWM CTC timer 1 mode 7
+PASS 1485 independent normal PWM CTC timer 1 mode 8
+PASS 1485 independent normal PWM CTC timer 1 mode 9
+PASS 1485 independent normal PWM CTC timer 1 mode 10
+PASS 1485 independent normal PWM CTC timer 1 mode 11
+PASS 1485 independent normal PWM CTC timer 1 mode 12
+PASS 1485 independent normal PWM CTC timer 1 mode 14
+PASS 1485 independent normal PWM CTC timer 1 mode 15
+PASS 1485 independent normal PWM CTC timer 2 mode 0
+PASS 1485 independent normal PWM CTC timer 2 mode 1
+PASS 1485 independent normal PWM CTC timer 2 mode 2
+PASS 1485 independent normal PWM CTC timer 2 mode 3
+PASS 1485 independent normal PWM CTC timer 2 mode 4
+PASS 1485 independent normal PWM CTC timer 2 mode 5
+PASS 1485 independent normal PWM CTC timer 2 mode 6
+PASS 1485 independent normal PWM CTC timer 2 mode 7
+PASS 1485 independent normal PWM CTC timer 2 mode 8
+PASS 1485 independent normal PWM CTC timer 2 mode 9
+PASS 1485 independent normal PWM CTC timer 2 mode 10
+PASS 1485 independent normal PWM CTC timer 2 mode 11
+PASS 1485 independent normal PWM CTC timer 2 mode 12
+PASS 1485 independent normal PWM CTC timer 2 mode 14
+PASS 1485 independent normal PWM CTC timer 2 mode 15
+PASS 1485 independent normal PWM CTC timer 3 mode 0
+PASS 1485 independent normal PWM CTC timer 3 mode 1
+PASS 1485 independent normal PWM CTC timer 3 mode 2
+PASS 1499 deadlines prescaler reset power freeze PLL and rounding
+PASS 1499 deadlines mode counter OCR ICR and buffered TOP writes
+PASS 1499 simultaneous compare SPI mask flags and sleep wake deadlines
+PASS 1486 SPI GDDRAM two pixels invert all-on display-off contrast
+PASS 1486 horizontal vertical page address wrap independent byte indices
+PASS 1486 segment COM start-line offset independent single-dot positions
+ARDUBOY OLED byte=38 command=38 argument=0 
+ARDUBOY error phase=cpu code=-4304  file=".work/arduboy/tests/sum.hex" line=? pc=0000 bytepc=0000 opcode=0000 cycle=32 peripheral=unimplemented address=004E write value=0026: unsupported I/O or mode
+ARDUBOY OLED byte=3 command=32 argument=0 
+ARDUBOY error phase=cpu code=-4304  file=".work/arduboy/tests/sum.hex" line=? pc=0000 bytepc=0000 opcode=0000 cycle=64 peripheral=unimplemented address=004E write value=0003: unsupported I/O or mode
+ARDUBOY OLED byte=3 command=33 argument=1 
+ARDUBOY error phase=cpu code=-4304  file=".work/arduboy/tests/sum.hex" line=? pc=0000 bytepc=0000 opcode=0000 cycle=96 peripheral=unimplemented address=004E write value=0003: unsupported I/O or mode
+ARDUBOY OLED byte=0 command=129 argument=0 
+ARDUBOY error phase=cpu code=-4304  file=".work/arduboy/tests/sum.hex" line=? pc=0000 bytepc=0000 opcode=0000 cycle=64 peripheral=unimplemented address=004E write value=0000: unsupported I/O or mode
+ARDUBOY OLED byte=0 command=141 argument=0 
+ARDUBOY error phase=cpu code=-4304  file=".work/arduboy/tests/sum.hex" line=? pc=0000 bytepc=0000 opcode=0000 cycle=64 peripheral=unimplemented address=004E write value=0000: unsupported I/O or mode
+ARDUBOY OLED byte=31 command=168 argument=0 
+ARDUBOY error phase=cpu code=-4304  file=".work/arduboy/tests/sum.hex" line=? pc=0000 bytepc=0000 opcode=0000 cycle=64 peripheral=unimplemented address=004E write value=001F: unsupported I/O or mode
+ARDUBOY OLED byte=24 command=0 argument=0 
+ARDUBOY error phase=cpu code=-4304  file=".work/arduboy/tests/sum.hex" line=? pc=0000 bytepc=0000 opcode=0000 cycle=32 peripheral=unimplemented address=004E write value=0018: unsupported I/O or mode
+ARDUBOY OLED byte=8 command=34 argument=0 
+ARDUBOY error phase=cpu code=-4304  file=".work/arduboy/tests/sum.hex" line=? pc=0000 bytepc=0000 opcode=0000 cycle=64 peripheral=unimplemented address=004E write value=0008: unsupported I/O or mode
+ARDUBOY OLED byte=64 command=211 argument=0 
+ARDUBOY error phase=cpu code=-4304  file=".work/arduboy/tests/sum.hex" line=? pc=0000 bytepc=0000 opcode=0000 cycle=64 peripheral=unimplemented address=004E write value=0040: unsupported I/O or mode
+ARDUBOY error phase=cpu code=-4304  file=".work/arduboy/tests/sum.hex" line=? pc=0000 bytepc=0000 opcode=0000 cycle=0 peripheral=unimplemented address=002B write value=00C0: unsupported I/O or mode
+ARDUBOY error phase=cpu code=-4304  file=".work/arduboy/tests/sum.hex" line=? pc=0000 bytepc=0000 opcode=0000 cycle=0 peripheral=unimplemented address=002A write value=0050: unsupported I/O or mode
+PASS 1486 parser across CS reset stored analog commands diagnostics atomic busy pins
+PASS 1486 all 64 button masks pullups PUD DDR output PIN toggle validation
+PASS 1486 active-low RGB TX RX DDR timer override disconnect
+PASS 1486 rational partial sample negative truncation DDR input silence empty read
+PASS 1486 hand computed differential square 8kHz 24 samples positive negative levels
+PASS 1486 one virtual second 48000 samples bounded sink full accounting hash no underruns
+PASS 1486 hand assembled AVR begin-style OLED initialization and SPI pattern
+PASS 1486 AVR code reads injected Up Left A with pullups active low
+PASS 1486 AVR timer3 CTC speaker 8kHz waveform 24 samples OC3A PC6
+PASS 1486 timer4 OC4A PC7 shared differential GPIO disconnect
+PASS 1486 snapshot fixed size version offsets deterministic reset capacity atomic
+PASS 1486 all-device snapshot batch versus single cycle with timer SPI audio input
+PASS 1486 independent snapshot decode encode roundtrip rejects version tag length
+PASS 1486 all-device public snapshot STEP versus cycle runner
+PASS 1486 AVR IO at fractional PCM boundary old interval before new pin
+PASS 1486 OLED reset also follows timer4D override on PD7
+ARDUBOY error phase=cpu code=-4304  file=".work/arduboy/tests/sum.hex" line=? pc=0000 bytepc=0000 opcode=0000 cycle=0 peripheral=unimplemented address=00C2 write value=0006: unsupported I/O or mode
+ARDUBOY error phase=cpu code=-4304  file=".work/arduboy/tests/sum.hex" line=? pc=0000 bytepc=0000 opcode=0000 cycle=0 peripheral=unimplemented address=0055 write value=0010: unsupported I/O or mode
+PASS 1486 busy pin changes by timer FOC and PUD are diagnosed
+PASS 1486 Timer3 Timer4 fast PWM integrated samples same levels single driven pin
+ARDUBOY error phase=cpu code=-4304  file=".work/arduboy/tests/sum.hex" line=? pc=0000 bytepc=0000 opcode=0000 cycle=0 peripheral=unimplemented address=00E9 write value=0007: unsupported I/O or mode
+ARDUBOY serial cycle=0 ep=3 byte=41
+ARDUBOY error phase=cpu code=-4307  file=".work/arduboy/tests/sum.hex" line=? pc=0000 bytepc=0000 opcode=0000 cycle=0: host or configuration error
+PASS 1487 USB ready config endpoint serial capacity reset
+PASS 1487 AVR USB init and USBSTA polling
+ARDUBOY error phase=cpu code=-4304  file=".work/arduboy/tests/sum.hex" line=? pc=0004 bytepc=0008 opcode=9210 cycle=6 peripheral=unimplemented address=0060 write value=0008: unsupported I/O or mode
+ARDUBOY error phase=cpu code=-4304  file=".work/arduboy/tests/sum.hex" line=? pc=0000 bytepc=0000 opcode=0000 cycle=0 peripheral=unimplemented address=0060 write value=0040: unsupported I/O or mode
+PASS 1487 AVR watchdog disable and unsupported reset diagnostic
+ARDUBOY serial cycle=0 ep=3 byte=42
+PASS 1487 USB snapshot variable record payload
+ARDUBOY error phase=cpu code=-4303  file=".work/arduboy/tests/sum.hex" line=? pc=0000 bytepc=0000 opcode=0000 cycle=0: address or operand out of range
+ARDUBOY error phase=cpu code=-4303  file=".work/arduboy/tests/sum.hex" line=? pc=0000 bytepc=0000 opcode=0000 cycle=0: address or operand out of range
+PASS 1487 out of range data diagnostic records failing address
+ARDUBOY error phase=cpu code=-4304  file=".work/arduboy/tests/sum.hex" line=? pc=0002 bytepc=0004 opcode=9300 cycle=4 peripheral=unimplemented address=00BC write value=0004: unsupported I/O or mode
+PASS 1487 AVR TWI disabled control access and enabling diagnostic
+PASS 1496 DDR PORT PIN PUD buttons reset and port invalidation
+PASS 1496 provisional DDR PORT PIN PUD query preserves cache and edges
+PASS 1496 timer takeover release latch changes and scheduled compare
+PASS 1496 mask algebra versus original bit oracle buttons DDR PUD timer COM and latches
+ARDUBOY error phase=cpu code=-4304  file=".work/arduboy/tests/sum.hex" line=? pc=0000 bytepc=0000 opcode=0000 cycle=0 peripheral=unimplemented address=002B write value=0000: unsupported I/O or mode
+PASS 1496 cached LEDs provisional OLED edge and rejected busy SPI write
+PASS 1603 all sources mask changes exact AND simultaneous priority acknowledgement
+PASS 1603 timer ADC W1C and mask register writes
+PASS 1603 bulk restore rebuild and reset
+PASS 1603 SPI read clear enable and EEPROM busy ready reassert disable
+PASS 1604 batched eager deferred timers PWM prescaler SPI EEPROM sleep
+PASS 1605 EEPROM read eager/deferred full snapshots
+PASS 1605 replaced sync and register read hooks
+PASS 1605 custom peripheral output hook
+PASS 1605 trace ring all seven fields and wrap
+ARDUBOY error phase=cpu code=-4303  file=".work/arduboy/tests/sum.hex" line=? pc=0000 bytepc=0000 opcode=0000 cycle=0: address or operand out of range
+ARDUBOY error phase=cpu code=-4303  file=".work/arduboy/tests/sum.hex" line=? pc=0000 bytepc=0000 opcode=0000 cycle=0: address or operand out of range
+PASS 1605 validated flash first last invalid word addresses
+PASS 1605 cold and warm operand block copy
+PASS 1605 minimum deadline after writes sync and reset
+PASS 1605 minimum deadline SPI power gate and EEPROM window
+ARDUBOY error phase=cpu code=-4300  file=".work/arduboy/tests/sum.hex" line=? pc=0000 bytepc=0000 opcode=0000 cycle=18446744073709551615: host or configuration error
+PASS 1605 backwards clock read retains full sync error
+PASS 1605 committed deadline before custom write output tick
+passed 75992627 failed 0 skipped 0

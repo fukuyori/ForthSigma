@@ -162,6 +162,12 @@ pub fn compileDoes(self: *State) RuntimeError!void {
     self.local_count = 0;
 }
 
+/// A built-in word as compiled code calls it, so a primitive gets its own
+/// operation kind (as `OVER` written in a definition does) and stays in the fast loop.
+fn emitPrimitive(self: *State, builtin: Builtin) RuntimeError!u16 {
+    return self.emit(self.specializeCall(.{ .kind = .call_builtin, .value = self.builtinWord(builtin) }));
+}
+
 pub fn compileCase(self: *State) RuntimeError!void {
     // CONTOF and NEXT-CASE go back to here.
     try self.pushControl(.case_start, self.code_count);
@@ -171,10 +177,10 @@ pub fn compileOf(self: *State) RuntimeError!void {
     try self.requireCompiling();
     const kind = self.topControl() orelse return error.ControlMismatch;
     if (kind != .case_start and kind != .endof_branch) return error.ControlMismatch;
-    _ = try self.emit(.{ .kind = .builtin, .value = @backingInt(Builtin.over) });
-    _ = try self.emit(.{ .kind = .builtin, .value = @backingInt(Builtin.equal) });
+    _ = try emitPrimitive(self, .over);
+    _ = try emitPrimitive(self, .equal);
     const at = try self.emit(.{ .kind = .branch_zero });
-    _ = try self.emit(.{ .kind = .builtin, .value = @backingInt(Builtin.drop) });
+    _ = try emitPrimitive(self, .drop);
     try self.pushControl(.of_branch, at);
 }
 
@@ -228,7 +234,7 @@ pub fn compileEndof(self: *State) RuntimeError!void {
 
 pub fn compileEndcase(self: *State) RuntimeError!void {
     try self.requireCompiling();
-    _ = try self.emit(.{ .kind = .builtin, .value = @backingInt(Builtin.drop) });
+    _ = try emitPrimitive(self, .drop);
     try closeCase(self);
 }
 
