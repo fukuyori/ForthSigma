@@ -326,6 +326,8 @@ GDDRAMは1024byte、index=page×128+column、bit0がpage上側。向き等を適
 
 horizontalはcolumn増加、end後startへ戻しpage増加。verticalはpageを先に増加。page modeはcolumnだけ0..127でwrap。画素(x,y)はA1ならc=127−x、A0ならc=x、C8ならv=63−y、C0ならv=y、r=(v+start-line−offset) mod64を読む。all-onでRAMの代わりに1、次にinvert、offなら最終0。この順序を期待式とする。contrast/pumpでRAMを消さない。
 
+ここまでの(x,y)は panel（SSD1306 の SEG・COM）の座標である。Arduboy は panel を180度回して取り付けており、起動時に A1・C8 を送って正立させる。AB-FRAMEBUFFER は人が見る Arduboy の画面を返し、画面の(x,y)は panel の(127−x,63−y)の画素である。
+
 ### 6.5 音声
 
 通常Arduboyの端子は [Arduboy2Core.h](https://github.com/MLXXXp/Arduboy2/blob/master/src/Arduboy2Core.h) のARDUBOY_10を2026-11-28に照合した。SPEAKER_1=PC6、SPEAKER_2=PC7、RGB_ON=LOWである。RustのPC6/PB5・RGB active-highとは差があるため、通常実機の配線を優先する。Rust比較ではこの仕様差を分離する。

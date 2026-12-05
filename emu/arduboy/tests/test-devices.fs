@@ -14,9 +14,9 @@ AB@IRQ-CONNECT AB@GPIO-INSTALL
  AB-GDDRAM 1024 AB@TEST-EQ
  1024 0 DO DUP I + C@ I CASE 0 OF 1 ENDOF 1 OF 128 ENDOF 0 SWAP ENDCASE AB@TEST-EQ LOOP DROP
  AB-FRAMEBUFFER DROP TO frame
- 8192 0 DO frame I + C@ I 0= I 897 = OR 1 AND AB@TEST-EQ LOOP
+ 8192 0 DO frame I + C@ I 8191 = I 7294 = OR 1 AND AB@TEST-EQ LOOP
  167 AB@TEST-CMD AB-FRAMEBUFFER DROP TO frame
- 8192 0 DO frame I + C@ I 0<> I 897 <> AND 1 AND AB@TEST-EQ LOOP
+ 8192 0 DO frame I + C@ I 8191 <> I 7294 <> AND 1 AND AB@TEST-EQ LOOP
  AB-GDDRAM DROP C@ 1 AB@TEST-EQ
  165 AB@TEST-CMD AB-FRAMEBUFFER DROP TO frame
  8192 0 DO frame I + C@ 0 AB@TEST-EQ LOOP
@@ -47,14 +47,15 @@ AB@IRQ-CONNECT AB@GPIO-INSTALL
 ' AB@TEST-ADDRESSING S" 1486 horizontal vertical page address wrap independent byte indices" AB@TEST-GROUP
 : AB@TEST-ORIENTATION { | frame index -- }
  AB@TEST-DEVICE-RESET AB@TEST-OLED-PINS 175 AB@TEST-CMD 1 AB@TEST-DAT
- \ One dot: normal (0,0), remapped (127,0), COM reverse (127,63).
+ \ One dot (panel coordinates): normal (0,0), remapped (127,0), COM reverse (127,63).
+ \ The screen is the panel rotated 180 degrees: screen index = 8191 - panel index.
  161 AB@TEST-CMD 200 AB@TEST-CMD AB-FRAMEBUFFER DROP TO frame
- 8192 0 DO frame I + C@ I 8191 = 1 AND AB@TEST-EQ LOOP
- \ start=3, offset=5: RAM row0 appears at v=2 -> reversed y=61.
+ 8192 0 DO frame I + C@ I 0= 1 AND AB@TEST-EQ LOOP
+ \ start=3, offset=5: RAM row0 appears at v=2 -> reversed panel y=61, screen y=2.
  67 AB@TEST-CMD 211 AB@TEST-CMD 5 AB@TEST-CMD AB-FRAMEBUFFER DROP TO frame
- 8192 0 DO frame I + C@ I 7935 = 1 AND AB@TEST-EQ LOOP
+ 8192 0 DO frame I + C@ I 256 = 1 AND AB@TEST-EQ LOOP
  160 AB@TEST-CMD 192 AB@TEST-CMD AB-FRAMEBUFFER DROP TO frame
- 8192 0 DO frame I + C@ I 256 = 1 AND AB@TEST-EQ LOOP ;
+ 8192 0 DO frame I + C@ I 7935 = 1 AND AB@TEST-EQ LOOP ;
 ' AB@TEST-ORIENTATION S" 1486 segment COM start-line offset independent single-dot positions" AB@TEST-GROUP
 : AB@TEST-OLED-BAD-CMD 38 AB@TEST-CMD ;
 : AB@TEST-OLED-BAD-MODE 32 AB@TEST-CMD 3 AB@TEST-CMD ;
@@ -179,9 +180,9 @@ INCLUDE emu/arduboy/tests/roms/devices.fs
  AB@SPI-COUNT @ 28 AB@TEST-EQ AB@OLED-RAM C@ 1 AB@TEST-EQ
  AB@OLED-RAM 1+ C@ 128 AB@TEST-EQ AB@OLED-RAM 2 + C@ 85 AB@TEST-EQ
  AB-FRAMEBUFFER DROP TO frame
- \ Begin A1/C8: pixels (127,63), (126,56), and x125 y63/61/59/57.
+ \ Begin A1/C8 on the rotated panel: screen pixels (0,0), (1,7), and x2 y0/2/4/6.
  8192 0 DO frame I + C@
- I 8191 = I 7294 = OR I 8189 = OR I 7933 = OR I 7677 = OR I 7421 = OR 1 AND AB@TEST-EQ LOOP ;
+ I 0= I 897 = OR I 2 = OR I 258 = OR I 514 = OR I 770 = OR 1 AND AB@TEST-EQ LOOP ;
 ' AB@TEST-ROM-DISPLAY S" 1486 hand assembled AVR begin-style OLED initialization and SPI pattern" AB@TEST-GROUP
 : AB@TEST-ROM-BUTTONS
  AB@TEST-DEVICE-RESET 0 AB@TEST-DEVICE-PC !

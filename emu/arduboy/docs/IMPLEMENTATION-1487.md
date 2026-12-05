@@ -259,3 +259,4 @@ SPI/Timer4を推測で拡張せず、現状の診断を維持した。
 - Helii の入力ありの最終画面は大部分が黒で、白い帯だけが残る。場面の切り替えの途中か崩れかは未確認。
 - **画面の向き**：AB-FRAMEBUFFER は SSD1306 の chip から見た向き（A1・C8 を仕様書どおりに適用）。Arduboy のゲームは起動時に A1・C8 を送り、実機は panel を180度回して付けているので、PNG は全部が180度回って見える。180度回すと、40枚すべてがタイトル・menu・遊んでいる画面として正しく見える。
 - Tiny 以外にも遅い ROM がある：Bangi・Helii・Ardu-man・Nohzdyve・Galaxion は10秒に約15〜37分かかる。
+- **利用者の決定（2026-12-06）：AB-FRAMEBUFFER は Arduboy の実機で人が見る向きの画面を返す。** `ssd1306.fs` の AB-FRAMEBUFFER は、画面の(x,y)に panel の(127−x,63−y)を置く。AB@OLED-PIXEL と GDDRAM は panel の座標のまま。仕様書 6.4、`tests/roms/display-sound.md`、`tests/test-devices.fs` の期待 index を画面の向きに直した。試験は fast 版の既定と `--no-native-code` で passed 75992706 failed 0。1943 のタイトルが正立して出ることを確かめた。`core-10s/` の raw・PNG は直す前の向き（180度回って見える）。
