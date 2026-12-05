@@ -1,8 +1,43 @@
 # ForthSigma 作業引き継ぎ
 
+## 再開時の要点（2026-12-05 夜2、1487 途中＝Timer4 の対応まで）
+
+### 状態
+
+- main の最新は 1487 の Timer4 の対応の `f2ac93b`（この引き継ぎの commit を除く）。作業ツリーは .work 以外きれい。
+- 1614 と親の 1491（本体の実行の速さの見直し）は完了にした。今は 1487（実際のゲーム ROM での互換性の確認と、足りない部分の実装、親 1480）を進めている。進み具合40%。何も実行中ではない。
+- ROM は `emu/roms/`（Git 管理外）にあり、この Linux の機械にもある。ROM はコミットしない。ライセンス不明の ROM は記録にゲーム名と出典だけを書く。
+- 詳しい記録は `emu/arduboy/docs/IMPLEMENTATION-1487.md` の「2026-12-05 Linux での全件調査と Timer4 の対応」。
+
+### 1487 でわかったこと・したこと（2026-12-05）
+
+- 本体の高速化で、1943 の0.1仮想秒は 44.1秒（11/28、Windows）から 0.49秒になった。3仮想秒は14秒。
+- 全件調査：ArduboyCollection 317本×3秒（入力なし）で、304本が停止なしで完走（11/28 は0本）。
+  - 実行体は `.work/arduboy/1487/sigma-u8-native/`（main `303171c` の fast 版の写し）。
+  - Linux 用の runner は `.work/arduboy/1487/run_survey.py OUTDIR CYCLES [JOBS]`。リポジトリの根から実行し、1本1プロセスで6本並べる。`ONLY=番号,…` で一部だけ、`RUN_TIMEOUT` で1本の上限秒を指定できる。結果は `survey-3s/`。
+  - Tiny 系5本は完走するが、3仮想秒に約820秒かかる。原因は Timer の同期（AB@TIMER-ADVANCE・AB@IRQ-SYNC がほぼ1命令ごと）。
+- Timer4 の対応（`f2ac93b`）。一次資料は Microchip の ATmega16U4/32U4 datasheet。利用者の許可を得て取得し、pdftotext で読んだ。
+  - COM4A=01 かつ PWM4A：OC4A（PC7）の波形は COM4A=10 と同じにし、/OC4A（PC6）に反転を出す。ArduboyTones の大音量の出し方。
+  - ENHC4：比較には、書いた値を右へ1bitずらした値を使う。半 clock の遅れは表さない。
+  - PWM4X：PWM の出力を両方反転する。
+  - 変更は `tools/generate-peripherals.py`（timers.fs を生成する）と `peripherals/gpio.fs`。仕様書 6.1 も更新した。
+  - 試験を追加し、passed 75992706 failed 0（既定・`--no-native-code`）。arduboy-long の命令数は +0.008%。
+  - Evade 2、BiriBiriBeat、abSynth FM、Sensitive、Ardletics が3秒分を完走し、音も鳴る。
+
+### 次にやること（利用者の決定待ち）
+
+- 提案中：core set 20本（`emu/arduboy/tools/core-set.json`）を10秒ずつ、入力なしと入力あり（3秒A・5秒B・7秒Right を各0.5秒）で動かし、最終画面の違いと PNG を目で確かめる（40分ほどの見込み）。これが 1487 の受け入れ条件。入力ありの実行は game-runner.fs の AB@GAME-INPUT、PNG は `tools/framebuffer-png.py` で作る。
+- まだ止まる8本（各2本）。原因の確定と仕様の判断が要る。
+  - TCCR1B=10／12（Timer1 の PWM の TOP=ICR1 が0）：HP35boy、CyberHack
+  - SPSR の直後の停止（SPI 転送中の端子の検査の疑い）：TTyGO、Little Rook Chess
+  - SPI mode3（SPCR=5C）：Starduino、Starduino Turbo。SSD1306 は mode0 と mode3 で同じく立ち上がりで読むはずだが、SSD1306 の資料はまだ読んでいない
+  - data 範囲外（0x0AFF より上）：Ardynia、Arduminer
+- Tiny 系の Timer の同期を速くするか。
+- FX collection と NoIntro は未実行。
+
 ## 再開時の要点（2026-12-05 夜、1614 完了＝U6・U8 採用）
 
-- main の最新は 1614 U8 の `303171c`。作業ツリーは .work 以外きれい。
+- この時点の main の最新は 1614 U8 の `303171c`。
 - 1614（高速ループから低速の命令への受け渡し）は完了。runHot の低速の分岐そのものと MOVE は、割り当ての崩れの危険に見合わないので扱わない。
   - **U8 を採用**：REQUIRE-GRAPHICS が builtin_count の後ろに足す GFX-WIDTH・GFX-HEIGHT・GFX-PSET・GFX-TARGET（LOGO で計約1600万回、wordInLoop 経由）を、wordInLoop で executeBuiltin を通さず実行。命令数は LOGO 0.989／0.987 だけ。時間（U6 比）i7 0.998（LOGO 0.950）、Ryzen 約1.00、M5 0.998（LOGO 0.981）。U6 の近道の表に足す案（U7）は Arduboy・leave が増えて採らず。
   - 計測用の版で数えると、低速の道に渡るのは LOGO では浮動小数の組込み語（S>F・F=・F!・F@ など）と MIN・MAX など、Arduboy では U<・?DUP・<=・MOVE・MIN・WITHIN など、emulator-like では OF が埋め込む OVER・=・DROP。低速の組込み語1回は約230命令（専用の命令は約5）で、うち約150は runHot の低速の分岐。
