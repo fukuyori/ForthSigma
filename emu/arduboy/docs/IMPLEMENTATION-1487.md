@@ -289,3 +289,18 @@ SPI/Timer4を推測で拡張せず、現状の診断を維持した。
 - **利用者の決定（2026-12-06）：OLED への SPI 転送で mode3（CPOL=1、CPHA=1、MSB first）も受け付ける。** 根拠：SSD1306 datasheet（Rev 1.5）8.1.3「SDIN は SCLK の立ち上がりごとに D7..D0 の順で 8bit の shift register へ入る」、ATmega16U4/32U4 datasheet Table 17-2：mode0 は立ち上がり（leading）で標本化、mode3 は立ち下がり（leading）で setup し立ち上がり（trailing）で標本化。どちらも SSD1306 が読む立ち上がりで同じ bit が届く。mode1/2 と LSB first は今までどおり停止。`generate-peripherals.py`→`spi.fs` の AB@SPI-CHECK（SPCR の DORD|MSTR|CPOL|CPHA が 16 か 28）、仕様 6.2、試験（`test-devices.fs` の mode3 転送、`test-peripherals.fs` の mode1/mode2 停止）。passed 75992766 failed 0（既定・`--no-native-code`）。
   - Starduino と Starduino Turbo は10秒を完走（3秒A・6秒Right）。title から A で game が始まり、score が増える（`.work/arduboy/1487/tl/Starduino*`）。
   - 速さ：arduboy-long の5回の中央値は変更前後とも 1.27秒、PC と GDDRAM の hash は同じ。
+
+## 2026-12-06 codex のレビュー（6ブロック）
+
+利用者の指示で、Claude が実装したブロックごとに codex（`codex exec -s read-only`）へレビューを頼む。依頼文と結果は `.work/arduboy/1487/review/`（`*-prompt.md`、`*-result.md`）。今日の5つと前回の Timer4（`f2ac93b`）を頼んだ。画面の向きと 2E は重要な指摘なし。
+
+指摘を確かめ、仕様の判断が要らないものを直した：
+- CAPT：`test-cpu.fs` の全 vector の試験が 18 source のままだった → 20。`test-peripherals.fs` の比較用 snapshot が flags/masks を 18 cell しか見ていなかった → 20。仕様 9 と STATE_FORMAT の tag10 の必要容量が 189034 のままだった → 189038。
+- TOP=0：Timer4 の PLL（1 CPU cycle に複数 tick）で、buffer から TOP=0 を受けた後も同じ呼び出しの残りの tick を数え、比較の flag を立てていた → 受けた時点で残りを捨てる。制御の書き込みで TOP=0 に入ると AB@TIMER-ENDPOINTS が OCR=TOP と見て出力を変えていた → TOP=0 では何もしない（仕様 6.1「flag・出力・IRQ も起こさない」どおり）。
+- 2E：引数の位置の 2E（`81 2E`）が引数として読まれる試験を追加。
+- 試験：passed 75992841 failed 0（既定・`--no-native-code`）。直す前の timers.fs では新しい試験が失敗する（出力 latch 1、PLL では OCF4A が立ち TCNT4=0）。速さ：arduboy-long の中央値 1.27秒→1.28秒（ばらつきの範囲）、PC と hash は同じ。
+
+仕様の判断が要るので残したもの：
+- TOP=0（`49a0cce`）：OCR を TOP にする PWM（Timer1/3 の WGM 15 など、Timer0 の WGM 5/7、Timer4 の OCR4C）では、OCR の書き込みが buffer に入り TOP/BOTTOM で移る。凍結中は TOP/BOTTOM に来ないので抜けられない。
+- Timer4（`f2ac93b`）：ENHC4 を切り替えても、今の比較値を計算し直さない。PC6 で OC3A と /OC4A が両方有効な時に出力を OR している（datasheet の優先の確認が要る）。
+- SPI mode3（`6cc5a95`）：転送中の SPCR の書き換え（mode や分周の変更）を検査していない（以前からの漏れ）。

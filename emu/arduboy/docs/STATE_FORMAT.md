@@ -122,7 +122,7 @@ tag u16、length u32に続き次の順で格納する。
 
 ## 1487 USB送信記録の接続
 
-version1/tag10の既定形式を実装へ接続した。count=0時の189034byteは変わらない。
+version1/tag10の既定形式を実装へ接続した。count=0時の大きさは189034byte（version 2 では189038byte）。
 送信1件につきcycle u64LE、endpoint u8、byte u8の10byteを追加する。
-必要容量は189034+10×count。容量不足は書込み前に-4307。
+必要容量は189038+10×count。容量不足は書込み前に-4307。
 USBの状態保持registerは従来のdata領域へ含み、実endpoint bank/FIFOは生成しない。

@@ -354,7 +354,7 @@ UDCON=E0、UDINT/UDIEN=E1/E2、UERST=EA、UECONX=EB、UECFG0X/1X=EC/ED、UEIENX=
 
 WDTCSR(60)はWDCEを伴う無効化準備と無効化書込みを受理し、read=0とする従来の起動用近似を維持する。WDCEなしのWDE、またはWDIEの有効化は-4304。watchdog reset/interruptを無操作として続行しない。WDRは無効状態で1cycleの無操作。idle以外のsleepは従来どおり診断停止する。
 
-USB送信記録はresetで0件に戻す。snapshot tag10は既定形式のcount u32と各10byte（cycle u64/endpoint u8/byte u8）を格納し、必要容量は189034+10×件数byteとする。
+USB送信記録はresetで0件に戻す。snapshot tag10は既定形式のcount u32と各10byte（cycle u64/endpoint u8/byte u8）を格納し、必要容量は189038+10×件数byteとする。
 
 ログは`ARDUBOY serial cycle=... ep=... byte=HH`とし診断へ無加工の文字列を混ぜない。headlessは64KiB送信byte上限、満杯は資源エラー。UIは逐次出力し蓄積を抑える。待機が解けないROMはPC/I/O traceで原因を確かめ、根拠なくready bitを増やさない。
 

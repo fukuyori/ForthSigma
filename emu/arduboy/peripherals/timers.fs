@@ -105,7 +105,7 @@ VARIABLE AB@TIMER-GPIO-XT
  t ch com t 17 * 2 + CELLS AB@TIMER-STATE + @ IF 1 XOR THEN AB@TIMER-OUT THEN
  ELSE t ch com AB@TIMER-OUT THEN ;
 : AB@TIMER-ENDPOINTS { t | top com ocr -- }
- t AB@TIMER-PWM? 0= IF EXIT THEN t AB@TIMER-TOP TO top
+ t AB@TIMER-PWM? 0= IF EXIT THEN t AB@TIMER-TOP TO top top 0= IF EXIT THEN
  t 12 AB@TIMER-C 0 DO t I AB@TIMER-COM TO com com 2 >= t I AB@TIMER-CHANNEL-PWM? AND IF
  t I 4 + AB@TIMER-S @ TO ocr
  ocr 0= ocr top = OR IF t I ocr top = com 3 = XOR IF 3 ELSE 2 THEN AB@TIMER-OUT THEN THEN LOOP ;
@@ -140,7 +140,9 @@ VARIABLE AB@TIMER-GPIO-XT
  c t 17 * CELLS AB@TIMER-STATE + !
  c top = t AB@TIMER-ICR-TOP? AND IF TRUE t AB@TIMER-CAPSRC AB@FLAG! THEN
  suppressed 0= IF t 12 AB@TIMER-C 0 DO c t I 4 + AB@TIMER-S @ = IF t I AB@TIMER-MATCH THEN LOOP THEN
- t AB@TIMER-ENDPOINTS REPEAT ;
+ t AB@TIMER-ENDPOINTS
+ \ A buffer transfer to TOP 0 freezes the timer for the rest of these ticks.
+ ticks IF t AB@TIMER-FROZEN? IF 0 TO ticks THEN THEN REPEAT ;
 
 \ Derived scheduling data is excluded from the stable hardware snapshot.
 \ Deadlines use synchronized CPU cycles, -1 for a stopped/gated timer.
