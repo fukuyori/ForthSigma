@@ -278,7 +278,7 @@ PLLCSRのPLLEで同じI/O完了時にPLOCK=1、解除時0。PINDIV/PLLFRQは保�
 
 ADCはADEN AND ADSCで同じI/O完了時に10bit値生成、ADSC clear、ADIF set。ADIEならIRQ。ADIFはW1C、ADLARで左詰め、ADCL→ADCH latchを扱う。ADMUX/ADCSRB/DIDRは選択保持だけで電圧は再現しない。ADATE free runningは非対応診断。乱数は32bit xorshift13/17/5の次状態下位10bit、既定seed=1、AB-SEED!で非0値を指定しresetで同seedへ戻す。自動seed設定はAB-AUTO-SEED（既定偽）の変数で選ぶ。自動seedを選ぶ場合はUI開始時UTIME下位32bit（0なら1）を一度設定し記録する。
 
-SPIはmaster/8bit。SPCRのSPE/MSTR/DORD/CPOL/CPHA/SPR、SPSRのSPI2X/SPIF/WCOL、SPDRを扱う。SPR=0..3は4/16/64/128分周、SPI2Xで半分。SPDR writeから8×除数cycle後完了しSPIFを立てSPIEならIRQ。busy中の再writeはWCOLを立て元転送を維持。SPSRでflagを読み次のSPDRアクセスでSPIF/WCOL clear。MISO=FF。転送中（SPIFが立つ前）のSPCR書込みは、SPIE以外のbit（SPE/DORD/MSTR/CPOL/CPHA/SPR）を変えるものを停止する（datasheetが定めていないため。1487、codexのレビュー）。OLED用はMSB firstのmode0とmode3のみ受理し他の有効転送は停止（SSD1306はSCLK立ち上がりでD7から取り込み、mode0/3はともに立ち上がりで標本化するため同じbyteが届く）。SPE=0時writeはlatchのみ。
+SPIはmaster/8bit。SPCRのSPE/MSTR/DORD/CPOL/CPHA/SPR、SPSRのSPI2X/SPIF/WCOL、SPDRを扱う。SPR=0..3は4/16/64/128分周、SPI2Xで半分。SPDR writeから8×除数cycle後完了しSPIFを立てSPIEならIRQ。busy中の再writeはWCOLを立て元転送を維持。SPSRでflagを読み次のSPDRアクセスでSPIF/WCOL clear。MISO=FF。転送中（SPIFが立つ前）のSPCR書込みは、SPIE以外のbit（SPE/DORD/MSTR/CPOL/CPHA/SPR）を変えるものを停止し、SPSRのSPI2Xを変える書込みも停止する（datasheetが定めていないため。1487、codexのレビュー）。OLED用はMSB firstのmode0とmode3のみ受理し他の有効転送は停止（SSD1306はSCLK立ち上がりでD7から取り込み、mode0/3はともに立ち上がりで標本化するため同じbyteが届く）。SPE=0時writeはlatchのみ。
 
 OLEDはCS=PD6 active-low、DC=PD4（0command/1data）、RESET=PD7 active-low。転送開始時CS/DCを保持し完了時配送する。busy中のCS/DC/RESET変化は非対応タイミング診断。CS highでも完了flagは立つが配送しない。RESET lowはparser/表示制御をresetしRAMを0にする決定的近似。PD1をFX選択として使う転送は対象外である。
 

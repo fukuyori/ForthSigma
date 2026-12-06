@@ -323,3 +323,7 @@ SPI/Timer4を推測で拡張せず、現状の診断を維持した。
 - **利用者の決定（2026-12-06）：転送の途中（SPIF が立つ前）の SPCR の書き込みで、SPIE 以外のビット（SPE/DORD/MSTR/CPOL/CPHA/SPR）を変えるものは -4304 で止める（codex の指摘）。** datasheet に定めがないため。SPIE だけの変更と同じ値の書き込みは受け付ける。AB@SPI-CHECK（生成器→`spi.fs`）、仕様 6.2、試験（mode・分周・SPE・DORD・MSTR の停止、SPIE の受付と割り込み、完了の直前と直後の境界）。passed 75992918 failed 0（既定・`--no-native-code`）。
   - codex のレビュー（`review/spcr-result.md`）：不具合なし。境界と SPIE の割り込みの試験を足した。SPSR の SPI2X の途中の変更も速さを変えるが、今回の決定は SPCR だけなので、次の判断として残す。
   - 影響の確認：core set と SPCR を2か所以上で書く ROM の156本を3秒（`.work/arduboy/1487/spcr-3s/`、時間切れの49本は単独で `spcr-3s-rerun/`）。新しい検査で止まったものは0本。止まったのは Arduminer（既知の data 範囲外、-4303）だけ。
+- **利用者の決定（2026-12-06）：転送の途中の SPSR の書き込みで SPI2X を変えるものも -4304 で止める。** 同じ値の書き込みと、SPIF の後の変更は受け付ける。AB@SPI-CHECK（生成器→`spi.fs`）、仕様 6.2、試験（両方向の停止、同じ値、SPIF の後、完了の直前と直後の境界）。passed 75992925 failed 0（既定・`--no-native-code`）。
+  - codex のレビュー（`review/spi2x-result.md`）：不具合なし。境界の試験を足した。新しい指摘（転送中に DDRB で SCK/MOSI を入力にしても配送する）は tque 1667 として残す。
+  - 影響の確認：SPSR を2か所以上で書く46本を3秒（`.work/arduboy/1487/spi2x-3s/`）。新しい検査で止まったものは0本。止まったのは Arduminer（既知の -4303）だけ。SPSR を1か所だけで書く270本は、普通は起動時に1回書くだけなので流していない。
+- tque：利用者の指示で 1487 の進み具合を auto にし、子タスク 1658〜1670 を作った。1658〜1665 は完了。
