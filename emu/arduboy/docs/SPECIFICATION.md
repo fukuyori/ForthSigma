@@ -201,11 +201,15 @@ IRQは命令完了・周辺イベント反映後、I=1かつflag AND maskが非0
 
 | source | vector（word） |
 | --- | --- |
+| Timer1 CAPT | 0020 |
 | Timer1 COMPA/B/C/OVF | 0022 / 0024 / 0026 / 0028 |
 | Timer0 COMPA/B/OVF | 002A / 002C / 002E |
 | SPI / ADC / EEPROM ready | 0030 / 003A / 003C |
+| Timer3 CAPT | 003E |
 | Timer3 COMPA/B/C/OVF | 0040 / 0042 / 0044 / 0046 |
 | Timer4 COMPA/B/D/OVF | 004C / 004E / 0050 / 0052 |
+
+source の番号は上の表の順（Timer1 COMPA=0 … Timer4 OVF=17）に、1487 で足した Timer1 CAPT=18、Timer3 CAPT=19 を続ける。受け付ける順は vector の小さい順のままとする（Timer1 CAPT が最初、Timer3 CAPT は EEPROM ready の次）。
 
 **参照元の不一致：** Rust `peripherals/mod.rs`と`timer4.rs`のTimer4定数は一致しない。2026-11-28に [avr-libc iom32u4.h](https://github.com/avrdudes/avr-libc/blob/main/include/avr/iom32u4.h) を照合し、COMPA/B/D/OVFのvector番号38/39/40/41を確認した。1vectorが2wordなので上表の004C/004E/0050/0052を採用する。Rustの定数へ合わせて試験期待値を作らない。
 
@@ -260,7 +264,7 @@ normal/fastは0..TOPを上り次tickで0。Timer0/1/3のnormalのOVFは最大値
 
 非PWMのCOM=0切離し/1反転/2clear/3set。PWMのCOM=2は上り一致clear・下り一致set、fastはBOTTOM set・一致clear、COM=3は逆。PWMのCOM=1は、Timer4 channel A だけ受け付ける（1487）。OC4A（PC7）はCOM=2と同じ波形とし、/OC4A（PC6）にその反転を出す（ATmega16U4/32U4 datasheet Table 15-6／15-7。ArduboyTonesの大音量の出し方）。ほかのtimerとTimer4 B/DのPWMのCOM=1は停止する。OCR=0/TOPの端点は0%/100%の定常出力とする。16bit操作はhigh仮置き→lowでcommit、low読出し→high latch。Timer4はTC4H下位2bitを次のlow操作と組み合わせる。TCNT書込み後は直後1timer tickのcompareを抑制。FOCは非PWMの出力だけを変えflagを立てない。
 
-TIFRはW1C、TIMSKはIRQ許可。0/1/3のTOV=bit0、OCFA/B=bit1/2、1/3のOCFC=bit3。4はTOV=bit2、OCFA/B/D=bit6/5/7。capture、Timer4 fault/dead-time、channel B/Dのcomplementary PWM、TCCR4EのOC4OE（PWM6用）は有効化で停止し、DT4は0のみ受理する。TCCR4EのENHC4（enhanced compare/PWM、datasheet 15.6.2）は受け付ける（1487）：OCR4A/B/Dは書いた値を読み返し、比較にはTC4H 3bitと合わせた値を右へ1bitずらした値を使う。LSBによる同じtimer clockの逆側の端での一致（半clockの遅れ）は表さない。OCR4Cは10bitのまま。ENHC4の切替えは、それ以後に書いた値と、次に移される緩衝の値から効く。TCCR4BのPWM4X（datasheet 15.12.2）は受け付け、PWMのchannelのOC4xと/OC4xの出力を両方反転する（1487）。DTPS4は0以外を停止する。DDR出力時はtimer COMがPORTより優先し切離し後はPORTへ戻す。端子経路はOC3A→PC6、/OC4A→PC6、OC1A→PB5、OC4A→PC7、OC4B→PB6、OC4D→PD7、OC0A→PB7、OC0B→PD0とする。
+TIFRはW1C、TIMSKはIRQ許可。0/1/3のTOV=bit0、OCFA/B=bit1/2、1/3のOCFC=bit3。4はTOV=bit2、OCFA/B/D=bit6/5/7。TIFR1/3・TIMSK1/3 の bit5 は ICF・ICIE。ICRn を TOP に使う WGM（8・10・12・14）では ICPn が切り離され、counter が TOP に達した時に ICFn が立つ（ATmega16U4/32U4 datasheet の TIFRn の ICFn、各 mode の節。1487、CyberHack）。CTC（WGM 12）も TOP で ICFn が立ち、次の tick で0へ戻る。ICIE の有効化はこの4つの WGM でだけ受理し、ほかの WGM での有効化と、ICIE が立ったままほかの WGM へ変えることは停止する。端子・analog comparator による capture、ICES/ICNC、ICRn への counter の写しは実装しない。capture、Timer4 fault/dead-time、channel B/Dのcomplementary PWM、TCCR4EのOC4OE（PWM6用）は有効化で停止し、DT4は0のみ受理する。TCCR4EのENHC4（enhanced compare/PWM、datasheet 15.6.2）は受け付ける（1487）：OCR4A/B/Dは書いた値を読み返し、比較にはTC4H 3bitと合わせた値を右へ1bitずらした値を使う。LSBによる同じtimer clockの逆側の端での一致（半clockの遅れ）は表さない。OCR4Cは10bitのまま。ENHC4の切替えは、それ以後に書いた値と、次に移される緩衝の値から効く。TCCR4BのPWM4X（datasheet 15.12.2）は受け付け、PWMのchannelのOC4xと/OC4xの出力を両方反転する（1487）。DTPS4は0以外を停止する。DDR出力時はtimer COMがPORTより優先し切離し後はPORTへ戻す。端子経路はOC3A→PC6、/OC4A→PC6、OC1A→PB5、OC4A→PC7、OC4B→PB6、OC4D→PD7、OC0A→PB7、OC0B→PD0とする。
 
 Rust版の単純wrapやTimer4の「WGM=1はCTC」をコピーしない。Timer4は[Atmel ATmega16U4/32U4 datasheet](https://cdn-shop.adafruit.com/product-files/1086/1086%20datasheet.pdf) のWaveform Generation Mode Bit Description（PWM4x/WGM41..40）に従い、normal/fast/phase-frequencyだけを初期受入れにする。PWM6は対象外である。端点等の適合は実装試験で確認する。※推測：この集合で全ゲームを扱えるとは限らない。非対応modeが出たらtraceを根拠に追加を判断する。
 

@@ -18,15 +18,19 @@ def oracle(t,m,cycles):
   top={1:255,2:511,3:1023,5:255,6:511,7:1023,4:5,9:5,11:5,15:5,8:7,10:7,12:7,14:7}.get(m,65535)
   phase=m in (1,2,3,8,9,10,11);pwm=m not in (0,4,12)
  c=0;direction=1;flags=0
+ icrtop=t in (1,2) and m in (8,10,12,14)  # datasheet TIFRn ICFn: set when the counter reaches an ICRn TOP
  ocr=[5,3] if t==0 else [5,3,4]
  for _ in range(cycles):
   if phase:
    c+=direction
-   if c==top:direction=-1
+   if c==top:
+    direction=-1
+    if icrtop:flags|=32
    if c==0:direction=1;flags|=4 if t==3 else 1
   else:
    c+=1
    if c==top and (t==3 or pwm):flags|=4 if t==3 else 1
+   if c==top and icrtop:flags|=32
    if c>top:
     c=0
     if t!=3 and not pwm and top==(255 if t==0 else 65535):flags|=1

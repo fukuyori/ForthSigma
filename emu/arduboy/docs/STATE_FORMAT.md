@@ -1,12 +1,12 @@
-# 検査snapshot version 1
+# 検査snapshot version 2
 
 整数はlittle endian。比較用であり機械へ復元するAPIはない。host pointer、padding、decode cache、bus trace、xtは含めない。AB-SNAPSHOTの容量不足は同期や書込みの前に-4307。
 
-固定サイズは **189034 byte**（USB記録0件の場合）。
+固定サイズは **189038 byte**（USB記録0件の場合）。
 
 | offset | 内容 | 幅byte |
 | ---: | --- | ---: |
-| 0 | version=1 | 4 |
+| 0 | version=2 | 4 |
 | 4 | PC | 2 |
 | 6 | SP | 2 |
 | 8 | SREG | 1 |
@@ -32,22 +32,22 @@ tag u16、length u32に続き次の順で格納する。
 - `AB@STATE-SEED`: 4 byte。
 - `AB@STATE-BUTTONS`: 1 byte。
 
-## tag 2（header offset 37695、payload 60 byte）
+## tag 2（header offset 37695、payload 64 byte）
 
 tag u16、length u32に続き次の順で格納する。
 
 - `AB@IRQ-LAST`: 8 byte。
 - `AB@IRQ-CLK-WINDOW`: 8 byte。
 - `AB@IRQ-WDT-WINDOW`: 8 byte。
-- flags[18]、masks[18]: 各u8、真=1。source順は仕様4.3。
+- flags[20]、masks[20]: 各u8、真=1。source順は仕様4.3（18・19は Timer1・Timer3 の CAPT。version 2 で追加）。
 
-## tag 3（header offset 37761、payload 544 byte）
+## tag 3（header offset 37765、payload 544 byte）
 
 tag u16、length u32に続き次の順で格納する。
 
 - Timer0/1/3/4順、各17個のu64。count、分周残余、descending、compare抑制、反映済みOCR A/B/C(D)、buffer A/B/C(D)、dirty mask、ICR/TOP、high-write、high-read、output latch、TOP buffer、pending-wrap。
 
-## tag 4（header offset 38311、payload 7 byte）
+## tag 4（header offset 38315、payload 7 byte）
 
 tag u16、length u32に続き次の順で格納する。
 
@@ -56,7 +56,7 @@ tag u16、length u32に続き次の順で格納する。
 - `AB@ADC-LOCK`: 1 byte。
 - `AB-AUTO-SEED`: 1 byte。
 
-## tag 5（header offset 38324、payload 131128 byte）
+## tag 5（header offset 38328、payload 131128 byte）
 
 tag u16、length u32に続き次の順で格納する。
 
@@ -69,7 +69,7 @@ tag u16、length u32に続き次の順で格納する。
 - `AB@SPI-READ-FLAGS`: 8 byte。
 - 4096 slot、slot番号順。各slotはcompletion-cycle、byte、CS、DCの各u64。未使用slotは0。slotは累積count AND 4095で選ぶ。
 
-## tag 6（header offset 169458、payload 48 byte）
+## tag 6（header offset 169462、payload 48 byte）
 
 tag u16、length u32に続き次の順で格納する。
 
@@ -80,20 +80,20 @@ tag u16、length u32に続き次の順で格納する。
 - `AB@EE-BYTE`: 8 byte。
 - `AB@EE-MODE`: 8 byte。
 
-## tag 7（header offset 169512、payload 200 byte）
+## tag 7（header offset 169516、payload 200 byte）
 
 tag u16、length u32に続き次の順で格納する。
 
 - 25個のu64: mode、column、page、column-start、column-end、page-start、page-end、start-line、offset、on、invert、segment-remap、COM-reverse、all-on、contrast、pump、clock、precharge、COM-pins、VCOMH、command、remaining-arguments、argument-index、argument0、予約0。
 
-## tag 8（header offset 169718、payload 6 byte）
+## tag 8（header offset 169722、payload 6 byte）
 
 tag u16、length u32に続き次の順で格納する。
 
 - `AB@GPIO-LEDS`: 1 byte。
 - 実効PIN B/C/D/E/F: 各u8。LEDはbit0=R、1=G、2=B、3=TX、4=RX、点灯=1。
 
-## tag 9（header offset 169730、payload 19288 byte）
+## tag 9（header offset 169734、payload 19288 byte）
 
 tag u16、length u32に続き次の順で格納する。
 
@@ -110,7 +110,7 @@ tag u16、length u32に続き次の順で格納する。
 - `AB@SOUND-COUNT`: 8 byte。
 - 末尾19200 byte: queueを読出し順にs16LEで並べ、未使用slotを0埋め。物理headは含めない。AREA/LEVELはtwo's complement s64。他はu64。FULLは満杯chunkの自動回収回数、UNDERRUNSはheadlessでは常に0。DRAINED/HASHは自動回収分のみ（FNV-1a32、s16LEのbyte順）。AB-PCM-READで取り出した分は呼出側が所有する。
 
-## tag 10（header offset 189024、payload 4 byte）
+## tag 10（header offset 189028、payload 4 byte）
 
 tag u16、length u32に続き次の順で格納する。
 

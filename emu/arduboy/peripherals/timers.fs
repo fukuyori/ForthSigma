@@ -55,14 +55,23 @@ VARIABLE AB@TIMER-GPIO-XT
 : AB@TIMER-SOURCE ( t ch -- source ) SWAP 10 AB@TIMER-C + ;
 : AB@TIMER-FLAG ( t ch -- ) AB@TIMER-SOURCE TRUE SWAP AB@FLAG! ;
 : AB@TIMER-OVERFLOW ( t -- ) DUP 12 AB@TIMER-C AB@TIMER-FLAG ;
+\ Timer1/3 CAPT (1487, datasheet TIFRn ICFn): with ICRn as TOP (WGM 8/10/12/14) ICPn is
+\ disconnected and ICFn is set when the counter reaches TOP. Pin capture is not modelled.
+: AB@TIMER-CAPSRC ( t -- source ) 1 = IF 18 ELSE 19 THEN ;
+: AB@TIMER-ICR-TOP? { t | m -- flag }
+ t 1 = t 2 = OR 0= IF FALSE EXIT THEN t AB@TIMER-MODE TO m
+ m 8 = m 10 = OR m 12 = OR m 14 = OR ;
 : AB@TIMER-IRQ-READ { t masks | result storage -- value }
  0 TO result masks IF AB@STATE-MASKS ELSE AB@STATE-FLAGS THEN TO storage
  t 12 AB@TIMER-C 0 DO storage t I AB@TIMER-SOURCE CELLS + @ IF result t I AB@TIMER-BIT OR TO result THEN LOOP
- storage t t 12 AB@TIMER-C AB@TIMER-SOURCE CELLS + @ IF result t AB@TIMER-OVBIT OR TO result THEN result ;
+ storage t t 12 AB@TIMER-C AB@TIMER-SOURCE CELLS + @ IF result t AB@TIMER-OVBIT OR TO result THEN
+ t 1 = t 2 = OR IF storage t AB@TIMER-CAPSRC CELLS + @ IF result 32 OR TO result THEN THEN result ;
 : AB@TIMER-IRQ-WRITE { value t masks -- }
  t 12 AB@TIMER-C 1+ 0 DO
  I t 12 AB@TIMER-C = IF t AB@TIMER-OVBIT ELSE t I AB@TIMER-BIT THEN value AND
- masks IF 0<> t I AB@TIMER-SOURCE AB@MASK! ELSE IF 0 t I AB@TIMER-SOURCE AB@FLAG! THEN THEN LOOP ;
+ masks IF 0<> t I AB@TIMER-SOURCE AB@MASK! ELSE IF 0 t I AB@TIMER-SOURCE AB@FLAG! THEN THEN LOOP
+ t 1 = t 2 = OR IF value 32 AND
+ masks IF 0<> t AB@TIMER-CAPSRC AB@MASK! ELSE IF 0 t AB@TIMER-CAPSRC AB@FLAG! THEN THEN THEN ;
 : AB@TIMER-FROZEN? ( t -- flag ) DUP AB@TIMER-PWM? IF AB@TIMER-TOP 0= ELSE DROP FALSE THEN ;
 \ A PWM TOP of 0 is outside the datasheet (minimum 2-bit resolution). Games pass through it for a few
 \ cycles while writing WGM before ICR/OCR, so the counter simply stops until TOP is nonzero.
@@ -108,6 +117,7 @@ VARIABLE AB@TIMER-GPIO-XT
  t 12 AB@TIMER-C 0 DO t I 4 + AB@TIMER-S @ TO ocr
  t 17 * 2 + CELLS AB@TIMER-STATE + @ IF c ocr - ELSE ocr c - THEN
  DUP 0> ocr top <= AND IF distance MIN TO distance ELSE DROP THEN LOOP
+ t AB@TIMER-ICR-TOP? t 17 * 2 + CELLS AB@TIMER-STATE + @ 0= AND c top < AND IF top c - distance MIN TO distance THEN
  t 17 * 3 + CELLS AB@TIMER-STATE + @ IF 1 TO distance THEN distance ;
 : AB@TIMER-TICKS { ticks t | step c top phase suppressed m -- }
  BEGIN ticks 0> WHILE t AB@TIMER-DIST ticks MIN TO step ticks step - TO ticks
@@ -128,6 +138,7 @@ VARIABLE AB@TIMER-GPIO-XT
  t AB@TIMER-PWM? IF t 0<> t 3 <> AND IF t AB@TIMER-BUFFER THEN t 12 AB@TIMER-C 0 DO
  t I AB@TIMER-CHANNEL-PWM? IF t I t I AB@TIMER-COM DUP 2 >= IF 1 XOR THEN AB@TIMER-OUT THEN LOOP THEN THEN THEN
  c t 17 * CELLS AB@TIMER-STATE + !
+ c top = t AB@TIMER-ICR-TOP? AND IF TRUE t AB@TIMER-CAPSRC AB@FLAG! THEN
  suppressed 0= IF t 12 AB@TIMER-C 0 DO c t I 4 + AB@TIMER-S @ = IF t I AB@TIMER-MATCH THEN LOOP THEN
  t AB@TIMER-ENDPOINTS REPEAT ;
 
@@ -173,7 +184,7 @@ VARIABLE AB@TIMER-NOW
  role CASE 3 OF 255 ENDOF 4 OF 223 ENDOF 5 OF 224 ENDOF 255 SWAP ENDCASE ;
 : AB@TIMER-CHECK { value address | t role m old -- }
  AB@TIMER-MAP address CELLS + @ TO t AB@TIMER-ROLE address CELLS + @ TO role
- role 2 = t 1 = t 2 = OR AND value 32 AND 0<> AND IF -4304 AB@BUS-FAIL THEN
+ role 2 = t 1 = t 2 = OR AND value 32 AND 0<> AND IF t AB@TIMER-ICR-TOP? 0= IF -4304 AB@BUS-FAIL THEN THEN
  role 3 8 WITHIN IF
  value t role AB@TIMER-REGMASK AND TO value
  address AB@TIMER-OVERRIDE ! value AB@TIMER-OVALUE ! t AB@TIMER-MODE TO m
@@ -184,6 +195,8 @@ VARIABLE AB@TIMER-NOW
  address t 1 AB@TIMER-C = value 7 AND 5 > AND OR
  t 0<> address t 1 AB@TIMER-C = AND value 192 AND 0<> AND OR THEN
  IF -1 AB@TIMER-OVERRIDE ! -4304 AB@BUS-FAIL THEN
+ t 1 = t 2 = OR IF AB@STATE-MASKS t AB@TIMER-CAPSRC CELLS + @ t AB@TIMER-ICR-TOP? 0= AND
+ IF -1 AB@TIMER-OVERRIDE ! -4304 AB@BUS-FAIL THEN THEN
  t AB@TIMER-PWM? IF t 12 AB@TIMER-C 0 DO t I AB@TIMER-COM 1 = t I AB@TIMER-CHANNEL-PWM? AND IF -1 AB@TIMER-OVERRIDE ! -4304 AB@BUS-FAIL THEN LOOP THEN
  -1 AB@TIMER-OVERRIDE ! THEN ;
 : AB@TIMER-OWNED ( t -- mask )

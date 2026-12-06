@@ -279,3 +279,8 @@ SPI/Timer4を推測で拡張せず、現状の診断を維持した。
 - **利用者の決定（2026-12-06）：PWM の TOP=0 で停止せず、TOP が0でなくなるまで timer を止める。** `generate-peripherals.py` に AB@TIMER-FROZEN?（PWM かつ TOP=0）を足し、AB@TIMER-DIV がそのとき0（clock なしと同じ）を返す。TOP=0 を停止にしていた2か所の検査（ICR/OCR の low の書込み、制御 register の書込み）を外した。試験 AB@TEST-BAD-ZERO-TOP を、HP35boy・CyberHack の順番で書いて数えないこと、ICR1 を書くと数え、0に戻すとそこで止まることを確かめる AB@TEST-ZERO-TOP に置き換えた。passed 75992713 failed 0（既定・`--no-native-code`）。
   - HP35boy は3秒を完走し、電卓の画面が出る。
   - CyberHack は先へ進み、cycle 440207 の TIMSK1=21（ICIE1・TOIE1）で停止（仕様 6.2 は capture の有効化を停止としている）。WGM1=1010（phase correct、TOP=ICR1）。datasheet の TIFR1 の ICF1 の説明では、ICR1 を TOP に使う動作では counter が TOP に達した時に ICF1 が立つ。CyberHack は TIMER1_CAPT の処理（0x2C1D）を持ち、これを周期の割込みとして使っていると見られる。
+- **利用者の決定（2026-12-06）：ICR を TOP に使う WGM でだけ Timer1/3 の CAPT を受け付け、counter が TOP に達した時に ICF を立てる。** 根拠は ATmega16U4/32U4 datasheet（Atmel-7766J、04/2016。利用者の許可を得て取り直した）の TIFRn の ICFn の説明「ICRn が TOP のとき、counter が TOP に達すると ICFn が立つ」と、CTC・fast PWM・phase correct・phase and frequency correct の各節。
+  - 割込みの source を18→20に増やし（18＝Timer1 CAPT、vector 0020。19＝Timer3 CAPT、vector 003E）、AB@CPU-PENDING で vector の順を保つ（`generate-cpu.py`）。`state.fs`、`generate-peripherals.py`（TIFR/TIMSK の bit5、TOP での ICF、CTC で TOP に止まる距離、ほかの WGM での停止）。
+  - 検査 snapshot を version 2 にした（flags・masks が20個、189038 byte）。`docs/STATE_FORMAT.md` の offset を直した。
+  - 試験：AB@TEST-CAPTURE-TOP を追加。1485 の独立 oracle（`generate-peripheral-tests.py`）に ICF を足し、WGM 8/10/12/14 の期待値が +32。pending の順の試験、snapshot の版・大きさの試験を直した。passed 75992758 failed 0（既定・`--no-native-code`）。
+  - CyberHack は3秒を完走し、起動画面（PRESS PLAY ON TAPE）が出る。約200万 cycle の間に CAPT の vector へ480回入り、間隔は約4060 cycle（phase correct、ICR1=FF、clk/8 の周期 4080 cycle）。
