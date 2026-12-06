@@ -306,3 +306,4 @@ SPI/Timer4を推測で拡張せず、現状の診断を維持した。
 - SPI mode3（`6cc5a95`）：転送中の SPCR の書き換え（mode や分周の変更）を検査していない（以前からの漏れ）。
 - `632b461` の codex のレビュー（`review/fix1-result.md`）：新たな重要な指摘なし。
 - **利用者の決定（2026-12-06）：TOP=0 で止まっている間の OCR の書き込みは、buffer を待たずにすぐ移す。** TOP=0 では counter が常に TOP かつ BOTTOM にあるので、実機でも次の timer clock で移るはず。これで OCR を TOP にする mode（Timer1/3 の WGM 15 など、Timer0 の WGM 5/7、Timer4 の OCR4C）も抜けられる。`AB@TIMER-THAW`（生成器→`timers.fs`）、仕様 6.1、試験（Timer1 WGM15、Timer0 WGM7、Timer4 fast PWM の OCR4C）。passed 75992847 failed 0（既定・`--no-native-code`）。直す前の timers.fs では新しい試験が失敗する（TCNT1 が 0 のまま）。arduboy-long の中央値は前後とも 1.28秒、PC と hash は同じ。
+  - codex のレビュー（`review/thaw-result.md`）：抜けた直後に端の出力（OCR=TOP の 100% duty など）を更新していなかった。AB@TIMER-THAW で buffer の後に AB@TIMER-ENDPOINTS を呼ぶよう直し、COM1A=2・OCR1A=TOP・clock なしで出力 latch が 1 になる試験を足した。passed 75992848 failed 0（既定・`--no-native-code`）。直す前では失敗する。

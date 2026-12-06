@@ -209,7 +209,7 @@ VARIABLE AB@TIMER-NOW
  0 OVER 12 AB@TIMER-C 0 DO OVER I AB@TIMER-COM IF 1 I LSHIFT OR THEN LOOP NIP ;
 \ With TOP 0 the counter is always at TOP and BOTTOM, so a buffered OCR write is taken at once;
 \ an OCR used as TOP can then end the freeze.
-: AB@TIMER-THAW ( t -- ) DUP AB@TIMER-FROZEN? IF AB@TIMER-BUFFER ELSE DROP THEN ;
+: AB@TIMER-THAW ( t -- ) DUP AB@TIMER-FROZEN? IF DUP AB@TIMER-BUFFER AB@TIMER-ENDPOINTS ELSE DROP THEN ;
 : AB@TIMER-WRITE-INNER { value address | t role field combined pwm owned -- }
  AB@TIMER-MAP address CELLS + @ TO t AB@TIMER-ROLE address CELLS + @ TO role
  role 3 8 WITHIN IF t AB@TIMER-OWNED TO owned THEN
