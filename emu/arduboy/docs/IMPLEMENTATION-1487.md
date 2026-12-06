@@ -260,3 +260,8 @@ SPI/Timer4を推測で拡張せず、現状の診断を維持した。
 - **画面の向き**：AB-FRAMEBUFFER は SSD1306 の chip から見た向き（A1・C8 を仕様書どおりに適用）。Arduboy のゲームは起動時に A1・C8 を送り、実機は panel を180度回して付けているので、PNG は全部が180度回って見える。180度回すと、40枚すべてがタイトル・menu・遊んでいる画面として正しく見える。
 - Tiny 以外にも遅い ROM がある：Bangi・Helii・Ardu-man・Nohzdyve・Galaxion は10秒に約15〜37分かかる。
 - **利用者の決定（2026-12-06）：AB-FRAMEBUFFER は Arduboy の実機で人が見る向きの画面を返す。** `ssd1306.fs` の AB-FRAMEBUFFER は、画面の(x,y)に panel の(127−x,63−y)を置く。AB@OLED-PIXEL と GDDRAM は panel の座標のまま。仕様書 6.4、`tests/roms/display-sound.md`、`tests/test-devices.fs` の期待 index を画面の向きに直した。試験は fast 版の既定と `--no-native-code` で passed 75992706 failed 0。1943 のタイトルが正立して出ることを確かめた。`core-10s/` の raw・PNG は直す前の向き（180度回って見える）。
+- 残った3本を、0.5秒ごとの画面で確かめた（`.work/arduboy/1487/timeline.py OUTDIR ROM "秒:mask,…" "秒,…"`、結果は `.work/arduboy/1487/tl/`）。3本ともエミュレータの不具合ではなく、入力の時刻とゲームの進み方による。
+  - Ardu-Racer：3秒の A で Level 1 の画面へ進み、5秒の B でタイトルへ戻る。7秒の Right はタイトルの menu では効かない。
+  - Nohzdyve：起動の演出（作者表示 → PLEASE WAIT … IS LOADING → 顔の絵）が約10秒続き、10秒でやっと ACCEPT/REFUSE が出る。入力はすべて演出の間だった。
+  - Helii：3秒の A で始まる。A を離すとヘリが落ち、約5.5秒でぶつかる。そのあとは得点の表示が点滅する画面になる（10秒の画面は点滅の消えている時）。
+- これで core set 20本の受け入れ確認は、40回すべて完走、画面はすべて正しい、入力で進まなかった3本も理由がわかった、とする。
