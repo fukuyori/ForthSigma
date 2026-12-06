@@ -197,6 +197,8 @@ VARIABLE AB@TIMER-NOW
  t 3 = IF m 2 > IF -1 AB@TIMER-OVERRIDE ! -4304 AB@BUS-FAIL THEN
  address 193 = value 48 AND 0<> AND address 196 = value 191 AND 0<> AND OR
  address 195 = value 252 AND 0<> AND OR
+ \ Turning ENHC4 off with a buffered OCR4A/B/D pending: the active value's LSB is not kept.
+ address 196 = value 64 AND 0= AND AB@TIMER-ENHANCED? AND 3 10 AB@TIMER-S @ 7 AND 0<> AND OR
  ELSE t 0= IF m 4 = m 6 = OR ELSE m 13 = THEN
  address t 1 AB@TIMER-C = value 7 AND 5 > AND OR
  t 0<> address t 1 AB@TIMER-C = AND value 192 AND 0<> AND OR THEN
@@ -209,8 +211,14 @@ VARIABLE AB@TIMER-NOW
  0 OVER 12 AB@TIMER-C 0 DO OVER I AB@TIMER-COM IF 1 I LSHIFT OR THEN LOOP NIP ;
 \ With TOP 0 the counter is always at TOP and BOTTOM, so a buffered OCR write is taken at once;
 \ an OCR used as TOP can then end the freeze.
+\ ENHC4 changes how the same OCR4A/B/D values are read (15.6.2), at once. Without a pending
+\ buffer the active value is the last write; with one, turning ENHC4 on shifts the active value.
+: AB@TIMER-REENHANCE { was -- }
+ 3 0 DO 3 10 AB@TIMER-S @ 1 I LSHIFT AND IF
+  was 0= AB@TIMER-ENHANCED? AND IF 3 I 4 + AB@TIMER-S DUP @ 1 RSHIFT SWAP ! THEN
+ ELSE 3 I 7 + AB@TIMER-S @ 3 AB@TIMER-TRUE 3 I 4 + AB@TIMER-S ! THEN LOOP ;
 : AB@TIMER-THAW ( t -- ) DUP AB@TIMER-FROZEN? IF DUP AB@TIMER-BUFFER AB@TIMER-ENDPOINTS ELSE DROP THEN ;
-: AB@TIMER-WRITE-INNER { value address | t role field combined pwm owned -- }
+: AB@TIMER-WRITE-INNER { value address | t role field combined pwm owned enh -- }
  AB@TIMER-MAP address CELLS + @ TO t AB@TIMER-ROLE address CELLS + @ TO role
  role 3 8 WITHIN IF t AB@TIMER-OWNED TO owned THEN
  role 1 = IF value t FALSE AB@TIMER-IRQ-WRITE EXIT THEN
@@ -238,7 +246,8 @@ VARIABLE AB@TIMER-NOW
  IF t I t I AB@TIMER-COM AB@TIMER-OUT THEN THEN LOOP
  t 3 = IF role 5 = IF value 13 AND ELSE value 243 AND THEN TO value ELSE t 0= IF value 15 AND TO value ELSE 0 TO value THEN THEN THEN
  t 3 = role 4 = AND value 64 AND 0<> AND IF 0 t 1 AB@TIMER-S ! value 191 AND TO value THEN
- -1 AB@TIMER-OVERRIDE ! t AB@TIMER-PWM? TO pwm value address AB@BUS-RAW!
+ -1 AB@TIMER-OVERRIDE ! t AB@TIMER-PWM? TO pwm AB@TIMER-ENHANCED? TO enh value address AB@BUS-RAW!
+ address 196 = IF enh AB@TIMER-REENHANCE THEN
  pwm t AB@TIMER-PWM? 0= AND IF t AB@TIMER-BUFFER THEN
  t AB@TIMER-PWM? 0= IF 0 t 16 AB@TIMER-S ! THEN
  t AB@TIMER-PHASE? 0= IF 0 t 2 AB@TIMER-S ! THEN t AB@TIMER-ENDPOINTS
