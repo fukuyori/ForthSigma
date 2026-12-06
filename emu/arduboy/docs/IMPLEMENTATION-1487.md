@@ -319,3 +319,7 @@ SPI/Timer4を推測で拡張せず、現状の診断を維持した。
 - `a1533e7` の codex の確認（`review/pc6b-result.md`）：重要な指摘なし。
 - **利用者の決定（2026-12-06）：TCCR4C の bit7..4（COM4A1S/0S・COM4B1S/0S）は、TCCR4A の今の COM4A/COM4B と同じ値の書き込みだけ受け付け、違えば -4304 で止める。読むと TCCR4A の COM4A/COM4B を返す（codex の指摘）。** datasheet 15.12.3 は「shadow bits」・R/W とだけ書き、書いた時に TCCR4A が変わるかを書いていない。同じ値ならどちらの解釈でも結果は同じ。今までは黙って捨てていたので、TCCR4C 経由で PC6 の停止を通り抜けられた。AB@TIMER-CHECK と AB@TIMER-READ（生成器→`timers.fs`）、仕様 6.1、試験 `AB@TEST-T4-SHADOW`。既存の FOC の試験は COM4A=01 のまま shadow を 0 で書いていたので、shadow に 64 を足した。passed 75992898 failed 0（既定・`--no-native-code`）。Timer4 を使う5本は3秒を完走（`.work/arduboy/1487/shadow-3s/`）。arduboy-long の中央値 1.27秒→1.28秒（ばらつきの範囲）、PC と hash は同じ。
   - codex のレビュー（`review/shadow-result.md`）：不具合なし。COM4B の場合（TCCR4A=32 で 32 は受理、0 は停止、読むと 32）と、停止の後に override が戻ることの試験を足した。passed 75992903 failed 0（既定・`--no-native-code`）。
+- `9bed074` の後、shadow の codex の確認の指摘には同じ commit で対応済み。
+- **利用者の決定（2026-12-06）：転送の途中（SPIF が立つ前）の SPCR の書き込みで、SPIE 以外のビット（SPE/DORD/MSTR/CPOL/CPHA/SPR）を変えるものは -4304 で止める（codex の指摘）。** datasheet に定めがないため。SPIE だけの変更と同じ値の書き込みは受け付ける。AB@SPI-CHECK（生成器→`spi.fs`）、仕様 6.2、試験（mode・分周・SPE・DORD・MSTR の停止、SPIE の受付と割り込み、完了の直前と直後の境界）。passed 75992918 failed 0（既定・`--no-native-code`）。
+  - codex のレビュー（`review/spcr-result.md`）：不具合なし。境界と SPIE の割り込みの試験を足した。SPSR の SPI2X の途中の変更も速さを変えるが、今回の決定は SPCR だけなので、次の判断として残す。
+  - 影響の確認：core set と SPCR を2か所以上で書く ROM の156本を3秒（`.work/arduboy/1487/spcr-3s/`、時間切れの49本は単独で `spcr-3s-rerun/`）。新しい検査で止まったものは0本。止まったのは Arduminer（既知の data 範囲外、-4303）だけ。
