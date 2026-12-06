@@ -265,3 +265,14 @@ SPI/Timer4を推測で拡張せず、現状の診断を維持した。
   - Nohzdyve：起動の演出（作者表示 → PLEASE WAIT … IS LOADING → 顔の絵）が約10秒続き、10秒でやっと ACCEPT/REFUSE が出る。入力はすべて演出の間だった。
   - Helii：3秒の A で始まる。A を離すとヘリが落ち、約5.5秒でぶつかる。そのあとは得点の表示が点滅する画面になる（10秒の画面は点滅の消えている時）。
 - これで core set 20本の受け入れ確認は、40回すべて完走、画面はすべて正しい、入力で進まなかった3本も理由がわかった、とする。
+
+## 2026-12-06 まだ止まる8本の原因
+
+止まった命令の前後を `.work/arduboy/1487/avrdis.py ROM 語番地 [前] [後]`（小さな逆アセンブラ）で読んだ。
+
+| 種類 | ROM | 原因 |
+| --- | --- | --- |
+| Timer1 の PWM の TOP=0 | HP35boy、CyberHack | 初期化で TCCR1B（WGM13=1）を先に書き、その数命令後に ICR1 を書く順番。HP35boy は TCCR1B=10（clock なし）の後に TCCR1A=0。CyberHack は TCCR1A=F2、TCCR1B=12（clk/8）の約6 cycle 後に ICR1=00FF。TOP=0 の時間は数 cycle だけ。今は TOP=0 の PWM の設定を書いた時点で停止する |
+| OLED の command 2E | TTyGO、Little Rook Chess | SPI の転送の完了時に、SSD1306 が command 2E（Deactivate scroll）で停止（`ARDUBOY OLED byte=46`）。仕様 6.4 は scroll 26..2F を停止としている。SPSR の待ちループは、転送の完了がそこで起きるだけ |
+| SPI mode3 | Starduino、Starduino Turbo | SPCR=5C（CPOL=1、CPHA=1）で SPDR を書いて停止。仕様 6.2 は OLED に mode0 だけを受理 |
+| data 範囲外 | Ardynia、Arduminer | Ardynia：`sts 0x18C6,r28`（r28=FF）。番地が命令に埋め込まれた定数で、ゲームの不具合。Arduminer：`ldd r24,Z+0`、Z=0x08C7＋（32bit 値 mod 20000）。0x08C7 から2万バイトの範囲を読むので、SRAM の外（0x286F）を読む。どちらも実機でどうなるかは datasheet に書かれていない |
