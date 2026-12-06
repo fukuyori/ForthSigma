@@ -276,3 +276,6 @@ SPI/Timer4を推測で拡張せず、現状の診断を維持した。
 | OLED の command 2E | TTyGO、Little Rook Chess | SPI の転送の完了時に、SSD1306 が command 2E（Deactivate scroll）で停止（`ARDUBOY OLED byte=46`）。仕様 6.4 は scroll 26..2F を停止としている。SPSR の待ちループは、転送の完了がそこで起きるだけ |
 | SPI mode3 | Starduino、Starduino Turbo | SPCR=5C（CPOL=1、CPHA=1）で SPDR を書いて停止。仕様 6.2 は OLED に mode0 だけを受理 |
 | data 範囲外 | Ardynia、Arduminer | Ardynia：`sts 0x18C6,r28`（r28=FF）。番地が命令に埋め込まれた定数で、ゲームの不具合。Arduminer：`ldd r24,Z+0`、Z=0x08C7＋（32bit 値 mod 20000）。0x08C7 から2万バイトの範囲を読むので、SRAM の外（0x286F）を読む。どちらも実機でどうなるかは datasheet に書かれていない |
+- **利用者の決定（2026-12-06）：PWM の TOP=0 で停止せず、TOP が0でなくなるまで timer を止める。** `generate-peripherals.py` に AB@TIMER-FROZEN?（PWM かつ TOP=0）を足し、AB@TIMER-DIV がそのとき0（clock なしと同じ）を返す。TOP=0 を停止にしていた2か所の検査（ICR/OCR の low の書込み、制御 register の書込み）を外した。試験 AB@TEST-BAD-ZERO-TOP を、HP35boy・CyberHack の順番で書いて数えないこと、ICR1 を書くと数え、0に戻すとそこで止まることを確かめる AB@TEST-ZERO-TOP に置き換えた。passed 75992713 failed 0（既定・`--no-native-code`）。
+  - HP35boy は3秒を完走し、電卓の画面が出る。
+  - CyberHack は先へ進み、cycle 440207 の TIMSK1=21（ICIE1・TOIE1）で停止（仕様 6.2 は capture の有効化を停止としている）。WGM1=1010（phase correct、TOP=ICR1）。datasheet の TIFR1 の ICF1 の説明では、ICR1 を TOP に使う動作では counter が TOP に達した時に ICF1 が立つ。CyberHack は TIMER1_CAPT の処理（0x2C1D）を持ち、これを周期の割込みとして使っていると見られる。
