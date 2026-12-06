@@ -322,11 +322,12 @@ GDDRAMは1024byte、index=page×128+column、bit0がpage上側。向き等を適
 | C0 / C8 | 0 | COM normal / reverse |
 | D3 | 1 | offset0..63 |
 | D5 / D9 / DA / DB | 1 | clock/precharge/COM/VCOMHを保持する近似 |
+| 2E | 0 | deactivate scroll（何もしない） |
 | E3 | 0 | NOP |
 
 上位column指定18..1Fは128..255を指すため、128columnの本モデルでは範囲外診断とする。
 
-引数待ちはbyte間・CS解除を越えて保持する。引数待ちにDC=1が来たらエラー。未知command、scroll26..2F、範囲外引数はbyteとparser位置を示して停止。D5/D9/DA/DBは1byte保持だけで電気的効果なしと明示した例外である。
+引数待ちはbyte間・CS解除を越えて保持する。引数待ちにDC=1が来たらエラー。未知command、scroll26..2F（2Eを除く）、範囲外引数はbyteとparser位置を示して停止。2E（Deactivate scroll、引数なし。SSD1306 Rev 1.5 の 10.2.3）は受け付けて何もしない。scrollを始める command を受け付けないので、scrollが動いていることはなく、止める command は表示もRAMも変えない（1487、TTyGO・Little Rook Chess）。D5/D9/DA/DBは1byte保持だけで電気的効果なしと明示した例外である。
 
 horizontalはcolumn増加、end後startへ戻しpage増加。verticalはpageを先に増加。page modeはcolumnだけ0..127でwrap。画素(x,y)はA1ならc=127−x、A0ならc=x、C8ならv=63−y、C0ならv=y、r=(v+start-line−offset) mod64を読む。all-onでRAMの代わりに1、次にinvert、offなら最終0。この順序を期待式とする。contrast/pumpでRAMを消さない。
 
