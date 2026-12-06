@@ -284,3 +284,4 @@ SPI/Timer4を推測で拡張せず、現状の診断を維持した。
   - 検査 snapshot を version 2 にした（flags・masks が20個、189038 byte）。`docs/STATE_FORMAT.md` の offset を直した。
   - 試験：AB@TEST-CAPTURE-TOP を追加。1485 の独立 oracle（`generate-peripheral-tests.py`）に ICF を足し、WGM 8/10/12/14 の期待値が +32。pending の順の試験、snapshot の版・大きさの試験を直した。passed 75992758 failed 0（既定・`--no-native-code`）。
   - CyberHack は3秒を完走し、起動画面（PRESS PLAY ON TAPE）が出る。約200万 cycle の間に CAPT の vector へ480回入り、間隔は約4060 cycle（phase correct、ICR1=FF、clk/8 の周期 4080 cycle）。
+  - 速さ：arduboy-long（`.work/arduboy/1609/long.fs`、1943 を400万 cycle）を、今日の timer の変更の前（`511ffc5` の emu）と比べた。PC と GDDRAM の hash は同じ。この Linux の機械は perf が使えない（perf_event_paranoid=4）ので時間で比べ、5回ずつの中央値は 1.277秒→1.281秒（+0.35%、ばらつきの範囲）。
