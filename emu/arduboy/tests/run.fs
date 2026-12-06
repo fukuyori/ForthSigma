@@ -9,7 +9,7 @@ VARIABLE AB@TEST-NAME VARIABLE AB@TEST-NAME-N
  ." expected=" expected . ." actual=" actual . CR -4399 THROW THEN ;
 : AB@TEST-GROUP { xt a n -- }
  a AB@TEST-NAME ! n AB@TEST-NAME-N !
- xt CATCH ?DUP IF 1 AB@TEST-FAILED +! ." group error=" . CR
+ xt CATCH ?DUP IF 1 AB@TEST-FAILED +! ." group error=" . a n TYPE CR
  ELSE ." PASS " a n TYPE CR THEN ;
 : AB@TEST-WORD! ( word wordaddress -- )
  2 * AB@STATE-FLASH + >R DUP 255 AND R@ C! 8 RSHIFT R> 1+ C! ;

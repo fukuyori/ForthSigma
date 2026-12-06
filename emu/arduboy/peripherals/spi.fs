@@ -19,7 +19,9 @@ VARIABLE AB@SPI-CS VARIABLE AB@SPI-DC VARIABLE AB@SPI-READ-FLAGS
 : AB@SPI-CHECK { value address -- }
  address 78 = 76 AB@STATE-DATA + C@ 64 AND 0<> AND IF
  \ MSB first master in mode0 (16) or mode3 (28): SSD1306 samples on rising SCLK.
- 76 AB@STATE-DATA + C@ 60 AND DUP 16 <> SWAP 28 <> AND IF -4304 AB@BUS-FAIL THEN THEN
+ 76 AB@STATE-DATA + C@ 60 AND DUP 16 <> SWAP 28 <> AND IF -4304 AB@BUS-FAIL THEN
+ \ Master SCK (PB1) and MOSI (PB2) directions are user defined (Table 17-1): both must be outputs.
+ 100 AB@STATE-DATA + C@ 4 AND 0= 36 AB@STATE-DATA + C@ 6 AND 6 <> AND IF -4304 AB@BUS-FAIL THEN THEN
  \ The datasheet does not define changing SPE, DORD, MSTR, CPOL, CPHA or SPR during a transfer.
  address 76 = AB@SPI-DEADLINE @ 0<> AND IF value 76 AB@STATE-DATA + C@ XOR 127 AND IF -4304 AB@BUS-FAIL THEN THEN
  \ SPI2X also changes the rate.

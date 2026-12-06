@@ -78,7 +78,9 @@ CREATE AB@GPIO-TIMER-PORTS 1 , 4 , 0 , 1 , 0 , 0 , 2 , 0 , 0 , 2 , 1 , 4 ,
  43 AB@GPIO-COMPUTE TO result
  address 41 = IF old 43 AB@BUS-RAW! ELSE old address AB@BUS-RAW! THEN result ;
 : AB@GPIO-CHECK { value address -- }
- address 41 44 WITHIN IF value address AB@GPIO-CANDIDATE AB@SPI-PINS-CHECK THEN ;
+ address 41 44 WITHIN IF value address AB@GPIO-CANDIDATE AB@SPI-PINS-CHECK THEN
+ \ DDRB must keep SCK (PB1) and MOSI (PB2) outputs during an SPI transfer.
+ address 36 = AB@SPI-DEADLINE @ 0<> AND value 6 AND 6 <> AND IF -4304 AB@BUS-FAIL THEN ;
 : AB@GPIO-WRITE { value address | target old -- }
  address DUP 35 - 3 MOD 0= IF 2 + THEN TO target
  target AB@STATE-DATA + C@ TO old

@@ -327,3 +327,7 @@ SPI/Timer4を推測で拡張せず、現状の診断を維持した。
   - codex のレビュー（`review/spi2x-result.md`）：不具合なし。境界の試験を足した。新しい指摘（転送中に DDRB で SCK/MOSI を入力にしても配送する）は tque 1667 として残す。
   - 影響の確認：SPSR を2か所以上で書く46本を3秒（`.work/arduboy/1487/spi2x-3s/`）。新しい検査で止まったものは0本。止まったのは Arduminer（既知の -4303）だけ。SPSR を1か所だけで書く270本は、普通は起動時に1回書くだけなので流していない。
 - tque：利用者の指示で 1487 の進み具合を auto にし、子タスク 1658〜1670 を作った。1658〜1665 は完了。
+- **利用者の決定（2026-12-06、tque 1667）：SPI の転送を始める時（SPE=1、PRSPI=0 の SPDR の書き込み）に SCK（PB1）か MOSI（PB2）が DDRB で出力でなければ -4304 で止める。転送の途中に DDRB でどちらかを入力にする書き込みも止める（codex の指摘、datasheet Table 17-1：master の SCK/MOSI の向きは User Defined）。** 転送していない時の DDRB の書き込みは変わらない。AB@SPI-CHECK（生成器→`spi.fs`）、AB@GPIO-CHECK（`gpio.fs`、手書き）、仕様 6.2、試験 `AB@TEST-SPI-DIRECTION`。
+  - 既存の試験は SPI の前に DDRB=6 を置いた。周辺だけの試験（AB@IRQ-CONNECT の reset）は音の状態を戻さないため、本物の GPIO の書き込みで -4300（時計の逆行）になった。そこで生の書き込み（AB@BUS-RAW!）を使い、AB@TEST-PERIPHERAL-RESET で AB@SOUND-RESET も呼ぶ。`run.fs` は group のエラーの時に試験名も出す。
+  - codex のレビュー（`review/ddrb-result.md`）：不具合なし。MOSI だけを入力にする場合、完了の直前と直後の境界、PRSPI の場合の試験を足した。passed 75992940 failed 0（既定・`--no-native-code`）。arduboy-long の中央値 1.27秒→1.28秒、PC と hash は同じ。
+  - 影響の確認：全317本×3秒（`.work/arduboy/1487/ddrb-3s/`）のうち313本を実行し、新しい検査で止まったものは0本。止まったのは Arduminer と Ardynia（既知の data 範囲外、-4303）だけ。Tiny Asteroids、Tiny Digital Invader、l4arduboy、Ardletics の4本は、利用者の指示で途中で止めたので未確認。
