@@ -203,6 +203,9 @@ VARIABLE AB@TIMER-NOW
  -1 AB@TIMER-OVERRIDE ! THEN ;
 : AB@TIMER-OWNED ( t -- mask )
  0 OVER 12 AB@TIMER-C 0 DO OVER I AB@TIMER-COM IF 1 I LSHIFT OR THEN LOOP NIP ;
+\ With TOP 0 the counter is always at TOP and BOTTOM, so a buffered OCR write is taken at once;
+\ an OCR used as TOP can then end the freeze.
+: AB@TIMER-THAW ( t -- ) DUP AB@TIMER-FROZEN? IF AB@TIMER-BUFFER ELSE DROP THEN ;
 : AB@TIMER-WRITE-INNER { value address | t role field combined pwm owned -- }
  AB@TIMER-MAP address CELLS + @ TO t AB@TIMER-ROLE address CELLS + @ TO role
  role 3 8 WITHIN IF t AB@TIMER-OWNED TO owned THEN
@@ -214,10 +217,10 @@ VARIABLE AB@TIMER-NOW
  t 0= IF value ELSE t 3 = IF 191 AB@STATE-DATA + C@ field 4 7 WITHIN IF 7 ELSE 3 THEN AND ELSE t 17 * 12 + CELLS AB@TIMER-STATE + @ THEN 8 LSHIFT value OR THEN TO combined
  field 0= IF combined t 17 * CELLS AB@TIMER-STATE + ! TRUE t 17 * 3 + CELLS AB@TIMER-STATE + ! 0 t 17 * 16 + CELLS AB@TIMER-STATE + ! EXIT THEN
  field 11 = IF t 3 = IF combined t 17 * 15 + CELLS AB@TIMER-STATE + !
- t AB@TIMER-PWM? IF t 17 * 10 + CELLS AB@TIMER-STATE + DUP @ 8 OR SWAP ! ELSE combined t 17 * 11 + CELLS AB@TIMER-STATE + ! THEN
+ t AB@TIMER-PWM? IF t 17 * 10 + CELLS AB@TIMER-STATE + DUP @ 8 OR SWAP ! t AB@TIMER-THAW ELSE combined t 17 * 11 + CELLS AB@TIMER-STATE + ! THEN
  ELSE combined t 17 * 11 + CELLS AB@TIMER-STATE + ! THEN EXIT THEN
  t field 4 - AB@TIMER-CHANNEL-PWM? IF combined t field 3 + AB@TIMER-S !
- t 17 * 10 + CELLS AB@TIMER-STATE + DUP @ 1 field 4 - LSHIFT OR SWAP !
+ t 17 * 10 + CELLS AB@TIMER-STATE + DUP @ 1 field 4 - LSHIFT OR SWAP ! t AB@TIMER-THAW
  ELSE combined t AB@TIMER-TRUE t field AB@TIMER-S ! combined t field 3 + AB@TIMER-S ! THEN EXIT THEN
  role 3 8 WITHIN IF value t role AB@TIMER-REGMASK AND TO value THEN
  role 4 = IF value t 1 AB@TIMER-C AB@STATE-DATA + C@ XOR t 3 = IF 15 ELSE 7 THEN AND IF 0 t 17 * 1 + CELLS AB@TIMER-STATE + ! THEN THEN
