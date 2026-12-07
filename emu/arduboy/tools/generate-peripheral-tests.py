@@ -29,10 +29,11 @@ def oracle(t,m,cycles):
    if c==0:direction=1;flags|=4 if t==3 else 1
   else:
    c+=1
-   if c==top and (t==3 or pwm):flags|=4 if t==3 else 1
+   if c==top and t==3:flags|=4
    if c==top and icrtop:flags|=32
    if c>top:
     c=0
+    if t!=3 and pwm:flags|=1  # Figures 13-8, 14-12: TOV with the step to BOTTOM
     if t!=3 and not pwm and top==(255 if t==0 else 65535):flags|=1
   for ch,compare in enumerate(ocr):
    if c==compare:flags|=([64,32,128][ch] if t==3 else 2<<ch)
@@ -57,21 +58,21 @@ for t,modes in enumerate([[0,1,2,3,5,7],[0,1,2,3,4,5,6,7,8,9,10,11,12,14,15],[0,
   if t==3:lines +=[f' 191 AB-DATA@ {count>>8} AB@TEST-EQ']
   lines +=[f' {flag} AB-DATA@ {flags} AB@TEST-EQ ;',f"' AB@TEST-ORACLE-{t}-{m} S\" 1485 independent normal PWM CTC timer {t} mode {m}\" AB@TEST-GROUP"]
 # 1671: Timer0/1/3 single slope with TCNT written above TOP. The counter misses TOP, runs to MAX and
-# wraps (datasheet 13.6.2, 14.8.2, 14.8.3). CTC sets TOV at that wrap, fast PWM only at TOP. Compare
+# wraps (datasheet 13.6.2, 14.8.2, 14.8.3). CTC sets TOV at that wrap, fast PWM only at a wrap from TOP. Compare
 # values above TOP match on the way. The write suppresses the match of the next tick.
 def above(t,m,start,ocr,cycles):
  maximum=255 if t==0 else 65535;pwm=m not in ((0,2) if t==0 else (0,4,12))
  top=ocr[0] if m in ((2,7) if t==0 else (4,15)) else {5:255,6:511,7:1023,12:7,14:7}[m]
  c=start;flags=0
  for tick in range(cycles):
-  if c==top:c=0
+  if c==top:
+   c=0
+   if pwm:flags|=1
   elif c==maximum:
    c=0
    if not pwm:flags|=1
   else:c+=1
-  if c==top:
-   if pwm:flags|=1
-   if m in (12,14) and t:flags|=32
+  if c==top and m in (12,14) and t:flags|=32
   if tick:
    for ch,compare in enumerate(ocr):
     if c==compare:flags|=2<<ch

@@ -127,11 +127,11 @@ VARIABLE AB@TIMER-GPIO-XT
  DUP 0> ocr limit <= AND IF distance MIN TO distance ELSE DROP THEN LOOP
  t AB@TIMER-ICR-TOP? t 17 * 2 + CELLS AB@TIMER-STATE + @ 0= AND c top < AND IF top c - distance MIN TO distance THEN
  t 17 * 3 + CELLS AB@TIMER-STATE + @ IF 1 TO distance THEN distance ;
-: AB@TIMER-TICKS { ticks t | step c top phase suppressed m limit -- }
+: AB@TIMER-TICKS { ticks t | step c top phase suppressed m limit pending -- }
  BEGIN ticks 0> WHILE t AB@TIMER-DIST ticks MIN TO step ticks step - TO ticks
  t AB@TIMER-TOP TO top t top AB@TIMER-LIMIT TO limit t AB@TIMER-PHASE? TO phase t AB@TIMER-MODE TO m
  t 17 * 3 + CELLS AB@TIMER-STATE + @ TO suppressed 0 t 17 * 3 + CELLS AB@TIMER-STATE + !
- t 17 * 16 + CELLS AB@TIMER-STATE + @ IF limit 1+ TO c 0 t 17 * 16 + CELLS AB@TIMER-STATE + ! ELSE
+ t 17 * 16 + CELLS AB@TIMER-STATE + @ DUP TO pending IF limit 1+ TO c 0 t 17 * 16 + CELLS AB@TIMER-STATE + ! ELSE
  t 17 * CELLS AB@TIMER-STATE + @ t 17 * 2 + CELLS AB@TIMER-STATE + @ IF step - ELSE step + THEN TO c THEN
  phase IF
  c top >= t 17 * 2 + CELLS AB@TIMER-STATE + @ 0= AND IF top TO c TRUE t 17 * 2 + CELLS AB@TIMER-STATE + !
@@ -139,9 +139,12 @@ VARIABLE AB@TIMER-GPIO-XT
  c 0<= t 17 * 2 + CELLS AB@TIMER-STATE + @ AND IF 0 TO c FALSE t 17 * 2 + CELLS AB@TIMER-STATE + ! t AB@TIMER-OVERFLOW
  t 3 = m 8 = OR m 9 = OR IF t AB@TIMER-BUFFER THEN THEN
  ELSE c top = IF
- t 3 = t AB@TIMER-PWM? OR IF t AB@TIMER-OVERFLOW THEN
+ t 3 = IF t AB@TIMER-OVERFLOW THEN
  t 0= t 3 = OR t AB@TIMER-PWM? AND IF TRUE t 17 * 16 + CELLS AB@TIMER-STATE + ! t AB@TIMER-BUFFER THEN THEN
- c limit > IF 0 TO c t 3 = top 0= AND IF t AB@TIMER-OVERFLOW THEN
+ \ Fast PWM sets TOV0/1/3 on the tick from TOP to BOTTOM (1672, Figures 13-8, 14-12), so never while
+ \ TCNT still reads TOP; a wrap from MAX after a missed TOP sets none.
+ c limit > IF 0 TO c t 3 <> t AB@TIMER-PWM? AND pending limit top = OR AND IF t AB@TIMER-OVERFLOW THEN
+ t 3 = top 0= AND IF t AB@TIMER-OVERFLOW THEN
  t 3 <> t AB@TIMER-PWM? 0= AND limit t 11 AB@TIMER-C = AND IF t AB@TIMER-OVERFLOW THEN
  t AB@TIMER-PWM? IF t 0<> t 3 <> AND IF t AB@TIMER-BUFFER THEN t 12 AB@TIMER-C 0 DO
  t I AB@TIMER-CHANNEL-PWM? IF t I t I AB@TIMER-COM DUP 2 >= IF 1 XOR THEN AB@TIMER-OUT THEN LOOP THEN THEN THEN
