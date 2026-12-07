@@ -4,7 +4,7 @@ import re
 
 root = Path('emu/arduboy')
 names = {'ARDUBOY'}
-for name in ['arduboy', 'state', 'bus', 'cpu', 'loader', 'ssd1306', 'sound', 'snapshot', 'save', 'host'] + ['peripherals/' + p.stem for p in sorted((root/'peripherals').glob('*.fs'))]:
+for name in ['arduboy', 'state', 'bus', 'cpu', 'loader', 'ssd1306', 'sound', 'snapshot', 'save', 'audio', 'host'] + ['peripherals/' + p.stem for p in sorted((root/'peripherals').glob('*.fs'))]:
     text = (root / (name + '.fs')).read_text(encoding='utf-8')
     text = re.sub(r'\\[^\n]*', '', text)
     names.update(re.findall(r'(?:^|\s)(?::|VARIABLE|CREATE|CONSTANT)\s+(AB[^\s]+)', text))
