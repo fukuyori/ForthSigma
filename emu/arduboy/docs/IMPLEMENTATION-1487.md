@@ -349,3 +349,8 @@ SPI/Timer4を推測で拡張せず、現状の診断を維持した。
   - 試験：`AB@TEST-FAST-OVF-EDGE`、`AB@TEST-MICROS`、AVR の命令で本当の Timer0 の割り込みを走らせる `AB@TEST-MICROS-IRQ`。passed 76069129 failed 0（既定・`--no-native-code`）。arduboy-long の中央値は 1.29秒で変わらない。割り込みの時刻が変わったので、BENCH-STATE の基準は `4729 583833198 189038 2130493700` になった。
   - codex のレビュー（`review/tov-result.md`）：(1) 本当の割り込みの試験がない → 足した。(2) Timer1/3 で TCNT=TOP の間に ICR を書き換えると、次の tick で新しい TOP と比べ直す（以前からの動き）。OCF・ICF の時点と一緒に判断する。
   - 影響の確認：全317本×3秒（`.work/arduboy/1487/tov-3s/`）で、止まるのは既知の2本だけ。待ち時間が変わったので、234本で3秒後の状態が、89本で画面が変わった。Arduminer は約1.15秒ではなく約2.34秒（cycle 37425643、番地 0x4FA3）で止まる。
+- **利用者の決定（2026-12-07、tque 1673）：Timer0/1/3 の OCF と、ICR を TOP に使う時の ICF を、一致した時ではなく次の timer clock で立てる（datasheet 13.4・14.6、Figure 13-10・13-11・14-10〜14-13）。** 今までは一致と同時だったので、分周8以上では TCNT が TOP のうちに割り込みが走り、その中で TOP を下げると 1671 の「最大値まで数える」動きに入った。一致を cell 15（Timer0/1/3 では空いていた）に残し、次の tick で立てる。`AB@TIMER-DELIVER`、`AB@TIMER-RELATCH`（生成器→`timers.fs`）、仕様 6.1。出力（OCnx）の時点と Timer4 は変えていない。
+  - 試験：両方の oracle を直し、最初の34 tick を1つずつ見る `AB@TEST-EDGES-*`（24 mode）と `AB@TEST-FLAG-TICK` を足した。一致と同時に flag が立つ前提や、OCR=0 のまま最初の flag を見ていた既存の試験は、datasheet に合わせて期待値か設定を直した。passed 76070902 failed 0（既定・`--no-native-code`）。arduboy-long の中央値は 1.29秒で変わらない。BENCH-STATE の基準は `4729 583833198 189038 1023269999` になった。
+  - codex のレビュー（`review/ocf-result.md`〜`ocf5-result.md`、5回）：TOP=0 で止まる時の flag の時点、mode の変更と TOP=0 から抜けた時の比べ直し、TCNT の書き込みが flag を2回ぶん止めていたこと、リセット直後の一致を直した。5回目は不具合なし。
+  - 残した指摘：Timer0 の fast PWM と、TOP で buffer を移す両方向 PWM は、TCNT が TOP に達した時に buffer を移す。図ではその次の timer clock なので、TOP にいる間に書いた OCR の反映が1周期遅れる（以前からの動き）。次の判断とする。
+  - 影響の確認：全317本×3秒（`.work/arduboy/1487/ocf5-3s/`）で、止まるのは既知の2本だけ。`tov-3s/` と比べて、3秒後の画面は317本とも同じ。結果の行（PC や cycle など）は27本で変わった。
