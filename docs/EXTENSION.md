@@ -19,11 +19,11 @@ BYE
 
 On Windows this prints `windows`. `HOST-OS ( -- c-addr u )` reports the compilation target family: `windows`, `linux` (including WSL and Android), `macos`, or `unknown`. Treat unfamiliar future values as unknown. The returned text is borrowed and read-only until the next call or dictionary restore; copy it to keep it.
 
-Extension selection is independent of graphics and audio. `-Dextension=false` removes the loader and vocabulary (the loader then gives unknown word, -13). `-Ddebug=false` removes `EXEC-LIMITED`, but not task control. `-Dfiles=false` removes ordinary file words and leaves file-dependent extension operations unavailable; memory-only path compaction and grapheme operations do not need files. `-Dgraphics=false` makes combined paint waits unavailable; `-Daudio=false` removes PCM facilities. `-Dimage=false` removes the saved-application words. `-Dhelp=false` removes HELP, not the extension APIs.
+Extension selection is independent of graphics and audio. `-Dextension=false` removes the loader and vocabulary (the loader then gives unknown word, -13). `-Ddebug=false` removes `EXEC-LIMITED`, but not task control. `-Dfiles=false` removes ordinary file words and leaves file-dependent extension operations unavailable; memory-only path compaction, grapheme and compression operations do not need files. `-Dgraphics=false` makes combined paint waits unavailable; `-Daudio=false` removes PCM facilities. `-Dimage=false` removes the saved-application words. `-Dhelp=false` removes HELP, not the extension APIs.
 
 An `ior` of zero means the API call succeeded. It does not mean that a process exited successfully, a task succeeded, or a wait found a condition. Read the other outputs. `THROW` consumes zero harmlessly and raises a nonzero error; use it when the program should stop on failure. Errors requiring recovery should be inspected first, especially partial I/O counts and short-buffer results. Memory/stack validation and missing host capabilities may THROW directly, so an API returning `ior` can still throw. The precise distinction is word-specific. `CATCH` does not close resources or undo side effects for you.
 
-For relative waits in this guide, `ms=0` polls, a negative value waits without an overall deadline, and a positive value uses one monotonic deadline. Timeout and EOF have different outputs. A ready indication does not reserve bytes or capacity. Terminal Ctrl+C in supported wait scopes throws -28; a byte 3 read from a file or pipe is data. See chapters 6 and 9 for interrupt limits and error handling.
+For relative waits in this guide, `ms=0` polls, a negative value waits without an overall deadline, and a positive value uses one monotonic deadline. Timeout and EOF have different outputs. A ready indication does not reserve bytes or capacity. Terminal Ctrl+C in supported wait scopes throws -28; a byte 3 read from a file or pipe is data. See chapters 6 and 10 for interrupt limits and error handling.
 
 ### Words in this chapter
 
@@ -439,7 +439,95 @@ No new EXTENSION words.
 
 Related words in other groups: [`APP-ENTRY!`](WORD_REFERENCE.md#w-464f5254483a4150502d454e54525921), [`APP-ENTRY@`](WORD_REFERENCE.md#w-464f5254483a4150502d454e54525940), [`APP-ENTRY-OFF`](WORD_REFERENCE.md#w-464f5254483a4150502d454e5452592d4f4646), [`SAVE`](WORD_REFERENCE.md#w-464f5254483a53415645), [`SAVESYS`](WORD_REFERENCE.md#w-464f5254483a53415645535953), [`LOAD-DICTIONARY`](WORD_REFERENCE.md#w-464f5254483a4c4f41442d44494354494f4e415259), [`ARGC`](WORD_REFERENCE.md#w-464f5254483a41524743), [`ARGV`](WORD_REFERENCE.md#w-464f5254483a41524756), [`ARG`](WORD_REFERENCE.md#w-464f5254483a415247), [`NEXT-ARG`](WORD_REFERENCE.md#w-464f5254483a4e4558542d415247), [`SHIFT-ARGS`](WORD_REFERENCE.md#w-464f5254483a53484946542d41524753).
 
-## 9. OS differences and troubleshooting
+## 9. Compressed data and ZIP files
+
+The `ZIP-*` words read and make ZIP files. `INFLATE`, `DEFLATE` and `CRC32` work on memory only. This example makes a ZIP with two entries, lists it, shows one entry and deletes the file:
+
+```forth
+REQUIRE-EXTENSION ALSO EXTENSION
+S" .work/1457/demo.zip" ZIP-CREATE THROW CONSTANT OUT-ZIP
+S" hello" S" docs/hello.txt" OUT-ZIP ZIP-ADD THROW
+S" 12345" S" data.bin" OUT-ZIP ZIP-ADD THROW
+OUT-ZIP ZIP-CLOSE THROW
+
+S" .work/1457/demo.zip" ZIP-OPEN THROW CONSTANT IN-ZIP
+: LIST-ZIP ( zip -- )
+   DUP ZIP-COUNT 0 ?DO
+      I OVER ZIP-NAME TYPE SPACE  I OVER ZIP-SIZE . CR
+   LOOP DROP ;
+IN-ZIP LIST-ZIP
+
+: SHOW-ENTRY { i zip | buf size -- }
+   i zip ZIP-SIZE TO size
+   size 1 MAX ALLOCATE THROW TO buf
+   buf size i zip ZIP-READ  ( u ior )
+   DUP 0= IF OVER buf SWAP TYPE CR THEN
+   buf FREE THROW  THROW DROP ;
+: SHOW-NAMED ( c-addr u zip -- )
+   DUP >R ZIP-FIND IF R> SHOW-ENTRY ELSE R> DROP ." not found" CR THEN ;
+S" docs/hello.txt" IN-ZIP SHOW-NAMED
+S" missing" IN-ZIP SHOW-NAMED
+IN-ZIP ZIP-CLOSE THROW
+S" .work/1457/demo.zip" DELETE-FILE THROW
+PREVIOUS
+BYE
+```
+
+It prints `docs/hello.txt 5`, `data.bin 5`, `hello` and `not found`. An entry is a number from 0 to `ZIP-COUNT` minus one. `ZIP-FIND` looks for an exact name and returns `i true` or `false`; `ZIP-SIZE` tells how much memory `ZIP-READ` needs. A name from `ZIP-NAME` is borrowed until `ZIP-CLOSE`; do not change it.
+
+### Reading
+
+`ZIP-OPEN ( c-addr u -- zip ior )` reads and checks the directory of the file. The data of an entry is read and checked only by `ZIP-READ ( addr u1 i zip -- u2 ior )`, which compares its size and CRC-32. A buffer smaller than `ZIP-SIZE` gives 0 and ERANGE (-546) and stays unchanged. After `ZIP-E-DATA` the contents of the buffer are undefined. An entry that cannot be read does not prevent reading the others.
+
+There is no word that unpacks a ZIP to disk. **A program that makes files with the names of a ZIP must itself refuse absolute paths and `..` parts**: a ZIP from elsewhere may hold names that lead outside the intended directory. On Windows also refuse backslashes, drive letters and other names with a colon. A name that ends in `/` is a directory. `ZIP-SIZE` is what the file claims, up to nearly 4 GiB; set a limit before allocating for a ZIP you do not trust.
+
+### Making
+
+`ZIP-CREATE ( c-addr u -- zip ior )` empties an existing file of that name. `ZIP-ADD ( addr u1 c-addr u2 zip -- ior )` adds one entry, compressed only when that makes it smaller. Names are relative UTF-8 paths with `/` between the parts; a name that ends in `/`, with no data, makes a directory. An unusable name gives `ZIP-E-NAME`, and adding the same name twice is not refused.
+
+The file is a ZIP only after `ZIP-CLOSE` has returned zero. An unfinished file is not deleted. To replace a file safely, make the ZIP under another name in the same directory, check the result of `ZIP-CLOSE`, then use `RENAME-FILE`. After `ZIP-E-NAME`, `ZIP-E-LIMIT` or an allocation error nothing was written and the zip can still be used. After a write error, later `ZIP-ADD` and `ZIP-CLOSE` calls return the same error. `ZIP-CLOSE` releases the zip in every case; do not use or close it again.
+
+### Memory only
+
+`DEFLATE` and `INFLATE` use raw DEFLATE data, without a zlib or gzip header. `CRC32` starts with 0 and takes the previous result for the next part.
+
+```forth
+REQUIRE-EXTENSION ALSO EXTENSION
+CREATE TEXT-BUF 1000 ALLOT  TEXT-BUF 1000 CHAR a FILL
+CREATE PACKED 1000 ALLOT
+CREATE PLAIN 1000 ALLOT
+TEXT-BUF 1000 PACKED 1000 DEFLATE THROW CONSTANT PACKED-LEN
+PACKED-LEN 1000 < . CR
+PACKED PACKED-LEN PLAIN 1000 INFLATE THROW . CR
+TEXT-BUF 1000 PLAIN 1000 COMPARE . CR
+0 S" 1234" CRC32 S" 56789" CRC32 HEX U. DECIMAL CR
+PREVIOUS
+BYE
+```
+
+It prints `-1` (smaller than the original), `1000`, `0` (equal) and `CBF43926`. The source and destination must not overlap (EINVAL, -534). A destination that is too small gives 0 and ERANGE, without the length needed. Allow a little more than the original length for data that may not compress.
+
+### Limits and errors
+
+| Constant | Value | Meaning |
+| --- | ---: | --- |
+| `ZIP-E-FORMAT` | -320 | Not a ZIP, or its directory or a header is damaged |
+| `ZIP-E-UNSUPPORTED` | -321 | ZIP64, split, encrypted, or a method other than stored and deflated |
+| `ZIP-E-DATA` | -322 | Damaged data, or a wrong size or CRC-32 |
+| `ZIP-E-LIMIT` | -323 | More than a ZIP without ZIP64 can hold |
+| `ZIP-E-NAME` | -324 | A name that cannot be used for a new entry |
+
+File and allocation errors are returned as their own ior. A closed zip, one of the wrong kind or an entry number out of range throws -24; invalid memory throws -9. ZIP64 and encryption are not supported, nor is a ZIP with other data in front of it (a self-extracting one).
+
+Entries are held in memory as a whole; there is no streaming. An open zip keeps the whole directory in the `ALLOCATE` heap and, for reading, 8 more bytes for each entry, so a ZIP with very many small entries needs memory too. Besides that and your buffer, reading a compressed entry needs room for its compressed data and about 70 KiB while it works; adding one needs up to its length again and about 0.3 MiB, and for a moment a second, larger copy of the directory when that has to grow. The heap is 32 MiB by default; start Sigma with a larger `-m` for large entries.
+
+An open zip does not survive `SAVE` and reload. `EXEC-LIMITED` that ends `ZIP-OPEN` or `ZIP-CREATE` leaves the file open and its memory in use. `-Dfiles=false` removes the nine ZIP words; `CRC32`, `INFLATE`, `DEFLATE` and the constants remain. See [ZIP design](ZIP_DESIGN.md) (in Japanese).
+
+### Words in this chapter
+
+[`CRC32`](WORD_REFERENCE.md#w-455854454e53494f4e3a4352433332), [`INFLATE`](WORD_REFERENCE.md#w-455854454e53494f4e3a494e464c415445), [`DEFLATE`](WORD_REFERENCE.md#w-455854454e53494f4e3a4445464c415445), [`ZIP-OPEN`](WORD_REFERENCE.md#w-455854454e53494f4e3a5a49502d4f50454e), [`ZIP-COUNT`](WORD_REFERENCE.md#w-455854454e53494f4e3a5a49502d434f554e54), [`ZIP-NAME`](WORD_REFERENCE.md#w-455854454e53494f4e3a5a49502d4e414d45), [`ZIP-SIZE`](WORD_REFERENCE.md#w-455854454e53494f4e3a5a49502d53495a45), [`ZIP-FIND`](WORD_REFERENCE.md#w-455854454e53494f4e3a5a49502d46494e44), [`ZIP-READ`](WORD_REFERENCE.md#w-455854454e53494f4e3a5a49502d52454144), [`ZIP-CREATE`](WORD_REFERENCE.md#w-455854454e53494f4e3a5a49502d435245415445), [`ZIP-ADD`](WORD_REFERENCE.md#w-455854454e53494f4e3a5a49502d414444), [`ZIP-CLOSE`](WORD_REFERENCE.md#w-455854454e53494f4e3a5a49502d434c4f5345), [`ZIP-E-FORMAT`](WORD_REFERENCE.md#w-455854454e53494f4e3a5a49502d452d464f524d4154), [`ZIP-E-UNSUPPORTED`](WORD_REFERENCE.md#w-455854454e53494f4e3a5a49502d452d554e535550504f52544544), [`ZIP-E-DATA`](WORD_REFERENCE.md#w-455854454e53494f4e3a5a49502d452d44415441), [`ZIP-E-LIMIT`](WORD_REFERENCE.md#w-455854454e53494f4e3a5a49502d452d4c494d4954), [`ZIP-E-NAME`](WORD_REFERENCE.md#w-455854454e53494f4e3a5a49502d452d4e414d45).
+
+## 10. OS differences and troubleshooting
 
 First distinguish an API error from a target failure or a timeout. Retain ownership until the word's contract says it was released. This example deliberately queries an invalid task ID and handles the returned ior without throwing it.
 
@@ -497,11 +585,11 @@ If a loop is unresponsive, check for a blocking read/flush, waiting for a child 
 
 ### Coverage and evidence
 
-The chapter inventories cover all 97 EXTENSION words: 90 names extracted from the `definitions` array in `src/core/words_extension.zig`, plus seven CONSTANT names from `src/extension/extension.fs`. Every name is checked against the EXTENSION section of WORD_REFERENCE; each belongs to one chapter inventory. TASK-E-* constants are listed here; other task constants are in chapter 7. The loader, core pipe words, image words and audio/graphics helpers are separately linked as related words and are not counted in 97.
+The chapter inventories cover all 114 public EXTENSION words: 93 names extracted from the `definitions` array in `src/core/words_extension.zig`, 12 CONSTANT names from `src/extension/extension.fs` and nine ZIP words from `src/extension/zip.fs`. The private helpers of zip.fs, whose names are in parentheses, are only in WORD_REFERENCE. Every name is checked against the EXTENSION section of WORD_REFERENCE; each belongs to one chapter inventory. TASK-E-* constants are listed here; other task constants are in chapter 7. The loader, core pipe words, image words and audio/graphics helpers are separately linked as related words and are not counted in 114.
 
 The behavior follows source registration and [HELP](../src/core/help_text.zig), the [word reference](WORD_REFERENCE.md), the relevant [user manual](USER_MANUAL.md) sections and [compatibility notes](COMPATIBILITY.md). The [core detailed design](CORE_EXTENSION_DETAILED_DESIGN.md), [task plan](TASK_CONTROL_DETAILED_PLAN.md), [usage conditions](TASK_CONTROL_USAGE_CONDITIONS.md) and the per-chapter final designs supply context. Older proposal-only APIs are not documented as available words. In particular, there is no PCM kind in TASK-WAIT-MANY, no suspended-task continuation and no saved live OS resource guarantee.
 
-All Forth blocks were run as separate files with the Windows executable. The saved executable was started separately and its --no-app bypass checked. The POSIX argument list was validated as configuration only; no POSIX child, live keyboard/mouse/paste session, graphics window, audio device, forced interrupt or cross-OS restore was exercised for this guide. The examples intentionally avoid needing those facilities.
+All Forth blocks except those of chapter 9 were run as separate files with the Windows executable; those of chapter 9 were run on Linux. The saved executable was started separately and its --no-app bypass checked. The POSIX argument list was validated as configuration only; no POSIX child, live keyboard/mouse/paste session, graphics window, audio device, forced interrupt or cross-OS restore was exercised for this guide. The examples intentionally avoid needing those facilities.
 
 ### Words in this chapter
 

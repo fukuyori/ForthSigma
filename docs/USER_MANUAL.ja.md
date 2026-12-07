@@ -1099,7 +1099,7 @@ APP-ENTRY!を登録していない場合、生成したファイルはその辞�
 | FORTH | 961 | 起動時 | [手引き](USER_MANUAL.ja.md) | [一覧](WORD_REFERENCE.ja.md#namespace-forth) |
 | Root | 14 | `ONLY` | [手引き](USER_MANUAL.ja.md) | [一覧](WORD_REFERENCE.ja.md#namespace-root) |
 | EKEYS | 35 | `ALSO EKEYS` | [手引き](USER_MANUAL.ja.md) | [一覧](WORD_REFERENCE.ja.md#namespace-ekeys) |
-| EXTENSION | 97 | `REQUIRE-EXTENSION ALSO EXTENSION` | [手引き](EXTENSION.ja.md) | [一覧](WORD_REFERENCE.ja.md#namespace-extension) |
+| EXTENSION | 156 | `REQUIRE-EXTENSION ALSO EXTENSION` | [手引き](EXTENSION.ja.md) | [一覧](WORD_REFERENCE.ja.md#namespace-extension) |
 | GRAPHICS | 529 | `REQUIRE-GRAPHICS ALSO GRAPHICS` | [手引き](GRAPHICS_AND_SOUND.ja.md#グラフィックス) | [一覧](WORD_REFERENCE.ja.md#namespace-graphics) |
 | AUDIO | 118 | `REQUIRE-AUDIO ALSO AUDIO` | [手引き](GRAPHICS_AND_SOUND.ja.md#サウンド) | [一覧](WORD_REFERENCE.ja.md#namespace-audio) |
 | GUI | 135 | `REQUIRE-GUI ALSO GUI` | [手引き](GRAPHICS_AND_SOUND.ja.md#gui) | [一覧](WORD_REFERENCE.ja.md#namespace-gui) |
@@ -1566,6 +1566,10 @@ EKEY-WAITは、ホストがFileOps.event_waitを提供する場合にINFILE-EXEC
 `REQUIRE-EXTENSION ALSO EXTENSION` で、パスの字句的な整理、実在パスの解決、通常ファイルのサイズと更新時刻の取得、書込みのOS同期を利用できます。これらは別々の操作です。例と各操作の制限は [拡張機能の手引き・第5章](EXTENSION.ja.md#5-ファイルシステムのパスと-unicode-文字列)を参照してください。
 
 `COMPACT-FILENAME` の一時領域は入力長に比例し、固定1024バイト制限はありません。`FILE-METADATA` の負の時刻はfloor分解です。`FLUSH-FILE` の意味は変わりません。不正領域・負長は-9、files機能や必要なホスト操作口がなければ-21をTHROWします。
+
+## ZIPファイルと圧縮データ
+
+`REQUIRE-EXTENSION ALSO EXTENSION` の後、`ZIP-*` の語でZIPファイルを読み、作れます。`INFLATE`・`DEFLATE`・`CRC32` はメモリ上のデータに使います。ZIP64と暗号化は扱わず、各項目は丸ごとメモリに置きます。ZIPの中の名前でファイルを作るプログラムは、絶対パスと `..` の部分を自分で拒む必要があります。例、制限、エラーは [拡張機能の手引き・第9章](EXTENSION.ja.md#9-圧縮データと-zip-ファイル)を参照してください。
 
 ## 実行予算と中断（652）
 

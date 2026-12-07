@@ -1174,3 +1174,16 @@ LLVM の分岐の整列（`-x86-align-branch-boundary=32 -x86-align-branch=fused
 | 判断 | 組み込みの条件「Ryzen で all/base が 1.0 を大きく超えない」を満たさない。配布物は `-Dcpu=baseline` で作り CPU ごとに分けられないため、Intel での改善のために AMD を遅くしない。既定 off のビルドオプションも使う場面がないので作らない。 |
 | 残すもの | 整列した実行ファイルの作り方は、Intel（Skylake 系）で配置による ±20〜30% の揺れ（JCC erratum による DSB 外れと見ている）を抑えて測るための手順として [HANDOFF.md](HANDOFF.md) と `.work/vm-speed/1492-linux/` に残す。 |
 | 1492 の続き | 第2段（高速ループの最小の試作）は整列なしで進める。配置の揺れが小さい Ryzen での測定を重く見る。 |
+
+## ZIP を読み書きする語（1704、2026-12-07、利用者の決定）
+
+Sigma の EXTENSION 語群に、ZIP を読む語と作る語の両方を入れる。最初の利用者は Arduboy エミュレーターの `.arduboy`（1696）。
+
+| 項目 | 決定と根拠 |
+| --- | --- |
+| 分け方 | 本体に足すのは、メモリーで働く `CRC32`・`INFLATE`・`DEFLATE` の3語だけ。ZIP の入れ物は Forth の `src/extension/zip.fs` に書く。外部の依存とホストの受け口は増やさない。 |
+| 扱わないもの | ZIP64、暗号化、分割、自己展開形式、少しずつの読み書き。ディスクへ広げる語も作らず、名前の検査は使うプログラムが行う。 |
+| ビルド | `-Dfiles=false` では ZIP の9語を除き、本体の3語と定数は残す。`-Dextension=false` では全部を除く。 |
+| 保存画像 | 組込み語が増えたので、以前に `SAVE` した画像は作り直す。 |
+
+詳細は [ZIP_DESIGN.md](ZIP_DESIGN.md)。

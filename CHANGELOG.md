@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added
+
+- Words in EXTENSION that read and make ZIP files: `ZIP-OPEN`, `ZIP-COUNT`, `ZIP-NAME`, `ZIP-SIZE`, `ZIP-FIND`, `ZIP-READ`, `ZIP-CREATE`, `ZIP-ADD`, and `ZIP-CLOSE`, with the errors `ZIP-E-FORMAT`, `ZIP-E-UNSUPPORTED`, `ZIP-E-DATA`, `ZIP-E-LIMIT`, and `ZIP-E-NAME` (-320 to -324). ZIP64 and encryption are not supported. Builds without files leave the nine words out.
+- `CRC32`, `INFLATE`, and `DEFLATE` in EXTENSION, for data in memory. The added built-in words change the dictionary ABI; recreate older saved images.
+
 ### Changed
 
 - Programs run in the fast operation loop by default (`-Dfast-loop` now defaults to on); `--no-fast-loop` runs the existing loop.

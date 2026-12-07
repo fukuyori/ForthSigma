@@ -19,11 +19,11 @@ BYE
 
 Windows では `windows` と表示します。`HOST-OS ( -- c-addr u )` はビルド対象の OS 系統を `windows`、`linux`（WSL と Android を含みます）、`macos`、`unknown` のいずれかで返します。将来、未知の値が増えた場合も unknown として扱ってください。返された文字列は借用した読み取り専用の領域で、次の呼び出しまたは辞書の復元まで有効です。保持する場合はコピーしてください。
 
-extension は graphics と audio から独立して選択できます。`-Dextension=false` は読み込みの語と語群を除外します（読み込みの語は未知の語となり -13 です）。`-Ddebug=false` は `EXEC-LIMITED` を除外しますが、タスク制御は残ります。`-Dfiles=false` は通常のファイル語を除外し、ファイルに依存する拡張操作も使えなくします。メモリ上のパス整理と書記素操作には files は不要です。`-Dgraphics=false` では複合待機の描画対象を使えません。`-Daudio=false` は PCM を除外し、`-Dimage=false` は保存アプリの語を除外します。`-Dhelp=false` が除外するのは HELP であり、拡張 API ではありません。
+extension は graphics と audio から独立して選択できます。`-Dextension=false` は読み込みの語と語群を除外します（読み込みの語は未知の語となり -13 です）。`-Ddebug=false` は `EXEC-LIMITED` を除外しますが、タスク制御は残ります。`-Dfiles=false` は通常のファイル語を除外し、ファイルに依存する拡張操作も使えなくします。メモリ上のパス整理、書記素操作、圧縮と展開には files は不要です。`-Dgraphics=false` では複合待機の描画対象を使えません。`-Daudio=false` は PCM を除外し、`-Dimage=false` は保存アプリの語を除外します。`-Dhelp=false` が除外するのは HELP であり、拡張 API ではありません。
 
 `ior` が 0 なら API の呼び出しは成功です。ただし、子プロセスの正常終了、タスクの成功、待機条件の成立を意味するわけではありません。他の戻り値も確認します。`THROW` は 0 を受け取ると何も起こさず、0 以外なら例外を発生させます。失敗時に処理を止める例ではこれを使います。復旧する場合は、特に I/O の部分転送件数やバッファ不足の戻り値を先に調べてください。メモリ・スタックの検査やホスト機能の不足では直接 THROW することもあるため、ior を返す API でも例外は発生します。区別は語ごとの契約に従います。`CATCH` は資源の解放や副作用の取り消しを代行しません。
 
-本書の相対時間による待機は、`ms=0` がポーリング、負数が全体の期限なし、正数が単調時計による一つの期限です。時間切れと EOF は戻り値で区別します。準備完了の通知はバイトや空き容量を予約しません。対応する待機の範囲内では端末の Ctrl+C は -28 を THROW しますが、ファイルやパイプの値 3 はデータです。中断の制約とエラー処理は第6章・第9章で説明します。
+本書の相対時間による待機は、`ms=0` がポーリング、負数が全体の期限なし、正数が単調時計による一つの期限です。時間切れと EOF は戻り値で区別します。準備完了の通知はバイトや空き容量を予約しません。対応する待機の範囲内では端末の Ctrl+C は -28 を THROW しますが、ファイルやパイプの値 3 はデータです。中断の制約とエラー処理は第6章・第10章で説明します。
 
 ### この章の語
 
@@ -439,7 +439,95 @@ BYE
 
 別の語群に属する関連語: [`APP-ENTRY!`](WORD_REFERENCE.ja.md#w-464f5254483a4150502d454e54525921), [`APP-ENTRY@`](WORD_REFERENCE.ja.md#w-464f5254483a4150502d454e54525940), [`APP-ENTRY-OFF`](WORD_REFERENCE.ja.md#w-464f5254483a4150502d454e5452592d4f4646), [`SAVE`](WORD_REFERENCE.ja.md#w-464f5254483a53415645), [`SAVESYS`](WORD_REFERENCE.ja.md#w-464f5254483a53415645535953), [`LOAD-DICTIONARY`](WORD_REFERENCE.ja.md#w-464f5254483a4c4f41442d44494354494f4e415259), [`ARGC`](WORD_REFERENCE.ja.md#w-464f5254483a41524743), [`ARGV`](WORD_REFERENCE.ja.md#w-464f5254483a41524756), [`ARG`](WORD_REFERENCE.ja.md#w-464f5254483a415247), [`NEXT-ARG`](WORD_REFERENCE.ja.md#w-464f5254483a4e4558542d415247), [`SHIFT-ARGS`](WORD_REFERENCE.ja.md#w-464f5254483a53484946542d41524753)。
 
-## 9. OS ごとの違いと困ったとき
+## 9. 圧縮データと ZIP ファイル
+
+`ZIP-*` の語で ZIP ファイルを読み、作ります。`INFLATE`・`DEFLATE`・`CRC32` はメモリだけで働きます。次の例は、2項目の ZIP を作り、一覧と1項目の内容を表示し、ファイルを削除します。
+
+```forth
+REQUIRE-EXTENSION ALSO EXTENSION
+S" .work/1457/demo.zip" ZIP-CREATE THROW CONSTANT OUT-ZIP
+S" hello" S" docs/hello.txt" OUT-ZIP ZIP-ADD THROW
+S" 12345" S" data.bin" OUT-ZIP ZIP-ADD THROW
+OUT-ZIP ZIP-CLOSE THROW
+
+S" .work/1457/demo.zip" ZIP-OPEN THROW CONSTANT IN-ZIP
+: LIST-ZIP ( zip -- )
+   DUP ZIP-COUNT 0 ?DO
+      I OVER ZIP-NAME TYPE SPACE  I OVER ZIP-SIZE . CR
+   LOOP DROP ;
+IN-ZIP LIST-ZIP
+
+: SHOW-ENTRY { i zip | buf size -- }
+   i zip ZIP-SIZE TO size
+   size 1 MAX ALLOCATE THROW TO buf
+   buf size i zip ZIP-READ  ( u ior )
+   DUP 0= IF OVER buf SWAP TYPE CR THEN
+   buf FREE THROW  THROW DROP ;
+: SHOW-NAMED ( c-addr u zip -- )
+   DUP >R ZIP-FIND IF R> SHOW-ENTRY ELSE R> DROP ." not found" CR THEN ;
+S" docs/hello.txt" IN-ZIP SHOW-NAMED
+S" missing" IN-ZIP SHOW-NAMED
+IN-ZIP ZIP-CLOSE THROW
+S" .work/1457/demo.zip" DELETE-FILE THROW
+PREVIOUS
+BYE
+```
+
+`docs/hello.txt 5`、`data.bin 5`、`hello`、`not found` を表示します。項目は 0 から `ZIP-COUNT` より1小さい値までの番号で指定します。`ZIP-FIND` は完全に一致する名前を探し、`i true` か `false` を返します。`ZIP-READ` に必要なメモリの大きさは `ZIP-SIZE` で分かります。`ZIP-NAME` の名前は `ZIP-CLOSE` までの借用です。書き換えないでください。
+
+### 読む
+
+`ZIP-OPEN ( c-addr u -- zip ior )` はファイルの一覧を読んで検査します。項目のデータは `ZIP-READ ( addr u1 i zip -- u2 ior )` の時に初めて読み、長さと CRC-32 を確かめます。`ZIP-SIZE` より小さいバッファでは 0 と ERANGE（-546）を返し、バッファは変わりません。`ZIP-E-DATA` の後のバッファの中身は不定です。読めない項目があっても、ほかの項目は読めます。
+
+ZIP をディスクへ広げる語はありません。**ZIP の中の名前でファイルを作るプログラムは、絶対パスと `..` の部分を自分で拒んでください。** よそから来た ZIP には、目的のディレクトリの外を指す名前が入っていることがあります。Windows では、バックスラッシュ、ドライブ文字など、コロンを含む名前も拒んでください。`/` で終わる名前はディレクトリです。`ZIP-SIZE` はファイルに書かれた値で、4 GiB 近くまであり得ます。信頼できない ZIP では、確保する前に上限を設けてください。
+
+### 作る
+
+`ZIP-CREATE ( c-addr u -- zip ior )` は、同名のファイルがあれば空にします。`ZIP-ADD ( addr u1 c-addr u2 zip -- ior )` は項目を1つ加え、小さくなる時だけ圧縮します。名前は `/` で区切った UTF-8 の相対パスです。`/` で終わる名前を内容なしで加えると、ディレクトリになります。使えない名前は `ZIP-E-NAME` です。同じ名前を2度加えても拒みません。
+
+`ZIP-CLOSE` が 0 を返して初めて、ファイルは ZIP になります。未完成のファイルは削除されません。安全に置き換えるには、同じディレクトリに別の名前で作り、`ZIP-CLOSE` の結果を確かめてから `RENAME-FILE` を使います。`ZIP-E-NAME`、`ZIP-E-LIMIT`、メモリ確保の失敗では何も書いておらず、zip を続けて使えます。書込みに失敗した後は、`ZIP-ADD` と `ZIP-CLOSE` が同じエラーを返します。`ZIP-CLOSE` はどの場合も zip を解放します。その後に使ったり、もう一度閉じたりしないでください。
+
+### メモリだけで使う
+
+`DEFLATE` と `INFLATE` が扱うのは、zlib や gzip の見出しがない raw DEFLATE データです。`CRC32` は 0 から始め、続きの部分には前の結果を渡します。
+
+```forth
+REQUIRE-EXTENSION ALSO EXTENSION
+CREATE TEXT-BUF 1000 ALLOT  TEXT-BUF 1000 CHAR a FILL
+CREATE PACKED 1000 ALLOT
+CREATE PLAIN 1000 ALLOT
+TEXT-BUF 1000 PACKED 1000 DEFLATE THROW CONSTANT PACKED-LEN
+PACKED-LEN 1000 < . CR
+PACKED PACKED-LEN PLAIN 1000 INFLATE THROW . CR
+TEXT-BUF 1000 PLAIN 1000 COMPARE . CR
+0 S" 1234" CRC32 S" 56789" CRC32 HEX U. DECIMAL CR
+PREVIOUS
+BYE
+```
+
+`-1`（元より小さい）、`1000`、`0`（一致）、`CBF43926` を表示します。入力と出力は重ねられません（EINVAL、-534）。出力先が足りなければ 0 と ERANGE を返し、必要な長さは返しません。縮まないかもしれないデータには、元の長さより少し大きい領域を用意してください。
+
+### 制限とエラー
+
+| 定数 | 値 | 意味 |
+| --- | ---: | --- |
+| `ZIP-E-FORMAT` | -320 | ZIP ではない、または一覧や見出しが壊れている |
+| `ZIP-E-UNSUPPORTED` | -321 | ZIP64、分割、暗号化、無圧縮と deflate 以外の方式 |
+| `ZIP-E-DATA` | -322 | データが壊れている、または長さか CRC-32 が合わない |
+| `ZIP-E-LIMIT` | -323 | ZIP64 なしの ZIP の上限を超える |
+| `ZIP-E-NAME` | -324 | 新しい項目に使えない名前 |
+
+ファイルとメモリ確保のエラーは、それぞれの ior のまま返ります。閉じた zip、種類の違う zip、範囲外の番号は -24、不正なメモリは -9 を THROW します。ZIP64 と暗号化は扱いません。先頭に別のデータが付いた ZIP（自己展開形式）も読みません。
+
+項目は丸ごとメモリに置きます。少しずつ読み書きする機能はありません。開いた zip は一覧の全体を `ALLOCATE` ヒープに置き、読む時はさらに1項目につき8バイトを使います。小さな項目でも、数がとても多ければメモリが要ります。これらとバッファのほかに、圧縮された項目を読む間は圧縮データの分と約 70 KiB を使います。加える間は、最大で元の長さと同じ大きさと約 0.3 MiB を使います。一覧を広げる時は、一時的に、より大きな一覧の領域も並べて確保します。ヒープは既定で 32 MiB です。大きな項目を扱う時は、Sigma を大きな `-m` で起動してください。
+
+開いた zip は、`SAVE` して読み直した後には使えません。`EXEC-LIMITED` が `ZIP-OPEN` か `ZIP-CREATE` を打ち切ると、ファイルは開いたまま、メモリも使ったままになります。`-Dfiles=false` は ZIP の9語を除外しますが、`CRC32`・`INFLATE`・`DEFLATE` と定数は残ります。[ZIP の設計](ZIP_DESIGN.md)も参照してください。
+
+### この章の語
+
+[`CRC32`](WORD_REFERENCE.ja.md#w-455854454e53494f4e3a4352433332), [`INFLATE`](WORD_REFERENCE.ja.md#w-455854454e53494f4e3a494e464c415445), [`DEFLATE`](WORD_REFERENCE.ja.md#w-455854454e53494f4e3a4445464c415445), [`ZIP-OPEN`](WORD_REFERENCE.ja.md#w-455854454e53494f4e3a5a49502d4f50454e), [`ZIP-COUNT`](WORD_REFERENCE.ja.md#w-455854454e53494f4e3a5a49502d434f554e54), [`ZIP-NAME`](WORD_REFERENCE.ja.md#w-455854454e53494f4e3a5a49502d4e414d45), [`ZIP-SIZE`](WORD_REFERENCE.ja.md#w-455854454e53494f4e3a5a49502d53495a45), [`ZIP-FIND`](WORD_REFERENCE.ja.md#w-455854454e53494f4e3a5a49502d46494e44), [`ZIP-READ`](WORD_REFERENCE.ja.md#w-455854454e53494f4e3a5a49502d52454144), [`ZIP-CREATE`](WORD_REFERENCE.ja.md#w-455854454e53494f4e3a5a49502d435245415445), [`ZIP-ADD`](WORD_REFERENCE.ja.md#w-455854454e53494f4e3a5a49502d414444), [`ZIP-CLOSE`](WORD_REFERENCE.ja.md#w-455854454e53494f4e3a5a49502d434c4f5345), [`ZIP-E-FORMAT`](WORD_REFERENCE.ja.md#w-455854454e53494f4e3a5a49502d452d464f524d4154), [`ZIP-E-UNSUPPORTED`](WORD_REFERENCE.ja.md#w-455854454e53494f4e3a5a49502d452d554e535550504f52544544), [`ZIP-E-DATA`](WORD_REFERENCE.ja.md#w-455854454e53494f4e3a5a49502d452d44415441), [`ZIP-E-LIMIT`](WORD_REFERENCE.ja.md#w-455854454e53494f4e3a5a49502d452d4c494d4954), [`ZIP-E-NAME`](WORD_REFERENCE.ja.md#w-455854454e53494f4e3a5a49502d452d4e414d45)。
+
+## 10. OS ごとの違いと困ったとき
 
 まず、API の失敗、対象の失敗、時間切れを区別します。その語の契約で解放済みになるまでは所有を保持します。次の例は意図的に不正なタスク ID を調べ、戻った ior を THROW せずに判定します。
 
@@ -497,11 +585,11 @@ Windows でシェル構文を使うときは、シェルを明示します（例
 
 ### 網羅範囲と確認の根拠
 
-各章の一覧は EXTENSION の全97語を扱います。`src/core/words_extension.zig` の `definitions` 配列から90語、`src/extension/extension.fs` の CONSTANT 定義から7語を抽出しました。全名を WORD_REFERENCE の EXTENSION 節と照合し、各語をいずれか一つの章末一覧に割り当てています。TASK-E-* はこの章、他のタスク定数は第7章です。読み込み、本体のパイプ、画像保存、音・描画の補助語は別に関連語としてリンクし、97語には含めません。
+各章の一覧は EXTENSION の公開語の全114語を扱います。`src/core/words_extension.zig` の `definitions` 配列から93語、`src/extension/extension.fs` の CONSTANT 定義から12語、`src/extension/zip.fs` から ZIP の9語を抽出しました。zip.fs の内部補助語（括弧で囲んだ名前）は WORD_REFERENCE だけに載せています。全名を WORD_REFERENCE の EXTENSION 節と照合し、各語をいずれか一つの章末一覧に割り当てています。TASK-E-* はこの章、他のタスク定数は第7章です。読み込み、本体のパイプ、画像保存、音・描画の補助語は別に関連語としてリンクし、114語には含めません。
 
 動作はソースの登録と [HELP](../src/core/help_text.zig)、[ワードリファレンス](WORD_REFERENCE.ja.md)、[利用者マニュアル](USER_MANUAL.ja.md)の該当節、[互換性の記録](COMPATIBILITY.ja.md)に従います。[本体拡張の詳細設計](CORE_EXTENSION_DETAILED_DESIGN.md)、[タスク計画](TASK_CONTROL_DETAILED_PLAN.md)、[利用条件](TASK_CONTROL_USAGE_CONDITIONS.md)、各章の最終設計で背景を確認しています。旧案だけに存在する API は利用可能な語として書いていません。特に TASK-WAIT-MANY の PCM 種別、中断タスクの継続再開、実行中の OS 資源の保存保証はありません。
 
-すべての Forth ブロックを Windows の実行ファイルに個別のファイルとして渡して動かしました。保存実行ファイルの別プロセス起動と --no-app も確認しました。POSIX の引数列は設定としてだけ検査しました。この手引きの確認では POSIX の子、実際のキー・マウス・貼り付け操作、描画窓、音声装置、強制中断、OS 間の復元は試していません。例はそれらを必要としない範囲に絞っています。
+第9章を除くすべての Forth ブロックを Windows の実行ファイルに個別のファイルとして渡して動かしました。第9章の例は Linux で動かしました。保存実行ファイルの別プロセス起動と --no-app も確認しました。POSIX の引数列は設定としてだけ検査しました。この手引きの確認では POSIX の子、実際のキー・マウス・貼り付け操作、描画窓、音声装置、強制中断、OS 間の復元は試していません。例はそれらを必要としない範囲に絞っています。
 
 ### この章の語
 

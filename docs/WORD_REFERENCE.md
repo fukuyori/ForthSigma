@@ -6,13 +6,13 @@ Each entry has a stack effect and a behavior description based on runtime HELP, 
 
 Coverage assumes the full build. Feature-disabled builds omit their respective words. Load optional vocabularies with REQUIRE before adding them to the search order. Immediate/compile-only flags come from the built-in implementation; syntax forms have their own conditions in their descriptions.
 
-Entries (namespace/name pairs): **1987**. The same name in different vocabularies counts separately.
+Entries (namespace/name pairs): **2046**. The same name in different vocabularies counts separately.
 
 ## Contents
 
 - [AUDIO](#namespace-audio) (118)
 - [EKEYS](#namespace-ekeys) (35)
-- [EXTENSION](#namespace-extension) (97)
+- [EXTENSION](#namespace-extension) (156)
 - [FORTH](#namespace-forth) (961)
 - [GAME](#namespace-game) (59)
 - [GRAPHICS](#namespace-graphics) (529)
@@ -177,7 +177,7 @@ Implementation definition (private helpers may change):
 : ADSR ( attack-ms decay-ms sustain release-ms -- )   SND-ADSR ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1438).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1455).
 
 <a id="w-415544494f3a415544494f3f"></a>
 
@@ -211,7 +211,7 @@ Implementation definition (private helpers may change):
 : AUDIO? ( -- flag )   SND-DEVICE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1422).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1439).
 
 <a id="w-415544494f3a42454550"></a>
 
@@ -245,7 +245,7 @@ Implementation definition (private helpers may change):
 : BEEP ( -- )   SND-BEEP ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1421).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1438).
 
 <a id="w-415544494f3a44555459"></a>
 
@@ -279,7 +279,7 @@ Implementation definition (private helpers may change):
 : DUTY ( ratio -- )   SND-DUTY ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1437).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1454).
 
 <a id="w-415544494f3a445554592d5354455053"></a>
 
@@ -313,7 +313,7 @@ Implementation definition (private helpers may change):
 : DUTY-STEPS ( n -- )   17 SND-TONE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1735).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1752).
 
 <a id="w-415544494f3a454e56454c4f5045"></a>
 
@@ -347,7 +347,7 @@ Implementation definition (private helpers may change):
 : ENVELOPE ( addr n loop release -- )   2 SND-TONE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1719).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1736).
 
 <a id="w-415544494f3a46494c544552"></a>
 
@@ -381,7 +381,7 @@ Implementation definition (private helpers may change):
 : FILTER ( mode hz resonance -- )   SND-FILTER ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1444).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1461).
 
 <a id="w-415544494f3a465245452d53414d504c4553"></a>
 
@@ -415,7 +415,7 @@ Implementation definition (private helpers may change):
 : FREE-SAMPLES ( -- )   SND-FREE-SAMPLES ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1459).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1476).
 
 <a id="w-415544494f3a494e535452554d454e54"></a>
 
@@ -449,7 +449,7 @@ Implementation definition (private helpers may change):
 : INSTRUMENT ( n -- )   SND-INSTRUMENT ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1431).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1448).
 
 <a id="w-415544494f3a494e535452554d454e542d50414e"></a>
 
@@ -483,7 +483,7 @@ Implementation definition (private helpers may change):
 : INSTRUMENT-PAN ( left right -- )   12 SND-TONE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1729).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1746).
 
 <a id="w-415544494f3a494e544552504f4c4154494f4e"></a>
 
@@ -517,7 +517,7 @@ Implementation definition (private helpers may change):
 : INTERPOLATION ( mode -- )   18 SND-TONE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1736).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1753).
 
 <a id="w-415544494f3a4c4f41442d4d4f44"></a>
 
@@ -551,7 +551,7 @@ Implementation definition (private helpers may change):
 : LOAD-MOD ( c-addr u -- )   SND-LOAD-MOD THROW ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1464).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1481).
 
 <a id="w-415544494f3a4c4f41442d53414d504c45"></a>
 
@@ -585,7 +585,7 @@ Implementation definition (private helpers may change):
 : LOAD-SAMPLE ( c-addr u n -- )   SND-LOAD-SAMPLE THROW ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1454).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1471).
 
 <a id="w-415544494f3a4c4f4f502d53414d504c45"></a>
 
@@ -619,7 +619,7 @@ Implementation definition (private helpers may change):
 : LOOP-SAMPLE ( start end n -- )   SND-LOOP-SAMPLE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1456).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1473).
 
 <a id="w-415544494f3a4d41535445522d46494c544552"></a>
 
@@ -653,7 +653,7 @@ Implementation definition (private helpers may change):
 : MASTER-FILTER ( mode hz stage -- )   8 SND-GLOBAL ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1742).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1759).
 
 <a id="w-415544494f3a4d41535445522d564f4c554d45"></a>
 
@@ -687,7 +687,7 @@ Implementation definition (private helpers may change):
 : MASTER-VOLUME ( ratio -- )   4 SND-GLOBAL ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1744).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1761).
 
 <a id="w-415544494f3a4d49584552"></a>
 
@@ -721,7 +721,7 @@ Implementation definition (private helpers may change):
 : MIXER ( mode -- )   6 SND-GLOBAL ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1750).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1767).
 
 <a id="w-415544494f3a4d4f442d46494c544552"></a>
 
@@ -755,7 +755,7 @@ Implementation definition (private helpers may change):
 : MOD-FILTER ( mode hz -- )   SND-MOD-FILTER ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1737).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1754).
 
 <a id="w-415544494f3a4d4f442d4f4e4c59"></a>
 
@@ -789,7 +789,7 @@ Implementation definition (private helpers may change):
 : MOD-ONLY ( flag -- )   9 SND-TONE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1726).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1743).
 
 <a id="w-415544494f3a4d4f443f"></a>
 
@@ -823,7 +823,7 @@ Implementation definition (private helpers may change):
 : MOD? ( -- flag )   SND-MOD-PLAYING ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1467).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1484).
 
 <a id="w-415544494f3a4e4f495345"></a>
 
@@ -857,7 +857,7 @@ Implementation definition (private helpers may change):
 : NOISE ( -- )   4 SND-WAVE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1436).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1453).
 
 <a id="w-415544494f3a4e4f4953452d4c465352"></a>
 
@@ -891,7 +891,7 @@ Implementation definition (private helpers may change):
 : NOISE-LFSR ( bits tap -- )   0 SND-TONE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1717).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1734).
 
 <a id="w-415544494f3a4e4f4953452d4d4958"></a>
 
@@ -925,7 +925,7 @@ Implementation definition (private helpers may change):
 : NOISE-MIX ( mode -- )   1 SND-TONE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1718).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1735).
 
 <a id="w-415544494f3a4e4f4953452d52415445"></a>
 
@@ -959,7 +959,7 @@ Implementation definition (private helpers may change):
 : NOISE-RATE ( hz -- )   19 SND-TONE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1745).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1762).
 
 <a id="w-415544494f3a4e4f54452d4c494d4954"></a>
 
@@ -993,7 +993,7 @@ Implementation definition (private helpers may change):
 : NOTE-LIMIT ( ms -- )   11 SND-TONE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1728).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1745).
 
 <a id="w-415544494f3a4f55545055542d42495453"></a>
 
@@ -1027,7 +1027,7 @@ Implementation definition (private helpers may change):
 : OUTPUT-BITS ( bits rate -- )   7 SND-GLOBAL ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1751).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1768).
 
 <a id="w-415544494f3a50434d2d434c4f5345"></a>
 
@@ -1059,7 +1059,7 @@ Implementation definition (private helpers may change):
 : PCM-CLOSE SND-PCM-CLOSE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1709).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1726).
 
 <a id="w-415544494f3a50434d2d4f50454e"></a>
 
@@ -1091,7 +1091,7 @@ Implementation definition (private helpers may change):
 : PCM-OPEN SND-PCM-OPEN ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1699).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1716).
 
 <a id="w-415544494f3a50434d2d515545554544"></a>
 
@@ -1123,7 +1123,7 @@ Implementation definition (private helpers may change):
 : PCM-QUEUED SND-PCM-QUEUED ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1703).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1720).
 
 <a id="w-415544494f3a50434d2d53544f50"></a>
 
@@ -1155,7 +1155,7 @@ Implementation definition (private helpers may change):
 : PCM-STOP SND-PCM-STOP ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1707).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1724).
 
 <a id="w-415544494f3a50434d2d554e44455252554e53"></a>
 
@@ -1187,7 +1187,7 @@ Implementation definition (private helpers may change):
 : PCM-UNDERRUNS SND-PCM-UNDERRUNS ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1711).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1728).
 
 <a id="w-415544494f3a50434d2d57414954"></a>
 
@@ -1219,7 +1219,7 @@ Implementation definition (private helpers may change):
 : PCM-WAIT SND-PCM-WAIT ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1705).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1722).
 
 <a id="w-415544494f3a50434d2d5752495445"></a>
 
@@ -1251,7 +1251,7 @@ Implementation definition (private helpers may change):
 : PCM-WRITE SND-PCM-WRITE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1701).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1718).
 
 <a id="w-415544494f3a50484153452d5245534554"></a>
 
@@ -1285,7 +1285,7 @@ Implementation definition (private helpers may change):
 : PHASE-RESET ( flag -- )   10 SND-TONE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1727).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1744).
 
 <a id="w-415544494f3a50495443482d4d4f44"></a>
 
@@ -1319,7 +1319,7 @@ Implementation definition (private helpers may change):
 : PITCH-MOD ( voice cents -- )   7 SND-TONE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1724).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1741).
 
 <a id="w-415544494f3a50495443482d504552494f44"></a>
 
@@ -1353,7 +1353,7 @@ Implementation definition (private helpers may change):
 : PITCH-PERIOD ( clock divider offset min max -- )   14 SND-TONE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1732).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1749).
 
 <a id="w-415544494f3a50495443482d53544550"></a>
 
@@ -1387,7 +1387,7 @@ Implementation definition (private helpers may change):
 : PITCH-STEP ( clock bits -- )   15 SND-TONE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1733).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1750).
 
 <a id="w-415544494f3a50495443482d5357454550"></a>
 
@@ -1421,7 +1421,7 @@ Implementation definition (private helpers may change):
 : PITCH-SWEEP ( cents ms -- )   3 SND-TONE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1720).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1737).
 
 <a id="w-415544494f3a50495443482d53574545502d4c494d4954"></a>
 
@@ -1455,7 +1455,7 @@ Implementation definition (private helpers may change):
 : PITCH-SWEEP-LIMIT ( low-hz high-hz -- )   4 SND-TONE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1721).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1738).
 
 <a id="w-415544494f3a504c4159"></a>
 
@@ -1489,7 +1489,7 @@ Implementation definition (private helpers may change):
 : PLAY ( c-addr u -- )   0 0 0 0 SND-PLAY ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1417).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1434).
 
 <a id="w-415544494f3a504c41592d4d4f44"></a>
 
@@ -1523,7 +1523,7 @@ Implementation definition (private helpers may change):
 : PLAY-MOD ( flag -- )   SND-PLAY-MOD ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1465).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1482).
 
 <a id="w-415544494f3a504c41592d5245534554"></a>
 
@@ -1557,7 +1557,7 @@ Implementation definition (private helpers may change):
 : PLAY-RESET ( -- )   10 SND-GLOBAL ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1429).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1446).
 
 <a id="w-415544494f3a504c41592d544f4e45"></a>
 
@@ -1591,7 +1591,7 @@ Implementation definition (private helpers may change):
 : PLAY-TONE ( hz ms -- )   SND-PLAY-TONE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1716).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1733).
 
 <a id="w-415544494f3a504c415932"></a>
 
@@ -1625,7 +1625,7 @@ Implementation definition (private helpers may change):
 : PLAY2 ( c-addr1 u1 c-addr2 u2 -- )   0 0 SND-PLAY ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1418).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1435).
 
 <a id="w-415544494f3a504c415933"></a>
 
@@ -1659,7 +1659,7 @@ Implementation definition (private helpers may change):
 : PLAY3 ( c-addr1 u1 c-addr2 u2 c-addr3 u3 -- )   SND-PLAY ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1419).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1436).
 
 <a id="w-415544494f3a504c41593f"></a>
 
@@ -1693,7 +1693,7 @@ Implementation definition (private helpers may change):
 : PLAY? ( n -- flag )   SND-PLAYING ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1420).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1437).
 
 <a id="w-415544494f3a504c415953"></a>
 
@@ -1725,7 +1725,7 @@ Implementation definition (private helpers may change):
 : PLAYS ( c-addr1 u1 ... c-addrn un n -- )   SND-PLAYS ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1430).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1447).
 
 <a id="w-415544494f3a504f5254414d454e544f"></a>
 
@@ -1759,7 +1759,7 @@ Implementation definition (private helpers may change):
 : PORTAMENTO ( ms -- )   5 SND-TONE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1722).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1739).
 
 <a id="w-415544494f3a50554c5345"></a>
 
@@ -1793,7 +1793,7 @@ Implementation definition (private helpers may change):
 : PULSE ( -- )   1 SND-WAVE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1433).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1450).
 
 <a id="w-415544494f3a524556455242"></a>
 
@@ -1827,7 +1827,7 @@ Implementation definition (private helpers may change):
 : REVERB ( delay-ms feedback volume -- )   0 SND-GLOBAL ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1740).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1757).
 
 <a id="w-415544494f3a5245564552422d464952"></a>
 
@@ -1861,7 +1861,7 @@ Implementation definition (private helpers may change):
 : REVERB-FIR ( addr n -- )   1 SND-GLOBAL ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1741).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1758).
 
 <a id="w-415544494f3a5245564552422d53454e44"></a>
 
@@ -1895,7 +1895,7 @@ Implementation definition (private helpers may change):
 : REVERB-SEND ( ratio -- )   13 SND-TONE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1731).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1748).
 
 <a id="w-415544494f3a52494e47"></a>
 
@@ -1929,7 +1929,7 @@ Implementation definition (private helpers may change):
 : RING ( voice -- )   SND-RING ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1442).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1459).
 
 <a id="w-415544494f3a53414d504c45"></a>
 
@@ -1963,7 +1963,7 @@ Implementation definition (private helpers may change):
 : SAMPLE ( c-addr u rate n -- )   SND-SAMPLE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1455).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1472).
 
 <a id="w-415544494f3a53414d504c452d494e535452554d454e54"></a>
 
@@ -1997,7 +1997,7 @@ Implementation definition (private helpers may change):
 : SAMPLE-INSTRUMENT ( n -- )   SND-SAMPLE-INSTRUMENT ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1457).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1474).
 
 <a id="w-415544494f3a534157"></a>
 
@@ -2031,7 +2031,7 @@ Implementation definition (private helpers may change):
 : SAW ( -- )   3 SND-WAVE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1435).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1452).
 
 <a id="w-415544494f3a534658"></a>
 
@@ -2065,7 +2065,7 @@ Implementation definition (private helpers may change):
 : SFX ( n -- )   SND-SFX ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1458).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1475).
 
 <a id="w-415544494f3a534e442d41445352"></a>
 
@@ -2093,7 +2093,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1428).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1445).
 
 <a id="w-415544494f3a534e442d414d4947412d46494c544552"></a>
 
@@ -2119,7 +2119,7 @@ REQUIRE-AUDIO ALSO AUDIO 0 ' SND-AMIGA-FILTER CATCH . DROP
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1452).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1469).
 
 <a id="w-415544494f3a534e442d42454550"></a>
 
@@ -2147,7 +2147,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1414).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1431).
 
 <a id="w-415544494f3a534e442d43484950"></a>
 
@@ -2173,7 +2173,7 @@ REQUIRE-AUDIO ALSO AUDIO 0 ' SND-CHIP CATCH . DROP
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1424).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1441).
 
 <a id="w-415544494f3a534e442d4348495053"></a>
 
@@ -2199,7 +2199,7 @@ REQUIRE-AUDIO ALSO AUDIO 1 ' SND-CHIPS CATCH . DROP
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1468).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1485).
 
 <a id="w-415544494f3a534e442d444556494345"></a>
 
@@ -2227,7 +2227,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1416).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1433).
 
 <a id="w-415544494f3a534e442d44555459"></a>
 
@@ -2255,7 +2255,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1427).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1444).
 
 <a id="w-415544494f3a534e442d46494c544552"></a>
 
@@ -2283,7 +2283,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1441).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1458).
 
 <a id="w-415544494f3a534e442d465245452d53414d504c4553"></a>
 
@@ -2311,7 +2311,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1453).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1470).
 
 <a id="w-415544494f3a534e442d474c4f42414c"></a>
 
@@ -2339,7 +2339,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1738).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1755).
 
 <a id="w-415544494f3a534e442d484f4c44"></a>
 
@@ -2367,7 +2367,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1747).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1764).
 
 <a id="w-415544494f3a534e442d494e535452554d454e54"></a>
 
@@ -2395,7 +2395,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1425).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1442).
 
 <a id="w-415544494f3a534e442d4c4f41442d4d4f44"></a>
 
@@ -2423,7 +2423,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1460).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1477).
 
 <a id="w-415544494f3a534e442d4c4f41442d53414d504c45"></a>
 
@@ -2451,7 +2451,7 @@ S" b.txt" 6 SND-LOAD-SAMPLE S" missing.txt" 6 SND-LOAD-SAMPLE 0<>
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1447).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1464).
 
 <a id="w-415544494f3a534e442d4c4f4f502d53414d504c45"></a>
 
@@ -2479,7 +2479,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1449).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1466).
 
 <a id="w-415544494f3a534e442d4d4f442d46494c544552"></a>
 
@@ -2507,7 +2507,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1715).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1732).
 
 <a id="w-415544494f3a534e442d4d4f442d504c4159494e47"></a>
 
@@ -2535,7 +2535,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1463).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1480).
 
 <a id="w-415544494f3a534e442d50434d2d434c4f5345"></a>
 
@@ -2561,7 +2561,7 @@ REQUIRE-AUDIO ALSO AUDIO 0 SND-PCM-CLOSE DROP
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1708).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1725).
 
 <a id="w-415544494f3a534e442d50434d2d4f50454e"></a>
 
@@ -2587,7 +2587,7 @@ REQUIRE-AUDIO ALSO AUDIO : OPEN-STREAM 48000 2 4096 SND-PCM-OPEN ;
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1698).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1715).
 
 <a id="w-415544494f3a534e442d50434d2d515545554544"></a>
 
@@ -2613,7 +2613,7 @@ REQUIRE-AUDIO ALSO AUDIO 0 SND-PCM-QUEUED 2DROP
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1702).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1719).
 
 <a id="w-415544494f3a534e442d50434d2d53544f50"></a>
 
@@ -2639,7 +2639,7 @@ REQUIRE-AUDIO ALSO AUDIO 0 0 0 SND-PCM-STOP 2DROP
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1706).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1723).
 
 <a id="w-415544494f3a534e442d50434d2d554e44455252554e53"></a>
 
@@ -2665,7 +2665,7 @@ REQUIRE-AUDIO ALSO AUDIO 0 SND-PCM-UNDERRUNS 2DROP
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1710).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1727).
 
 <a id="w-415544494f3a534e442d50434d2d57414954"></a>
 
@@ -2691,7 +2691,7 @@ REQUIRE-AUDIO ALSO AUDIO 1 0 0 SND-PCM-WAIT 2DROP
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1704).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1721).
 
 <a id="w-415544494f3a534e442d50434d2d5752495445"></a>
 
@@ -2717,7 +2717,7 @@ REQUIRE-AUDIO ALSO AUDIO 0 0 0 SND-PCM-WRITE 2DROP
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1700).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1717).
 
 <a id="w-415544494f3a534e442d504c4159"></a>
 
@@ -2745,7 +2745,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1412).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1429).
 
 <a id="w-415544494f3a534e442d504c41592d4d4f44"></a>
 
@@ -2773,7 +2773,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1461).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1478).
 
 <a id="w-415544494f3a534e442d504c41592d544f4e45"></a>
 
@@ -2801,7 +2801,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1714).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1731).
 
 <a id="w-415544494f3a534e442d504c4159494e47"></a>
 
@@ -2829,7 +2829,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1415).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1432).
 
 <a id="w-415544494f3a534e442d504c415953"></a>
 
@@ -2857,7 +2857,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1423).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1440).
 
 <a id="w-415544494f3a534e442d52494e47"></a>
 
@@ -2885,7 +2885,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1439).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1456).
 
 <a id="w-415544494f3a534e442d53414d504c45"></a>
 
@@ -2913,7 +2913,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1448).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1465).
 
 <a id="w-415544494f3a534e442d53414d504c452d494e535452554d454e54"></a>
 
@@ -2941,7 +2941,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1450).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1467).
 
 <a id="w-415544494f3a534e442d534658"></a>
 
@@ -2969,7 +2969,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1451).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1468).
 
 <a id="w-415544494f3a534e442d534e45532d4652414d4553"></a>
 
@@ -2995,7 +2995,7 @@ S" include/snes-dsp-audio.fs" INCLUDED REQUIRE-AUDIO ALSO AUDIO SD-REGS SD-ARAM 
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1712).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1729).
 
 <a id="w-415544494f3a534e442d534f554e44"></a>
 
@@ -3021,7 +3021,7 @@ REQUIRE-AUDIO ALSO AUDIO 0 0 ' SND-SOUND CATCH . 2DROP
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1413).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1430).
 
 <a id="w-415544494f3a534e442d53544f502d4d4f44"></a>
 
@@ -3049,7 +3049,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1462).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1479).
 
 <a id="w-415544494f3a534e442d5354594c45"></a>
 
@@ -3075,7 +3075,7 @@ REQUIRE-AUDIO ALSO AUDIO 0 ' SND-STYLE CATCH . DROP
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1469).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1486).
 
 <a id="w-415544494f3a534e442d53594e43"></a>
 
@@ -3103,7 +3103,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1440).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1457).
 
 <a id="w-415544494f3a534e442d544f4e45"></a>
 
@@ -3131,7 +3131,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1713).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1730).
 
 <a id="w-415544494f3a534e442d564f494345"></a>
 
@@ -3159,7 +3159,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1739).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1756).
 
 <a id="w-415544494f3a534e442d57415645"></a>
 
@@ -3187,7 +3187,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1426).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1443).
 
 <a id="w-415544494f3a534e442d574156455441424c45"></a>
 
@@ -3215,7 +3215,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1445).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1462).
 
 <a id="w-415544494f3a534e45532d4652414d4553"></a>
 
@@ -3247,7 +3247,7 @@ Implementation definition (private helpers may change):
 : SNES-FRAMES ( regs aram voices globals history frames layout -- ) SND-SNES-FRAMES ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1757).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1774).
 
 <a id="w-415544494f3a535155415245"></a>
 
@@ -3281,7 +3281,7 @@ Implementation definition (private helpers may change):
 : SQUARE ( -- )   0 SND-WAVE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1432).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1449).
 
 <a id="w-415544494f3a53544f502d4d4f44"></a>
 
@@ -3315,7 +3315,7 @@ Implementation definition (private helpers may change):
 : STOP-MOD ( -- )   SND-STOP-MOD ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1466).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1483).
 
 <a id="w-415544494f3a53594e43"></a>
 
@@ -3349,7 +3349,7 @@ Implementation definition (private helpers may change):
 : SYNC ( voice -- )   SND-SYNC ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1443).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1460).
 
 <a id="w-415544494f3a544f4e452d434f4e54524f4c"></a>
 
@@ -3383,7 +3383,7 @@ Implementation definition (private helpers may change):
 : TONE-CONTROL ( bass treble -- )   3 SND-GLOBAL ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1743).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1760).
 
 <a id="w-415544494f3a545249414e474c45"></a>
 
@@ -3417,7 +3417,7 @@ Implementation definition (private helpers may change):
 : TRIANGLE ( -- )   2 SND-WAVE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1434).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1451).
 
 <a id="w-415544494f3a562d5354455053"></a>
 
@@ -3451,7 +3451,7 @@ Implementation definition (private helpers may change):
 : V-STEPS ( addr n -- )   20 SND-TONE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1746).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1763).
 
 <a id="w-415544494f3a5649425241544f"></a>
 
@@ -3485,7 +3485,7 @@ Implementation definition (private helpers may change):
 : VIBRATO ( cents hz delay-ms -- )   6 SND-TONE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1723).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1740).
 
 <a id="w-415544494f3a564f4943452d454e4453"></a>
 
@@ -3519,7 +3519,7 @@ Implementation definition (private helpers may change):
 : VOICE-ENDS ( voice -- n )   3 SND-VOICE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1755).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1772).
 
 <a id="w-415544494f3a564f4943452d454e56"></a>
 
@@ -3553,7 +3553,7 @@ Implementation definition (private helpers may change):
 : VOICE-ENV ( voice -- ratio )   1 SND-VOICE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1753).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1770).
 
 <a id="w-415544494f3a564f4943452d484f4c44"></a>
 
@@ -3587,7 +3587,7 @@ Implementation definition (private helpers may change):
 : VOICE-HOLD ( instrument hz volume voice -- )   SND-HOLD ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1748).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1765).
 
 <a id="w-415544494f3a564f4943452d4c494d4954"></a>
 
@@ -3621,7 +3621,7 @@ Implementation definition (private helpers may change):
 : VOICE-LIMIT ( n -- )   5 SND-GLOBAL ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1749).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1766).
 
 <a id="w-415544494f3a564f4943452d4f4e3f"></a>
 
@@ -3655,7 +3655,7 @@ Implementation definition (private helpers may change):
 : VOICE-ON? ( voice -- flag )   4 SND-VOICE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1756).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1773).
 
 <a id="w-415544494f3a564f4943452d4f5343"></a>
 
@@ -3689,7 +3689,7 @@ Implementation definition (private helpers may change):
 : VOICE-OSC ( voice -- n )   0 SND-VOICE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1752).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1769).
 
 <a id="w-415544494f3a564f4943452d50414e"></a>
 
@@ -3723,7 +3723,7 @@ Implementation definition (private helpers may change):
 : VOICE-PAN ( left right voice -- )   9 SND-GLOBAL ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1730).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1747).
 
 <a id="w-415544494f3a564f4943452d504f53"></a>
 
@@ -3757,7 +3757,7 @@ Implementation definition (private helpers may change):
 : VOICE-POS ( voice -- n )   2 SND-VOICE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1754).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1771).
 
 <a id="w-415544494f3a564f4c554d452d4d4f44"></a>
 
@@ -3791,7 +3791,7 @@ Implementation definition (private helpers may change):
 : VOLUME-MOD ( voice ratio -- )   8 SND-TONE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1725).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1742).
 
 <a id="w-415544494f3a564f4c554d452d5354455053"></a>
 
@@ -3825,7 +3825,7 @@ Implementation definition (private helpers may change):
 : VOLUME-STEPS ( addr n -- )   16 SND-TONE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1734).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1751).
 
 <a id="w-415544494f3a574156455441424c45"></a>
 
@@ -3859,7 +3859,7 @@ Implementation definition (private helpers may change):
 : WAVETABLE ( addr n -- )   SND-WAVETABLE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1446).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1463).
 
 <a id="namespace-ekeys"></a>
 
@@ -4751,12 +4751,15 @@ Sources: [src/core/standard_keys.zig](../src/core/standard_keys.zig).
 
 - [` COLS `](#w-455854454e53494f4e3a434f4c53)
 - [` COMPACT-FILENAME `](#w-455854454e53494f4e3a434f4d504143542d46494c454e414d45)
+- [` CRC32 `](#w-455854454e53494f4e3a4352433332)
+- [` DEFLATE `](#w-455854454e53494f4e3a4445464c415445)
 - [` EKEY-MOUSE `](#w-455854454e53494f4e3a454b45592d4d4f555345)
 - [` EKEY-WAIT `](#w-455854454e53494f4e3a454b45592d57414954)
 - [` EXEC-LIMITED `](#w-455854454e53494f4e3a455845432d4c494d49544544)
 - [` FILE-METADATA `](#w-455854454e53494f4e3a46494c452d4d45544144415441)
 - [` FILE>REALPATH `](#w-455854454e53494f4e3a46494c453e5245414c50415448)
 - [` HOST-OS `](#w-455854454e53494f4e3a484f53542d4f53)
+- [` INFLATE `](#w-455854454e53494f4e3a494e464c415445)
 - [` K-MOUSE `](#w-455854454e53494f4e3a4b2d4d4f555345)
 - [` K-PASTE-BEGIN `](#w-455854454e53494f4e3a4b2d50415354452d424547494e)
 - [` K-PASTE-END `](#w-455854454e53494f4e3a4b2d50415354452d454e44)
@@ -4846,6 +4849,62 @@ Sources: [src/core/standard_keys.zig](../src/core/standard_keys.zig).
 - [` WRITE-AVAILABLE `](#w-455854454e53494f4e3a57524954452d415641494c41424c45)
 - [` X-GRAPHEME `](#w-455854454e53494f4e3a582d4752415048454d45)
 - [` X-GRAPHEME-LAST `](#w-455854454e53494f4e3a582d4752415048454d452d4c415354)
+- [` ZIP-ADD `](#w-455854454e53494f4e3a5a49502d414444)
+- [` ZIP-CLOSE `](#w-455854454e53494f4e3a5a49502d434c4f5345)
+- [` ZIP-COUNT `](#w-455854454e53494f4e3a5a49502d434f554e54)
+- [` ZIP-CREATE `](#w-455854454e53494f4e3a5a49502d435245415445)
+- [` ZIP-E-DATA `](#w-455854454e53494f4e3a5a49502d452d44415441)
+- [` ZIP-E-FORMAT `](#w-455854454e53494f4e3a5a49502d452d464f524d4154)
+- [` ZIP-E-LIMIT `](#w-455854454e53494f4e3a5a49502d452d4c494d4954)
+- [` ZIP-E-NAME `](#w-455854454e53494f4e3a5a49502d452d4e414d45)
+- [` ZIP-E-UNSUPPORTED `](#w-455854454e53494f4e3a5a49502d452d554e535550504f52544544)
+- [` ZIP-FIND `](#w-455854454e53494f4e3a5a49502d46494e44)
+- [` ZIP-NAME `](#w-455854454e53494f4e3a5a49502d4e414d45)
+- [` ZIP-OPEN `](#w-455854454e53494f4e3a5a49502d4f50454e)
+- [` ZIP-READ `](#w-455854454e53494f4e3a5a49502d52454144)
+- [` ZIP-SIZE `](#w-455854454e53494f4e3a5a49502d53495a45)
+- [` (/ZIP) `](#w-455854454e53494f4e3a282f5a495029)
+- [` (ZIP-ALLOT) `](#w-455854454e53494f4e3a285a49502d414c4c4f5429)
+- [` (ZIP-AREA) `](#w-455854454e53494f4e3a285a49502d4152454129)
+- [` (ZIP-ASCII?) `](#w-455854454e53494f4e3a285a49502d41534349493f29)
+- [` (ZIP-CHECK) `](#w-455854454e53494f4e3a285a49502d434845434b29)
+- [` (ZIP-DIR) `](#w-455854454e53494f4e3a285a49502d44495229)
+- [` (ZIP-DOTS) `](#w-455854454e53494f4e3a285a49502d444f545329)
+- [` (ZIP-DROP) `](#w-455854454e53494f4e3a285a49502d44524f5029)
+- [` (ZIP-END) `](#w-455854454e53494f4e3a285a49502d454e4429)
+- [` (ZIP-ENTRIES) `](#w-455854454e53494f4e3a285a49502d454e545249455329)
+- [` (ZIP-ENTRY) `](#w-455854454e53494f4e3a285a49502d454e54525929)
+- [` (ZIP-FAILED) `](#w-455854454e53494f4e3a285a49502d4641494c454429)
+- [` (ZIP-FETCH) `](#w-455854454e53494f4e3a285a49502d464554434829)
+- [` (ZIP-FILE) `](#w-455854454e53494f4e3a285a49502d46494c4529)
+- [` (ZIP-FIND-END) `](#w-455854454e53494f4e3a285a49502d46494e442d454e4429)
+- [` (ZIP-FINISH) `](#w-455854454e53494f4e3a285a49502d46494e49534829)
+- [` (ZIP-GET) `](#w-455854454e53494f4e3a285a49502d47455429)
+- [` (ZIP-GROW) `](#w-455854454e53494f4e3a285a49502d47524f5729)
+- [` (ZIP-HEADER) `](#w-455854454e53494f4e3a285a49502d48454144455229)
+- [` (ZIP-INDEX) `](#w-455854454e53494f4e3a285a49502d494e44455829)
+- [` (ZIP-IOR) `](#w-455854454e53494f4e3a285a49502d494f5229)
+- [` (ZIP-LENGTH) `](#w-455854454e53494f4e3a285a49502d4c454e47544829)
+- [` (ZIP-LIST) `](#w-455854454e53494f4e3a285a49502d4c49535429)
+- [` (ZIP-MARK) `](#w-455854454e53494f4e3a285a49502d4d41524b29)
+- [` (ZIP-NAME?) `](#w-455854454e53494f4e3a285a49502d4e414d453f29)
+- [` (ZIP-OPEN?) `](#w-455854454e53494f4e3a285a49502d4f50454e3f29)
+- [` (ZIP-PLACE) `](#w-455854454e53494f4e3a285a49502d504c41434529)
+- [` (ZIP-POS) `](#w-455854454e53494f4e3a285a49502d504f5329)
+- [` (ZIP-PREPARE) `](#w-455854454e53494f4e3a285a49502d5052455041524529)
+- [` (ZIP-PUT) `](#w-455854454e53494f4e3a285a49502d50555429)
+- [` (ZIP-REFUSED) `](#w-455854454e53494f4e3a285a49502d5245465553454429)
+- [` (ZIP-RELEASE) `](#w-455854454e53494f4e3a285a49502d52454c4541534529)
+- [` (ZIP-ROOM) `](#w-455854454e53494f4e3a285a49502d524f4f4d29)
+- [` (ZIP-SIGN) `](#w-455854454e53494f4e3a285a49502d5349474e29)
+- [` (ZIP-START) `](#w-455854454e53494f4e3a285a49502d535441525429)
+- [` (ZIP-STORE) `](#w-455854454e53494f4e3a285a49502d53544f524529)
+- [` (ZIP-SUPPORTED) `](#w-455854454e53494f4e3a285a49502d535550504f5254454429)
+- [` (ZIP-TABLE) `](#w-455854454e53494f4e3a285a49502d5441424c4529)
+- [` (ZIP-TEMP) `](#w-455854454e53494f4e3a285a49502d54454d5029)
+- [` (ZIP-TIME) `](#w-455854454e53494f4e3a285a49502d54494d4529)
+- [` (ZIP-WRITE) `](#w-455854454e53494f4e3a285a49502d575249544529)
+- [` (ZIP-WRITING) `](#w-455854454e53494f4e3a285a49502d57524954494e4729)
 
 <a id="w-455854454e53494f4e3a434f4c53"></a>
 
@@ -4871,7 +4930,7 @@ REQUIRE-EXTENSION ALSO EXTENSION COLS . PREVIOUS
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1405).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1422).
 
 <a id="w-455854454e53494f4e3a434f4d504143542d46494c454e414d45"></a>
 
@@ -4897,7 +4956,61 @@ REQUIRE-EXTENSION ALSO EXTENSION S" a/../b" COMPACT-FILENAME TYPE PREVIOUS
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
 
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1412).
+
+<a id="w-455854454e53494f4e3a4352433332"></a>
+
+### ` CRC32 `
+
+` ( crc1 c-addr u -- crc2 ) `
+
+CRC-32 of ZIP, gzip and PNG (IEEE polynomial, reflected). Start with 0; pass the result of one part as crc1 of the next. Only the low 32 bits of crc1 are used. Invalid memory or a negative length throws -9, preserving arguments.
+
+worker: forbidden; unregistered and future words default to forbidden.
+
+Kind: builtin.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Related: [9. Compressed data and ZIP files](EXTENSION.md#9-compressed-data-and-zip-files), [Memory only](EXTENSION.md#memory-only), [Limits and errors](EXTENSION.md#limits-and-errors).
+
+Usage example
+
+```forth
+REQUIRE-EXTENSION ALSO EXTENSION 0 S" 1234" CRC32 S" 56789" CRC32 HEX U. DECIMAL PREVIOUS
+```
+
+Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
+
 Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1395).
+
+<a id="w-455854454e53494f4e3a4445464c415445"></a>
+
+### ` DEFLATE `
+
+` ( src u1 dst u2 -- u3 ior ) `
+
+Compress to raw DEFLATE data (no zlib or gzip header) in dst; u3 is the number of bytes written. A dst that is too small gives 0 and ERANGE (-546) and is then undefined; data that cannot be compressed grows slightly. Overlapping areas give 0 and EINVAL (-534). Memory from the ALLOCATE heap is used while it works: -257 is thrown when there is not enough. Invalid memory, a negative length, or an area that meets the heap memory it works in throws -9. Arguments survive THROW.
+
+worker: forbidden; unregistered and future words default to forbidden.
+
+Kind: builtin.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Related: [9. Compressed data and ZIP files](EXTENSION.md#9-compressed-data-and-zip-files), [Memory only](EXTENSION.md#memory-only), [Limits and errors](EXTENSION.md#limits-and-errors).
+
+Usage example
+
+```forth
+REQUIRE-EXTENSION ALSO EXTENSION
+CREATE SOURCE-BUF 1000 ALLOT SOURCE-BUF 1000 CHAR a FILL CREATE PACKED 1000 ALLOT
+SOURCE-BUF 1000 PACKED 1000 DEFLATE THROW 1000 < . PREVIOUS
+```
+
+Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
+
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1397).
 
 <a id="w-455854454e53494f4e3a454b45592d4d4f555345"></a>
 
@@ -4965,7 +5078,7 @@ Kind: builtin.
 
 ` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
 
-Related: [6. Execution budgets and interruption](EXTENSION.md#6-execution-budgets-and-interruption), [1. Loading the vocabulary and common rules](EXTENSION.md#1-loading-the-vocabulary-and-common-rules), [Execution budgets and interrupts (652)](USER_MANUAL.md#execution-budgets-and-interrupts-652).
+Related: [6. Execution budgets and interruption](EXTENSION.md#6-execution-budgets-and-interruption), [1. Loading the vocabulary and common rules](EXTENSION.md#1-loading-the-vocabulary-and-common-rules), [Limits and errors](EXTENSION.md#limits-and-errors).
 
 Usage example
 
@@ -4975,7 +5088,7 @@ REQUIRE-EXTENSION ALSO EXTENSION : SMALL 42 ; ' SMALL 100 EXEC-LIMITED . . PREVI
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1398).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1415).
 
 <a id="w-455854454e53494f4e3a46494c452d4d45544144415441"></a>
 
@@ -5001,7 +5114,7 @@ REQUIRE-EXTENSION ALSO EXTENSION S" VERSION" FILE-METADATA THROW . . D. PREVIOUS
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1397).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1414).
 
 <a id="w-455854454e53494f4e3a46494c453e5245414c50415448"></a>
 
@@ -5028,7 +5141,7 @@ S" ." FS-PATH-BUFFER 8192 FILE>REALPATH THROW FS-PATH-BUFFER SWAP TYPE PREVIOUS
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1396).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1413).
 
 <a id="w-455854454e53494f4e3a484f53542d4f53"></a>
 
@@ -5055,6 +5168,34 @@ REQUIRE-EXTENSION ALSO EXTENSION HOST-OS TYPE PREVIOUS
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
 
 Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1372).
+
+<a id="w-455854454e53494f4e3a494e464c415445"></a>
+
+### ` INFLATE `
+
+` ( src u1 dst u2 -- u3 ior ) `
+
+Decompress raw DEFLATE data (no zlib or gzip header) into dst; u3 is the number of bytes written. A dst that is too small gives 0 and ERANGE (-546), damaged or incomplete data or bytes after its end 0 and -322 (ZIP-E-DATA); dst is then undefined, but nothing is written outside it. Overlapping areas give 0 and EINVAL (-534). About 70 KiB of the ALLOCATE heap is used while it works: -257 is thrown when there is not enough. Invalid memory, a negative length, or an area that meets the heap memory it works in throws -9. Arguments survive THROW.
+
+worker: forbidden; unregistered and future words default to forbidden.
+
+Kind: builtin.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Related: [9. Compressed data and ZIP files](EXTENSION.md#9-compressed-data-and-zip-files), [Memory only](EXTENSION.md#memory-only), [Limits and errors](EXTENSION.md#limits-and-errors).
+
+Usage example
+
+```forth
+REQUIRE-EXTENSION ALSO EXTENSION
+CREATE PACKED 64 ALLOT CREATE PLAIN 64 ALLOT
+S" hello" PACKED 64 DEFLATE THROW PACKED SWAP PLAIN 64 INFLATE THROW PLAIN SWAP TYPE PREVIOUS
+```
+
+Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
+
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1396).
 
 <a id="w-455854454e53494f4e3a4b2d4d4f555345"></a>
 
@@ -5086,7 +5227,7 @@ Implementation definition (private helpers may change):
 2147483682 CONSTANT K-MOUSE
 ```
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1400).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1417).
 
 <a id="w-455854454e53494f4e3a4b2d50415354452d424547494e"></a>
 
@@ -5118,7 +5259,7 @@ Implementation definition (private helpers may change):
 2147483683 CONSTANT K-PASTE-BEGIN
 ```
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1401).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1418).
 
 <a id="w-455854454e53494f4e3a4b2d50415354452d454e44"></a>
 
@@ -5150,7 +5291,7 @@ Implementation definition (private helpers may change):
 2147483684 CONSTANT K-PASTE-END
 ```
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1402).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1419).
 
 <a id="w-455854454e53494f4e3a50524f432d415247"></a>
 
@@ -5593,7 +5734,7 @@ REQUIRE-EXTENSION ALSO EXTENSION ROWS . PREVIOUS
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1406).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1423).
 
 <a id="w-455854454e53494f4e3a53594e432d46494c45"></a>
 
@@ -5619,7 +5760,7 @@ REQUIRE-EXTENSION ALSO EXTENSION S" VERSION" R/W OPEN-FILE THROW DUP SYNC-FILE T
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1399).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1416).
 
 <a id="w-455854454e53494f4e3a5441534b2d43414e43454c"></a>
 
@@ -5645,7 +5786,7 @@ REQUIRE-EXTENSION ALSO EXTENSION : TC-ECHO ; CREATE TC-OUT 32 ALLOT TASK-SNAPSHO
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1762).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1779).
 
 <a id="w-455854454e53494f4e3a5441534b2d43414e43454c4c4544"></a>
 
@@ -5671,7 +5812,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-CANCELLED .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1772).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1789).
 
 <a id="w-455854454e53494f4e3a5441534b2d444941474e4f53544943"></a>
 
@@ -5697,7 +5838,7 @@ REQUIRE-EXTENSION ALSO EXTENSION : TC-ECHO ; CREATE TC-OUT 32 ALLOT TASK-SNAPSHO
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1765).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1782).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d414249"></a>
 
@@ -5713,7 +5854,7 @@ Kind: builtin.
 
 ` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
 
-Related: [9. OS differences and troubleshooting](EXTENSION.md#9-os-differences-and-troubleshooting).
+Related: [10. OS differences and troubleshooting](EXTENSION.md#10-os-differences-and-troubleshooting).
 
 Usage example
 
@@ -5723,7 +5864,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-ABI .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1787).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1804).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d42555359"></a>
 
@@ -5739,7 +5880,7 @@ Kind: builtin.
 
 ` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
 
-Related: [9. OS differences and troubleshooting](EXTENSION.md#9-os-differences-and-troubleshooting).
+Related: [10. OS differences and troubleshooting](EXTENSION.md#10-os-differences-and-troubleshooting).
 
 Usage example
 
@@ -5749,7 +5890,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-BUSY .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1788).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1805).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d44454e494544"></a>
 
@@ -5765,7 +5906,7 @@ Kind: builtin.
 
 ` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
 
-Related: [9. OS differences and troubleshooting](EXTENSION.md#9-os-differences-and-troubleshooting).
+Related: [10. OS differences and troubleshooting](EXTENSION.md#10-os-differences-and-troubleshooting).
 
 Usage example
 
@@ -5775,7 +5916,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-DENIED .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1783).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1800).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d454e545259"></a>
 
@@ -5791,7 +5932,7 @@ Kind: builtin.
 
 ` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
 
-Related: [9. OS differences and troubleshooting](EXTENSION.md#9-os-differences-and-troubleshooting).
+Related: [10. OS differences and troubleshooting](EXTENSION.md#10-os-differences-and-troubleshooting).
 
 Usage example
 
@@ -5801,7 +5942,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-ENTRY .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1782).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1799).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d455848415553544544"></a>
 
@@ -5817,7 +5958,7 @@ Kind: builtin.
 
 ` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
 
-Related: [9. OS differences and troubleshooting](EXTENSION.md#9-os-differences-and-troubleshooting).
+Related: [10. OS differences and troubleshooting](EXTENSION.md#10-os-differences-and-troubleshooting).
 
 Usage example
 
@@ -5827,7 +5968,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-EXHAUSTED .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1789).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1806).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d46554c4c"></a>
 
@@ -5843,7 +5984,7 @@ Kind: builtin.
 
 ` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
 
-Related: [9. OS differences and troubleshooting](EXTENSION.md#9-os-differences-and-troubleshooting).
+Related: [10. OS differences and troubleshooting](EXTENSION.md#10-os-differences-and-troubleshooting).
 
 Usage example
 
@@ -5853,7 +5994,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-FULL .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1780).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1797).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d48414e444c45"></a>
 
@@ -5869,7 +6010,7 @@ Kind: builtin.
 
 ` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
 
-Related: [9. OS differences and troubleshooting](EXTENSION.md#9-os-differences-and-troubleshooting).
+Related: [10. OS differences and troubleshooting](EXTENSION.md#10-os-differences-and-troubleshooting).
 
 Usage example
 
@@ -5879,7 +6020,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-HANDLE .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1779).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1796).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d484f5354"></a>
 
@@ -5895,7 +6036,7 @@ Kind: builtin.
 
 ` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
 
-Related: [9. OS differences and troubleshooting](EXTENSION.md#9-os-differences-and-troubleshooting).
+Related: [10. OS differences and troubleshooting](EXTENSION.md#10-os-differences-and-troubleshooting).
 
 Usage example
 
@@ -5905,7 +6046,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-HOST .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1791).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1808).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d4c494d4954"></a>
 
@@ -5921,7 +6062,7 @@ Kind: builtin.
 
 ` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
 
-Related: [9. OS differences and troubleshooting](EXTENSION.md#9-os-differences-and-troubleshooting).
+Related: [10. OS differences and troubleshooting](EXTENSION.md#10-os-differences-and-troubleshooting).
 
 Usage example
 
@@ -5931,7 +6072,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-LIMIT .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1784).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1801).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d4e4f2d4341504142494c495459"></a>
 
@@ -5947,7 +6088,7 @@ Kind: builtin.
 
 ` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
 
-Related: [9. OS differences and troubleshooting](EXTENSION.md#9-os-differences-and-troubleshooting).
+Related: [10. OS differences and troubleshooting](EXTENSION.md#10-os-differences-and-troubleshooting).
 
 Usage example
 
@@ -5957,7 +6098,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-NO-CAPABILITY .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1790).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1807).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d4e4f542d5245414459"></a>
 
@@ -5973,7 +6114,7 @@ Kind: builtin.
 
 ` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
 
-Related: [9. OS differences and troubleshooting](EXTENSION.md#9-os-differences-and-troubleshooting).
+Related: [10. OS differences and troubleshooting](EXTENSION.md#10-os-differences-and-troubleshooting).
 
 Usage example
 
@@ -5983,7 +6124,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-NOT-READY .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1785).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1802).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d51554555452d45585049524544"></a>
 
@@ -5999,7 +6140,7 @@ Kind: builtin.
 
 ` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
 
-Related: [9. OS differences and troubleshooting](EXTENSION.md#9-os-differences-and-troubleshooting).
+Related: [10. OS differences and troubleshooting](EXTENSION.md#10-os-differences-and-troubleshooting).
 
 Usage example
 
@@ -6009,7 +6150,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-QUEUE-EXPIRED .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1792).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1809).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d53484f5254"></a>
 
@@ -6025,7 +6166,7 @@ Kind: builtin.
 
 ` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
 
-Related: [9. OS differences and troubleshooting](EXTENSION.md#9-os-differences-and-troubleshooting).
+Related: [10. OS differences and troubleshooting](EXTENSION.md#10-os-differences-and-troubleshooting).
 
 Usage example
 
@@ -6035,7 +6176,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-SHORT .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1786).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1803).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d5354414c45"></a>
 
@@ -6051,7 +6192,7 @@ Kind: builtin.
 
 ` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
 
-Related: [9. OS differences and troubleshooting](EXTENSION.md#9-os-differences-and-troubleshooting).
+Related: [10. OS differences and troubleshooting](EXTENSION.md#10-os-differences-and-troubleshooting).
 
 Usage example
 
@@ -6061,7 +6202,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-STALE .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1781).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1798).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d53544f502d554e434f4e4649524d4544"></a>
 
@@ -6077,7 +6218,7 @@ Kind: builtin.
 
 ` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
 
-Related: [9. OS differences and troubleshooting](EXTENSION.md#9-os-differences-and-troubleshooting).
+Related: [10. OS differences and troubleshooting](EXTENSION.md#10-os-differences-and-troubleshooting).
 
 Usage example
 
@@ -6087,7 +6228,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-STOP-UNCONFIRMED .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1793).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1810).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d43414e43454c4c4544"></a>
 
@@ -6113,7 +6254,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-CANCELLED .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1807).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1824).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d4341504142494c4954592d4c4f5354"></a>
 
@@ -6139,7 +6280,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-CAPABILITY-LOST .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1811).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1828).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d434c4f534544"></a>
 
@@ -6165,7 +6306,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-CLOSED .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1804).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1821).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d444541444c494e45"></a>
 
@@ -6191,7 +6332,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-DEADLINE .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1809).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1826).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d454f46"></a>
 
@@ -6217,7 +6358,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-EOF .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1802).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1819).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d4641494c4544"></a>
 
@@ -6243,7 +6384,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-FAILED .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1806).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1823).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d4641494c555245"></a>
 
@@ -6269,7 +6410,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-FAILURE .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1803).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1820).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d494e505554"></a>
 
@@ -6295,7 +6436,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-INPUT .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1799).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1816).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d5041494e544544"></a>
 
@@ -6321,7 +6462,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-PAINTED .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1810).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1827).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d5245414441424c45"></a>
 
@@ -6347,7 +6488,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-READABLE .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1800).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1817).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d52454c4541534544"></a>
 
@@ -6373,7 +6514,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-RELEASED .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1808).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1825).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d535543434545444544"></a>
 
@@ -6399,7 +6540,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-SUCCEEDED .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1805).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1822).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d5752495441424c45"></a>
 
@@ -6425,7 +6566,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-WRITABLE .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1801).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1818).
 
 <a id="w-455854454e53494f4e3a5441534b2d4641494c4544"></a>
 
@@ -6451,7 +6592,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-FAILED .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1771).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1788).
 
 <a id="w-455854454e53494f4e3a5441534b2d4731"></a>
 
@@ -6477,7 +6618,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-G1 .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1773).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1790).
 
 <a id="w-455854454e53494f4e3a5441534b2d4732"></a>
 
@@ -6503,7 +6644,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-G2 .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1774).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1791).
 
 <a id="w-455854454e53494f4e3a5441534b2d4931"></a>
 
@@ -6529,7 +6670,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-I1 .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1776).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1793).
 
 <a id="w-455854454e53494f4e3a5441534b2d515545554544"></a>
 
@@ -6555,7 +6696,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-QUEUED .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1768).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1785).
 
 <a id="w-455854454e53494f4e3a5441534b2d52454c45415345"></a>
 
@@ -6581,7 +6722,7 @@ REQUIRE-EXTENSION ALSO EXTENSION : TC-ECHO ; CREATE TC-OUT 32 ALLOT TASK-SNAPSHO
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1766).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1783).
 
 <a id="w-455854454e53494f4e3a5441534b2d524553554c54"></a>
 
@@ -6607,7 +6748,7 @@ REQUIRE-EXTENSION ALSO EXTENSION : TC-ECHO ; CREATE TC-OUT 32 ALLOT TASK-SNAPSHO
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1764).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1781).
 
 <a id="w-455854454e53494f4e3a5441534b2d52554e4e494e47"></a>
 
@@ -6633,7 +6774,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-RUNNING .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1769).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1786).
 
 <a id="w-455854454e53494f4e3a5441534b2d534e415053484f54"></a>
 
@@ -6659,7 +6800,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-SNAPSHOT THROW TASK-SNAPSHOT-RELEASE THROW
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1758).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1775).
 
 <a id="w-455854454e53494f4e3a5441534b2d534e415053484f542d52454c45415345"></a>
 
@@ -6685,7 +6826,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-SNAPSHOT THROW TASK-SNAPSHOT-RELEASE THROW
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1759).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1776).
 
 <a id="w-455854454e53494f4e3a5441534b2d5354415445"></a>
 
@@ -6711,7 +6852,7 @@ REQUIRE-EXTENSION ALSO EXTENSION : TC-ECHO ; CREATE TC-OUT 32 ALLOT TASK-SNAPSHO
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1761).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1778).
 
 <a id="w-455854454e53494f4e3a5441534b2d5355424d4954"></a>
 
@@ -6737,7 +6878,7 @@ REQUIRE-EXTENSION ALSO EXTENSION : TC-ECHO ; CREATE TC-OUT 32 ALLOT TASK-SNAPSHO
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1760).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1777).
 
 <a id="w-455854454e53494f4e3a5441534b2d535543434545444544"></a>
 
@@ -6763,7 +6904,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-SUCCEEDED .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1770).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1787).
 
 <a id="w-455854454e53494f4e3a5441534b2d5431"></a>
 
@@ -6789,7 +6930,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-T1 .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1775).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1792).
 
 <a id="w-455854454e53494f4e3a5441534b2d57414954"></a>
 
@@ -6815,7 +6956,7 @@ REQUIRE-EXTENSION ALSO EXTENSION : TC-ECHO ; CREATE TC-OUT 32 ALLOT TASK-SNAPSHO
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1763).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1780).
 
 <a id="w-455854454e53494f4e3a5441534b2d574149542d43414e43454c4c4544"></a>
 
@@ -6841,7 +6982,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-WAIT-CANCELLED .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1813).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1830).
 
 <a id="w-455854454e53494f4e3a5441534b2d574149542d434c4f434b"></a>
 
@@ -6867,7 +7008,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-WAIT-CLOCK .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1797).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1814).
 
 <a id="w-455854454e53494f4e3a5441534b2d574149542d4556454e542d43454c4c53"></a>
 
@@ -6893,7 +7034,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-WAIT-EVENT-CELLS .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1778).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1795).
 
 <a id="w-455854454e53494f4e3a5441534b2d574149542d45585049524544"></a>
 
@@ -6919,7 +7060,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-WAIT-EXPIRED .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1812).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1829).
 
 <a id="w-455854454e53494f4e3a5441534b2d574149542d484f53542d4641494c4544"></a>
 
@@ -6945,7 +7086,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-WAIT-HOST-FAILED .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1815).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1832).
 
 <a id="w-455854454e53494f4e3a5441534b2d574149542d494e505554"></a>
 
@@ -6971,7 +7112,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-WAIT-INPUT .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1794).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1811).
 
 <a id="w-455854454e53494f4e3a5441534b2d574149542d494e544552525550544544"></a>
 
@@ -6997,7 +7138,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-WAIT-INTERRUPTED .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1814).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1831).
 
 <a id="w-455854454e53494f4e3a5441534b2d574149542d494f"></a>
 
@@ -7023,7 +7164,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-WAIT-IO .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1795).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1812).
 
 <a id="w-455854454e53494f4e3a5441534b2d574149542d4d414e59"></a>
 
@@ -7049,7 +7190,7 @@ REQUIRE-EXTENSION ALSO EXTENSION CREATE TC-TARGET 4 , 0 , 0 , 0 , 42 , CREATE TC
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1767).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1784).
 
 <a id="w-455854454e53494f4e3a5441534b2d574149542d5041494e54"></a>
 
@@ -7075,7 +7216,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-WAIT-PAINT .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1798).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1815).
 
 <a id="w-455854454e53494f4e3a5441534b2d574149542d5441524745542d43454c4c53"></a>
 
@@ -7101,7 +7242,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-WAIT-TARGET-CELLS .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1777).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1794).
 
 <a id="w-455854454e53494f4e3a5441534b2d574149542d5441534b"></a>
 
@@ -7127,7 +7268,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-WAIT-TASK .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1796).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1813).
 
 <a id="w-455854454e53494f4e3a5445524d2d414c542d53435245454e"></a>
 
@@ -7159,7 +7300,7 @@ Implementation definition (private helpers may change):
 1 CONSTANT TERM-ALT-SCREEN
 ```
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1407).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1424).
 
 <a id="w-455854454e53494f4e3a5445524d2d484944452d435552534f52"></a>
 
@@ -7191,7 +7332,7 @@ Implementation definition (private helpers may change):
 4 CONSTANT TERM-HIDE-CURSOR
 ```
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1409).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1426).
 
 <a id="w-455854454e53494f4e3a5445524d2d4d4f444521"></a>
 
@@ -7217,7 +7358,7 @@ REQUIRE-EXTENSION ALSO EXTENSION 0 TERM-MODE! . PREVIOUS
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1403).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1420).
 
 <a id="w-455854454e53494f4e3a5445524d2d4d4f444540"></a>
 
@@ -7243,7 +7384,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TERM-MODE@ . PREVIOUS
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1404).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1421).
 
 <a id="w-455854454e53494f4e3a5445524d2d4d4f555345"></a>
 
@@ -7275,7 +7416,7 @@ Implementation definition (private helpers may change):
 8 CONSTANT TERM-MOUSE
 ```
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1410).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1427).
 
 <a id="w-455854454e53494f4e3a5445524d2d5041535445"></a>
 
@@ -7307,7 +7448,7 @@ Implementation definition (private helpers may change):
 2 CONSTANT TERM-PASTE
 ```
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1408).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1425).
 
 <a id="w-455854454e53494f4e3a574149542d46494c4553"></a>
 
@@ -7444,6 +7585,2220 @@ REQUIRE-EXTENSION ALSO EXTENSION S" abc" X-GRAPHEME-LAST . PREVIOUS
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
 
 Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1394).
+
+<a id="w-455854454e53494f4e3a5a49502d414444"></a>
+
+### ` ZIP-ADD `
+
+` ( addr u1 c-addr u2 zip -- ior ) `
+
+Add an entry named c-addr u2 with the u1 bytes at addr, compressed when that makes it smaller, with the local time. The name is a relative UTF-8 path with / between its parts; one that is empty, has a NUL, a backslash or a .. part, or starts with / gives ZIP-E-NAME. A name that ends in / makes a directory and needs u1 = 0. Too many entries or bytes give ZIP-E-LIMIT. After these, and after an error of ALLOCATE, nothing was written and the zip can be used further; after an error in writing, this and later calls and ZIP-CLOSE give that error. The same name twice is not refused.
+
+worker: depends on definition; admission checks the definition and reachable operations.
+
+Kind: file library.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Related: [9. Compressed data and ZIP files](EXTENSION.md#9-compressed-data-and-zip-files), [Making](EXTENSION.md#making).
+
+Usage example
+
+```forth
+REQUIRE-EXTENSION ALSO EXTENSION
+S" word-reference-demo.zip" ZIP-CREATE THROW CONSTANT OUT-ZIP
+S" hello" S" hello.txt" OUT-ZIP ZIP-ADD THROW
+OUT-ZIP ZIP-CLOSE THROW
+S" word-reference-demo.zip" DELETE-FILE THROW PREVIOUS
+```
+
+Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
+
+Implementation definition (private helpers may change):
+
+```forth
+: ZIP-ADD { addr u c-addr u2 zip -- ior }
+   zip TRUE (ZIP-CHECK)  addr u (ZIP-AREA)  c-addr u2 (ZIP-AREA)
+   zip (ZIP-FAILED) @ ?DUP IF EXIT THEN
+   u c-addr u2 zip (ZIP-REFUSED) ?DUP IF EXIT THEN
+   addr u c-addr u2 zip ['] (ZIP-PREPARE) CATCH DUP IF >R 2DROP 2DROP DROP R> ELSE
+      DROP addr zip ['] (ZIP-STORE) zip (ZIP-WRITE) DUP IF NIP NIP THEN
+   THEN
+   zip (ZIP-TEMP) (ZIP-DROP)  (ZIP-IOR) ;
+```
+
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1405).
+
+<a id="w-455854454e53494f4e3a5a49502d434c4f5345"></a>
+
+### ` ZIP-CLOSE `
+
+` ( zip -- ior ) `
+
+Close a ZIP and free its memory; for one made by ZIP-CREATE, first write its directory. The zip is gone even when ior is not 0; a new file is then not complete and is not deleted.
+
+worker: depends on definition; admission checks the definition and reachable operations.
+
+Kind: file library.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Related: [9. Compressed data and ZIP files](EXTENSION.md#9-compressed-data-and-zip-files), [Making](EXTENSION.md#making).
+
+Usage example
+
+```forth
+REQUIRE-EXTENSION ALSO EXTENSION
+S" word-reference-demo.zip" ZIP-CREATE THROW CONSTANT OUT-ZIP
+S" hello" S" hello.txt" OUT-ZIP ZIP-ADD THROW
+OUT-ZIP ZIP-CLOSE THROW
+S" word-reference-demo.zip" DELETE-FILE THROW PREVIOUS
+```
+
+Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
+
+Implementation definition (private helpers may change):
+
+```forth
+: ZIP-CLOSE { zip | ior -- ior }
+   zip (ZIP-OPEN?)
+   zip (ZIP-WRITING) @ IF
+      zip (ZIP-FAILED) @ TO ior
+      ior 0= IF zip ['] (ZIP-FINISH) zip (ZIP-WRITE) DUP IF NIP THEN TO ior THEN
+   THEN
+   zip (ZIP-RELEASE)  ior ?DUP IF NIP THEN  (ZIP-IOR) ;
+```
+
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1406).
+
+<a id="w-455854454e53494f4e3a5a49502d434f554e54"></a>
+
+### ` ZIP-COUNT `
+
+` ( zip -- n ) `
+
+The number of entries of a ZIP open for reading, numbered from 0. A value that is not such a zip throws -24, here and in the other ZIP words.
+
+worker: depends on definition; admission checks the definition and reachable operations.
+
+Kind: file library.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Related: [9. Compressed data and ZIP files](EXTENSION.md#9-compressed-data-and-zip-files).
+
+Usage example
+
+```forth
+REQUIRE-EXTENSION ALSO EXTENSION
+S" word-reference-demo.zip" ZIP-CREATE THROW CONSTANT OUT-ZIP
+S" hello" S" hello.txt" OUT-ZIP ZIP-ADD THROW
+OUT-ZIP ZIP-CLOSE THROW
+S" word-reference-demo.zip" ZIP-OPEN THROW CONSTANT IN-ZIP
+IN-ZIP ZIP-COUNT .
+IN-ZIP ZIP-CLOSE THROW
+S" word-reference-demo.zip" DELETE-FILE THROW PREVIOUS
+```
+
+Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
+
+Implementation definition (private helpers may change):
+
+```forth
+: ZIP-COUNT ( zip -- n )   DUP FALSE (ZIP-CHECK) (ZIP-ENTRIES) @ ;
+```
+
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1399).
+
+<a id="w-455854454e53494f4e3a5a49502d435245415445"></a>
+
+### ` ZIP-CREATE `
+
+` ( c-addr u -- zip ior ) `
+
+Make a new ZIP file for ZIP-ADD; like CREATE-FILE it empties a file of that name. It is a ZIP only once ZIP-CLOSE has succeeded: to replace a file safely, make another and use RENAME-FILE. Errors give 0 and the ior.
+
+worker: depends on definition; admission checks the definition and reachable operations.
+
+Kind: file library.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Related: [9. Compressed data and ZIP files](EXTENSION.md#9-compressed-data-and-zip-files), [Limits and errors](EXTENSION.md#limits-and-errors).
+
+Usage example
+
+```forth
+REQUIRE-EXTENSION ALSO EXTENSION
+S" word-reference-demo.zip" ZIP-CREATE THROW CONSTANT OUT-ZIP
+S" hello" S" hello.txt" OUT-ZIP ZIP-ADD THROW
+OUT-ZIP ZIP-CLOSE THROW
+S" word-reference-demo.zip" DELETE-FILE THROW PREVIOUS
+```
+
+Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
+
+Implementation definition (private helpers may change):
+
+```forth
+: ZIP-CREATE ( c-addr u -- zip ior )
+   W/O BIN CREATE-FILE ?DUP IF NIP 0 SWAP EXIT THEN  TRUE (ZIP-START) ;
+```
+
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1404).
+
+<a id="w-455854454e53494f4e3a5a49502d452d44415441"></a>
+
+### ` ZIP-E-DATA `
+
+` ( -- ior ) `
+
+-322: compressed data is damaged, or its size or CRC-32 is wrong; INFLATE gives it too.
+
+worker: allowed; entry reachability and optimized operations must also pass validation.
+
+Kind: library.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Related: [9. Compressed data and ZIP files](EXTENSION.md#9-compressed-data-and-zip-files), [Reading](EXTENSION.md#reading), [Limits and errors](EXTENSION.md#limits-and-errors).
+
+Usage example
+
+```forth
+REQUIRE-EXTENSION ALSO EXTENSION ZIP-E-DATA . PREVIOUS
+```
+
+Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
+
+Implementation definition (private helpers may change):
+
+```forth
+-322 CONSTANT ZIP-E-DATA
+```
+
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1409).
+
+<a id="w-455854454e53494f4e3a5a49502d452d464f524d4154"></a>
+
+### ` ZIP-E-FORMAT `
+
+` ( -- ior ) `
+
+-320: not a ZIP file, or its directory or a header is damaged.
+
+worker: allowed; entry reachability and optimized operations must also pass validation.
+
+Kind: library.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Related: [9. Compressed data and ZIP files](EXTENSION.md#9-compressed-data-and-zip-files), [Limits and errors](EXTENSION.md#limits-and-errors).
+
+Usage example
+
+```forth
+REQUIRE-EXTENSION ALSO EXTENSION ZIP-E-FORMAT . PREVIOUS
+```
+
+Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
+
+Implementation definition (private helpers may change):
+
+```forth
+-320 CONSTANT ZIP-E-FORMAT
+```
+
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1407).
+
+<a id="w-455854454e53494f4e3a5a49502d452d4c494d4954"></a>
+
+### ` ZIP-E-LIMIT `
+
+` ( -- ior ) `
+
+-323: more entries or bytes than a ZIP without ZIP64 can hold.
+
+worker: allowed; entry reachability and optimized operations must also pass validation.
+
+Kind: library.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Related: [9. Compressed data and ZIP files](EXTENSION.md#9-compressed-data-and-zip-files), [Making](EXTENSION.md#making), [Limits and errors](EXTENSION.md#limits-and-errors).
+
+Usage example
+
+```forth
+REQUIRE-EXTENSION ALSO EXTENSION ZIP-E-LIMIT . PREVIOUS
+```
+
+Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
+
+Implementation definition (private helpers may change):
+
+```forth
+-323 CONSTANT ZIP-E-LIMIT
+```
+
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1410).
+
+<a id="w-455854454e53494f4e3a5a49502d452d4e414d45"></a>
+
+### ` ZIP-E-NAME `
+
+` ( -- ior ) `
+
+-324: a name that cannot be used for a new entry.
+
+worker: allowed; entry reachability and optimized operations must also pass validation.
+
+Kind: library.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Related: [9. Compressed data and ZIP files](EXTENSION.md#9-compressed-data-and-zip-files), [Making](EXTENSION.md#making), [Limits and errors](EXTENSION.md#limits-and-errors).
+
+Usage example
+
+```forth
+REQUIRE-EXTENSION ALSO EXTENSION ZIP-E-NAME . PREVIOUS
+```
+
+Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
+
+Implementation definition (private helpers may change):
+
+```forth
+-324 CONSTANT ZIP-E-NAME
+```
+
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1411).
+
+<a id="w-455854454e53494f4e3a5a49502d452d554e535550504f52544544"></a>
+
+### ` ZIP-E-UNSUPPORTED `
+
+` ( -- ior ) `
+
+-321: ZIP64, a split ZIP, encryption, or a compression method other than stored and deflated.
+
+worker: allowed; entry reachability and optimized operations must also pass validation.
+
+Kind: library.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Related: [9. Compressed data and ZIP files](EXTENSION.md#9-compressed-data-and-zip-files), [Limits and errors](EXTENSION.md#limits-and-errors).
+
+Usage example
+
+```forth
+REQUIRE-EXTENSION ALSO EXTENSION ZIP-E-UNSUPPORTED . PREVIOUS
+```
+
+Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
+
+Implementation definition (private helpers may change):
+
+```forth
+-321 CONSTANT ZIP-E-UNSUPPORTED
+```
+
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1408).
+
+<a id="w-455854454e53494f4e3a5a49502d46494e44"></a>
+
+### ` ZIP-FIND `
+
+` ( c-addr u zip -- i true | false ) `
+
+Find the first entry whose name is exactly c-addr u; upper and lower case differ.
+
+worker: depends on definition; admission checks the definition and reachable operations.
+
+Kind: file library.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Related: [9. Compressed data and ZIP files](EXTENSION.md#9-compressed-data-and-zip-files).
+
+Usage example
+
+```forth
+REQUIRE-EXTENSION ALSO EXTENSION
+S" word-reference-demo.zip" ZIP-CREATE THROW CONSTANT OUT-ZIP
+S" hello" S" hello.txt" OUT-ZIP ZIP-ADD THROW
+OUT-ZIP ZIP-CLOSE THROW
+S" word-reference-demo.zip" ZIP-OPEN THROW CONSTANT IN-ZIP
+S" hello.txt" IN-ZIP ZIP-FIND . .
+S" missing" IN-ZIP ZIP-FIND .
+IN-ZIP ZIP-CLOSE THROW
+S" word-reference-demo.zip" DELETE-FILE THROW PREVIOUS
+```
+
+Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
+
+Implementation definition (private helpers may change):
+
+```forth
+: ZIP-FIND { c-addr u zip -- i true | false }
+   zip ZIP-COUNT 0 ?DO
+      I zip ZIP-NAME c-addr u COMPARE 0= IF I TRUE UNLOOP EXIT THEN
+   LOOP FALSE ;
+```
+
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1402).
+
+<a id="w-455854454e53494f4e3a5a49502d4e414d45"></a>
+
+### ` ZIP-NAME `
+
+` ( i zip -- c-addr u ) `
+
+The name of an entry, as the bytes in the file; it stays until ZIP-CLOSE and must not be changed. A name that ends in / is a directory. A program that makes files with these names must itself refuse absolute paths and .. parts. An i out of range throws -24.
+
+worker: depends on definition; admission checks the definition and reachable operations.
+
+Kind: file library.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Related: [9. Compressed data and ZIP files](EXTENSION.md#9-compressed-data-and-zip-files).
+
+Usage example
+
+```forth
+REQUIRE-EXTENSION ALSO EXTENSION
+S" word-reference-demo.zip" ZIP-CREATE THROW CONSTANT OUT-ZIP
+S" hello" S" hello.txt" OUT-ZIP ZIP-ADD THROW
+OUT-ZIP ZIP-CLOSE THROW
+S" word-reference-demo.zip" ZIP-OPEN THROW CONSTANT IN-ZIP
+0 IN-ZIP ZIP-NAME TYPE
+IN-ZIP ZIP-CLOSE THROW
+S" word-reference-demo.zip" DELETE-FILE THROW PREVIOUS
+```
+
+Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
+
+Implementation definition (private helpers may change):
+
+```forth
+: ZIP-NAME ( i zip -- c-addr u )   (ZIP-ENTRY) DUP 46 + SWAP 28 + W@ ;
+```
+
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1400).
+
+<a id="w-455854454e53494f4e3a5a49502d4f50454e"></a>
+
+### ` ZIP-OPEN `
+
+` ( c-addr u -- zip ior ) `
+
+Open a ZIP file for reading and check its directory; close it with ZIP-CLOSE. Errors give 0 and an ior: that of the file or of ALLOCATE, ZIP-E-FORMAT, or ZIP-E-UNSUPPORTED (ZIP64 or split). A ZIP with other data in front of it is not read. An open zip cannot be used after SAVE and reload. A step limit (EXEC-LIMITED) that ends ZIP-OPEN leaves its file open and its memory in use.
+
+worker: depends on definition; admission checks the definition and reachable operations.
+
+Kind: file library.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Related: [9. Compressed data and ZIP files](EXTENSION.md#9-compressed-data-and-zip-files), [Limits and errors](EXTENSION.md#limits-and-errors).
+
+Usage example
+
+```forth
+REQUIRE-EXTENSION ALSO EXTENSION
+S" word-reference-demo.zip" ZIP-CREATE THROW CONSTANT OUT-ZIP
+S" hello" S" hello.txt" OUT-ZIP ZIP-ADD THROW
+OUT-ZIP ZIP-CLOSE THROW
+S" word-reference-demo.zip" ZIP-OPEN THROW CONSTANT IN-ZIP
+IN-ZIP ZIP-COUNT .
+IN-ZIP ZIP-CLOSE THROW
+S" word-reference-demo.zip" DELETE-FILE THROW PREVIOUS
+```
+
+Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
+
+Implementation definition (private helpers may change):
+
+```forth
+: ZIP-OPEN ( c-addr u -- zip ior )
+   R/O BIN OPEN-FILE ?DUP IF NIP 0 SWAP EXIT THEN
+   FALSE (ZIP-START) ?DUP IF EXIT THEN
+   DUP ['] (ZIP-LIST) CATCH ?DUP IF NIP SWAP (ZIP-RELEASE) DROP (ZIP-IOR) 0 SWAP ELSE 0 THEN ;
+```
+
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1398).
+
+<a id="w-455854454e53494f4e3a5a49502d52454144"></a>
+
+### ` ZIP-READ `
+
+` ( addr u1 i zip -- u2 ior ) `
+
+Decompress an entry to addr and check its size and CRC-32; u2 is its size. If u1 is less than ZIP-SIZE the result is 0 and ERANGE (-546) and addr is unchanged. Other errors give 0 and an ior: ZIP-E-FORMAT, ZIP-E-UNSUPPORTED (encrypted, ZIP64, or a method other than stored and deflated), ZIP-E-DATA (damaged; addr is then undefined), or that of the file or of the memory for the compressed data. Other entries can still be read.
+
+worker: depends on definition; admission checks the definition and reachable operations.
+
+Kind: file library.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Related: [9. Compressed data and ZIP files](EXTENSION.md#9-compressed-data-and-zip-files).
+
+Usage example
+
+```forth
+REQUIRE-EXTENSION ALSO EXTENSION
+S" word-reference-demo.zip" ZIP-CREATE THROW CONSTANT OUT-ZIP
+S" hello" S" hello.txt" OUT-ZIP ZIP-ADD THROW
+OUT-ZIP ZIP-CLOSE THROW
+S" word-reference-demo.zip" ZIP-OPEN THROW CONSTANT IN-ZIP
+CREATE ENTRY-BUF 64 ALLOT
+ENTRY-BUF 64 0 IN-ZIP ZIP-READ THROW ENTRY-BUF SWAP TYPE
+IN-ZIP ZIP-CLOSE THROW
+S" word-reference-demo.zip" DELETE-FILE THROW PREVIOUS
+```
+
+Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
+
+Implementation definition (private helpers may change):
+
+```forth
+: ZIP-READ { addr u i zip | entry -- u2 ior }
+   i zip (ZIP-ENTRY) TO entry  addr u (ZIP-AREA)
+   entry ['] (ZIP-SUPPORTED) CATCH ?DUP IF NIP 0 SWAP EXIT THEN
+   u entry 24 + L@ < IF 0 -546 EXIT THEN
+   addr entry zip ['] (ZIP-FETCH) CATCH DUP IF >R 2DROP DROP R> THEN
+   zip (ZIP-TEMP) (ZIP-DROP)
+   (ZIP-IOR) DUP IF 0 ELSE entry 24 + L@ THEN SWAP ;
+```
+
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1403).
+
+<a id="w-455854454e53494f4e3a5a49502d53495a45"></a>
+
+### ` ZIP-SIZE `
+
+` ( i zip -- u ) `
+
+The size in bytes of an entry once it is decompressed, as the directory of the ZIP gives it. An i out of range throws -24.
+
+worker: depends on definition; admission checks the definition and reachable operations.
+
+Kind: file library.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Related: [9. Compressed data and ZIP files](EXTENSION.md#9-compressed-data-and-zip-files), [Reading](EXTENSION.md#reading).
+
+Usage example
+
+```forth
+REQUIRE-EXTENSION ALSO EXTENSION
+S" word-reference-demo.zip" ZIP-CREATE THROW CONSTANT OUT-ZIP
+S" hello" S" hello.txt" OUT-ZIP ZIP-ADD THROW
+OUT-ZIP ZIP-CLOSE THROW
+S" word-reference-demo.zip" ZIP-OPEN THROW CONSTANT IN-ZIP
+0 IN-ZIP ZIP-SIZE .
+IN-ZIP ZIP-CLOSE THROW
+S" word-reference-demo.zip" DELETE-FILE THROW PREVIOUS
+```
+
+Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
+
+Implementation definition (private helpers may change):
+
+```forth
+: ZIP-SIZE ( i zip -- u )   (ZIP-ENTRY) 24 + L@ ;
+```
+
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1401).
+
+<a id="w-455854454e53494f4e3a282f5a495029"></a>
+
+### ` (/ZIP) `
+
+` ( -- x ) `
+
+Size in bytes of the structure a zip value points to.
+
+worker: depends on definition; admission checks the definition and reachable operations.
+
+Kind: private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Usage example
+
+```forth
+REQUIRE-EXTENSION ALSO EXTENSION (/ZIP) . PREVIOUS
+```
+
+Caution: Internal operation: prefer its public wrapper; internal state and calling conventions may change. Load and select the vocabulary first. Host display, input and sound support depends on the environment.
+
+Implementation definition (private helpers may change):
+
+```forth
+BEGIN-STRUCTURE (/ZIP)
+```
+
+Sources: [src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d414c4c4f5429"></a>
+
+### ` (ZIP-ALLOT) `
+
+` ( u field -- addr ) `
+
+A step limit is not caught, so the memory of an operation it ended may still be there.
+
+worker: depends on definition; admission checks the definition and reachable operations.
+
+Kind: private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Private helper definition; not a standalone call example.
+
+Usage example (source excerpt; consult the link for setup and expectations)
+
+```forth
+: (ZIP-ALLOT) ( u field -- addr )   DUP (ZIP-DROP) >R 1 MAX ALLOCATE THROW DUP R> ! ;
+```
+
+[Example context](../src/extension/zip.fs#L64)
+
+Caution: Internal operation: prefer its public wrapper; internal state and calling conventions may change. Load and select the vocabulary first. Host display, input and sound support depends on the environment. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
+
+Implementation definition (private helpers may change):
+
+```forth
+: (ZIP-ALLOT) ( u field -- addr )   DUP (ZIP-DROP) >R 1 MAX ALLOCATE THROW DUP R> ! ;
+```
+
+Sources: [src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d4152454129"></a>
+
+### ` (ZIP-AREA) `
+
+` ( addr u -- ) `
+
+The addresses of an area, checked before anything is done: -9 as a memory word throws.
+
+worker: depends on definition; admission checks the definition and reachable operations.
+
+Kind: private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Private helper definition; not a standalone call example.
+
+Usage example (source excerpt; consult the link for setup and expectations)
+
+```forth
+: (ZIP-AREA) ( addr u -- )
+   DUP 0< IF -9 THROW THEN
+   DUP IF OVER C@ DROP + 1- C@ DROP ELSE 2DROP THEN ;
+```
+
+[Example context](../src/extension/zip.fs#L31)
+
+Caution: Internal operation: prefer its public wrapper; internal state and calling conventions may change. Load and select the vocabulary first. Host display, input and sound support depends on the environment. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
+
+Implementation definition (private helpers may change):
+
+```forth
+: (ZIP-AREA) ( addr u -- )
+   DUP 0< IF -9 THROW THEN
+   DUP IF OVER C@ DROP + 1- C@ DROP ELSE 2DROP THEN ;
+```
+
+Sources: [src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d41534349493f29"></a>
+
+### ` (ZIP-ASCII?) `
+
+` ( c-addr u -- flag ) `
+
+Internal library operation. Its exact implementation is reproduced below; it is not a stable public interface.
+
+worker: depends on definition; admission checks the definition and reachable operations.
+
+Kind: private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Private helper definition; not a standalone call example.
+
+Usage example (source excerpt; consult the link for setup and expectations)
+
+```forth
+: (ZIP-ASCII?) ( c-addr u -- flag )
+   BOUNDS ?DO I C@ 127 > IF FALSE UNLOOP EXIT THEN LOOP TRUE ;
+```
+
+[Example context](../src/extension/zip.fs#L185)
+
+Caution: Internal operation: prefer its public wrapper; internal state and calling conventions may change. Load and select the vocabulary first. Host display, input and sound support depends on the environment. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
+
+Implementation definition (private helpers may change):
+
+```forth
+: (ZIP-ASCII?) ( c-addr u -- flag )
+   BOUNDS ?DO I C@ 127 > IF FALSE UNLOOP EXIT THEN LOOP TRUE ;
+```
+
+Sources: [src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d434845434b29"></a>
+
+### ` (ZIP-CHECK) `
+
+` ( zip writing -- ) `
+
+Internal library operation. Its exact implementation is reproduced below; it is not a stable public interface.
+
+worker: depends on definition; admission checks the definition and reachable operations.
+
+Kind: private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Private helper definition; not a standalone call example.
+
+Usage example (source excerpt; consult the link for setup and expectations)
+
+```forth
+: (ZIP-CHECK) ( zip writing -- )
+   OVER (ZIP-OPEN?)  SWAP (ZIP-WRITING) @ <> IF -24 THROW THEN ;
+```
+
+[Example context](../src/extension/zip.fs#L27)
+
+Caution: Internal operation: prefer its public wrapper; internal state and calling conventions may change. Load and select the vocabulary first. Host display, input and sound support depends on the environment.
+
+Implementation definition (private helpers may change):
+
+```forth
+: (ZIP-CHECK) ( zip writing -- )
+   OVER (ZIP-OPEN?)  SWAP (ZIP-WRITING) @ <> IF -24 THROW THEN ;
+```
+
+Sources: [src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d44495229"></a>
+
+### ` (ZIP-DIR) `
+
+` ( struct -- field-addr ) `
+
+Field with the address of the central directory in memory, or zero.
+
+worker: allowed; entry reachability and optimized operations must also pass validation.
+
+Kind: private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Private helper definition; not a standalone call example.
+
+Usage example (source excerpt; consult the link for setup and expectations)
+
+```forth
+FIELD: (ZIP-DIR)
+```
+
+[Example context](../src/extension/zip.fs#L11)
+
+Caution: Internal operation: prefer its public wrapper; internal state and calling conventions may change. Load and select the vocabulary first. Host display, input and sound support depends on the environment. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
+
+Implementation definition (private helpers may change):
+
+```forth
+FIELD: (ZIP-DIR)
+```
+
+Sources: [src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d444f545329"></a>
+
+### ` (ZIP-DOTS) `
+
+` ( start end -- flag ) `
+
+Internal library operation. Its exact implementation is reproduced below; it is not a stable public interface.
+
+worker: depends on definition; admission checks the definition and reachable operations.
+
+Kind: private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Private helper definition; not a standalone call example.
+
+Usage example (source excerpt; consult the link for setup and expectations)
+
+```forth
+: (ZIP-DOTS) ( start end -- flag )   OVER - S" .." COMPARE 0= ;
+```
+
+[Example context](../src/extension/zip.fs#L165)
+
+Caution: Internal operation: prefer its public wrapper; internal state and calling conventions may change. Load and select the vocabulary first. Host display, input and sound support depends on the environment.
+
+Implementation definition (private helpers may change):
+
+```forth
+: (ZIP-DOTS) ( start end -- flag )   OVER - S" .." COMPARE 0= ;
+```
+
+Sources: [src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d44524f5029"></a>
+
+### ` (ZIP-DROP) `
+
+` ( field -- ) `
+
+A step limit may end any word here at any place, so a field never holds memory that has been freed: at worst some is not given back.
+
+worker: depends on definition; admission checks the definition and reachable operations.
+
+Kind: private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Private helper definition; not a standalone call example.
+
+Usage example (source excerpt; consult the link for setup and expectations)
+
+```forth
+: (ZIP-DROP) ( field -- )   DUP @ 0 ROT ! ?DUP IF FREE DROP THEN ;
+```
+
+[Example context](../src/extension/zip.fs#L42)
+
+Caution: Internal operation: prefer its public wrapper; internal state and calling conventions may change. Load and select the vocabulary first. Host display, input and sound support depends on the environment.
+
+Implementation definition (private helpers may change):
+
+```forth
+: (ZIP-DROP) ( field -- )   DUP @ 0 ROT ! ?DUP IF FREE DROP THEN ;
+```
+
+Sources: [src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d454e4429"></a>
+
+### ` (ZIP-END) `
+
+` ( struct -- field-addr ) `
+
+Reading: field with the position in the file where the central directory starts.
+
+worker: allowed; entry reachability and optimized operations must also pass validation.
+
+Kind: private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Private helper definition; not a standalone call example.
+
+Usage example (source excerpt; consult the link for setup and expectations)
+
+```forth
+FIELD: (ZIP-END)
+```
+
+[Example context](../src/extension/zip.fs#L13)
+
+Caution: Internal operation: prefer its public wrapper; internal state and calling conventions may change. Load and select the vocabulary first. Host display, input and sound support depends on the environment. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
+
+Implementation definition (private helpers may change):
+
+```forth
+FIELD: (ZIP-END)
+```
+
+Sources: [src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d454e545249455329"></a>
+
+### ` (ZIP-ENTRIES) `
+
+` ( struct -- field-addr ) `
+
+Field with the number of entries.
+
+worker: allowed; entry reachability and optimized operations must also pass validation.
+
+Kind: private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Private helper definition; not a standalone call example.
+
+Usage example (source excerpt; consult the link for setup and expectations)
+
+```forth
+FIELD: (ZIP-ENTRIES)
+```
+
+[Example context](../src/extension/zip.fs#L10)
+
+Caution: Internal operation: prefer its public wrapper; internal state and calling conventions may change. Load and select the vocabulary first. Host display, input and sound support depends on the environment. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
+
+Implementation definition (private helpers may change):
+
+```forth
+FIELD: (ZIP-ENTRIES)
+```
+
+Sources: [src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d454e54525929"></a>
+
+### ` (ZIP-ENTRY) `
+
+` ( i zip -- entry ) `
+
+Internal library operation. Its exact implementation is reproduced below; it is not a stable public interface.
+
+worker: depends on definition; admission checks the definition and reachable operations.
+
+Kind: private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Private helper definition; not a standalone call example.
+
+Usage example (source excerpt; consult the link for setup and expectations)
+
+```forth
+: (ZIP-ENTRY) ( i zip -- entry )
+   2DUP ZIP-COUNT U< 0= IF -24 THROW THEN  (ZIP-TABLE) @ SWAP CELLS + @ ;
+```
+
+[Example context](../src/extension/zip.fs#L111)
+
+Caution: Internal operation: prefer its public wrapper; internal state and calling conventions may change. Load and select the vocabulary first. Host display, input and sound support depends on the environment.
+
+Implementation definition (private helpers may change):
+
+```forth
+: (ZIP-ENTRY) ( i zip -- entry )
+   2DUP ZIP-COUNT U< 0= IF -24 THROW THEN  (ZIP-TABLE) @ SWAP CELLS + @ ;
+```
+
+Sources: [src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d4641494c454429"></a>
+
+### ` (ZIP-FAILED) `
+
+` ( struct -- field-addr ) `
+
+Writing: field with the error of a failed write, or zero; nothing is written after a failure.
+
+worker: allowed; entry reachability and optimized operations must also pass validation.
+
+Kind: private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Private helper definition; not a standalone call example.
+
+Usage example (source excerpt; consult the link for setup and expectations)
+
+```forth
+FIELD: (ZIP-FAILED)
+```
+
+[Example context](../src/extension/zip.fs#L18)
+
+Caution: Internal operation: prefer its public wrapper; internal state and calling conventions may change. Load and select the vocabulary first. Host display, input and sound support depends on the environment. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
+
+Implementation definition (private helpers may change):
+
+```forth
+FIELD: (ZIP-FAILED)
+```
+
+Sources: [src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d464554434829"></a>
+
+### ` (ZIP-FETCH) `
+
+` { addr entry zip | pos packed size -- } `
+
+Internal library operation. Its exact implementation is reproduced below; it is not a stable public interface.
+
+worker: depends on definition; admission checks the definition and reachable operations.
+
+Kind: private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Private helper definition; not a standalone call example.
+
+Usage example (source excerpt; consult the link for setup and expectations)
+
+```forth
+: (ZIP-FETCH) { addr entry zip | pos packed size -- }
+   entry zip (ZIP-PLACE) TO pos  entry 20 + L@ TO packed  entry 24 + L@ TO size
+   entry 10 + W@ IF
+      packed zip (ZIP-TEMP) (ZIP-ALLOT) packed pos zip (ZIP-GET)
+      zip (ZIP-TEMP) @ packed addr size INFLATE
+      \ More data than the directory says is damage too.
+      DUP -546 = IF DROP ZIP-E-DATA THEN THROW
+      size <> IF ZIP-E-DATA THROW THEN
+   ELSE
+      packed size <> IF ZIP-E-DATA THROW THEN
+      addr size pos zip (ZIP-GET)
+   THEN
+   0 addr size CRC32 entry 16 + L@ <> IF ZIP-E-DATA THROW THEN ;
+```
+
+[Example context](../src/extension/zip.fs#L138)
+
+Caution: Internal operation: prefer its public wrapper; internal state and calling conventions may change. Load and select the vocabulary first. Host display, input and sound support depends on the environment. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
+
+Implementation definition (private helpers may change):
+
+```forth
+: (ZIP-FETCH) { addr entry zip | pos packed size -- }
+   entry zip (ZIP-PLACE) TO pos  entry 20 + L@ TO packed  entry 24 + L@ TO size
+   entry 10 + W@ IF
+      packed zip (ZIP-TEMP) (ZIP-ALLOT) packed pos zip (ZIP-GET)
+      zip (ZIP-TEMP) @ packed addr size INFLATE
+      \ More data than the directory says is damage too.
+      DUP -546 = IF DROP ZIP-E-DATA THEN THROW
+      size <> IF ZIP-E-DATA THROW THEN
+   ELSE
+      packed size <> IF ZIP-E-DATA THROW THEN
+      addr size pos zip (ZIP-GET)
+   THEN
+   0 addr size CRC32 entry 16 + L@ <> IF ZIP-E-DATA THROW THEN ;
+```
+
+Sources: [src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d46494c4529"></a>
+
+### ` (ZIP-FILE) `
+
+` ( struct -- field-addr ) `
+
+Field with the file id.
+
+worker: allowed; entry reachability and optimized operations must also pass validation.
+
+Kind: private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Private helper definition; not a standalone call example.
+
+Usage example (source excerpt; consult the link for setup and expectations)
+
+```forth
+FIELD: (ZIP-FILE)
+```
+
+[Example context](../src/extension/zip.fs#L8)
+
+Caution: Internal operation: prefer its public wrapper; internal state and calling conventions may change. Load and select the vocabulary first. Host display, input and sound support depends on the environment. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
+
+Implementation definition (private helpers may change):
+
+```forth
+FIELD: (ZIP-FILE)
+```
+
+Sources: [src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d46494e442d454e4429"></a>
+
+### ` (ZIP-FIND-END) `
+
+` { addr u -- offset } `
+
+The end record is in the last bytes of the file, before a comment whose length it holds.
+
+worker: depends on definition; admission checks the definition and reachable operations.
+
+Kind: private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Private helper definition; not a standalone call example.
+
+Usage example (source excerpt; consult the link for setup and expectations)
+
+```forth
+: (ZIP-FIND-END) { addr u -- offset }
+   u 22 - BEGIN DUP 0< 0= WHILE
+      DUP addr + L@ $06054B50 = IF
+         DUP addr + 20 + W@ OVER 22 + + u = IF EXIT THEN
+      THEN 1-
+   REPEAT ZIP-E-FORMAT THROW ;
+```
+
+[Example context](../src/extension/zip.fs#L67)
+
+Caution: Internal operation: prefer its public wrapper; internal state and calling conventions may change. Load and select the vocabulary first. Host display, input and sound support depends on the environment. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
+
+Implementation definition (private helpers may change):
+
+```forth
+: (ZIP-FIND-END) { addr u -- offset }
+   u 22 - BEGIN DUP 0< 0= WHILE
+      DUP addr + L@ $06054B50 = IF
+         DUP addr + 20 + W@ OVER 22 + + u = IF EXIT THEN
+      THEN 1-
+   REPEAT ZIP-E-FORMAT THROW ;
+```
+
+Sources: [src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d46494e49534829"></a>
+
+### ` (ZIP-FINISH) `
+
+` { zip | start -- } `
+
+Internal library operation. Its exact implementation is reproduced below; it is not a stable public interface.
+
+worker: depends on definition; admission checks the definition and reachable operations.
+
+Kind: private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Private helper definition; not a standalone call example.
+
+Usage example (source excerpt; consult the link for setup and expectations)
+
+```forth
+: (ZIP-FINISH) { zip | start -- }
+   zip (ZIP-POS) @ TO start
+   zip (ZIP-DIR) @ zip (ZIP-LENGTH) @ DUP IF zip (ZIP-PUT) ELSE 2DROP THEN
+   zip (ZIP-HEADER) 22 ERASE  $06054B50 zip (ZIP-HEADER) L!
+   zip (ZIP-ENTRIES) @ DUP zip (ZIP-HEADER) 8 + W! zip (ZIP-HEADER) 10 + W!
+   zip (ZIP-LENGTH) @ zip (ZIP-HEADER) 12 + L!  start zip (ZIP-HEADER) 16 + L!
+   zip (ZIP-HEADER) 22 zip (ZIP-PUT) ;
+```
+
+[Example context](../src/extension/zip.fs#L260)
+
+Caution: Internal operation: prefer its public wrapper; internal state and calling conventions may change. Load and select the vocabulary first. Host display, input and sound support depends on the environment.
+
+Implementation definition (private helpers may change):
+
+```forth
+: (ZIP-FINISH) { zip | start -- }
+   zip (ZIP-POS) @ TO start
+   zip (ZIP-DIR) @ zip (ZIP-LENGTH) @ DUP IF zip (ZIP-PUT) ELSE 2DROP THEN
+   zip (ZIP-HEADER) 22 ERASE  $06054B50 zip (ZIP-HEADER) L!
+   zip (ZIP-ENTRIES) @ DUP zip (ZIP-HEADER) 8 + W! zip (ZIP-HEADER) 10 + W!
+   zip (ZIP-LENGTH) @ zip (ZIP-HEADER) 12 + L!  start zip (ZIP-HEADER) 16 + L!
+   zip (ZIP-HEADER) 22 zip (ZIP-PUT) ;
+```
+
+Sources: [src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d47455429"></a>
+
+### ` (ZIP-GET) `
+
+` { addr u pos zip -- } `
+
+Internal library operation. Its exact implementation is reproduced below; it is not a stable public interface.
+
+worker: depends on definition; admission checks the definition and reachable operations.
+
+Kind: private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Private helper definition; not a standalone call example.
+
+Usage example (source excerpt; consult the link for setup and expectations)
+
+```forth
+: (ZIP-GET) { addr u pos zip -- }
+   pos 0 zip (ZIP-FILE) @ REPOSITION-FILE THROW
+   addr u zip (ZIP-FILE) @ READ-FILE THROW  u <> IF ZIP-E-FORMAT THROW THEN ;
+```
+
+[Example context](../src/extension/zip.fs#L59)
+
+Caution: Internal operation: prefer its public wrapper; internal state and calling conventions may change. Load and select the vocabulary first. Host display, input and sound support depends on the environment. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
+
+Implementation definition (private helpers may change):
+
+```forth
+: (ZIP-GET) { addr u pos zip -- }
+   pos 0 zip (ZIP-FILE) @ REPOSITION-FILE THROW
+   addr u zip (ZIP-FILE) @ READ-FILE THROW  u <> IF ZIP-E-FORMAT THROW THEN ;
+```
+
+Sources: [src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d47524f5729"></a>
+
+### ` (ZIP-GROW) `
+
+` { more zip | room old -- } `
+
+Room for one more entry of the directory.
+
+worker: depends on definition; admission checks the definition and reachable operations.
+
+Kind: private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Private helper definition; not a standalone call example.
+
+Usage example (source excerpt; consult the link for setup and expectations)
+
+```forth
+: (ZIP-GROW) { more zip | room old -- }
+   zip (ZIP-LENGTH) @ more + TO room
+   room zip (ZIP-ROOM) @ > 0= IF EXIT THEN
+   room zip (ZIP-ROOM) @ 2* MAX 1024 MAX TO room
+   zip (ZIP-DIR) @ TO old
+   room ALLOCATE THROW  old IF old OVER zip (ZIP-LENGTH) @ MOVE THEN  zip (ZIP-DIR) !
+   room zip (ZIP-ROOM) !  old IF old FREE DROP THEN ;
+```
+
+[Example context](../src/extension/zip.fs#L207)
+
+Caution: Internal operation: prefer its public wrapper; internal state and calling conventions may change. Load and select the vocabulary first. Host display, input and sound support depends on the environment.
+
+Implementation definition (private helpers may change):
+
+```forth
+: (ZIP-GROW) { more zip | room old -- }
+   zip (ZIP-LENGTH) @ more + TO room
+   room zip (ZIP-ROOM) @ > 0= IF EXIT THEN
+   room zip (ZIP-ROOM) @ 2* MAX 1024 MAX TO room
+   zip (ZIP-DIR) @ TO old
+   room ALLOCATE THROW  old IF old OVER zip (ZIP-LENGTH) @ MOVE THEN  zip (ZIP-DIR) !
+   room zip (ZIP-ROOM) !  old IF old FREE DROP THEN ;
+```
+
+Sources: [src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d48454144455229"></a>
+
+### ` (ZIP-HEADER) `
+
+` ( struct -- field-addr ) `
+
+32-byte buffer in the structure for a header being read or written.
+
+worker: allowed; entry reachability and optimized operations must also pass validation.
+
+Kind: private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Private helper definition; not a standalone call example.
+
+Usage example (source excerpt; consult the link for setup and expectations)
+
+```forth
+32 +FIELD (ZIP-HEADER)
+```
+
+[Example context](../src/extension/zip.fs#L19)
+
+Caution: Internal operation: prefer its public wrapper; internal state and calling conventions may change. Load and select the vocabulary first. Host display, input and sound support depends on the environment. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
+
+Implementation definition (private helpers may change):
+
+```forth
+32 +FIELD (ZIP-HEADER)
+```
+
+Sources: [src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d494e44455829"></a>
+
+### ` (ZIP-INDEX) `
+
+` { size zip | at -- } `
+
+Every entry of the directory is in it, and nothing is left over.
+
+worker: depends on definition; admission checks the definition and reachable operations.
+
+Kind: private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Private helper definition; not a standalone call example.
+
+Usage example (source excerpt; consult the link for setup and expectations)
+
+```forth
+: (ZIP-INDEX) { size zip | at -- }
+   zip (ZIP-ENTRIES) @ 46 * size > IF ZIP-E-FORMAT THROW THEN
+   zip (ZIP-ENTRIES) @ CELLS zip (ZIP-TABLE) (ZIP-ALLOT) DROP
+   zip (ZIP-ENTRIES) @ 0 ?DO
+      size at - 46 < IF ZIP-E-FORMAT THROW THEN
+      zip (ZIP-DIR) @ at +
+      DUP L@ $02014B50 <> IF ZIP-E-FORMAT THROW THEN
+      DUP zip (ZIP-TABLE) @ I CELLS + !
+      DUP 28 + W@ OVER 30 + W@ + SWAP 32 + W@ + 46 + at + TO at
+      at size > IF ZIP-E-FORMAT THROW THEN
+   LOOP
+   at size <> IF ZIP-E-FORMAT THROW THEN ;
+```
+
+[Example context](../src/extension/zip.fs#L75)
+
+Caution: Internal operation: prefer its public wrapper; internal state and calling conventions may change. Load and select the vocabulary first. Host display, input and sound support depends on the environment.
+
+Implementation definition (private helpers may change):
+
+```forth
+: (ZIP-INDEX) { size zip | at -- }
+   zip (ZIP-ENTRIES) @ 46 * size > IF ZIP-E-FORMAT THROW THEN
+   zip (ZIP-ENTRIES) @ CELLS zip (ZIP-TABLE) (ZIP-ALLOT) DROP
+   zip (ZIP-ENTRIES) @ 0 ?DO
+      size at - 46 < IF ZIP-E-FORMAT THROW THEN
+      zip (ZIP-DIR) @ at +
+      DUP L@ $02014B50 <> IF ZIP-E-FORMAT THROW THEN
+      DUP zip (ZIP-TABLE) @ I CELLS + !
+      DUP 28 + W@ OVER 30 + W@ + SWAP 32 + W@ + 46 + at + TO at
+      at size > IF ZIP-E-FORMAT THROW THEN
+   LOOP
+   at size <> IF ZIP-E-FORMAT THROW THEN ;
+```
+
+Sources: [src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d494f5229"></a>
+
+### ` (ZIP-IOR) `
+
+` ( x -- ior ) `
+
+What a word gives as its ior; anything else that was thrown (Ctrl+C, a step limit) goes on.
+
+worker: depends on definition; admission checks the definition and reachable operations.
+
+Kind: private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Private helper definition; not a standalone call example.
+
+Usage example (source excerpt; consult the link for setup and expectations)
+
+```forth
+: (ZIP-IOR) ( x -- ior )
+   DUP 0= OVER -257 = OR OVER ZIP-E-NAME ZIP-E-FORMAT 1+ WITHIN OR OVER -512 < OR
+   IF EXIT THEN THROW ;
+```
+
+[Example context](../src/extension/zip.fs#L36)
+
+Caution: Internal operation: prefer its public wrapper; internal state and calling conventions may change. Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
+
+Implementation definition (private helpers may change):
+
+```forth
+: (ZIP-IOR) ( x -- ior )
+   DUP 0= OVER -257 = OR OVER ZIP-E-NAME ZIP-E-FORMAT 1+ WITHIN OR OVER -512 < OR
+   IF EXIT THEN THROW ;
+```
+
+Sources: [src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d4c454e47544829"></a>
+
+### ` (ZIP-LENGTH) `
+
+` ( struct -- field-addr ) `
+
+Writing: field with the number of bytes used in the central directory.
+
+worker: allowed; entry reachability and optimized operations must also pass validation.
+
+Kind: private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Private helper definition; not a standalone call example.
+
+Usage example (source excerpt; consult the link for setup and expectations)
+
+```forth
+FIELD: (ZIP-LENGTH)
+```
+
+[Example context](../src/extension/zip.fs#L15)
+
+Caution: Internal operation: prefer its public wrapper; internal state and calling conventions may change. Load and select the vocabulary first. Host display, input and sound support depends on the environment. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
+
+Implementation definition (private helpers may change):
+
+```forth
+FIELD: (ZIP-LENGTH)
+```
+
+Sources: [src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d4c49535429"></a>
+
+### ` (ZIP-LIST) `
+
+` { zip | length tail end size -- } `
+
+Internal library operation. Its exact implementation is reproduced below; it is not a stable public interface.
+
+worker: depends on definition; admission checks the definition and reachable operations.
+
+Kind: private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Private helper definition; not a standalone call example.
+
+Usage example (source excerpt; consult the link for setup and expectations)
+
+```forth
+: (ZIP-LIST) { zip | length tail end size -- }
+   zip (ZIP-FILE) @ FILE-SIZE THROW IF ZIP-E-UNSUPPORTED THROW THEN TO length
+   length 22 < IF ZIP-E-FORMAT THROW THEN
+   length 65557 MIN TO tail
+   tail zip (ZIP-TEMP) (ZIP-ALLOT) tail length tail - zip (ZIP-GET)
+   zip (ZIP-TEMP) @ tail (ZIP-FIND-END) TO end
+   zip (ZIP-TEMP) @ end +                                    ( record )
+   length tail - end + TO end                                \ now in the file
+   DUP 10 + W@ $FFFF =  OVER 12 + L@ $FFFFFFFF = OR  OVER 16 + L@ $FFFFFFFF = OR
+   OVER 4 + L@ OR  OVER 8 + W@ 2 PICK 10 + W@ <> OR IF ZIP-E-UNSUPPORTED THROW THEN
+   DUP 10 + W@ zip (ZIP-ENTRIES) !  DUP 12 + L@ TO size  16 + L@ zip (ZIP-END) !
+   zip (ZIP-TEMP) (ZIP-DROP)
+   zip (ZIP-END) @ size + end > IF ZIP-E-FORMAT THROW THEN
+   size zip (ZIP-DIR) (ZIP-ALLOT) size zip (ZIP-END) @ zip (ZIP-GET)
+   size zip (ZIP-INDEX) ;
+```
+
+[Example context](../src/extension/zip.fs#L88)
+
+Caution: Internal operation: prefer its public wrapper; internal state and calling conventions may change. Load and select the vocabulary first. Host display, input and sound support depends on the environment.
+
+Implementation definition (private helpers may change):
+
+```forth
+: (ZIP-LIST) { zip | length tail end size -- }
+   zip (ZIP-FILE) @ FILE-SIZE THROW IF ZIP-E-UNSUPPORTED THROW THEN TO length
+   length 22 < IF ZIP-E-FORMAT THROW THEN
+   length 65557 MIN TO tail
+   tail zip (ZIP-TEMP) (ZIP-ALLOT) tail length tail - zip (ZIP-GET)
+   zip (ZIP-TEMP) @ tail (ZIP-FIND-END) TO end
+   zip (ZIP-TEMP) @ end +                                    ( record )
+   length tail - end + TO end                                \ now in the file
+   DUP 10 + W@ $FFFF =  OVER 12 + L@ $FFFFFFFF = OR  OVER 16 + L@ $FFFFFFFF = OR
+   OVER 4 + L@ OR  OVER 8 + W@ 2 PICK 10 + W@ <> OR IF ZIP-E-UNSUPPORTED THROW THEN
+   DUP 10 + W@ zip (ZIP-ENTRIES) !  DUP 12 + L@ TO size  16 + L@ zip (ZIP-END) !
+   zip (ZIP-TEMP) (ZIP-DROP)
+   zip (ZIP-END) @ size + end > IF ZIP-E-FORMAT THROW THEN
+   size zip (ZIP-DIR) (ZIP-ALLOT) size zip (ZIP-END) @ zip (ZIP-GET)
+   size zip (ZIP-INDEX) ;
+```
+
+Sources: [src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d4d41524b29"></a>
+
+### ` (ZIP-MARK) `
+
+` ( struct -- field-addr ) `
+
+Field with a mark made from the structure's own address while the zip is open; zero once closed.
+
+worker: allowed; entry reachability and optimized operations must also pass validation.
+
+Kind: private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Private helper definition; not a standalone call example.
+
+Usage example (source excerpt; consult the link for setup and expectations)
+
+```forth
+FIELD: (ZIP-MARK)
+```
+
+[Example context](../src/extension/zip.fs#L7)
+
+Caution: Internal operation: prefer its public wrapper; internal state and calling conventions may change. Load and select the vocabulary first. Host display, input and sound support depends on the environment. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
+
+Implementation definition (private helpers may change):
+
+```forth
+FIELD: (ZIP-MARK)
+```
+
+Sources: [src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d4e414d453f29"></a>
+
+### ` (ZIP-NAME?) `
+
+` { c-addr u | part -- flag } `
+
+A relative path with / between its parts, none of them "..", in UTF-8.
+
+worker: depends on definition; admission checks the definition and reachable operations.
+
+Kind: private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Private helper definition; not a standalone call example.
+
+Usage example (source excerpt; consult the link for setup and expectations)
+
+```forth
+: (ZIP-NAME?) { c-addr u | part -- flag }
+   u 1 65536 WITHIN 0= IF FALSE EXIT THEN
+   c-addr C@ [CHAR] / = IF FALSE EXIT THEN
+   c-addr TO part
+   u 0 DO
+      c-addr I + C@ DUP 0= OVER [CHAR] \ = OR IF DROP FALSE UNLOOP EXIT THEN
+      [CHAR] / = IF
+         part c-addr I + (ZIP-DOTS) IF FALSE UNLOOP EXIT THEN
+         c-addr I + 1+ TO part
+      THEN
+   LOOP
+   part c-addr u + (ZIP-DOTS) IF FALSE EXIT THEN
+   \ X-GRAPHEME-LAST reads all of the text and throws -24 when it is not UTF-8.
+   c-addr u ['] X-GRAPHEME-LAST CATCH DUP IF
+      NIP NIP DUP -24 <> IF THROW THEN DROP FALSE
+   ELSE 2DROP TRUE THEN ;
+```
+
+[Example context](../src/extension/zip.fs#L168)
+
+Caution: Internal operation: prefer its public wrapper; internal state and calling conventions may change. Load and select the vocabulary first. Host display, input and sound support depends on the environment. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
+
+Implementation definition (private helpers may change):
+
+```forth
+: (ZIP-NAME?) { c-addr u | part -- flag }
+   u 1 65536 WITHIN 0= IF FALSE EXIT THEN
+   c-addr C@ [CHAR] / = IF FALSE EXIT THEN
+   c-addr TO part
+   u 0 DO
+      c-addr I + C@ DUP 0= OVER [CHAR] \ = OR IF DROP FALSE UNLOOP EXIT THEN
+      [CHAR] / = IF
+         part c-addr I + (ZIP-DOTS) IF FALSE UNLOOP EXIT THEN
+         c-addr I + 1+ TO part
+      THEN
+   LOOP
+   part c-addr u + (ZIP-DOTS) IF FALSE EXIT THEN
+   \ X-GRAPHEME-LAST reads all of the text and throws -24 when it is not UTF-8.
+   c-addr u ['] X-GRAPHEME-LAST CATCH DUP IF
+      NIP NIP DUP -24 <> IF THROW THEN DROP FALSE
+   ELSE 2DROP TRUE THEN ;
+```
+
+Sources: [src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d4f50454e3f29"></a>
+
+### ` (ZIP-OPEN?) `
+
+` ( zip -- ) `
+
+-24 for a value that is not an open zip, or not of the kind wanted.
+
+worker: depends on definition; admission checks the definition and reachable operations.
+
+Kind: private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Private helper definition; not a standalone call example.
+
+Usage example (source excerpt; consult the link for setup and expectations)
+
+```forth
+: (ZIP-OPEN?) ( zip -- )
+   DUP ['] @ CATCH IF -24 THROW THEN  SWAP (ZIP-SIGN) <> IF -24 THROW THEN ;
+```
+
+[Example context](../src/extension/zip.fs#L25)
+
+Caution: Internal operation: prefer its public wrapper; internal state and calling conventions may change. Load and select the vocabulary first. Host display, input and sound support depends on the environment.
+
+Implementation definition (private helpers may change):
+
+```forth
+: (ZIP-OPEN?) ( zip -- )
+   DUP ['] @ CATCH IF -24 THROW THEN  SWAP (ZIP-SIGN) <> IF -24 THROW THEN ;
+```
+
+Sources: [src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d504c41434529"></a>
+
+### ` (ZIP-PLACE) `
+
+` { entry zip | at -- pos } `
+
+Where the data of an entry starts. All of it is before the directory.
+
+worker: depends on definition; admission checks the definition and reachable operations.
+
+Kind: private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Private helper definition; not a standalone call example.
+
+Usage example (source excerpt; consult the link for setup and expectations)
+
+```forth
+: (ZIP-PLACE) { entry zip | at -- pos }
+   entry 42 + L@ TO at
+   zip (ZIP-END) @ at - 30 < IF ZIP-E-FORMAT THROW THEN
+   zip (ZIP-HEADER) 30 at zip (ZIP-GET)
+   zip (ZIP-HEADER) L@ $04034B50 <> IF ZIP-E-FORMAT THROW THEN
+   at 30 + zip (ZIP-HEADER) 26 + W@ + zip (ZIP-HEADER) 28 + W@ + TO at
+   zip (ZIP-END) @ at - entry 20 + L@ < IF ZIP-E-FORMAT THROW THEN  at ;
+```
+
+[Example context](../src/extension/zip.fs#L130)
+
+Caution: Internal operation: prefer its public wrapper; internal state and calling conventions may change. Load and select the vocabulary first. Host display, input and sound support depends on the environment.
+
+Implementation definition (private helpers may change):
+
+```forth
+: (ZIP-PLACE) { entry zip | at -- pos }
+   entry 42 + L@ TO at
+   zip (ZIP-END) @ at - 30 < IF ZIP-E-FORMAT THROW THEN
+   zip (ZIP-HEADER) 30 at zip (ZIP-GET)
+   zip (ZIP-HEADER) L@ $04034B50 <> IF ZIP-E-FORMAT THROW THEN
+   at 30 + zip (ZIP-HEADER) 26 + W@ + zip (ZIP-HEADER) 28 + W@ + TO at
+   zip (ZIP-END) @ at - entry 20 + L@ < IF ZIP-E-FORMAT THROW THEN  at ;
+```
+
+Sources: [src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d504f5329"></a>
+
+### ` (ZIP-POS) `
+
+` ( struct -- field-addr ) `
+
+Writing: field with the number of bytes written to the file.
+
+worker: allowed; entry reachability and optimized operations must also pass validation.
+
+Kind: private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Private helper definition; not a standalone call example.
+
+Usage example (source excerpt; consult the link for setup and expectations)
+
+```forth
+FIELD: (ZIP-POS)
+```
+
+[Example context](../src/extension/zip.fs#L17)
+
+Caution: Internal operation: prefer its public wrapper; internal state and calling conventions may change. Load and select the vocabulary first. Host display, input and sound support depends on the environment. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
+
+Implementation definition (private helpers may change):
+
+```forth
+FIELD: (ZIP-POS)
+```
+
+Sources: [src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d5052455041524529"></a>
+
+### ` (ZIP-PREPARE) `
+
+` { addr u c-addr u2 zip | entry packed -- } `
+
+Compresses, and makes the new entry of the directory after those in use. Nothing has been written when it throws, and the directory is as it was.
+
+worker: depends on definition; admission checks the definition and reachable operations.
+
+Kind: private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Private helper definition; not a standalone call example.
+
+Usage example (source excerpt; consult the link for setup and expectations)
+
+```forth
+: (ZIP-PREPARE) { addr u c-addr u2 zip | entry packed -- }
+   u2 46 + zip (ZIP-GROW)
+   zip (ZIP-DIR) @ zip (ZIP-LENGTH) @ + TO entry  entry 46 ERASE
+   u TO packed
+   u 1 > IF
+      \ Only a result that is smaller fits; else the data is stored as it is.
+      u 1- zip (ZIP-TEMP) (ZIP-ALLOT) >R  addr u R> u 1- DEFLATE
+      DUP -546 = IF 2DROP ELSE THROW TO packed 8 entry 10 + W! THEN
+   THEN
+   $02014B50 entry L!  20 entry 4 + W!  20 entry 6 + W!
+   c-addr u2 (ZIP-ASCII?) 0= IF $800 entry 8 + W! THEN
+   (ZIP-TIME) entry 14 + W! entry 12 + W!
+   0 addr u CRC32 entry 16 + L!  packed entry 20 + L!  u entry 24 + L!  u2 entry 28 + W!
+   c-addr u2 + 1- C@ [CHAR] / = IF $10 entry 38 + L! THEN
+   zip (ZIP-POS) @ entry 42 + L!
+   c-addr entry 46 + u2 MOVE ;
+```
+
+[Example context](../src/extension/zip.fs#L217)
+
+Caution: Internal operation: prefer its public wrapper; internal state and calling conventions may change. Load and select the vocabulary first. Host display, input and sound support depends on the environment. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
+
+Implementation definition (private helpers may change):
+
+```forth
+: (ZIP-PREPARE) { addr u c-addr u2 zip | entry packed -- }
+   u2 46 + zip (ZIP-GROW)
+   zip (ZIP-DIR) @ zip (ZIP-LENGTH) @ + TO entry  entry 46 ERASE
+   u TO packed
+   u 1 > IF
+      \ Only a result that is smaller fits; else the data is stored as it is.
+      u 1- zip (ZIP-TEMP) (ZIP-ALLOT) >R  addr u R> u 1- DEFLATE
+      DUP -546 = IF 2DROP ELSE THROW TO packed 8 entry 10 + W! THEN
+   THEN
+   $02014B50 entry L!  20 entry 4 + W!  20 entry 6 + W!
+   c-addr u2 (ZIP-ASCII?) 0= IF $800 entry 8 + W! THEN
+   (ZIP-TIME) entry 14 + W! entry 12 + W!
+   0 addr u CRC32 entry 16 + L!  packed entry 20 + L!  u entry 24 + L!  u2 entry 28 + W!
+   c-addr u2 + 1- C@ [CHAR] / = IF $10 entry 38 + L! THEN
+   zip (ZIP-POS) @ entry 42 + L!
+   c-addr entry 46 + u2 MOVE ;
+```
+
+Sources: [src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d50555429"></a>
+
+### ` (ZIP-PUT) `
+
+` { addr u zip -- } `
+
+Internal library operation. Its exact implementation is reproduced below; it is not a stable public interface.
+
+worker: depends on definition; admission checks the definition and reachable operations.
+
+Kind: private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Private helper definition; not a standalone call example.
+
+Usage example (source excerpt; consult the link for setup and expectations)
+
+```forth
+: (ZIP-PUT) { addr u zip -- }
+   addr u zip (ZIP-FILE) @ WRITE-FILE THROW  u zip (ZIP-POS) +! ;
+```
+
+[Example context](../src/extension/zip.fs#L234)
+
+Caution: Internal operation: prefer its public wrapper; internal state and calling conventions may change. Load and select the vocabulary first. Host display, input and sound support depends on the environment. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
+
+Implementation definition (private helpers may change):
+
+```forth
+: (ZIP-PUT) { addr u zip -- }
+   addr u zip (ZIP-FILE) @ WRITE-FILE THROW  u zip (ZIP-POS) +! ;
+```
+
+Sources: [src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d5245465553454429"></a>
+
+### ` (ZIP-REFUSED) `
+
+` { u c-addr u2 zip -- ior } `
+
+What can be refused before anything is done.
+
+worker: depends on definition; admission checks the definition and reachable operations.
+
+Kind: private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Private helper definition; not a standalone call example.
+
+Usage example (source excerpt; consult the link for setup and expectations)
+
+```forth
+: (ZIP-REFUSED) { u c-addr u2 zip -- ior }
+   c-addr u2 (ZIP-NAME?) 0= IF ZIP-E-NAME EXIT THEN
+   u IF c-addr u2 + 1- C@ [CHAR] / = IF ZIP-E-NAME EXIT THEN THEN
+   zip (ZIP-ENTRIES) @ 65534 < 0=
+   u $FFFFFFFE > OR
+   zip (ZIP-POS) @ 30 + u2 + u + $FFFFFFFE > OR
+   zip (ZIP-LENGTH) @ 46 + u2 + $FFFFFFFE > OR
+   IF ZIP-E-LIMIT ELSE 0 THEN ;
+```
+
+[Example context](../src/extension/zip.fs#L197)
+
+Caution: Internal operation: prefer its public wrapper; internal state and calling conventions may change. Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
+
+Implementation definition (private helpers may change):
+
+```forth
+: (ZIP-REFUSED) { u c-addr u2 zip -- ior }
+   c-addr u2 (ZIP-NAME?) 0= IF ZIP-E-NAME EXIT THEN
+   u IF c-addr u2 + 1- C@ [CHAR] / = IF ZIP-E-NAME EXIT THEN THEN
+   zip (ZIP-ENTRIES) @ 65534 < 0=
+   u $FFFFFFFE > OR
+   zip (ZIP-POS) @ 30 + u2 + u + $FFFFFFFE > OR
+   zip (ZIP-LENGTH) @ 46 + u2 + $FFFFFFFE > OR
+   IF ZIP-E-LIMIT ELSE 0 THEN ;
+```
+
+Sources: [src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d52454c4541534529"></a>
+
+### ` (ZIP-RELEASE) `
+
+` { zip | ior -- ior } `
+
+Closes the file and frees everything, whatever happens.
+
+worker: depends on definition; admission checks the definition and reachable operations.
+
+Kind: private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Private helper definition; not a standalone call example.
+
+Usage example (source excerpt; consult the link for setup and expectations)
+
+```forth
+: (ZIP-RELEASE) { zip | ior -- ior }
+   0 zip (ZIP-MARK) !
+   zip (ZIP-FILE) @ CLOSE-FILE TO ior
+   zip (ZIP-TEMP) (ZIP-DROP)  zip (ZIP-TABLE) (ZIP-DROP)  zip (ZIP-DIR) (ZIP-DROP)
+   zip FREE DROP  ior ;
+```
+
+[Example context](../src/extension/zip.fs#L45)
+
+Caution: Internal operation: prefer its public wrapper; internal state and calling conventions may change. Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
+
+Implementation definition (private helpers may change):
+
+```forth
+: (ZIP-RELEASE) { zip | ior -- ior }
+   0 zip (ZIP-MARK) !
+   zip (ZIP-FILE) @ CLOSE-FILE TO ior
+   zip (ZIP-TEMP) (ZIP-DROP)  zip (ZIP-TABLE) (ZIP-DROP)  zip (ZIP-DIR) (ZIP-DROP)
+   zip FREE DROP  ior ;
+```
+
+Sources: [src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d524f4f4d29"></a>
+
+### ` (ZIP-ROOM) `
+
+` ( struct -- field-addr ) `
+
+Writing: field with the number of bytes allocated for the central directory.
+
+worker: allowed; entry reachability and optimized operations must also pass validation.
+
+Kind: private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Private helper definition; not a standalone call example.
+
+Usage example (source excerpt; consult the link for setup and expectations)
+
+```forth
+FIELD: (ZIP-ROOM)
+```
+
+[Example context](../src/extension/zip.fs#L16)
+
+Caution: Internal operation: prefer its public wrapper; internal state and calling conventions may change. Load and select the vocabulary first. Host display, input and sound support depends on the environment. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
+
+Implementation definition (private helpers may change):
+
+```forth
+FIELD: (ZIP-ROOM)
+```
+
+Sources: [src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d5349474e29"></a>
+
+### ` (ZIP-SIGN) `
+
+` ( zip -- x ) `
+
+Internal library operation. Its exact implementation is reproduced below; it is not a stable public interface.
+
+worker: depends on definition; admission checks the definition and reachable operations.
+
+Kind: private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Private helper definition; not a standalone call example.
+
+Usage example (source excerpt; consult the link for setup and expectations)
+
+```forth
+: (ZIP-SIGN) ( zip -- x )   $5A49505369676D61 XOR ;
+```
+
+[Example context](../src/extension/zip.fs#L22)
+
+Caution: Internal operation: prefer its public wrapper; internal state and calling conventions may change. Load and select the vocabulary first. Host display, input and sound support depends on the environment.
+
+Implementation definition (private helpers may change):
+
+```forth
+: (ZIP-SIGN) ( zip -- x )   $5A49505369676D61 XOR ;
+```
+
+Sources: [src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d535441525429"></a>
+
+### ` (ZIP-START) `
+
+` { file writing | zip -- zip ior } `
+
+A new structure that owns the file; without memory for it the file is closed.
+
+worker: depends on definition; admission checks the definition and reachable operations.
+
+Kind: private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Private helper definition; not a standalone call example.
+
+Usage example (source excerpt; consult the link for setup and expectations)
+
+```forth
+: (ZIP-START) { file writing | zip -- zip ior }
+   (/ZIP) ALLOCATE ?DUP IF NIP file CLOSE-FILE DROP 0 SWAP EXIT THEN TO zip
+   zip (/ZIP) ERASE  file zip (ZIP-FILE) !  writing zip (ZIP-WRITING) !
+   zip (ZIP-SIGN) zip (ZIP-MARK) !  zip 0 ;
+```
+
+[Example context](../src/extension/zip.fs#L52)
+
+Caution: Internal operation: prefer its public wrapper; internal state and calling conventions may change. Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
+
+Implementation definition (private helpers may change):
+
+```forth
+: (ZIP-START) { file writing | zip -- zip ior }
+   (/ZIP) ALLOCATE ?DUP IF NIP file CLOSE-FILE DROP 0 SWAP EXIT THEN TO zip
+   zip (/ZIP) ERASE  file zip (ZIP-FILE) !  writing zip (ZIP-WRITING) !
+   zip (ZIP-SIGN) zip (ZIP-MARK) !  zip 0 ;
+```
+
+Sources: [src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d53544f524529"></a>
+
+### ` (ZIP-STORE) `
+
+` { addr zip | entry -- } `
+
+The local header has the same fields as the entry.
+
+worker: depends on definition; admission checks the definition and reachable operations.
+
+Kind: private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Private helper definition; not a standalone call example.
+
+Usage example (source excerpt; consult the link for setup and expectations)
+
+```forth
+: (ZIP-STORE) { addr zip | entry -- }
+   zip (ZIP-DIR) @ zip (ZIP-LENGTH) @ + TO entry
+   $04034B50 zip (ZIP-HEADER) L!  entry 6 + zip (ZIP-HEADER) 4 + 26 MOVE
+   zip (ZIP-HEADER) 30 zip (ZIP-PUT)
+   entry 46 + entry 28 + W@ zip (ZIP-PUT)
+   entry 10 + W@ IF zip (ZIP-TEMP) @ ELSE addr THEN entry 20 + L@ zip (ZIP-PUT)
+   entry 28 + W@ 46 + zip (ZIP-LENGTH) +!  1 zip (ZIP-ENTRIES) +! ;
+```
+
+[Example context](../src/extension/zip.fs#L238)
+
+Caution: Internal operation: prefer its public wrapper; internal state and calling conventions may change. Load and select the vocabulary first. Host display, input and sound support depends on the environment. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
+
+Implementation definition (private helpers may change):
+
+```forth
+: (ZIP-STORE) { addr zip | entry -- }
+   zip (ZIP-DIR) @ zip (ZIP-LENGTH) @ + TO entry
+   $04034B50 zip (ZIP-HEADER) L!  entry 6 + zip (ZIP-HEADER) 4 + 26 MOVE
+   zip (ZIP-HEADER) 30 zip (ZIP-PUT)
+   entry 46 + entry 28 + W@ zip (ZIP-PUT)
+   entry 10 + W@ IF zip (ZIP-TEMP) @ ELSE addr THEN entry 20 + L@ zip (ZIP-PUT)
+   entry 28 + W@ 46 + zip (ZIP-LENGTH) +!  1 zip (ZIP-ENTRIES) +! ;
+```
+
+Sources: [src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d535550504f5254454429"></a>
+
+### ` (ZIP-SUPPORTED) `
+
+` ( entry -- ) `
+
+Encrypted or patched data, a method other than 0 and 8, ZIP64 sizes, and data on another disk are not read.
+
+worker: depends on definition; admission checks the definition and reachable operations.
+
+Kind: private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Private helper definition; not a standalone call example.
+
+Usage example (source excerpt; consult the link for setup and expectations)
+
+```forth
+: (ZIP-SUPPORTED) ( entry -- )
+   DUP 8 + W@ $2061 AND  OVER 34 + W@ OR  OVER 10 + W@ DUP 0<> SWAP 8 <> AND OR
+   OVER 20 + L@ $FFFFFFFF = OR  OVER 24 + L@ $FFFFFFFF = OR  SWAP 42 + L@ $FFFFFFFF = OR
+   IF ZIP-E-UNSUPPORTED THROW THEN ;
+```
+
+[Example context](../src/extension/zip.fs#L124)
+
+Caution: Internal operation: prefer its public wrapper; internal state and calling conventions may change. Load and select the vocabulary first. Host display, input and sound support depends on the environment.
+
+Implementation definition (private helpers may change):
+
+```forth
+: (ZIP-SUPPORTED) ( entry -- )
+   DUP 8 + W@ $2061 AND  OVER 34 + W@ OR  OVER 10 + W@ DUP 0<> SWAP 8 <> AND OR
+   OVER 20 + L@ $FFFFFFFF = OR  OVER 24 + L@ $FFFFFFFF = OR  SWAP 42 + L@ $FFFFFFFF = OR
+   IF ZIP-E-UNSUPPORTED THROW THEN ;
+```
+
+Sources: [src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d5441424c4529"></a>
+
+### ` (ZIP-TABLE) `
+
+` ( struct -- field-addr ) `
+
+Reading: field with the address of a table of the entries in the central directory.
+
+worker: allowed; entry reachability and optimized operations must also pass validation.
+
+Kind: private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Private helper definition; not a standalone call example.
+
+Usage example (source excerpt; consult the link for setup and expectations)
+
+```forth
+FIELD: (ZIP-TABLE)
+```
+
+[Example context](../src/extension/zip.fs#L12)
+
+Caution: Internal operation: prefer its public wrapper; internal state and calling conventions may change. Load and select the vocabulary first. Host display, input and sound support depends on the environment. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
+
+Implementation definition (private helpers may change):
+
+```forth
+FIELD: (ZIP-TABLE)
+```
+
+Sources: [src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d54454d5029"></a>
+
+### ` (ZIP-TEMP) `
+
+` ( struct -- field-addr ) `
+
+Field with the temporary memory of one operation, or zero.
+
+worker: allowed; entry reachability and optimized operations must also pass validation.
+
+Kind: private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Private helper definition; not a standalone call example.
+
+Usage example (source excerpt; consult the link for setup and expectations)
+
+```forth
+FIELD: (ZIP-TEMP)
+```
+
+[Example context](../src/extension/zip.fs#L14)
+
+Caution: Internal operation: prefer its public wrapper; internal state and calling conventions may change. Load and select the vocabulary first. Host display, input and sound support depends on the environment. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
+
+Implementation definition (private helpers may change):
+
+```forth
+FIELD: (ZIP-TEMP)
+```
+
+Sources: [src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d54494d4529"></a>
+
+### ` (ZIP-TIME) `
+
+` ( -- time date ) `
+
+The local time as ZIP keeps it: two seconds, from 1980 to 2107.
+
+worker: depends on definition; admission checks the definition and reachable operations.
+
+Kind: private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Private helper definition; not a standalone call example.
+
+Usage example (source excerpt; consult the link for setup and expectations)
+
+```forth
+: (ZIP-TIME) ( -- time date )
+   TIME&DATE { seconds minutes hour day month year -- }
+   year 1980 < IF 0 $21 EXIT THEN
+   year 2107 > IF $BF7D $FF9F EXIT THEN
+   hour 11 LSHIFT minutes 5 LSHIFT OR seconds 2/ 29 MIN OR
+   year 1980 - 9 LSHIFT month 5 LSHIFT OR day OR ;
+```
+
+[Example context](../src/extension/zip.fs#L189)
+
+Caution: Internal operation: prefer its public wrapper; internal state and calling conventions may change. Load and select the vocabulary first. Host display, input and sound support depends on the environment.
+
+Implementation definition (private helpers may change):
+
+```forth
+: (ZIP-TIME) ( -- time date )
+   TIME&DATE { seconds minutes hour day month year -- }
+   year 1980 < IF 0 $21 EXIT THEN
+   year 2107 > IF $BF7D $FF9F EXIT THEN
+   hour 11 LSHIFT minutes 5 LSHIFT OR seconds 2/ 29 MIN OR
+   year 1980 - 9 LSHIFT month 5 LSHIFT OR day OR ;
+```
+
+Sources: [src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d575249544529"></a>
+
+### ` (ZIP-WRITE) `
+
+` ( i*x xt zip -- j*x ior ) `
+
+An I/O error (EIO) is set while a write is under way, so that one a step limit ended counts as failed.
+
+worker: depends on definition; admission checks the definition and reachable operations.
+
+Kind: private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Private helper definition; not a standalone call example.
+
+Usage example (source excerpt; consult the link for setup and expectations)
+
+```forth
+: (ZIP-WRITE) ( i*x xt zip -- j*x ior )
+   -517 OVER (ZIP-FAILED) !  >R CATCH DUP R> (ZIP-FAILED) ! ;
+```
+
+[Example context](../src/extension/zip.fs#L248)
+
+Caution: Internal operation: prefer its public wrapper; internal state and calling conventions may change. Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
+
+Implementation definition (private helpers may change):
+
+```forth
+: (ZIP-WRITE) ( i*x xt zip -- j*x ior )
+   -517 OVER (ZIP-FAILED) !  >R CATCH DUP R> (ZIP-FAILED) ! ;
+```
+
+Sources: [src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d57524954494e4729"></a>
+
+### ` (ZIP-WRITING) `
+
+` ( struct -- field-addr ) `
+
+Field that is true for a zip made by ZIP-CREATE and false for one opened by ZIP-OPEN.
+
+worker: allowed; entry reachability and optimized operations must also pass validation.
+
+Kind: private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
+
+Private helper definition; not a standalone call example.
+
+Usage example (source excerpt; consult the link for setup and expectations)
+
+```forth
+FIELD: (ZIP-WRITING)
+```
+
+[Example context](../src/extension/zip.fs#L9)
+
+Caution: Internal operation: prefer its public wrapper; internal state and calling conventions may change. Load and select the vocabulary first. Host display, input and sound support depends on the environment. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
+
+Implementation definition (private helpers may change):
+
+```forth
+FIELD: (ZIP-WRITING)
+```
+
+Sources: [src/extension/zip.fs](../src/extension/zip.fs).
 
 <a id="namespace-forth"></a>
 
@@ -10530,10 +12885,10 @@ Kind: builtin.
 Usage example (source excerpt; consult the link for setup and expectations)
 
 ```forth
-VARIABLE CALLED : P 1 CALLED +! ;
+: RUN 12 V ! 3 V +! V @ ;
 ```
 
-[Example context](../src/tests/p07d_test.zig#L210)
+[Example context](../src/tests/fast_loop_test.zig#L1455)
 
 Caution: Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
 
@@ -11425,7 +13780,7 @@ worker: allowed; entry reachability and optimized operations must also pass vali
 
 Kind: builtin.
 
-Related: [4. Child processes and pipes](EXTENSION.md#4-child-processes-and-pipes), [5. Filesystem paths and Unicode text](EXTENSION.md#5-filesystem-paths-and-unicode-text), [Keys, the mouse, and animation](GRAPHICS_AND_SOUND.md#keys-the-mouse-and-animation).
+Related: [4. Child processes and pipes](EXTENSION.md#4-child-processes-and-pipes), [5. Filesystem paths and Unicode text](EXTENSION.md#5-filesystem-paths-and-unicode-text), [Reading](EXTENSION.md#reading).
 
 Usage example (source excerpt; consult the link for setup and expectations)
 
@@ -14146,7 +16501,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 1 2 ' + CATCH : V 1 0 / ; ' V CATCH ' ABORT CATCH S" NOSUCHWORD" ' EVALUATE CATCH NIP NIP
 ```
 
-[Example context](../src/tests/catch_test.zig#L435)
+[Example context](../src/tests/catch_test.zig#L437)
 
 Caution: Follow the operand order in the stack effect. Example names and values depend on their setup.
 
@@ -14266,7 +16621,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 4 ACT 3 BUILTIN-ACT ACTION-OF ACT ' TWICE =
 ```
 
-[Example context](../src/tests/dictionary_test.zig#L567)
+[Example context](../src/tests/dictionary_test.zig#L569)
 
 Caution: Immediate: it executes during definition compilation.
 
@@ -14389,10 +16744,10 @@ Related: [Single-step debugger](USER_MANUAL.md#single-step-debugger), [Checking 
 Usage example (source excerpt; consult the link for setup and expectations)
 
 ```forth
-: FOREVER BEGIN AGAIN ; : RUN-LIMIT ['] FOREVER CATCH ;
+: STOP BYE ; : BUSY BEGIN AGAIN ; : BAD TYPE ;
 ```
 
-[Example context](../src/tests/catch_test.zig#L354)
+[Example context](../src/tests/fast_loop_test.zig#L678)
 
 Caution: Compile-only: ordinary interpreted execution is not allowed.
 
@@ -14510,7 +16865,7 @@ worker: forbidden; unregistered and future words default to forbidden.
 
 Kind: builtin.
 
-Related: [Memory and stack sizes](USER_MANUAL.md#memory-and-stack-sizes), [Files and exceptions](USER_MANUAL.md#files-and-exceptions), [Dynamic memory and dynamic strings](USER_MANUAL.md#dynamic-memory-and-dynamic-strings).
+Related: [Limits and errors](EXTENSION.md#limits-and-errors), [Memory and stack sizes](USER_MANUAL.md#memory-and-stack-sizes), [Files and exceptions](USER_MANUAL.md#files-and-exceptions).
 
 Usage example (source excerpt; consult the link for setup and expectations)
 
@@ -16719,10 +19074,10 @@ Related: [Variables, constants, and arrays](USER_MANUAL.md#variables-constants-a
 Usage example (source excerpt; consult the link for setup and expectations)
 
 ```forth
-7 CONSTANT C 10
+23 CONSTANT NEW
 ```
 
-[Example context](../src/tests/task_control_1384_test.zig#L61)
+[Example context](../src/tests/fast_loop_test.zig#L154)
 
 Caution: Follow the operand order in the stack effect. Example names and values depend on their setup.
 
@@ -17899,10 +20254,10 @@ Related: [Checking a program (lint)](USER_MANUAL.md#checking-a-program-lint), [M
 Usage example (source excerpt; consult the link for setup and expectations)
 
 ```forth
-: A 1 ; : B 2 ; : C 3 ; DEFER D ' C IS D
+DEFER ND : NC 1 ; : CALLER NC ;
 ```
 
-[Example context](../src/tests/p08b_test.zig#L150)
+[Example context](../src/tests/native_codegen_test.zig#L76)
 
 Caution: Follow the operand order in the stack effect. Example names and values depend on their setup.
 
@@ -18471,10 +20826,10 @@ Related: [Formatting a program](USER_MANUAL.md#formatting-a-program), [Coverage]
 Usage example (source excerpt; consult the link for setup and expectations)
 
 ```forth
-: MANY 1000 0 DO LOOP ; MANY
+: BR 1 0 DO LOOP ;
 ```
 
-[Example context](../src/tests/debug_test.zig#L138)
+[Example context](../src/tests/fast_loop_test.zig#L81)
 
 Caution: Compile-only: ordinary interpreted execution is not allowed.
 
@@ -19436,7 +21791,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 S" STACK-CELLS" ENVIRONMENT? DROP S" RETURN-STACK-CELLS" ENVIRONMENT? DROP UNUSED
 ```
 
-[Example context](../src/tests/dictionary_test.zig#L617)
+[Example context](../src/tests/dictionary_test.zig#L619)
 
 Caution: Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
 
@@ -23363,10 +25718,10 @@ Related: [Control structures](USER_MANUAL.md#control-structures).
 Usage example (source excerpt; consult the link for setup and expectations)
 
 ```forth
-: Z 0 5 DO I LEAVE 0 -LOOP ; Z
+: RUN 0 10 0 DO I + LOOP ;
 ```
 
-[Example context](../src/tests/p07c_test.zig#L25)
+[Example context](../src/tests/fast_loop_test.zig#L194)
 
 Caution: Follow the operand order in the stack effect. Example names and values depend on their setup.
 
@@ -24667,10 +27022,10 @@ Related: [Formatting a program](USER_MANUAL.md#formatting-a-program), [Coverage]
 Usage example (source excerpt; consult the link for setup and expectations)
 
 ```forth
-: MANY 1000 0 DO LOOP ; MANY
+: BR 1 0 DO LOOP ;
 ```
 
-[Example context](../src/tests/debug_test.zig#L138)
+[Example context](../src/tests/fast_loop_test.zig#L81)
 
 Caution: Compile-only: ordinary interpreted execution is not allowed.
 
@@ -25648,7 +28003,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 3 VIA  ' NEGATE IS LATER 3 VIA  ' OTHER IS LATER 3 VIA  ' DOUBLE IS LATER 3 VIA
 ```
 
-[Example context](../src/tests/catch_test.zig#L508)
+[Example context](../src/tests/catch_test.zig#L510)
 
 Caution: Follow the operand order in the stack effect. Example names and values depend on their setup.
 
@@ -26948,7 +29303,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 : Q QUIT ; : RUN-Q ['] Q CATCH ;
 ```
 
-[Example context](../src/tests/catch_test.zig#L349)
+[Example context](../src/tests/catch_test.zig#L351)
 
 Caution: Follow the operand order in the stack effect. Example names and values depend on their setup.
 
@@ -27251,10 +29606,10 @@ Related: [Defining words and the dictionary](USER_MANUAL.md#defining-words-and-t
 Usage example (source excerpt; consult the link for setup and expectations)
 
 ```forth
-: DOWN DUP IF 1- RECURSE THEN ; 1023 DOWN
+: NA RECURSE ; : NB 1 ;
 ```
 
-[Example context](../src/tests/core_words_test.zig#L519)
+[Example context](../src/tests/native_codegen_test.zig#L114)
 
 Caution: Immediate: it executes during definition compilation.
 
@@ -27324,7 +29679,7 @@ worker: forbidden; unregistered and future words default to forbidden.
 
 Kind: builtin.
 
-Related: [Files and exceptions](USER_MANUAL.md#files-and-exceptions).
+Related: [Making](EXTENSION.md#making), [Files and exceptions](USER_MANUAL.md#files-and-exceptions).
 
 Usage example (source excerpt; consult the link for setup and expectations)
 
@@ -27954,7 +30309,7 @@ worker: forbidden; unregistered and future words default to forbidden.
 
 Kind: builtin.
 
-Related: [8. Saved applications and runtime resources](EXTENSION.md#8-saved-applications-and-runtime-resources), [Graphics](GRAPHICS_AND_SOUND.md#graphics), [Images](GRAPHICS_AND_SOUND.md#images).
+Related: [8. Saved applications and runtime resources](EXTENSION.md#8-saved-applications-and-runtime-resources), [Limits and errors](EXTENSION.md#limits-and-errors), [Graphics](GRAPHICS_AND_SOUND.md#graphics).
 
 Usage example (source excerpt; consult the link for setup and expectations)
 
@@ -29476,7 +31831,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 : CALL-DUP DUP ; : TICK-DUP ['] DUP ; SYNONYM MY-DUP DUP
 ```
 
-[Example context](../src/tests/dictionary_test.zig#L250)
+[Example context](../src/tests/dictionary_test.zig#L252)
 
 Caution: Follow the operand order in the stack effect. Example names and values depend on their setup.
 
@@ -29766,7 +32121,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 4.5E TO FV
 ```
 
-[Example context](../src/tests/dictionary_test.zig#L353)
+[Example context](../src/tests/dictionary_test.zig#L355)
 
 Caution: Immediate: it executes during definition compilation.
 
@@ -30807,10 +33162,10 @@ Related: [Tracing and the debugging words](USER_MANUAL.md#tracing-and-the-debugg
 Usage example (source excerpt; consult the link for setup and expectations)
 
 ```forth
-VARIABLE OTHER
+VARIABLE V
 ```
 
-[Example context](../src/tests/dictionary_test.zig#L605)
+[Example context](../src/tests/fast_loop_test.zig#L1425)
 
 Caution: Follow the operand order in the stack effect. Example names and values depend on their setup.
 
@@ -38161,7 +40516,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS : SC-EVENT-DEMO GFX-KEY-EVENT IF . . ELSE ." none
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1477).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1494).
 
 <a id="w-47524150484943533a4746582d4b45592d48454c44"></a>
 
@@ -38215,7 +40570,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS CREATE SC-BITS 32 ALLOT SC-BITS GFX-KEY-RESYNC SC
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1479).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1496).
 
 <a id="w-47524150484943533a4746582d4d4f555345"></a>
 
@@ -38664,7 +41019,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-LSHIFT GFX-SCAN-HELD? .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1475).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1492).
 
 <a id="w-47524150484943533a4746582d5343414e2d494e5055543f"></a>
 
@@ -38690,7 +41045,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS GFX-SCAN-INPUT? .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1471).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1488).
 
 <a id="w-47524150484943533a4746582d5343414e2d535550504f525445443f"></a>
 
@@ -38716,7 +41071,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-A GFX-SCAN-SUPPORTED? .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1473).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1490).
 
 <a id="w-47524150484943533a4746582d53484f572d424c4f434b53"></a>
 
@@ -40598,7 +42953,7 @@ Implementation definition (private helpers may change):
 : KEY-EVENT ( -- scan kind true | false ) GFX-KEY-EVENT ;
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1476).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1493).
 
 <a id="w-47524150484943533a4b45592d48454c443f"></a>
 
@@ -40664,7 +43019,7 @@ Implementation definition (private helpers may change):
 : KEY-RESYNC ( addr -- ) GFX-KEY-RESYNC ;
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1478).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1495).
 
 <a id="w-47524150484943533a4c494e45"></a>
 
@@ -41729,7 +44084,7 @@ Implementation definition (private helpers may change):
 39 CONSTANT SC-0
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1515).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1532).
 
 <a id="w-47524150484943533a53432d31"></a>
 
@@ -41761,7 +44116,7 @@ Implementation definition (private helpers may change):
 30 CONSTANT SC-1
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1506).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1523).
 
 <a id="w-47524150484943533a53432d32"></a>
 
@@ -41793,7 +44148,7 @@ Implementation definition (private helpers may change):
 31 CONSTANT SC-2
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1507).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1524).
 
 <a id="w-47524150484943533a53432d33"></a>
 
@@ -41825,7 +44180,7 @@ Implementation definition (private helpers may change):
 32 CONSTANT SC-3
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1508).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1525).
 
 <a id="w-47524150484943533a53432d34"></a>
 
@@ -41857,7 +44212,7 @@ Implementation definition (private helpers may change):
 33 CONSTANT SC-4
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1509).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1526).
 
 <a id="w-47524150484943533a53432d35"></a>
 
@@ -41889,7 +44244,7 @@ Implementation definition (private helpers may change):
 34 CONSTANT SC-5
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1510).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1527).
 
 <a id="w-47524150484943533a53432d36"></a>
 
@@ -41921,7 +44276,7 @@ Implementation definition (private helpers may change):
 35 CONSTANT SC-6
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1511).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1528).
 
 <a id="w-47524150484943533a53432d37"></a>
 
@@ -41953,7 +44308,7 @@ Implementation definition (private helpers may change):
 36 CONSTANT SC-7
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1512).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1529).
 
 <a id="w-47524150484943533a53432d38"></a>
 
@@ -41985,7 +44340,7 @@ Implementation definition (private helpers may change):
 37 CONSTANT SC-8
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1513).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1530).
 
 <a id="w-47524150484943533a53432d39"></a>
 
@@ -42017,7 +44372,7 @@ Implementation definition (private helpers may change):
 38 CONSTANT SC-9
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1514).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1531).
 
 <a id="w-47524150484943533a53432d41"></a>
 
@@ -42049,7 +44404,7 @@ Implementation definition (private helpers may change):
 4 CONSTANT SC-A
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1480).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1497).
 
 <a id="w-47524150484943533a53432d414741494e"></a>
 
@@ -42081,7 +44436,7 @@ Implementation definition (private helpers may change):
 121 CONSTANT SC-AGAIN
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1597).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1614).
 
 <a id="w-47524150484943533a53432d414c544552415345"></a>
 
@@ -42113,7 +44468,7 @@ Implementation definition (private helpers may change):
 153 CONSTANT SC-ALTERASE
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1629).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1646).
 
 <a id="w-47524150484943533a53432d41504f5354524f504845"></a>
 
@@ -42145,7 +44500,7 @@ Implementation definition (private helpers may change):
 52 CONSTANT SC-APOSTROPHE
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1528).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1545).
 
 <a id="w-47524150484943533a53432d4150504c49434154494f4e"></a>
 
@@ -42177,7 +44532,7 @@ Implementation definition (private helpers may change):
 101 CONSTANT SC-APPLICATION
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1577).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1594).
 
 <a id="w-47524150484943533a53432d42"></a>
 
@@ -42209,7 +44564,7 @@ Implementation definition (private helpers may change):
 5 CONSTANT SC-B
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1481).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1498).
 
 <a id="w-47524150484943533a53432d4241434b534c415348"></a>
 
@@ -42241,7 +44596,7 @@ Implementation definition (private helpers may change):
 49 CONSTANT SC-BACKSLASH
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1525).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1542).
 
 <a id="w-47524150484943533a53432d4241434b5350414345"></a>
 
@@ -42273,7 +44628,7 @@ Implementation definition (private helpers may change):
 42 CONSTANT SC-BACKSPACE
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1518).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1535).
 
 <a id="w-47524150484943533a53432d43"></a>
 
@@ -42305,7 +44660,7 @@ Implementation definition (private helpers may change):
 6 CONSTANT SC-C
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1482).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1499).
 
 <a id="w-47524150484943533a53432d43414e43454c"></a>
 
@@ -42337,7 +44692,7 @@ Implementation definition (private helpers may change):
 155 CONSTANT SC-CANCEL
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1631).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1648).
 
 <a id="w-47524150484943533a53432d434150534c4f434b"></a>
 
@@ -42369,7 +44724,7 @@ Implementation definition (private helpers may change):
 57 CONSTANT SC-CAPSLOCK
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1533).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1550).
 
 <a id="w-47524150484943533a53432d434c454152"></a>
 
@@ -42401,7 +44756,7 @@ Implementation definition (private helpers may change):
 156 CONSTANT SC-CLEAR
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1632).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1649).
 
 <a id="w-47524150484943533a53432d434c454152414741494e"></a>
 
@@ -42433,7 +44788,7 @@ Implementation definition (private helpers may change):
 162 CONSTANT SC-CLEARAGAIN
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1638).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1655).
 
 <a id="w-47524150484943533a53432d434f4d4d41"></a>
 
@@ -42465,7 +44820,7 @@ Implementation definition (private helpers may change):
 54 CONSTANT SC-COMMA
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1530).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1547).
 
 <a id="w-47524150484943533a53432d434f5059"></a>
 
@@ -42497,7 +44852,7 @@ Implementation definition (private helpers may change):
 124 CONSTANT SC-COPY
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1600).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1617).
 
 <a id="w-47524150484943533a53432d435253454c"></a>
 
@@ -42529,7 +44884,7 @@ Implementation definition (private helpers may change):
 163 CONSTANT SC-CRSEL
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1639).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1656).
 
 <a id="w-47524150484943533a53432d43555252454e4359535542554e4954"></a>
 
@@ -42561,7 +44916,7 @@ Implementation definition (private helpers may change):
 181 CONSTANT SC-CURRENCYSUBUNIT
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1646).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1663).
 
 <a id="w-47524150484943533a53432d43555252454e4359554e4954"></a>
 
@@ -42593,7 +44948,7 @@ Implementation definition (private helpers may change):
 180 CONSTANT SC-CURRENCYUNIT
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1645).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1662).
 
 <a id="w-47524150484943533a53432d435554"></a>
 
@@ -42625,7 +44980,7 @@ Implementation definition (private helpers may change):
 123 CONSTANT SC-CUT
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1599).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1616).
 
 <a id="w-47524150484943533a53432d44"></a>
 
@@ -42657,7 +45012,7 @@ Implementation definition (private helpers may change):
 7 CONSTANT SC-D
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1483).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1500).
 
 <a id="w-47524150484943533a53432d444543494d414c534550415241544f52"></a>
 
@@ -42689,7 +45044,7 @@ Implementation definition (private helpers may change):
 179 CONSTANT SC-DECIMALSEPARATOR
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1644).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1661).
 
 <a id="w-47524150484943533a53432d44454c455445"></a>
 
@@ -42721,7 +45076,7 @@ Implementation definition (private helpers may change):
 76 CONSTANT SC-DELETE
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1552).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1569).
 
 <a id="w-47524150484943533a53432d444f574e"></a>
 
@@ -42753,7 +45108,7 @@ Implementation definition (private helpers may change):
 81 CONSTANT SC-DOWN
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1557).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1574).
 
 <a id="w-47524150484943533a53432d45"></a>
 
@@ -42785,7 +45140,7 @@ Implementation definition (private helpers may change):
 8 CONSTANT SC-E
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1484).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1501).
 
 <a id="w-47524150484943533a53432d454e44"></a>
 
@@ -42817,7 +45172,7 @@ Implementation definition (private helpers may change):
 77 CONSTANT SC-END
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1553).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1570).
 
 <a id="w-47524150484943533a53432d455155414c53"></a>
 
@@ -42849,7 +45204,7 @@ Implementation definition (private helpers may change):
 46 CONSTANT SC-EQUALS
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1522).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1539).
 
 <a id="w-47524150484943533a53432d455343415045"></a>
 
@@ -42881,7 +45236,7 @@ Implementation definition (private helpers may change):
 41 CONSTANT SC-ESCAPE
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1517).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1534).
 
 <a id="w-47524150484943533a53432d45584543555445"></a>
 
@@ -42913,7 +45268,7 @@ Implementation definition (private helpers may change):
 116 CONSTANT SC-EXECUTE
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1592).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1609).
 
 <a id="w-47524150484943533a53432d455853454c"></a>
 
@@ -42945,7 +45300,7 @@ Implementation definition (private helpers may change):
 164 CONSTANT SC-EXSEL
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1640).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1657).
 
 <a id="w-47524150484943533a53432d46"></a>
 
@@ -42977,7 +45332,7 @@ Implementation definition (private helpers may change):
 9 CONSTANT SC-F
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1485).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1502).
 
 <a id="w-47524150484943533a53432d4631"></a>
 
@@ -43009,7 +45364,7 @@ Implementation definition (private helpers may change):
 58 CONSTANT SC-F1
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1534).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1551).
 
 <a id="w-47524150484943533a53432d463130"></a>
 
@@ -43041,7 +45396,7 @@ Implementation definition (private helpers may change):
 67 CONSTANT SC-F10
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1543).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1560).
 
 <a id="w-47524150484943533a53432d463131"></a>
 
@@ -43073,7 +45428,7 @@ Implementation definition (private helpers may change):
 68 CONSTANT SC-F11
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1544).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1561).
 
 <a id="w-47524150484943533a53432d463132"></a>
 
@@ -43105,7 +45460,7 @@ Implementation definition (private helpers may change):
 69 CONSTANT SC-F12
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1545).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1562).
 
 <a id="w-47524150484943533a53432d463133"></a>
 
@@ -43137,7 +45492,7 @@ Implementation definition (private helpers may change):
 104 CONSTANT SC-F13
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1580).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1597).
 
 <a id="w-47524150484943533a53432d463134"></a>
 
@@ -43169,7 +45524,7 @@ Implementation definition (private helpers may change):
 105 CONSTANT SC-F14
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1581).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1598).
 
 <a id="w-47524150484943533a53432d463135"></a>
 
@@ -43201,7 +45556,7 @@ Implementation definition (private helpers may change):
 106 CONSTANT SC-F15
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1582).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1599).
 
 <a id="w-47524150484943533a53432d463136"></a>
 
@@ -43233,7 +45588,7 @@ Implementation definition (private helpers may change):
 107 CONSTANT SC-F16
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1583).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1600).
 
 <a id="w-47524150484943533a53432d463137"></a>
 
@@ -43265,7 +45620,7 @@ Implementation definition (private helpers may change):
 108 CONSTANT SC-F17
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1584).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1601).
 
 <a id="w-47524150484943533a53432d463138"></a>
 
@@ -43297,7 +45652,7 @@ Implementation definition (private helpers may change):
 109 CONSTANT SC-F18
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1585).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1602).
 
 <a id="w-47524150484943533a53432d463139"></a>
 
@@ -43329,7 +45684,7 @@ Implementation definition (private helpers may change):
 110 CONSTANT SC-F19
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1586).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1603).
 
 <a id="w-47524150484943533a53432d4632"></a>
 
@@ -43361,7 +45716,7 @@ Implementation definition (private helpers may change):
 59 CONSTANT SC-F2
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1535).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1552).
 
 <a id="w-47524150484943533a53432d463230"></a>
 
@@ -43393,7 +45748,7 @@ Implementation definition (private helpers may change):
 111 CONSTANT SC-F20
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1587).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1604).
 
 <a id="w-47524150484943533a53432d463231"></a>
 
@@ -43425,7 +45780,7 @@ Implementation definition (private helpers may change):
 112 CONSTANT SC-F21
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1588).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1605).
 
 <a id="w-47524150484943533a53432d463232"></a>
 
@@ -43457,7 +45812,7 @@ Implementation definition (private helpers may change):
 113 CONSTANT SC-F22
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1589).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1606).
 
 <a id="w-47524150484943533a53432d463233"></a>
 
@@ -43489,7 +45844,7 @@ Implementation definition (private helpers may change):
 114 CONSTANT SC-F23
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1590).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1607).
 
 <a id="w-47524150484943533a53432d463234"></a>
 
@@ -43521,7 +45876,7 @@ Implementation definition (private helpers may change):
 115 CONSTANT SC-F24
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1591).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1608).
 
 <a id="w-47524150484943533a53432d4633"></a>
 
@@ -43553,7 +45908,7 @@ Implementation definition (private helpers may change):
 60 CONSTANT SC-F3
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1536).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1553).
 
 <a id="w-47524150484943533a53432d4634"></a>
 
@@ -43585,7 +45940,7 @@ Implementation definition (private helpers may change):
 61 CONSTANT SC-F4
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1537).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1554).
 
 <a id="w-47524150484943533a53432d4635"></a>
 
@@ -43617,7 +45972,7 @@ Implementation definition (private helpers may change):
 62 CONSTANT SC-F5
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1538).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1555).
 
 <a id="w-47524150484943533a53432d4636"></a>
 
@@ -43649,7 +46004,7 @@ Implementation definition (private helpers may change):
 63 CONSTANT SC-F6
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1539).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1556).
 
 <a id="w-47524150484943533a53432d4637"></a>
 
@@ -43681,7 +46036,7 @@ Implementation definition (private helpers may change):
 64 CONSTANT SC-F7
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1540).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1557).
 
 <a id="w-47524150484943533a53432d4638"></a>
 
@@ -43713,7 +46068,7 @@ Implementation definition (private helpers may change):
 65 CONSTANT SC-F8
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1541).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1558).
 
 <a id="w-47524150484943533a53432d4639"></a>
 
@@ -43745,7 +46100,7 @@ Implementation definition (private helpers may change):
 66 CONSTANT SC-F9
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1542).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1559).
 
 <a id="w-47524150484943533a53432d46494e44"></a>
 
@@ -43777,7 +46132,7 @@ Implementation definition (private helpers may change):
 126 CONSTANT SC-FIND
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1602).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1619).
 
 <a id="w-47524150484943533a53432d47"></a>
 
@@ -43809,7 +46164,7 @@ Implementation definition (private helpers may change):
 10 CONSTANT SC-G
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1486).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1503).
 
 <a id="w-47524150484943533a53432d4752415645"></a>
 
@@ -43841,7 +46196,7 @@ Implementation definition (private helpers may change):
 53 CONSTANT SC-GRAVE
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1529).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1546).
 
 <a id="w-47524150484943533a53432d48"></a>
 
@@ -43873,7 +46228,7 @@ Implementation definition (private helpers may change):
 11 CONSTANT SC-H
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1487).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1504).
 
 <a id="w-47524150484943533a53432d48454c50"></a>
 
@@ -43905,7 +46260,7 @@ Implementation definition (private helpers may change):
 117 CONSTANT SC-HELP
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1593).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1610).
 
 <a id="w-47524150484943533a53432d484f4d45"></a>
 
@@ -43937,7 +46292,7 @@ Implementation definition (private helpers may change):
 74 CONSTANT SC-HOME
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1550).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1567).
 
 <a id="w-47524150484943533a53432d49"></a>
 
@@ -43969,7 +46324,7 @@ Implementation definition (private helpers may change):
 12 CONSTANT SC-I
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1488).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1505).
 
 <a id="w-47524150484943533a53432d494e53455254"></a>
 
@@ -44001,7 +46356,7 @@ Implementation definition (private helpers may change):
 73 CONSTANT SC-INSERT
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1549).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1566).
 
 <a id="w-47524150484943533a53432d494e5445524e4154494f4e414c31"></a>
 
@@ -44033,7 +46388,7 @@ Implementation definition (private helpers may change):
 135 CONSTANT SC-INTERNATIONAL1
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1611).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1628).
 
 <a id="w-47524150484943533a53432d494e5445524e4154494f4e414c32"></a>
 
@@ -44065,7 +46420,7 @@ Implementation definition (private helpers may change):
 136 CONSTANT SC-INTERNATIONAL2
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1612).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1629).
 
 <a id="w-47524150484943533a53432d494e5445524e4154494f4e414c33"></a>
 
@@ -44097,7 +46452,7 @@ Implementation definition (private helpers may change):
 137 CONSTANT SC-INTERNATIONAL3
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1613).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1630).
 
 <a id="w-47524150484943533a53432d494e5445524e4154494f4e414c34"></a>
 
@@ -44129,7 +46484,7 @@ Implementation definition (private helpers may change):
 138 CONSTANT SC-INTERNATIONAL4
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1614).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1631).
 
 <a id="w-47524150484943533a53432d494e5445524e4154494f4e414c35"></a>
 
@@ -44161,7 +46516,7 @@ Implementation definition (private helpers may change):
 139 CONSTANT SC-INTERNATIONAL5
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1615).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1632).
 
 <a id="w-47524150484943533a53432d494e5445524e4154494f4e414c36"></a>
 
@@ -44193,7 +46548,7 @@ Implementation definition (private helpers may change):
 140 CONSTANT SC-INTERNATIONAL6
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1616).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1633).
 
 <a id="w-47524150484943533a53432d494e5445524e4154494f4e414c37"></a>
 
@@ -44225,7 +46580,7 @@ Implementation definition (private helpers may change):
 141 CONSTANT SC-INTERNATIONAL7
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1617).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1634).
 
 <a id="w-47524150484943533a53432d494e5445524e4154494f4e414c38"></a>
 
@@ -44257,7 +46612,7 @@ Implementation definition (private helpers may change):
 142 CONSTANT SC-INTERNATIONAL8
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1618).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1635).
 
 <a id="w-47524150484943533a53432d494e5445524e4154494f4e414c39"></a>
 
@@ -44289,7 +46644,7 @@ Implementation definition (private helpers may change):
 143 CONSTANT SC-INTERNATIONAL9
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1619).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1636).
 
 <a id="w-47524150484943533a53432d4a"></a>
 
@@ -44321,7 +46676,7 @@ Implementation definition (private helpers may change):
 13 CONSTANT SC-J
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1489).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1506).
 
 <a id="w-47524150484943533a53432d4b"></a>
 
@@ -44353,7 +46708,7 @@ Implementation definition (private helpers may change):
 14 CONSTANT SC-K
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1490).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1507).
 
 <a id="w-47524150484943533a53432d4b502d30"></a>
 
@@ -44385,7 +46740,7 @@ Implementation definition (private helpers may change):
 98 CONSTANT SC-KP-0
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1574).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1591).
 
 <a id="w-47524150484943533a53432d4b502d3030"></a>
 
@@ -44417,7 +46772,7 @@ Implementation definition (private helpers may change):
 176 CONSTANT SC-KP-00
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1641).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1658).
 
 <a id="w-47524150484943533a53432d4b502d303030"></a>
 
@@ -44449,7 +46804,7 @@ Implementation definition (private helpers may change):
 177 CONSTANT SC-KP-000
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1642).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1659).
 
 <a id="w-47524150484943533a53432d4b502d31"></a>
 
@@ -44481,7 +46836,7 @@ Implementation definition (private helpers may change):
 89 CONSTANT SC-KP-1
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1565).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1582).
 
 <a id="w-47524150484943533a53432d4b502d32"></a>
 
@@ -44513,7 +46868,7 @@ Implementation definition (private helpers may change):
 90 CONSTANT SC-KP-2
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1566).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1583).
 
 <a id="w-47524150484943533a53432d4b502d33"></a>
 
@@ -44545,7 +46900,7 @@ Implementation definition (private helpers may change):
 91 CONSTANT SC-KP-3
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1567).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1584).
 
 <a id="w-47524150484943533a53432d4b502d34"></a>
 
@@ -44577,7 +46932,7 @@ Implementation definition (private helpers may change):
 92 CONSTANT SC-KP-4
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1568).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1585).
 
 <a id="w-47524150484943533a53432d4b502d35"></a>
 
@@ -44609,7 +46964,7 @@ Implementation definition (private helpers may change):
 93 CONSTANT SC-KP-5
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1569).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1586).
 
 <a id="w-47524150484943533a53432d4b502d36"></a>
 
@@ -44641,7 +46996,7 @@ Implementation definition (private helpers may change):
 94 CONSTANT SC-KP-6
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1570).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1587).
 
 <a id="w-47524150484943533a53432d4b502d37"></a>
 
@@ -44673,7 +47028,7 @@ Implementation definition (private helpers may change):
 95 CONSTANT SC-KP-7
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1571).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1588).
 
 <a id="w-47524150484943533a53432d4b502d38"></a>
 
@@ -44705,7 +47060,7 @@ Implementation definition (private helpers may change):
 96 CONSTANT SC-KP-8
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1572).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1589).
 
 <a id="w-47524150484943533a53432d4b502d39"></a>
 
@@ -44737,7 +47092,7 @@ Implementation definition (private helpers may change):
 97 CONSTANT SC-KP-9
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1573).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1590).
 
 <a id="w-47524150484943533a53432d4b502d41"></a>
 
@@ -44769,7 +47124,7 @@ Implementation definition (private helpers may change):
 188 CONSTANT SC-KP-A
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1653).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1670).
 
 <a id="w-47524150484943533a53432d4b502d414d50455253414e44"></a>
 
@@ -44801,7 +47156,7 @@ Implementation definition (private helpers may change):
 199 CONSTANT SC-KP-AMPERSAND
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1664).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1681).
 
 <a id="w-47524150484943533a53432d4b502d4154"></a>
 
@@ -44833,7 +47188,7 @@ Implementation definition (private helpers may change):
 206 CONSTANT SC-KP-AT
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1671).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1688).
 
 <a id="w-47524150484943533a53432d4b502d42"></a>
 
@@ -44865,7 +47220,7 @@ Implementation definition (private helpers may change):
 189 CONSTANT SC-KP-B
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1654).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1671).
 
 <a id="w-47524150484943533a53432d4b502d4241434b5350414345"></a>
 
@@ -44897,7 +47252,7 @@ Implementation definition (private helpers may change):
 187 CONSTANT SC-KP-BACKSPACE
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1652).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1669).
 
 <a id="w-47524150484943533a53432d4b502d42494e415259"></a>
 
@@ -44929,7 +47284,7 @@ Implementation definition (private helpers may change):
 218 CONSTANT SC-KP-BINARY
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1683).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1700).
 
 <a id="w-47524150484943533a53432d4b502d43"></a>
 
@@ -44961,7 +47316,7 @@ Implementation definition (private helpers may change):
 190 CONSTANT SC-KP-C
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1655).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1672).
 
 <a id="w-47524150484943533a53432d4b502d434c454152"></a>
 
@@ -44993,7 +47348,7 @@ Implementation definition (private helpers may change):
 216 CONSTANT SC-KP-CLEAR
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1681).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1698).
 
 <a id="w-47524150484943533a53432d4b502d434c454152454e545259"></a>
 
@@ -45025,7 +47380,7 @@ Implementation definition (private helpers may change):
 217 CONSTANT SC-KP-CLEARENTRY
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1682).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1699).
 
 <a id="w-47524150484943533a53432d4b502d434f4c4f4e"></a>
 
@@ -45057,7 +47412,7 @@ Implementation definition (private helpers may change):
 203 CONSTANT SC-KP-COLON
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1668).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1685).
 
 <a id="w-47524150484943533a53432d4b502d434f4d4d41"></a>
 
@@ -45089,7 +47444,7 @@ Implementation definition (private helpers may change):
 133 CONSTANT SC-KP-COMMA
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1609).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1626).
 
 <a id="w-47524150484943533a53432d4b502d44"></a>
 
@@ -45121,7 +47476,7 @@ Implementation definition (private helpers may change):
 191 CONSTANT SC-KP-D
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1656).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1673).
 
 <a id="w-47524150484943533a53432d4b502d44424c414d50455253414e44"></a>
 
@@ -45153,7 +47508,7 @@ Implementation definition (private helpers may change):
 200 CONSTANT SC-KP-DBLAMPERSAND
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1665).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1682).
 
 <a id="w-47524150484943533a53432d4b502d44424c564552544943414c424152"></a>
 
@@ -45185,7 +47540,7 @@ Implementation definition (private helpers may change):
 202 CONSTANT SC-KP-DBLVERTICALBAR
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1667).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1684).
 
 <a id="w-47524150484943533a53432d4b502d444543494d414c"></a>
 
@@ -45217,7 +47572,7 @@ Implementation definition (private helpers may change):
 220 CONSTANT SC-KP-DECIMAL
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1685).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1702).
 
 <a id="w-47524150484943533a53432d4b502d444956494445"></a>
 
@@ -45249,7 +47604,7 @@ Implementation definition (private helpers may change):
 84 CONSTANT SC-KP-DIVIDE
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1560).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1577).
 
 <a id="w-47524150484943533a53432d4b502d45"></a>
 
@@ -45281,7 +47636,7 @@ Implementation definition (private helpers may change):
 192 CONSTANT SC-KP-E
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1657).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1674).
 
 <a id="w-47524150484943533a53432d4b502d454e544552"></a>
 
@@ -45313,7 +47668,7 @@ Implementation definition (private helpers may change):
 88 CONSTANT SC-KP-ENTER
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1564).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1581).
 
 <a id="w-47524150484943533a53432d4b502d455155414c53"></a>
 
@@ -45345,7 +47700,7 @@ Implementation definition (private helpers may change):
 103 CONSTANT SC-KP-EQUALS
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1579).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1596).
 
 <a id="w-47524150484943533a53432d4b502d455155414c534153343030"></a>
 
@@ -45377,7 +47732,7 @@ Implementation definition (private helpers may change):
 134 CONSTANT SC-KP-EQUALSAS400
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1610).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1627).
 
 <a id="w-47524150484943533a53432d4b502d4558434c414d"></a>
 
@@ -45409,7 +47764,7 @@ Implementation definition (private helpers may change):
 207 CONSTANT SC-KP-EXCLAM
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1672).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1689).
 
 <a id="w-47524150484943533a53432d4b502d46"></a>
 
@@ -45441,7 +47796,7 @@ Implementation definition (private helpers may change):
 193 CONSTANT SC-KP-F
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1658).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1675).
 
 <a id="w-47524150484943533a53432d4b502d47524541544552"></a>
 
@@ -45473,7 +47828,7 @@ Implementation definition (private helpers may change):
 198 CONSTANT SC-KP-GREATER
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1663).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1680).
 
 <a id="w-47524150484943533a53432d4b502d48415348"></a>
 
@@ -45505,7 +47860,7 @@ Implementation definition (private helpers may change):
 204 CONSTANT SC-KP-HASH
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1669).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1686).
 
 <a id="w-47524150484943533a53432d4b502d48455841444543494d414c"></a>
 
@@ -45537,7 +47892,7 @@ Implementation definition (private helpers may change):
 221 CONSTANT SC-KP-HEXADECIMAL
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1686).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1703).
 
 <a id="w-47524150484943533a53432d4b502d4c4546544252414345"></a>
 
@@ -45569,7 +47924,7 @@ Implementation definition (private helpers may change):
 184 CONSTANT SC-KP-LEFTBRACE
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1649).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1666).
 
 <a id="w-47524150484943533a53432d4b502d4c454654504152454e"></a>
 
@@ -45601,7 +47956,7 @@ Implementation definition (private helpers may change):
 182 CONSTANT SC-KP-LEFTPAREN
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1647).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1664).
 
 <a id="w-47524150484943533a53432d4b502d4c455353"></a>
 
@@ -45633,7 +47988,7 @@ Implementation definition (private helpers may change):
 197 CONSTANT SC-KP-LESS
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1662).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1679).
 
 <a id="w-47524150484943533a53432d4b502d4d454d414444"></a>
 
@@ -45665,7 +48020,7 @@ Implementation definition (private helpers may change):
 211 CONSTANT SC-KP-MEMADD
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1676).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1693).
 
 <a id="w-47524150484943533a53432d4b502d4d454d434c454152"></a>
 
@@ -45697,7 +48052,7 @@ Implementation definition (private helpers may change):
 210 CONSTANT SC-KP-MEMCLEAR
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1675).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1692).
 
 <a id="w-47524150484943533a53432d4b502d4d454d444956494445"></a>
 
@@ -45729,7 +48084,7 @@ Implementation definition (private helpers may change):
 214 CONSTANT SC-KP-MEMDIVIDE
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1679).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1696).
 
 <a id="w-47524150484943533a53432d4b502d4d454d4d554c5449504c59"></a>
 
@@ -45761,7 +48116,7 @@ Implementation definition (private helpers may change):
 213 CONSTANT SC-KP-MEMMULTIPLY
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1678).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1695).
 
 <a id="w-47524150484943533a53432d4b502d4d454d524543414c4c"></a>
 
@@ -45793,7 +48148,7 @@ Implementation definition (private helpers may change):
 209 CONSTANT SC-KP-MEMRECALL
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1674).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1691).
 
 <a id="w-47524150484943533a53432d4b502d4d454d53544f5245"></a>
 
@@ -45825,7 +48180,7 @@ Implementation definition (private helpers may change):
 208 CONSTANT SC-KP-MEMSTORE
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1673).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1690).
 
 <a id="w-47524150484943533a53432d4b502d4d454d5355425452414354"></a>
 
@@ -45857,7 +48212,7 @@ Implementation definition (private helpers may change):
 212 CONSTANT SC-KP-MEMSUBTRACT
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1677).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1694).
 
 <a id="w-47524150484943533a53432d4b502d4d494e5553"></a>
 
@@ -45889,7 +48244,7 @@ Implementation definition (private helpers may change):
 86 CONSTANT SC-KP-MINUS
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1562).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1579).
 
 <a id="w-47524150484943533a53432d4b502d4d554c5449504c59"></a>
 
@@ -45921,7 +48276,7 @@ Implementation definition (private helpers may change):
 85 CONSTANT SC-KP-MULTIPLY
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1561).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1578).
 
 <a id="w-47524150484943533a53432d4b502d4f4354414c"></a>
 
@@ -45953,7 +48308,7 @@ Implementation definition (private helpers may change):
 219 CONSTANT SC-KP-OCTAL
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1684).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1701).
 
 <a id="w-47524150484943533a53432d4b502d50455243454e54"></a>
 
@@ -45985,7 +48340,7 @@ Implementation definition (private helpers may change):
 196 CONSTANT SC-KP-PERCENT
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1661).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1678).
 
 <a id="w-47524150484943533a53432d4b502d504552494f44"></a>
 
@@ -46017,7 +48372,7 @@ Implementation definition (private helpers may change):
 99 CONSTANT SC-KP-PERIOD
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1575).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1592).
 
 <a id="w-47524150484943533a53432d4b502d504c5553"></a>
 
@@ -46049,7 +48404,7 @@ Implementation definition (private helpers may change):
 87 CONSTANT SC-KP-PLUS
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1563).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1580).
 
 <a id="w-47524150484943533a53432d4b502d504c55534d494e5553"></a>
 
@@ -46081,7 +48436,7 @@ Implementation definition (private helpers may change):
 215 CONSTANT SC-KP-PLUSMINUS
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1680).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1697).
 
 <a id="w-47524150484943533a53432d4b502d504f574552"></a>
 
@@ -46113,7 +48468,7 @@ Implementation definition (private helpers may change):
 195 CONSTANT SC-KP-POWER
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1660).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1677).
 
 <a id="w-47524150484943533a53432d4b502d52494748544252414345"></a>
 
@@ -46145,7 +48500,7 @@ Implementation definition (private helpers may change):
 185 CONSTANT SC-KP-RIGHTBRACE
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1650).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1667).
 
 <a id="w-47524150484943533a53432d4b502d5249474854504152454e"></a>
 
@@ -46177,7 +48532,7 @@ Implementation definition (private helpers may change):
 183 CONSTANT SC-KP-RIGHTPAREN
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1648).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1665).
 
 <a id="w-47524150484943533a53432d4b502d5350414345"></a>
 
@@ -46209,7 +48564,7 @@ Implementation definition (private helpers may change):
 205 CONSTANT SC-KP-SPACE
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1670).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1687).
 
 <a id="w-47524150484943533a53432d4b502d544142"></a>
 
@@ -46241,7 +48596,7 @@ Implementation definition (private helpers may change):
 186 CONSTANT SC-KP-TAB
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1651).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1668).
 
 <a id="w-47524150484943533a53432d4b502d564552544943414c424152"></a>
 
@@ -46273,7 +48628,7 @@ Implementation definition (private helpers may change):
 201 CONSTANT SC-KP-VERTICALBAR
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1666).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1683).
 
 <a id="w-47524150484943533a53432d4b502d584f52"></a>
 
@@ -46305,7 +48660,7 @@ Implementation definition (private helpers may change):
 194 CONSTANT SC-KP-XOR
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1659).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1676).
 
 <a id="w-47524150484943533a53432d4c"></a>
 
@@ -46337,7 +48692,7 @@ Implementation definition (private helpers may change):
 15 CONSTANT SC-L
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1491).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1508).
 
 <a id="w-47524150484943533a53432d4c414c54"></a>
 
@@ -46369,7 +48724,7 @@ Implementation definition (private helpers may change):
 226 CONSTANT SC-LALT
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1689).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1706).
 
 <a id="w-47524150484943533a53432d4c414e4731"></a>
 
@@ -46401,7 +48756,7 @@ Implementation definition (private helpers may change):
 144 CONSTANT SC-LANG1
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1620).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1637).
 
 <a id="w-47524150484943533a53432d4c414e4732"></a>
 
@@ -46433,7 +48788,7 @@ Implementation definition (private helpers may change):
 145 CONSTANT SC-LANG2
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1621).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1638).
 
 <a id="w-47524150484943533a53432d4c414e4733"></a>
 
@@ -46465,7 +48820,7 @@ Implementation definition (private helpers may change):
 146 CONSTANT SC-LANG3
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1622).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1639).
 
 <a id="w-47524150484943533a53432d4c414e4734"></a>
 
@@ -46497,7 +48852,7 @@ Implementation definition (private helpers may change):
 147 CONSTANT SC-LANG4
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1623).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1640).
 
 <a id="w-47524150484943533a53432d4c414e4735"></a>
 
@@ -46529,7 +48884,7 @@ Implementation definition (private helpers may change):
 148 CONSTANT SC-LANG5
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1624).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1641).
 
 <a id="w-47524150484943533a53432d4c414e4736"></a>
 
@@ -46561,7 +48916,7 @@ Implementation definition (private helpers may change):
 149 CONSTANT SC-LANG6
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1625).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1642).
 
 <a id="w-47524150484943533a53432d4c414e4737"></a>
 
@@ -46593,7 +48948,7 @@ Implementation definition (private helpers may change):
 150 CONSTANT SC-LANG7
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1626).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1643).
 
 <a id="w-47524150484943533a53432d4c414e4738"></a>
 
@@ -46625,7 +48980,7 @@ Implementation definition (private helpers may change):
 151 CONSTANT SC-LANG8
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1627).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1644).
 
 <a id="w-47524150484943533a53432d4c414e4739"></a>
 
@@ -46657,7 +49012,7 @@ Implementation definition (private helpers may change):
 152 CONSTANT SC-LANG9
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1628).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1645).
 
 <a id="w-47524150484943533a53432d4c4354524c"></a>
 
@@ -46689,7 +49044,7 @@ Implementation definition (private helpers may change):
 224 CONSTANT SC-LCTRL
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1687).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1704).
 
 <a id="w-47524150484943533a53432d4c454654"></a>
 
@@ -46721,7 +49076,7 @@ Implementation definition (private helpers may change):
 80 CONSTANT SC-LEFT
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1556).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1573).
 
 <a id="w-47524150484943533a53432d4c454654425241434b4554"></a>
 
@@ -46753,7 +49108,7 @@ Implementation definition (private helpers may change):
 47 CONSTANT SC-LEFTBRACKET
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1523).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1540).
 
 <a id="w-47524150484943533a53432d4c475549"></a>
 
@@ -46785,7 +49140,7 @@ Implementation definition (private helpers may change):
 227 CONSTANT SC-LGUI
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1690).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1707).
 
 <a id="w-47524150484943533a53432d4c4f434b494e47434150534c4f434b"></a>
 
@@ -46817,7 +49172,7 @@ Implementation definition (private helpers may change):
 130 CONSTANT SC-LOCKINGCAPSLOCK
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1606).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1623).
 
 <a id="w-47524150484943533a53432d4c4f434b494e474e554d4c4f434b"></a>
 
@@ -46849,7 +49204,7 @@ Implementation definition (private helpers may change):
 131 CONSTANT SC-LOCKINGNUMLOCK
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1607).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1624).
 
 <a id="w-47524150484943533a53432d4c4f434b494e475343524f4c4c4c4f434b"></a>
 
@@ -46881,7 +49236,7 @@ Implementation definition (private helpers may change):
 132 CONSTANT SC-LOCKINGSCROLLLOCK
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1608).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1625).
 
 <a id="w-47524150484943533a53432d4c5348494654"></a>
 
@@ -46913,7 +49268,7 @@ Implementation definition (private helpers may change):
 225 CONSTANT SC-LSHIFT
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1688).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1705).
 
 <a id="w-47524150484943533a53432d4d"></a>
 
@@ -46945,7 +49300,7 @@ Implementation definition (private helpers may change):
 16 CONSTANT SC-M
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1492).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1509).
 
 <a id="w-47524150484943533a53432d4d454e55"></a>
 
@@ -46977,7 +49332,7 @@ Implementation definition (private helpers may change):
 118 CONSTANT SC-MENU
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1594).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1611).
 
 <a id="w-47524150484943533a53432d4d494e5553"></a>
 
@@ -47009,7 +49364,7 @@ Implementation definition (private helpers may change):
 45 CONSTANT SC-MINUS
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1521).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1538).
 
 <a id="w-47524150484943533a53432d4d555445"></a>
 
@@ -47041,7 +49396,7 @@ Implementation definition (private helpers may change):
 127 CONSTANT SC-MUTE
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1603).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1620).
 
 <a id="w-47524150484943533a53432d4e"></a>
 
@@ -47073,7 +49428,7 @@ Implementation definition (private helpers may change):
 17 CONSTANT SC-N
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1493).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1510).
 
 <a id="w-47524150484943533a53432d4e4f4e55534241434b534c415348"></a>
 
@@ -47105,7 +49460,7 @@ Implementation definition (private helpers may change):
 100 CONSTANT SC-NONUSBACKSLASH
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1576).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1593).
 
 <a id="w-47524150484943533a53432d4e4f4e555348415348"></a>
 
@@ -47137,7 +49492,7 @@ Implementation definition (private helpers may change):
 50 CONSTANT SC-NONUSHASH
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1526).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1543).
 
 <a id="w-47524150484943533a53432d4e554d4c4f434b434c454152"></a>
 
@@ -47169,7 +49524,7 @@ Implementation definition (private helpers may change):
 83 CONSTANT SC-NUMLOCKCLEAR
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1559).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1576).
 
 <a id="w-47524150484943533a53432d4f"></a>
 
@@ -47201,7 +49556,7 @@ Implementation definition (private helpers may change):
 18 CONSTANT SC-O
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1494).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1511).
 
 <a id="w-47524150484943533a53432d4f504552"></a>
 
@@ -47233,7 +49588,7 @@ Implementation definition (private helpers may change):
 161 CONSTANT SC-OPER
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1637).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1654).
 
 <a id="w-47524150484943533a53432d4f5554"></a>
 
@@ -47265,7 +49620,7 @@ Implementation definition (private helpers may change):
 160 CONSTANT SC-OUT
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1636).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1653).
 
 <a id="w-47524150484943533a53432d50"></a>
 
@@ -47297,7 +49652,7 @@ Implementation definition (private helpers may change):
 19 CONSTANT SC-P
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1495).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1512).
 
 <a id="w-47524150484943533a53432d50414745444f574e"></a>
 
@@ -47329,7 +49684,7 @@ Implementation definition (private helpers may change):
 78 CONSTANT SC-PAGEDOWN
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1554).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1571).
 
 <a id="w-47524150484943533a53432d504147455550"></a>
 
@@ -47361,7 +49716,7 @@ Implementation definition (private helpers may change):
 75 CONSTANT SC-PAGEUP
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1551).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1568).
 
 <a id="w-47524150484943533a53432d5041535445"></a>
 
@@ -47393,7 +49748,7 @@ Implementation definition (private helpers may change):
 125 CONSTANT SC-PASTE
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1601).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1618).
 
 <a id="w-47524150484943533a53432d5041555345"></a>
 
@@ -47425,7 +49780,7 @@ Implementation definition (private helpers may change):
 72 CONSTANT SC-PAUSE
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1548).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1565).
 
 <a id="w-47524150484943533a53432d504552494f44"></a>
 
@@ -47457,7 +49812,7 @@ Implementation definition (private helpers may change):
 55 CONSTANT SC-PERIOD
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1531).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1548).
 
 <a id="w-47524150484943533a53432d504f574552"></a>
 
@@ -47489,7 +49844,7 @@ Implementation definition (private helpers may change):
 102 CONSTANT SC-POWER
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1578).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1595).
 
 <a id="w-47524150484943533a53432d5052455353"></a>
 
@@ -47521,7 +49876,7 @@ Implementation definition (private helpers may change):
 1 CONSTANT SC-PRESS
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1695).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1712).
 
 <a id="w-47524150484943533a53432d5052494e5453435245454e"></a>
 
@@ -47553,7 +49908,7 @@ Implementation definition (private helpers may change):
 70 CONSTANT SC-PRINTSCREEN
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1546).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1563).
 
 <a id="w-47524150484943533a53432d5052494f52"></a>
 
@@ -47585,7 +49940,7 @@ Implementation definition (private helpers may change):
 157 CONSTANT SC-PRIOR
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1633).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1650).
 
 <a id="w-47524150484943533a53432d51"></a>
 
@@ -47617,7 +49972,7 @@ Implementation definition (private helpers may change):
 20 CONSTANT SC-Q
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1496).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1513).
 
 <a id="w-47524150484943533a53432d52"></a>
 
@@ -47649,7 +50004,7 @@ Implementation definition (private helpers may change):
 21 CONSTANT SC-R
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1497).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1514).
 
 <a id="w-47524150484943533a53432d52414c54"></a>
 
@@ -47681,7 +50036,7 @@ Implementation definition (private helpers may change):
 230 CONSTANT SC-RALT
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1693).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1710).
 
 <a id="w-47524150484943533a53432d524354524c"></a>
 
@@ -47713,7 +50068,7 @@ Implementation definition (private helpers may change):
 228 CONSTANT SC-RCTRL
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1691).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1708).
 
 <a id="w-47524150484943533a53432d52454c45415345"></a>
 
@@ -47745,7 +50100,7 @@ Implementation definition (private helpers may change):
 2 CONSTANT SC-RELEASE
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1696).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1713).
 
 <a id="w-47524150484943533a53432d524553594e43"></a>
 
@@ -47777,7 +50132,7 @@ Implementation definition (private helpers may change):
 3 CONSTANT SC-RESYNC
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1697).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1714).
 
 <a id="w-47524150484943533a53432d52455455524e"></a>
 
@@ -47809,7 +50164,7 @@ Implementation definition (private helpers may change):
 40 CONSTANT SC-RETURN
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1516).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1533).
 
 <a id="w-47524150484943533a53432d52455455524e32"></a>
 
@@ -47841,7 +50196,7 @@ Implementation definition (private helpers may change):
 158 CONSTANT SC-RETURN2
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1634).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1651).
 
 <a id="w-47524150484943533a53432d52475549"></a>
 
@@ -47873,7 +50228,7 @@ Implementation definition (private helpers may change):
 231 CONSTANT SC-RGUI
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1694).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1711).
 
 <a id="w-47524150484943533a53432d5249474854"></a>
 
@@ -47905,7 +50260,7 @@ Implementation definition (private helpers may change):
 79 CONSTANT SC-RIGHT
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1555).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1572).
 
 <a id="w-47524150484943533a53432d5249474854425241434b4554"></a>
 
@@ -47937,7 +50292,7 @@ Implementation definition (private helpers may change):
 48 CONSTANT SC-RIGHTBRACKET
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1524).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1541).
 
 <a id="w-47524150484943533a53432d525348494654"></a>
 
@@ -47969,7 +50324,7 @@ Implementation definition (private helpers may change):
 229 CONSTANT SC-RSHIFT
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1692).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1709).
 
 <a id="w-47524150484943533a53432d53"></a>
 
@@ -48001,7 +50356,7 @@ Implementation definition (private helpers may change):
 22 CONSTANT SC-S
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1498).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1515).
 
 <a id="w-47524150484943533a53432d5343524f4c4c4c4f434b"></a>
 
@@ -48033,7 +50388,7 @@ Implementation definition (private helpers may change):
 71 CONSTANT SC-SCROLLLOCK
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1547).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1564).
 
 <a id="w-47524150484943533a53432d53454c454354"></a>
 
@@ -48065,7 +50420,7 @@ Implementation definition (private helpers may change):
 119 CONSTANT SC-SELECT
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1595).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1612).
 
 <a id="w-47524150484943533a53432d53454d49434f4c4f4e"></a>
 
@@ -48097,7 +50452,7 @@ Implementation definition (private helpers may change):
 51 CONSTANT SC-SEMICOLON
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1527).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1544).
 
 <a id="w-47524150484943533a53432d534550415241544f52"></a>
 
@@ -48129,7 +50484,7 @@ Implementation definition (private helpers may change):
 159 CONSTANT SC-SEPARATOR
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1635).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1652).
 
 <a id="w-47524150484943533a53432d534c415348"></a>
 
@@ -48161,7 +50516,7 @@ Implementation definition (private helpers may change):
 56 CONSTANT SC-SLASH
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1532).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1549).
 
 <a id="w-47524150484943533a53432d5350414345"></a>
 
@@ -48193,7 +50548,7 @@ Implementation definition (private helpers may change):
 44 CONSTANT SC-SPACE
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1520).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1537).
 
 <a id="w-47524150484943533a53432d53544f50"></a>
 
@@ -48225,7 +50580,7 @@ Implementation definition (private helpers may change):
 120 CONSTANT SC-STOP
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1596).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1613).
 
 <a id="w-47524150484943533a53432d535953524551"></a>
 
@@ -48257,7 +50612,7 @@ Implementation definition (private helpers may change):
 154 CONSTANT SC-SYSREQ
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1630).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1647).
 
 <a id="w-47524150484943533a53432d54"></a>
 
@@ -48289,7 +50644,7 @@ Implementation definition (private helpers may change):
 23 CONSTANT SC-T
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1499).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1516).
 
 <a id="w-47524150484943533a53432d544142"></a>
 
@@ -48321,7 +50676,7 @@ Implementation definition (private helpers may change):
 43 CONSTANT SC-TAB
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1519).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1536).
 
 <a id="w-47524150484943533a53432d54484f5553414e4453534550415241544f52"></a>
 
@@ -48353,7 +50708,7 @@ Implementation definition (private helpers may change):
 178 CONSTANT SC-THOUSANDSSEPARATOR
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1643).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1660).
 
 <a id="w-47524150484943533a53432d55"></a>
 
@@ -48385,7 +50740,7 @@ Implementation definition (private helpers may change):
 24 CONSTANT SC-U
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1500).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1517).
 
 <a id="w-47524150484943533a53432d554e444f"></a>
 
@@ -48417,7 +50772,7 @@ Implementation definition (private helpers may change):
 122 CONSTANT SC-UNDO
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1598).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1615).
 
 <a id="w-47524150484943533a53432d5550"></a>
 
@@ -48449,7 +50804,7 @@ Implementation definition (private helpers may change):
 82 CONSTANT SC-UP
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1558).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1575).
 
 <a id="w-47524150484943533a53432d56"></a>
 
@@ -48481,7 +50836,7 @@ Implementation definition (private helpers may change):
 25 CONSTANT SC-V
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1501).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1518).
 
 <a id="w-47524150484943533a53432d564f4c554d45444f574e"></a>
 
@@ -48513,7 +50868,7 @@ Implementation definition (private helpers may change):
 129 CONSTANT SC-VOLUMEDOWN
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1605).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1622).
 
 <a id="w-47524150484943533a53432d564f4c554d455550"></a>
 
@@ -48545,7 +50900,7 @@ Implementation definition (private helpers may change):
 128 CONSTANT SC-VOLUMEUP
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1604).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1621).
 
 <a id="w-47524150484943533a53432d57"></a>
 
@@ -48577,7 +50932,7 @@ Implementation definition (private helpers may change):
 26 CONSTANT SC-W
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1502).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1519).
 
 <a id="w-47524150484943533a53432d58"></a>
 
@@ -48609,7 +50964,7 @@ Implementation definition (private helpers may change):
 27 CONSTANT SC-X
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1503).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1520).
 
 <a id="w-47524150484943533a53432d59"></a>
 
@@ -48641,7 +50996,7 @@ Implementation definition (private helpers may change):
 28 CONSTANT SC-Y
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1504).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1521).
 
 <a id="w-47524150484943533a53432d5a"></a>
 
@@ -48673,7 +51028,7 @@ Implementation definition (private helpers may change):
 29 CONSTANT SC-Z
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1505).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1522).
 
 <a id="w-47524150484943533a5343414e2d48454c443f"></a>
 
@@ -48705,7 +51060,7 @@ Implementation definition (private helpers may change):
 : SCAN-HELD? ( scan -- flag ) GFX-SCAN-HELD? ;
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1474).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1491).
 
 <a id="w-47524150484943533a5343414e2d494e5055543f"></a>
 
@@ -48737,7 +51092,7 @@ Implementation definition (private helpers may change):
 : SCAN-INPUT? ( -- flag ) GFX-SCAN-INPUT? ;
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1470).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1487).
 
 <a id="w-47524150484943533a5343414e2d535550504f525445443f"></a>
 
@@ -48769,7 +51124,7 @@ Implementation definition (private helpers may change):
 : SCAN-SUPPORTED? ( scan -- flag ) GFX-SCAN-SUPPORTED? ;
 ```
 
-Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1472).
+Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1489).
 
 <a id="w-47524150484943533a53435245454e"></a>
 
@@ -58508,7 +60863,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 ." shown"
 ```
 
-[Example context](../src/tests/catch_test.zig#L458)
+[Example context](../src/tests/catch_test.zig#L460)
 
 Caution: Follow the operand order in the stack effect. Example names and values depend on their setup.
 
@@ -58658,7 +61013,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 : Q QUIT ; : RUN-Q ['] Q CATCH ;
 ```
 
-[Example context](../src/tests/catch_test.zig#L349)
+[Example context](../src/tests/catch_test.zig#L351)
 
 Caution: Follow the operand order in the stack effect. Example names and values depend on their setup.
 
@@ -59068,7 +61423,7 @@ REQUIRE-AUDIO
 
 Caution: Follow the operand order in the stack effect. Example names and values depend on their setup.
 
-Sources: [src/core/help_text.zig](../src/core/help_text.zig), [HELP](../src/core/help_text.zig#L1411).
+Sources: [src/core/help_text.zig](../src/core/help_text.zig), [HELP](../src/core/help_text.zig#L1428).
 
 <a id="w-53796e7461783a524551554952452d455854454e53494f4e"></a>
 

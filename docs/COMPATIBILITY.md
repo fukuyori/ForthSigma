@@ -373,6 +373,10 @@ Windows uses workers for one-way synchronous pipes. New words reject duplex pipe
 
 EXTENSION adds `COMPACT-FILENAME`, `FILE>REALPATH`, `FILE-METADATA` and `SYNC-FILE`. COMPACT matches the observed byte-level behavior of Gforth 1.0.2 in 1,010 cases; no GPL source was copied. Its lexical changes can alter the meaning of paths containing links; use FILE>REALPATH for OS resolution. The other APIs are Sigma-specific. They separate path resolution, metadata, C flushing and OS synchronization. OS-dependent filename encoding and timestamp precision remain visible. Files/host capability is required for the three OS words (-21 otherwise); COMPACT is host-free. Extension exclusion removes all four. New Builtin tags change the saved-image ABI signature. See [filesystem design](FILESYSTEM_DESIGN.md).
 
+## ZIP files and compressed data
+
+EXTENSION adds the Sigma-specific `CRC32`, `INFLATE`, `DEFLATE` and nine `ZIP-*` words with their `ZIP-E-*` constants (-320 to -324). No Gforth equivalence is claimed. ZIP64, encryption, split files and methods other than stored and deflated are not supported. `-Dfiles=false` leaves out the nine ZIP words, `-Dextension=false` all of them. The added Builtin tags change the saved-image ABI signature; recreate older images. See [ZIP design](ZIP_DESIGN.md).
+
 ## EXEC-LIMITED (652)
 
 Sigma-specific debug execution entry `EXEC-LIMITED` returns 0 or its own budget exhaustion -280; CLI exhaustion and ordinary THROW/-28 propagate. All enclosing budgets are charged. This is cooperative interruption, with no continuation or side-effect rollback. Raw characters are retained; Ctrl+C behind a full queue may not be detected. Excluded by either -Ddebug=false or -Dextension=false. Runtime budgets are not serialized, but the added Builtin tag changes image ABI. See [design](EXECUTION_CONTROL_DESIGN.md).

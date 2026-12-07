@@ -1107,7 +1107,7 @@ The following counts match the complete word reference: namespace/name pairs, in
 | FORTH | 961 | At startup | [Guide](USER_MANUAL.md) | [List](WORD_REFERENCE.md#namespace-forth) |
 | Root | 14 | `ONLY` | [Guide](USER_MANUAL.md) | [List](WORD_REFERENCE.md#namespace-root) |
 | EKEYS | 35 | `ALSO EKEYS` | [Guide](USER_MANUAL.md) | [List](WORD_REFERENCE.md#namespace-ekeys) |
-| EXTENSION | 97 | `REQUIRE-EXTENSION ALSO EXTENSION` | [Guide](EXTENSION.md) | [List](WORD_REFERENCE.md#namespace-extension) |
+| EXTENSION | 156 | `REQUIRE-EXTENSION ALSO EXTENSION` | [Guide](EXTENSION.md) | [List](WORD_REFERENCE.md#namespace-extension) |
 | GRAPHICS | 529 | `REQUIRE-GRAPHICS ALSO GRAPHICS` | [Guide](GRAPHICS_AND_SOUND.md#graphics) | [List](WORD_REFERENCE.md#namespace-graphics) |
 | AUDIO | 118 | `REQUIRE-AUDIO ALSO AUDIO` | [Guide](GRAPHICS_AND_SOUND.md#sound) | [List](WORD_REFERENCE.md#namespace-audio) |
 | GUI | 135 | `REQUIRE-GUI ALSO GUI` | [Guide](GRAPHICS_AND_SOUND.md#gui) | [List](WORD_REFERENCE.md#namespace-gui) |
@@ -1569,6 +1569,10 @@ After `REQUIRE-EXTENSION ALSO EXTENSION`, `X-GRAPHEME` and `X-GRAPHEME-LAST` ret
 Load `REQUIRE-EXTENSION ALSO EXTENSION` for lexical path compaction, existing-path resolution, regular-file size and modification time, and OS synchronization of writes. These are distinct operations. See [Extension Manual, chapter 5](EXTENSION.md#5-filesystem-paths-and-unicode-text) for examples and limits.
 
 `COMPACT-FILENAME` uses temporary storage proportional to input length, without a fixed 1024-byte limit. Negative metadata times use floor decomposition. `FLUSH-FILE` retains its existing meaning. Invalid ranges/negative lengths throw -9; missing files support or required host callbacks throw -21.
+
+## ZIP files and compressed data
+
+After `REQUIRE-EXTENSION ALSO EXTENSION`, the `ZIP-*` words read and make ZIP files, and `INFLATE`, `DEFLATE` and `CRC32` work on data in memory. ZIP64 and encryption are not supported, and each entry is held in memory as a whole. A program that makes files with the names in a ZIP must itself refuse absolute paths and `..` parts. See [Extension Manual, chapter 9](EXTENSION.md#9-compressed-data-and-zip-files) for examples, limits and errors.
 
 ## Execution budgets and interrupts (652)
 

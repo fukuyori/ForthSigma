@@ -6,13 +6,13 @@
 
 通常構成を基準とします。機能を除いた構成では対象の語を使えません。追加語彙はREQUIREで読み込んでから検索順へ加えます。即時語・コンパイル専用の印は、組込み語の実装にある属性です。構文の実行条件は説明本文に従ってください。
 
-項目数（語彙と名前の組）：**1987**。同名でも語彙が異なる項目は別に数えます。
+項目数（語彙と名前の組）：**2046**。同名でも語彙が異なる項目は別に数えます。
 
 ## 目次
 
 - [AUDIO](#namespace-audio) (118)
 - [EKEYS](#namespace-ekeys) (35)
-- [EXTENSION](#namespace-extension) (97)
+- [EXTENSION](#namespace-extension) (156)
 - [FORTH](#namespace-forth) (961)
 - [GAME](#namespace-game) (59)
 - [GRAPHICS](#namespace-graphics) (529)
@@ -183,7 +183,7 @@ worker: 定義による（depends on definition）。投入時に定義と到達
 : ADSR ( attack-ms decay-ms sustain release-ms -- )   SND-ADSR ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1438).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1455).
 
 <a id="w-415544494f3a415544494f3f"></a>
 
@@ -223,7 +223,7 @@ AUDIO?
 : AUDIO? ( -- flag )   SND-DEVICE ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1422).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1439).
 
 <a id="w-415544494f3a42454550"></a>
 
@@ -263,7 +263,7 @@ BEEP
 : BEEP ( -- )   SND-BEEP ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1421).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1438).
 
 <a id="w-415544494f3a44555459"></a>
 
@@ -303,7 +303,7 @@ worker: 定義による（depends on definition）。投入時に定義と到達
 : DUTY ( ratio -- )   SND-DUTY ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1437).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1454).
 
 <a id="w-415544494f3a445554592d5354455053"></a>
 
@@ -343,7 +343,7 @@ CREATE LV 0 , 1000 , 65535 ,  LV 3 VOLUME-STEPS 8 DUTY-STEPS 1 INTERPOLATION
 : DUTY-STEPS ( n -- )   17 SND-TONE ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1735).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1752).
 
 <a id="w-415544494f3a454e56454c4f5045"></a>
 
@@ -383,7 +383,7 @@ worker: 定義による（depends on definition）。投入時に定義と到達
 : ENVELOPE ( addr n loop release -- )   2 SND-TONE ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1719).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1736).
 
 <a id="w-415544494f3a46494c544552"></a>
 
@@ -423,7 +423,7 @@ worker: 定義による（depends on definition）。投入時に定義と到達
 : FILTER ( mode hz resonance -- )   SND-FILTER ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1444).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1461).
 
 <a id="w-415544494f3a465245452d53414d504c4553"></a>
 
@@ -463,7 +463,7 @@ FREE-SAMPLES
 : FREE-SAMPLES ( -- )   SND-FREE-SAMPLES ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1459).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1476).
 
 <a id="w-415544494f3a494e535452554d454e54"></a>
 
@@ -503,7 +503,7 @@ worker: 定義による（depends on definition）。投入時に定義と到達
 : INSTRUMENT ( n -- )   SND-INSTRUMENT ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1431).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1448).
 
 <a id="w-415544494f3a494e535452554d454e542d50414e"></a>
 
@@ -543,7 +543,7 @@ worker: 定義による（depends on definition）。投入時に定義と到達
 : INSTRUMENT-PAN ( left right -- )   12 SND-TONE ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1729).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1746).
 
 <a id="w-415544494f3a494e544552504f4c4154494f4e"></a>
 
@@ -583,7 +583,7 @@ CREATE LV 0 , 1000 , 65535 ,  LV 3 VOLUME-STEPS 8 DUTY-STEPS 1 INTERPOLATION
 : INTERPOLATION ( mode -- )   18 SND-TONE ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1736).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1753).
 
 <a id="w-415544494f3a4c4f41442d4d4f44"></a>
 
@@ -623,7 +623,7 @@ REQUIRE-AUDIO ALSO AUDIO S" a.txt" LOAD-MOD
 : LOAD-MOD ( c-addr u -- )   SND-LOAD-MOD THROW ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1464).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1481).
 
 <a id="w-415544494f3a4c4f41442d53414d504c45"></a>
 
@@ -663,7 +663,7 @@ S" a.txt" 5 LOAD-SAMPLE
 : LOAD-SAMPLE ( c-addr u n -- )   SND-LOAD-SAMPLE THROW ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1454).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1471).
 
 <a id="w-415544494f3a4c4f4f502d53414d504c45"></a>
 
@@ -703,7 +703,7 @@ worker: 定義による（depends on definition）。投入時に定義と到達
 : LOOP-SAMPLE ( start end n -- )   SND-LOOP-SAMPLE ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1456).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1473).
 
 <a id="w-415544494f3a4d41535445522d46494c544552"></a>
 
@@ -743,7 +743,7 @@ REQUIRE-AUDIO ALSO AUDIO 100 -30000 20000 REVERB CREATE C 64 , 64 , C 2 REVERB-F
 : MASTER-FILTER ( mode hz stage -- )   8 SND-GLOBAL ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1742).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1759).
 
 <a id="w-415544494f3a4d41535445522d564f4c554d45"></a>
 
@@ -783,7 +783,7 @@ REQUIRE-AUDIO ALSO AUDIO 100 -30000 20000 REVERB CREATE C 64 , 64 , C 2 REVERB-F
 : MASTER-VOLUME ( ratio -- )   4 SND-GLOBAL ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1744).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1761).
 
 <a id="w-415544494f3a4d49584552"></a>
 
@@ -823,7 +823,7 @@ worker: 定義による（depends on definition）。投入時に定義と到達
 : MIXER ( mode -- )   6 SND-GLOBAL ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1750).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1767).
 
 <a id="w-415544494f3a4d4f442d46494c544552"></a>
 
@@ -863,7 +863,7 @@ REQUIRE-AUDIO ALSO AUDIO 880 100 PLAY-TONE 1 3300 MOD-FILTER
 : MOD-FILTER ( mode hz -- )   SND-MOD-FILTER ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1737).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1754).
 
 <a id="w-415544494f3a4d4f442d4f4e4c59"></a>
 
@@ -903,7 +903,7 @@ worker: 定義による（depends on definition）。投入時に定義と到達
 : MOD-ONLY ( flag -- )   9 SND-TONE ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1726).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1743).
 
 <a id="w-415544494f3a4d4f443f"></a>
 
@@ -943,7 +943,7 @@ MOD?
 : MOD? ( -- flag )   SND-MOD-PLAYING ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1467).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1484).
 
 <a id="w-415544494f3a4e4f495345"></a>
 
@@ -983,7 +983,7 @@ SQUARE TRIANGLE SAW NOISE
 : NOISE ( -- )   4 SND-WAVE ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1436).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1453).
 
 <a id="w-415544494f3a4e4f4953452d4c465352"></a>
 
@@ -1023,7 +1023,7 @@ worker: 定義による（depends on definition）。投入時に定義と到達
 : NOISE-LFSR ( bits tap -- )   0 SND-TONE ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1717).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1734).
 
 <a id="w-415544494f3a4e4f4953452d4d4958"></a>
 
@@ -1063,7 +1063,7 @@ worker: 定義による（depends on definition）。投入時に定義と到達
 : NOISE-MIX ( mode -- )   1 SND-TONE ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1718).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1735).
 
 <a id="w-415544494f3a4e4f4953452d52415445"></a>
 
@@ -1103,7 +1103,7 @@ worker: 定義による（depends on definition）。投入時に定義と到達
 : NOISE-RATE ( hz -- )   19 SND-TONE ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1745).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1762).
 
 <a id="w-415544494f3a4e4f54452d4c494d4954"></a>
 
@@ -1143,7 +1143,7 @@ worker: 定義による（depends on definition）。投入時に定義と到達
 : NOTE-LIMIT ( ms -- )   11 SND-TONE ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1728).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1745).
 
 <a id="w-415544494f3a4f55545055542d42495453"></a>
 
@@ -1183,7 +1183,7 @@ worker: 定義による（depends on definition）。投入時に定義と到達
 : OUTPUT-BITS ( bits rate -- )   7 SND-GLOBAL ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1751).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1768).
 
 <a id="w-415544494f3a50434d2d434c4f5345"></a>
 
@@ -1221,7 +1221,7 @@ REQUIRE-AUDIO ALSO AUDIO 0 PCM-CLOSE DROP
 : PCM-CLOSE SND-PCM-CLOSE ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1709).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1726).
 
 <a id="w-415544494f3a50434d2d4f50454e"></a>
 
@@ -1259,7 +1259,7 @@ REQUIRE-AUDIO ALSO AUDIO : OPEN-STREAM 48000 2 4096 PCM-OPEN ;
 : PCM-OPEN SND-PCM-OPEN ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1699).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1716).
 
 <a id="w-415544494f3a50434d2d515545554544"></a>
 
@@ -1297,7 +1297,7 @@ REQUIRE-AUDIO ALSO AUDIO 0 PCM-QUEUED 2DROP
 : PCM-QUEUED SND-PCM-QUEUED ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1703).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1720).
 
 <a id="w-415544494f3a50434d2d53544f50"></a>
 
@@ -1335,7 +1335,7 @@ REQUIRE-AUDIO ALSO AUDIO 0 0 0 PCM-STOP 2DROP
 : PCM-STOP SND-PCM-STOP ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1707).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1724).
 
 <a id="w-415544494f3a50434d2d554e44455252554e53"></a>
 
@@ -1373,7 +1373,7 @@ REQUIRE-AUDIO ALSO AUDIO 0 PCM-UNDERRUNS 2DROP
 : PCM-UNDERRUNS SND-PCM-UNDERRUNS ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1711).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1728).
 
 <a id="w-415544494f3a50434d2d57414954"></a>
 
@@ -1411,7 +1411,7 @@ REQUIRE-AUDIO ALSO AUDIO 1 0 0 PCM-WAIT 2DROP
 : PCM-WAIT SND-PCM-WAIT ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1705).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1722).
 
 <a id="w-415544494f3a50434d2d5752495445"></a>
 
@@ -1449,7 +1449,7 @@ REQUIRE-AUDIO ALSO AUDIO 0 0 0 PCM-WRITE 2DROP
 : PCM-WRITE SND-PCM-WRITE ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1701).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1718).
 
 <a id="w-415544494f3a50484153452d5245534554"></a>
 
@@ -1489,7 +1489,7 @@ worker: 定義による（depends on definition）。投入時に定義と到達
 : PHASE-RESET ( flag -- )   10 SND-TONE ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1727).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1744).
 
 <a id="w-415544494f3a50495443482d4d4f44"></a>
 
@@ -1529,7 +1529,7 @@ worker: 定義による（depends on definition）。投入時に定義と到達
 : PITCH-MOD ( voice cents -- )   7 SND-TONE ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1724).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1741).
 
 <a id="w-415544494f3a50495443482d504552494f44"></a>
 
@@ -1569,7 +1569,7 @@ worker: 定義による（depends on definition）。投入時に定義と到達
 : PITCH-PERIOD ( clock divider offset min max -- )   14 SND-TONE ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1732).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1749).
 
 <a id="w-415544494f3a50495443482d53544550"></a>
 
@@ -1609,7 +1609,7 @@ worker: 定義による（depends on definition）。投入時に定義と到達
 : PITCH-STEP ( clock bits -- )   15 SND-TONE ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1733).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1750).
 
 <a id="w-415544494f3a50495443482d5357454550"></a>
 
@@ -1649,7 +1649,7 @@ worker: 定義による（depends on definition）。投入時に定義と到達
 : PITCH-SWEEP ( cents ms -- )   3 SND-TONE ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1720).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1737).
 
 <a id="w-415544494f3a50495443482d53574545502d4c494d4954"></a>
 
@@ -1689,7 +1689,7 @@ worker: 定義による（depends on definition）。投入時に定義と到達
 : PITCH-SWEEP-LIMIT ( low-hz high-hz -- )   4 SND-TONE ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1721).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1738).
 
 <a id="w-415544494f3a504c4159"></a>
 
@@ -1729,7 +1729,7 @@ S" R" PLAY
 : PLAY ( c-addr u -- )   0 0 0 0 SND-PLAY ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1417).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1434).
 
 <a id="w-415544494f3a504c41592d4d4f44"></a>
 
@@ -1769,7 +1769,7 @@ TRUE PLAY-MOD
 : PLAY-MOD ( flag -- )   SND-PLAY-MOD ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1465).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1482).
 
 <a id="w-415544494f3a504c41592d5245534554"></a>
 
@@ -1809,7 +1809,7 @@ PLAY-RESET 0 PLAY?
 : PLAY-RESET ( -- )   10 SND-GLOBAL ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1429).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1446).
 
 <a id="w-415544494f3a504c41592d544f4e45"></a>
 
@@ -1849,7 +1849,7 @@ REQUIRE-AUDIO ALSO AUDIO 880 100 PLAY-TONE 1 3300 MOD-FILTER
 : PLAY-TONE ( hz ms -- )   SND-PLAY-TONE ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1716).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1733).
 
 <a id="w-415544494f3a504c415932"></a>
 
@@ -1889,7 +1889,7 @@ worker: 定義による（depends on definition）。投入時に定義と到達
 : PLAY2 ( c-addr1 u1 c-addr2 u2 -- )   0 0 SND-PLAY ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1418).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1435).
 
 <a id="w-415544494f3a504c415933"></a>
 
@@ -1929,7 +1929,7 @@ S" O5 L8 C" S" D" PLAY2  S" E" S" F" S" G" PLAY3
 : PLAY3 ( c-addr1 u1 c-addr2 u2 c-addr3 u3 -- )   SND-PLAY ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1419).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1436).
 
 <a id="w-415544494f3a504c41593f"></a>
 
@@ -1969,7 +1969,7 @@ worker: 定義による（depends on definition）。投入時に定義と到達
 : PLAY? ( n -- flag )   SND-PLAYING ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1420).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1437).
 
 <a id="w-415544494f3a504c415953"></a>
 
@@ -2007,7 +2007,7 @@ REQUIRE-AUDIO ALSO AUDIO S" C" S" E" S" G" S" C" 4 PLAYS 4 PLAY? .
 : PLAYS ( c-addr1 u1 ... c-addrn un n -- )   SND-PLAYS ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1430).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1447).
 
 <a id="w-415544494f3a504f5254414d454e544f"></a>
 
@@ -2047,7 +2047,7 @@ worker: 定義による（depends on definition）。投入時に定義と到達
 : PORTAMENTO ( ms -- )   5 SND-TONE ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1722).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1739).
 
 <a id="w-415544494f3a50554c5345"></a>
 
@@ -2087,7 +2087,7 @@ worker: 定義による（depends on definition）。投入時に定義と到達
 : PULSE ( -- )   1 SND-WAVE ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1433).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1450).
 
 <a id="w-415544494f3a524556455242"></a>
 
@@ -2127,7 +2127,7 @@ REQUIRE-AUDIO ALSO AUDIO 100 -30000 20000 REVERB CREATE C 64 , 64 , C 2 REVERB-F
 : REVERB ( delay-ms feedback volume -- )   0 SND-GLOBAL ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1740).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1757).
 
 <a id="w-415544494f3a5245564552422d464952"></a>
 
@@ -2167,7 +2167,7 @@ REQUIRE-AUDIO ALSO AUDIO 100 -30000 20000 REVERB CREATE C 64 , 64 , C 2 REVERB-F
 : REVERB-FIR ( addr n -- )   1 SND-GLOBAL ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1741).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1758).
 
 <a id="w-415544494f3a5245564552422d53454e44"></a>
 
@@ -2207,7 +2207,7 @@ worker: 定義による（depends on definition）。投入時に定義と到達
 : REVERB-SEND ( ratio -- )   13 SND-TONE ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1731).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1748).
 
 <a id="w-415544494f3a52494e47"></a>
 
@@ -2247,7 +2247,7 @@ worker: 定義による（depends on definition）。投入時に定義と到達
 : RING ( voice -- )   SND-RING ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1442).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1459).
 
 <a id="w-415544494f3a53414d504c45"></a>
 
@@ -2287,7 +2287,7 @@ CREATE S 10 ALLOT S 10 0 FILL 127 S C! 128 S 1 + C!  S 10 8000 1 SAMPLE
 : SAMPLE ( c-addr u rate n -- )   SND-SAMPLE ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1455).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1472).
 
 <a id="w-415544494f3a53414d504c452d494e535452554d454e54"></a>
 
@@ -2327,7 +2327,7 @@ worker: 定義による（depends on definition）。投入時に定義と到達
 : SAMPLE-INSTRUMENT ( n -- )   SND-SAMPLE-INSTRUMENT ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1457).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1474).
 
 <a id="w-415544494f3a534157"></a>
 
@@ -2367,7 +2367,7 @@ SQUARE TRIANGLE SAW NOISE
 : SAW ( -- )   3 SND-WAVE ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1435).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1452).
 
 <a id="w-415544494f3a534658"></a>
 
@@ -2407,7 +2407,7 @@ worker: 定義による（depends on definition）。投入時に定義と到達
 : SFX ( n -- )   SND-SFX ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1458).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1475).
 
 <a id="w-415544494f3a534e442d41445352"></a>
 
@@ -2441,7 +2441,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1428).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1445).
 
 <a id="w-415544494f3a534e442d414d4947412d46494c544552"></a>
 
@@ -2473,7 +2473,7 @@ REQUIRE-AUDIO ALSO AUDIO 0 ' SND-AMIGA-FILTER CATCH . DROP
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1452).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1469).
 
 <a id="w-415544494f3a534e442d42454550"></a>
 
@@ -2507,7 +2507,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1414).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1431).
 
 <a id="w-415544494f3a534e442d43484950"></a>
 
@@ -2539,7 +2539,7 @@ REQUIRE-AUDIO ALSO AUDIO 0 ' SND-CHIP CATCH . DROP
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1424).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1441).
 
 <a id="w-415544494f3a534e442d4348495053"></a>
 
@@ -2571,7 +2571,7 @@ REQUIRE-AUDIO ALSO AUDIO 1 ' SND-CHIPS CATCH . DROP
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1468).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1485).
 
 <a id="w-415544494f3a534e442d444556494345"></a>
 
@@ -2605,7 +2605,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1416).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1433).
 
 <a id="w-415544494f3a534e442d44555459"></a>
 
@@ -2639,7 +2639,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1427).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1444).
 
 <a id="w-415544494f3a534e442d46494c544552"></a>
 
@@ -2673,7 +2673,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1441).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1458).
 
 <a id="w-415544494f3a534e442d465245452d53414d504c4553"></a>
 
@@ -2707,7 +2707,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1453).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1470).
 
 <a id="w-415544494f3a534e442d474c4f42414c"></a>
 
@@ -2741,7 +2741,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1738).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1755).
 
 <a id="w-415544494f3a534e442d484f4c44"></a>
 
@@ -2775,7 +2775,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1747).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1764).
 
 <a id="w-415544494f3a534e442d494e535452554d454e54"></a>
 
@@ -2809,7 +2809,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1425).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1442).
 
 <a id="w-415544494f3a534e442d4c4f41442d4d4f44"></a>
 
@@ -2843,7 +2843,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。 番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1460).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1477).
 
 <a id="w-415544494f3a534e442d4c4f41442d53414d504c45"></a>
 
@@ -2877,7 +2877,7 @@ S" b.txt" 6 SND-LOAD-SAMPLE S" missing.txt" 6 SND-LOAD-SAMPLE 0<>
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。 番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1447).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1464).
 
 <a id="w-415544494f3a534e442d4c4f4f502d53414d504c45"></a>
 
@@ -2911,7 +2911,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1449).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1466).
 
 <a id="w-415544494f3a534e442d4d4f442d46494c544552"></a>
 
@@ -2945,7 +2945,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1715).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1732).
 
 <a id="w-415544494f3a534e442d4d4f442d504c4159494e47"></a>
 
@@ -2979,7 +2979,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1463).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1480).
 
 <a id="w-415544494f3a534e442d50434d2d434c4f5345"></a>
 
@@ -3011,7 +3011,7 @@ REQUIRE-AUDIO ALSO AUDIO 0 SND-PCM-CLOSE DROP
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1708).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1725).
 
 <a id="w-415544494f3a534e442d50434d2d4f50454e"></a>
 
@@ -3043,7 +3043,7 @@ REQUIRE-AUDIO ALSO AUDIO : OPEN-STREAM 48000 2 4096 SND-PCM-OPEN ;
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1698).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1715).
 
 <a id="w-415544494f3a534e442d50434d2d515545554544"></a>
 
@@ -3075,7 +3075,7 @@ REQUIRE-AUDIO ALSO AUDIO 0 SND-PCM-QUEUED 2DROP
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1702).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1719).
 
 <a id="w-415544494f3a534e442d50434d2d53544f50"></a>
 
@@ -3107,7 +3107,7 @@ REQUIRE-AUDIO ALSO AUDIO 0 0 0 SND-PCM-STOP 2DROP
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1706).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1723).
 
 <a id="w-415544494f3a534e442d50434d2d554e44455252554e53"></a>
 
@@ -3139,7 +3139,7 @@ REQUIRE-AUDIO ALSO AUDIO 0 SND-PCM-UNDERRUNS 2DROP
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1710).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1727).
 
 <a id="w-415544494f3a534e442d50434d2d57414954"></a>
 
@@ -3171,7 +3171,7 @@ REQUIRE-AUDIO ALSO AUDIO 1 0 0 SND-PCM-WAIT 2DROP
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1704).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1721).
 
 <a id="w-415544494f3a534e442d50434d2d5752495445"></a>
 
@@ -3203,7 +3203,7 @@ REQUIRE-AUDIO ALSO AUDIO 0 0 0 SND-PCM-WRITE 2DROP
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。 番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1700).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1717).
 
 <a id="w-415544494f3a534e442d504c4159"></a>
 
@@ -3237,7 +3237,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1412).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1429).
 
 <a id="w-415544494f3a534e442d504c41592d4d4f44"></a>
 
@@ -3271,7 +3271,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1461).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1478).
 
 <a id="w-415544494f3a534e442d504c41592d544f4e45"></a>
 
@@ -3305,7 +3305,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1714).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1731).
 
 <a id="w-415544494f3a534e442d504c4159494e47"></a>
 
@@ -3339,7 +3339,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1415).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1432).
 
 <a id="w-415544494f3a534e442d504c415953"></a>
 
@@ -3373,7 +3373,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1423).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1440).
 
 <a id="w-415544494f3a534e442d52494e47"></a>
 
@@ -3407,7 +3407,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1439).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1456).
 
 <a id="w-415544494f3a534e442d53414d504c45"></a>
 
@@ -3441,7 +3441,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1448).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1465).
 
 <a id="w-415544494f3a534e442d53414d504c452d494e535452554d454e54"></a>
 
@@ -3475,7 +3475,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1450).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1467).
 
 <a id="w-415544494f3a534e442d534658"></a>
 
@@ -3509,7 +3509,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1451).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1468).
 
 <a id="w-415544494f3a534e442d534e45532d4652414d4553"></a>
 
@@ -3541,7 +3541,7 @@ S" include/snes-dsp-audio.fs" INCLUDED REQUIRE-AUDIO ALSO AUDIO SD-REGS SD-ARAM 
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1712).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1729).
 
 <a id="w-415544494f3a534e442d534f554e44"></a>
 
@@ -3573,7 +3573,7 @@ REQUIRE-AUDIO ALSO AUDIO 0 0 ' SND-SOUND CATCH . 2DROP
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1413).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1430).
 
 <a id="w-415544494f3a534e442d53544f502d4d4f44"></a>
 
@@ -3607,7 +3607,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1462).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1479).
 
 <a id="w-415544494f3a534e442d5354594c45"></a>
 
@@ -3639,7 +3639,7 @@ REQUIRE-AUDIO ALSO AUDIO 0 ' SND-STYLE CATCH . DROP
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1469).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1486).
 
 <a id="w-415544494f3a534e442d53594e43"></a>
 
@@ -3673,7 +3673,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1440).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1457).
 
 <a id="w-415544494f3a534e442d544f4e45"></a>
 
@@ -3707,7 +3707,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1713).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1730).
 
 <a id="w-415544494f3a534e442d564f494345"></a>
 
@@ -3741,7 +3741,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1739).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1756).
 
 <a id="w-415544494f3a534e442d57415645"></a>
 
@@ -3775,7 +3775,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1426).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1443).
 
 <a id="w-415544494f3a534e442d574156455441424c45"></a>
 
@@ -3809,7 +3809,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1445).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1462).
 
 <a id="w-415544494f3a534e45532d4652414d4553"></a>
 
@@ -3847,7 +3847,7 @@ S" include/snes-dsp-audio.fs" INCLUDED REQUIRE-AUDIO ALSO AUDIO SD-REGS SD-ARAM 
 : SNES-FRAMES ( regs aram voices globals history frames layout -- ) SND-SNES-FRAMES ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1757).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1774).
 
 <a id="w-415544494f3a535155415245"></a>
 
@@ -3887,7 +3887,7 @@ SQUARE TRIANGLE SAW NOISE
 : SQUARE ( -- )   0 SND-WAVE ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1432).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1449).
 
 <a id="w-415544494f3a53544f502d4d4f44"></a>
 
@@ -3927,7 +3927,7 @@ STOP-MOD
 : STOP-MOD ( -- )   SND-STOP-MOD ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1466).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1483).
 
 <a id="w-415544494f3a53594e43"></a>
 
@@ -3967,7 +3967,7 @@ REQUIRE-AUDIO ALSO AUDIO 4 INSTRUMENT TRIANGLE 3 RING 16 SYNC 2 1500 30000 FILTE
 : SYNC ( voice -- )   SND-SYNC ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1443).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1460).
 
 <a id="w-415544494f3a544f4e452d434f4e54524f4c"></a>
 
@@ -4007,7 +4007,7 @@ REQUIRE-AUDIO ALSO AUDIO 100 -30000 20000 REVERB CREATE C 64 , 64 , C 2 REVERB-F
 : TONE-CONTROL ( bass treble -- )   3 SND-GLOBAL ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1743).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1760).
 
 <a id="w-415544494f3a545249414e474c45"></a>
 
@@ -4047,7 +4047,7 @@ SQUARE TRIANGLE SAW NOISE
 : TRIANGLE ( -- )   2 SND-WAVE ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1434).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1451).
 
 <a id="w-415544494f3a562d5354455053"></a>
 
@@ -4087,7 +4087,7 @@ CREATE VS 0 , 100 , 200 , 300 , 400 , 500 , 600 , 700 , 800 , 900 , 1000 , 1100 
 : V-STEPS ( addr n -- )   20 SND-TONE ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1746).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1763).
 
 <a id="w-415544494f3a5649425241544f"></a>
 
@@ -4127,7 +4127,7 @@ worker: 定義による（depends on definition）。投入時に定義と到達
 : VIBRATO ( cents hz delay-ms -- )   6 SND-TONE ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1723).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1740).
 
 <a id="w-415544494f3a564f4943452d454e4453"></a>
 
@@ -4167,7 +4167,7 @@ worker: 定義による（depends on definition）。投入時に定義と到達
 : VOICE-ENDS ( voice -- n )   3 SND-VOICE ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1755).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1772).
 
 <a id="w-415544494f3a564f4943452d454e56"></a>
 
@@ -4207,7 +4207,7 @@ worker: 定義による（depends on definition）。投入時に定義と到達
 : VOICE-ENV ( voice -- ratio )   1 SND-VOICE ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1753).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1770).
 
 <a id="w-415544494f3a564f4943452d484f4c44"></a>
 
@@ -4247,7 +4247,7 @@ worker: 定義による（depends on definition）。投入時に定義と到達
 : VOICE-HOLD ( instrument hz volume voice -- )   SND-HOLD ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1748).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1765).
 
 <a id="w-415544494f3a564f4943452d4c494d4954"></a>
 
@@ -4287,7 +4287,7 @@ worker: 定義による（depends on definition）。投入時に定義と到達
 : VOICE-LIMIT ( n -- )   5 SND-GLOBAL ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1749).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1766).
 
 <a id="w-415544494f3a564f4943452d4f4e3f"></a>
 
@@ -4327,7 +4327,7 @@ worker: 定義による（depends on definition）。投入時に定義と到達
 : VOICE-ON? ( voice -- flag )   4 SND-VOICE ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1756).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1773).
 
 <a id="w-415544494f3a564f4943452d4f5343"></a>
 
@@ -4367,7 +4367,7 @@ worker: 定義による（depends on definition）。投入時に定義と到達
 : VOICE-OSC ( voice -- n )   0 SND-VOICE ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1752).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1769).
 
 <a id="w-415544494f3a564f4943452d50414e"></a>
 
@@ -4407,7 +4407,7 @@ worker: 定義による（depends on definition）。投入時に定義と到達
 : VOICE-PAN ( left right voice -- )   9 SND-GLOBAL ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1730).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1747).
 
 <a id="w-415544494f3a564f4943452d504f53"></a>
 
@@ -4447,7 +4447,7 @@ worker: 定義による（depends on definition）。投入時に定義と到達
 : VOICE-POS ( voice -- n )   2 SND-VOICE ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1754).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1771).
 
 <a id="w-415544494f3a564f4c554d452d4d4f44"></a>
 
@@ -4487,7 +4487,7 @@ worker: 定義による（depends on definition）。投入時に定義と到達
 : VOLUME-MOD ( voice ratio -- )   8 SND-TONE ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1725).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1742).
 
 <a id="w-415544494f3a564f4c554d452d5354455053"></a>
 
@@ -4527,7 +4527,7 @@ CREATE LV 0 , 1000 , 65535 ,  LV 3 VOLUME-STEPS 8 DUTY-STEPS 1 INTERPOLATION
 : VOLUME-STEPS ( addr n -- )   16 SND-TONE ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1734).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1751).
 
 <a id="w-415544494f3a574156455441424c45"></a>
 
@@ -4567,7 +4567,7 @@ worker: 定義による（depends on definition）。投入時に定義と到達
 : WAVETABLE ( addr n -- )   SND-WAVETABLE ;
 ```
 
-出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1446).
+出典：[src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1463).
 
 <a id="namespace-ekeys"></a>
 
@@ -5669,12 +5669,15 @@ ALSO EKEYS K-WINCH . PREVIOUS
 
 - [` COLS `](#w-455854454e53494f4e3a434f4c53)
 - [` COMPACT-FILENAME `](#w-455854454e53494f4e3a434f4d504143542d46494c454e414d45)
+- [` CRC32 `](#w-455854454e53494f4e3a4352433332)
+- [` DEFLATE `](#w-455854454e53494f4e3a4445464c415445)
 - [` EKEY-MOUSE `](#w-455854454e53494f4e3a454b45592d4d4f555345)
 - [` EKEY-WAIT `](#w-455854454e53494f4e3a454b45592d57414954)
 - [` EXEC-LIMITED `](#w-455854454e53494f4e3a455845432d4c494d49544544)
 - [` FILE-METADATA `](#w-455854454e53494f4e3a46494c452d4d45544144415441)
 - [` FILE>REALPATH `](#w-455854454e53494f4e3a46494c453e5245414c50415448)
 - [` HOST-OS `](#w-455854454e53494f4e3a484f53542d4f53)
+- [` INFLATE `](#w-455854454e53494f4e3a494e464c415445)
 - [` K-MOUSE `](#w-455854454e53494f4e3a4b2d4d4f555345)
 - [` K-PASTE-BEGIN `](#w-455854454e53494f4e3a4b2d50415354452d424547494e)
 - [` K-PASTE-END `](#w-455854454e53494f4e3a4b2d50415354452d454e44)
@@ -5764,6 +5767,62 @@ ALSO EKEYS K-WINCH . PREVIOUS
 - [` WRITE-AVAILABLE `](#w-455854454e53494f4e3a57524954452d415641494c41424c45)
 - [` X-GRAPHEME `](#w-455854454e53494f4e3a582d4752415048454d45)
 - [` X-GRAPHEME-LAST `](#w-455854454e53494f4e3a582d4752415048454d452d4c415354)
+- [` ZIP-ADD `](#w-455854454e53494f4e3a5a49502d414444)
+- [` ZIP-CLOSE `](#w-455854454e53494f4e3a5a49502d434c4f5345)
+- [` ZIP-COUNT `](#w-455854454e53494f4e3a5a49502d434f554e54)
+- [` ZIP-CREATE `](#w-455854454e53494f4e3a5a49502d435245415445)
+- [` ZIP-E-DATA `](#w-455854454e53494f4e3a5a49502d452d44415441)
+- [` ZIP-E-FORMAT `](#w-455854454e53494f4e3a5a49502d452d464f524d4154)
+- [` ZIP-E-LIMIT `](#w-455854454e53494f4e3a5a49502d452d4c494d4954)
+- [` ZIP-E-NAME `](#w-455854454e53494f4e3a5a49502d452d4e414d45)
+- [` ZIP-E-UNSUPPORTED `](#w-455854454e53494f4e3a5a49502d452d554e535550504f52544544)
+- [` ZIP-FIND `](#w-455854454e53494f4e3a5a49502d46494e44)
+- [` ZIP-NAME `](#w-455854454e53494f4e3a5a49502d4e414d45)
+- [` ZIP-OPEN `](#w-455854454e53494f4e3a5a49502d4f50454e)
+- [` ZIP-READ `](#w-455854454e53494f4e3a5a49502d52454144)
+- [` ZIP-SIZE `](#w-455854454e53494f4e3a5a49502d53495a45)
+- [` (/ZIP) `](#w-455854454e53494f4e3a282f5a495029)
+- [` (ZIP-ALLOT) `](#w-455854454e53494f4e3a285a49502d414c4c4f5429)
+- [` (ZIP-AREA) `](#w-455854454e53494f4e3a285a49502d4152454129)
+- [` (ZIP-ASCII?) `](#w-455854454e53494f4e3a285a49502d41534349493f29)
+- [` (ZIP-CHECK) `](#w-455854454e53494f4e3a285a49502d434845434b29)
+- [` (ZIP-DIR) `](#w-455854454e53494f4e3a285a49502d44495229)
+- [` (ZIP-DOTS) `](#w-455854454e53494f4e3a285a49502d444f545329)
+- [` (ZIP-DROP) `](#w-455854454e53494f4e3a285a49502d44524f5029)
+- [` (ZIP-END) `](#w-455854454e53494f4e3a285a49502d454e4429)
+- [` (ZIP-ENTRIES) `](#w-455854454e53494f4e3a285a49502d454e545249455329)
+- [` (ZIP-ENTRY) `](#w-455854454e53494f4e3a285a49502d454e54525929)
+- [` (ZIP-FAILED) `](#w-455854454e53494f4e3a285a49502d4641494c454429)
+- [` (ZIP-FETCH) `](#w-455854454e53494f4e3a285a49502d464554434829)
+- [` (ZIP-FILE) `](#w-455854454e53494f4e3a285a49502d46494c4529)
+- [` (ZIP-FIND-END) `](#w-455854454e53494f4e3a285a49502d46494e442d454e4429)
+- [` (ZIP-FINISH) `](#w-455854454e53494f4e3a285a49502d46494e49534829)
+- [` (ZIP-GET) `](#w-455854454e53494f4e3a285a49502d47455429)
+- [` (ZIP-GROW) `](#w-455854454e53494f4e3a285a49502d47524f5729)
+- [` (ZIP-HEADER) `](#w-455854454e53494f4e3a285a49502d48454144455229)
+- [` (ZIP-INDEX) `](#w-455854454e53494f4e3a285a49502d494e44455829)
+- [` (ZIP-IOR) `](#w-455854454e53494f4e3a285a49502d494f5229)
+- [` (ZIP-LENGTH) `](#w-455854454e53494f4e3a285a49502d4c454e47544829)
+- [` (ZIP-LIST) `](#w-455854454e53494f4e3a285a49502d4c49535429)
+- [` (ZIP-MARK) `](#w-455854454e53494f4e3a285a49502d4d41524b29)
+- [` (ZIP-NAME?) `](#w-455854454e53494f4e3a285a49502d4e414d453f29)
+- [` (ZIP-OPEN?) `](#w-455854454e53494f4e3a285a49502d4f50454e3f29)
+- [` (ZIP-PLACE) `](#w-455854454e53494f4e3a285a49502d504c41434529)
+- [` (ZIP-POS) `](#w-455854454e53494f4e3a285a49502d504f5329)
+- [` (ZIP-PREPARE) `](#w-455854454e53494f4e3a285a49502d5052455041524529)
+- [` (ZIP-PUT) `](#w-455854454e53494f4e3a285a49502d50555429)
+- [` (ZIP-REFUSED) `](#w-455854454e53494f4e3a285a49502d5245465553454429)
+- [` (ZIP-RELEASE) `](#w-455854454e53494f4e3a285a49502d52454c4541534529)
+- [` (ZIP-ROOM) `](#w-455854454e53494f4e3a285a49502d524f4f4d29)
+- [` (ZIP-SIGN) `](#w-455854454e53494f4e3a285a49502d5349474e29)
+- [` (ZIP-START) `](#w-455854454e53494f4e3a285a49502d535441525429)
+- [` (ZIP-STORE) `](#w-455854454e53494f4e3a285a49502d53544f524529)
+- [` (ZIP-SUPPORTED) `](#w-455854454e53494f4e3a285a49502d535550504f5254454429)
+- [` (ZIP-TABLE) `](#w-455854454e53494f4e3a285a49502d5441424c4529)
+- [` (ZIP-TEMP) `](#w-455854454e53494f4e3a285a49502d54454d5029)
+- [` (ZIP-TIME) `](#w-455854454e53494f4e3a285a49502d54494d4529)
+- [` (ZIP-WRITE) `](#w-455854454e53494f4e3a285a49502d575249544529)
+- [` (ZIP-WRITING) `](#w-455854454e53494f4e3a285a49502d57524954494e4729)
 
 <a id="w-455854454e53494f4e3a434f4c53"></a>
 
@@ -5795,7 +5854,7 @@ REQUIRE-EXTENSION ALSO EXTENSION COLS . PREVIOUS
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1405).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1422).
 
 <a id="w-455854454e53494f4e3a434f4d504143542d46494c454e414d45"></a>
 
@@ -5827,7 +5886,73 @@ REQUIRE-EXTENSION ALSO EXTENSION S" a/../b" COMPACT-FILENAME TYPE PREVIOUS
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
 
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1412).
+
+<a id="w-455854454e53494f4e3a4352433332"></a>
+
+### ` CRC32 `
+
+` ( crc1 c-addr u -- crc2 ) `
+
+ZIP・gzip・PNGと同じCRC-32（IEEE多項式、ビット反転形式）を計算します。最初のcrc1は0です。続きの部分には前の結果をcrc1として渡します。crc1は下位32ビットだけを使います。不正な領域と負の長さは-9をTHROWし、引数を保持します。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+CRC-32 of ZIP, gzip and PNG (IEEE polynomial, reflected). Start with 0; pass the result of one part as crc1 of the next. Only the low 32 bits of crc1 are used. Invalid memory or a negative length throws -9, preserving arguments.
+
+</details>
+
+worker: 不可。未登録・将来の語も既定で不可とする。
+
+種別：builtin.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+関連説明：[9. 圧縮データと ZIP ファイル](EXTENSION.ja.md#9-圧縮データと-zip-ファイル), [メモリだけで使う](EXTENSION.ja.md#メモリだけで使う), [制限とエラー](EXTENSION.ja.md#制限とエラー).
+
+使用例
+
+```forth
+REQUIRE-EXTENSION ALSO EXTENSION 0 S" 1234" CRC32 S" 56789" CRC32 HEX U. DECIMAL PREVIOUS
+```
+
+注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
+
 出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1395).
+
+<a id="w-455854454e53494f4e3a4445464c415445"></a>
+
+### ` DEFLATE `
+
+` ( src u1 dst u2 -- u3 ior ) `
+
+データをraw DEFLATE（zlib・gzipの見出しなし）に圧縮してdstへ書きます。u3は書いたバイト数です。dstが足りなければ0とERANGE（-546）を返し、dstの中身は不定です。縮まないデータは少し長くなります。領域が重なる時は0とEINVAL（-534）です。作業中にALLOCATEのヒープを使い、足りなければ-257をTHROWします。不正な領域、負の長さ、作業に使うヒープ領域と重なる領域は-9をTHROWします。THROW時は引数を保持します。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+Compress to raw DEFLATE data (no zlib or gzip header) in dst; u3 is the number of bytes written. A dst that is too small gives 0 and ERANGE (-546) and is then undefined; data that cannot be compressed grows slightly. Overlapping areas give 0 and EINVAL (-534). Memory from the ALLOCATE heap is used while it works: -257 is thrown when there is not enough. Invalid memory, a negative length, or an area that meets the heap memory it works in throws -9. Arguments survive THROW.
+
+</details>
+
+worker: 不可。未登録・将来の語も既定で不可とする。
+
+種別：builtin.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+関連説明：[9. 圧縮データと ZIP ファイル](EXTENSION.ja.md#9-圧縮データと-zip-ファイル), [メモリだけで使う](EXTENSION.ja.md#メモリだけで使う), [制限とエラー](EXTENSION.ja.md#制限とエラー).
+
+使用例
+
+```forth
+REQUIRE-EXTENSION ALSO EXTENSION
+CREATE SOURCE-BUF 1000 ALLOT SOURCE-BUF 1000 CHAR a FILL CREATE PACKED 1000 ALLOT
+SOURCE-BUF 1000 PACKED 1000 DEFLATE THROW 1000 < . PREVIOUS
+```
+
+注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
+
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1397).
 
 <a id="w-455854454e53494f4e3a454b45592d4d4f555345"></a>
 
@@ -5913,7 +6038,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 ` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
 
-関連説明：[6. 実行の上限と中断](EXTENSION.ja.md#6-実行の上限と中断), [1. 語群の読み込みと共通規則](EXTENSION.ja.md#1-語群の読み込みと共通規則), [実行予算と中断（652）](USER_MANUAL.ja.md#実行予算と中断652).
+関連説明：[6. 実行の上限と中断](EXTENSION.ja.md#6-実行の上限と中断), [1. 語群の読み込みと共通規則](EXTENSION.ja.md#1-語群の読み込みと共通規則), [制限とエラー](EXTENSION.ja.md#制限とエラー).
 
 使用例
 
@@ -5923,7 +6048,7 @@ REQUIRE-EXTENSION ALSO EXTENSION : SMALL 42 ; ' SMALL 100 EXEC-LIMITED . . PREVI
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1398).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1415).
 
 <a id="w-455854454e53494f4e3a46494c452d4d45544144415441"></a>
 
@@ -5955,7 +6080,7 @@ REQUIRE-EXTENSION ALSO EXTENSION S" VERSION" FILE-METADATA THROW . . D. PREVIOUS
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1397).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1414).
 
 <a id="w-455854454e53494f4e3a46494c453e5245414c50415448"></a>
 
@@ -5988,7 +6113,7 @@ S" ." FS-PATH-BUFFER 8192 FILE>REALPATH THROW FS-PATH-BUFFER SWAP TYPE PREVIOUS
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1396).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1413).
 
 <a id="w-455854454e53494f4e3a484f53542d4f53"></a>
 
@@ -6021,6 +6146,40 @@ REQUIRE-EXTENSION ALSO EXTENSION HOST-OS TYPE PREVIOUS
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
 
 出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1372).
+
+<a id="w-455854454e53494f4e3a494e464c415445"></a>
+
+### ` INFLATE `
+
+` ( src u1 dst u2 -- u3 ior ) `
+
+raw DEFLATEデータ（zlib・gzipの見出しなし）をdstへ展開します。u3は書いたバイト数です。dstが足りなければ0とERANGE（-546）、データの破損・途中切れ・終わりの後の余りは0と-322（ZIP-E-DATA）を返します。これらの時、dstの中身は不定ですが、範囲外には書きません。領域が重なる時は0とEINVAL（-534）です。作業中にALLOCATEのヒープを約70 KiB使い、足りなければ-257をTHROWします。不正な領域、負の長さ、作業に使うヒープ領域と重なる領域は-9をTHROWします。THROW時は引数を保持します。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+Decompress raw DEFLATE data (no zlib or gzip header) into dst; u3 is the number of bytes written. A dst that is too small gives 0 and ERANGE (-546), damaged or incomplete data or bytes after its end 0 and -322 (ZIP-E-DATA); dst is then undefined, but nothing is written outside it. Overlapping areas give 0 and EINVAL (-534). About 70 KiB of the ALLOCATE heap is used while it works: -257 is thrown when there is not enough. Invalid memory, a negative length, or an area that meets the heap memory it works in throws -9. Arguments survive THROW.
+
+</details>
+
+worker: 不可。未登録・将来の語も既定で不可とする。
+
+種別：builtin.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+関連説明：[9. 圧縮データと ZIP ファイル](EXTENSION.ja.md#9-圧縮データと-zip-ファイル), [メモリだけで使う](EXTENSION.ja.md#メモリだけで使う), [制限とエラー](EXTENSION.ja.md#制限とエラー).
+
+使用例
+
+```forth
+REQUIRE-EXTENSION ALSO EXTENSION
+CREATE PACKED 64 ALLOT CREATE PLAIN 64 ALLOT
+S" hello" PACKED 64 DEFLATE THROW PACKED SWAP PLAIN 64 INFLATE THROW PLAIN SWAP TYPE PREVIOUS
+```
+
+注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
+
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1396).
 
 <a id="w-455854454e53494f4e3a4b2d4d4f555345"></a>
 
@@ -6058,7 +6217,7 @@ REQUIRE-EXTENSION ALSO EXTENSION K-MOUSE . PREVIOUS
 2147483682 CONSTANT K-MOUSE
 ```
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1400).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1417).
 
 <a id="w-455854454e53494f4e3a4b2d50415354452d424547494e"></a>
 
@@ -6096,7 +6255,7 @@ REQUIRE-EXTENSION ALSO EXTENSION K-PASTE-BEGIN . PREVIOUS
 2147483683 CONSTANT K-PASTE-BEGIN
 ```
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1401).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1418).
 
 <a id="w-455854454e53494f4e3a4b2d50415354452d454e44"></a>
 
@@ -6134,7 +6293,7 @@ REQUIRE-EXTENSION ALSO EXTENSION K-PASTE-END . PREVIOUS
 2147483684 CONSTANT K-PASTE-END
 ```
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1402).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1419).
 
 <a id="w-455854454e53494f4e3a50524f432d415247"></a>
 
@@ -6673,7 +6832,7 @@ REQUIRE-EXTENSION ALSO EXTENSION ROWS . PREVIOUS
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1406).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1423).
 
 <a id="w-455854454e53494f4e3a53594e432d46494c45"></a>
 
@@ -6705,7 +6864,7 @@ REQUIRE-EXTENSION ALSO EXTENSION S" VERSION" R/W OPEN-FILE THROW DUP SYNC-FILE T
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1399).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1416).
 
 <a id="w-455854454e53494f4e3a5441534b2d43414e43454c"></a>
 
@@ -6737,7 +6896,7 @@ REQUIRE-EXTENSION ALSO EXTENSION : TC-ECHO ; CREATE TC-OUT 32 ALLOT TASK-SNAPSHO
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1762).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1779).
 
 <a id="w-455854454e53494f4e3a5441534b2d43414e43454c4c4544"></a>
 
@@ -6769,7 +6928,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-CANCELLED .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1772).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1789).
 
 <a id="w-455854454e53494f4e3a5441534b2d444941474e4f53544943"></a>
 
@@ -6801,7 +6960,7 @@ REQUIRE-EXTENSION ALSO EXTENSION : TC-ECHO ; CREATE TC-OUT 32 ALLOT TASK-SNAPSHO
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。 番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1765).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1782).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d414249"></a>
 
@@ -6823,7 +6982,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 ` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
 
-関連説明：[9. OS ごとの違いと困ったとき](EXTENSION.ja.md#9-os-ごとの違いと困ったとき).
+関連説明：[10. OS ごとの違いと困ったとき](EXTENSION.ja.md#10-os-ごとの違いと困ったとき).
 
 使用例
 
@@ -6833,7 +6992,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-ABI .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1787).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1804).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d42555359"></a>
 
@@ -6855,7 +7014,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 ` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
 
-関連説明：[9. OS ごとの違いと困ったとき](EXTENSION.ja.md#9-os-ごとの違いと困ったとき).
+関連説明：[10. OS ごとの違いと困ったとき](EXTENSION.ja.md#10-os-ごとの違いと困ったとき).
 
 使用例
 
@@ -6865,7 +7024,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-BUSY .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1788).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1805).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d44454e494544"></a>
 
@@ -6887,7 +7046,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 ` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
 
-関連説明：[9. OS ごとの違いと困ったとき](EXTENSION.ja.md#9-os-ごとの違いと困ったとき).
+関連説明：[10. OS ごとの違いと困ったとき](EXTENSION.ja.md#10-os-ごとの違いと困ったとき).
 
 使用例
 
@@ -6897,7 +7056,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-DENIED .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1783).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1800).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d454e545259"></a>
 
@@ -6919,7 +7078,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 ` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
 
-関連説明：[9. OS ごとの違いと困ったとき](EXTENSION.ja.md#9-os-ごとの違いと困ったとき).
+関連説明：[10. OS ごとの違いと困ったとき](EXTENSION.ja.md#10-os-ごとの違いと困ったとき).
 
 使用例
 
@@ -6929,7 +7088,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-ENTRY .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1782).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1799).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d455848415553544544"></a>
 
@@ -6951,7 +7110,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 ` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
 
-関連説明：[9. OS ごとの違いと困ったとき](EXTENSION.ja.md#9-os-ごとの違いと困ったとき).
+関連説明：[10. OS ごとの違いと困ったとき](EXTENSION.ja.md#10-os-ごとの違いと困ったとき).
 
 使用例
 
@@ -6961,7 +7120,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-EXHAUSTED .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1789).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1806).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d46554c4c"></a>
 
@@ -6983,7 +7142,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 ` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
 
-関連説明：[9. OS ごとの違いと困ったとき](EXTENSION.ja.md#9-os-ごとの違いと困ったとき).
+関連説明：[10. OS ごとの違いと困ったとき](EXTENSION.ja.md#10-os-ごとの違いと困ったとき).
 
 使用例
 
@@ -6993,7 +7152,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-FULL .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1780).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1797).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d48414e444c45"></a>
 
@@ -7015,7 +7174,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 ` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
 
-関連説明：[9. OS ごとの違いと困ったとき](EXTENSION.ja.md#9-os-ごとの違いと困ったとき).
+関連説明：[10. OS ごとの違いと困ったとき](EXTENSION.ja.md#10-os-ごとの違いと困ったとき).
 
 使用例
 
@@ -7025,7 +7184,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-HANDLE .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1779).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1796).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d484f5354"></a>
 
@@ -7047,7 +7206,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 ` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
 
-関連説明：[9. OS ごとの違いと困ったとき](EXTENSION.ja.md#9-os-ごとの違いと困ったとき).
+関連説明：[10. OS ごとの違いと困ったとき](EXTENSION.ja.md#10-os-ごとの違いと困ったとき).
 
 使用例
 
@@ -7057,7 +7216,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-HOST .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1791).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1808).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d4c494d4954"></a>
 
@@ -7079,7 +7238,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 ` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
 
-関連説明：[9. OS ごとの違いと困ったとき](EXTENSION.ja.md#9-os-ごとの違いと困ったとき).
+関連説明：[10. OS ごとの違いと困ったとき](EXTENSION.ja.md#10-os-ごとの違いと困ったとき).
 
 使用例
 
@@ -7089,7 +7248,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-LIMIT .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1784).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1801).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d4e4f2d4341504142494c495459"></a>
 
@@ -7111,7 +7270,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 ` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
 
-関連説明：[9. OS ごとの違いと困ったとき](EXTENSION.ja.md#9-os-ごとの違いと困ったとき).
+関連説明：[10. OS ごとの違いと困ったとき](EXTENSION.ja.md#10-os-ごとの違いと困ったとき).
 
 使用例
 
@@ -7121,7 +7280,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-NO-CAPABILITY .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1790).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1807).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d4e4f542d5245414459"></a>
 
@@ -7143,7 +7302,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 ` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
 
-関連説明：[9. OS ごとの違いと困ったとき](EXTENSION.ja.md#9-os-ごとの違いと困ったとき).
+関連説明：[10. OS ごとの違いと困ったとき](EXTENSION.ja.md#10-os-ごとの違いと困ったとき).
 
 使用例
 
@@ -7153,7 +7312,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-NOT-READY .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1785).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1802).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d51554555452d45585049524544"></a>
 
@@ -7175,7 +7334,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 ` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
 
-関連説明：[9. OS ごとの違いと困ったとき](EXTENSION.ja.md#9-os-ごとの違いと困ったとき).
+関連説明：[10. OS ごとの違いと困ったとき](EXTENSION.ja.md#10-os-ごとの違いと困ったとき).
 
 使用例
 
@@ -7185,7 +7344,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-QUEUE-EXPIRED .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1792).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1809).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d53484f5254"></a>
 
@@ -7207,7 +7366,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 ` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
 
-関連説明：[9. OS ごとの違いと困ったとき](EXTENSION.ja.md#9-os-ごとの違いと困ったとき).
+関連説明：[10. OS ごとの違いと困ったとき](EXTENSION.ja.md#10-os-ごとの違いと困ったとき).
 
 使用例
 
@@ -7217,7 +7376,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-SHORT .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1786).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1803).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d5354414c45"></a>
 
@@ -7239,7 +7398,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 ` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
 
-関連説明：[9. OS ごとの違いと困ったとき](EXTENSION.ja.md#9-os-ごとの違いと困ったとき).
+関連説明：[10. OS ごとの違いと困ったとき](EXTENSION.ja.md#10-os-ごとの違いと困ったとき).
 
 使用例
 
@@ -7249,7 +7408,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-STALE .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1781).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1798).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d53544f502d554e434f4e4649524d4544"></a>
 
@@ -7271,7 +7430,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 ` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
 
-関連説明：[9. OS ごとの違いと困ったとき](EXTENSION.ja.md#9-os-ごとの違いと困ったとき).
+関連説明：[10. OS ごとの違いと困ったとき](EXTENSION.ja.md#10-os-ごとの違いと困ったとき).
 
 使用例
 
@@ -7281,7 +7440,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-STOP-UNCONFIRMED .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1793).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1810).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d43414e43454c4c4544"></a>
 
@@ -7313,7 +7472,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-CANCELLED .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1807).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1824).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d4341504142494c4954592d4c4f5354"></a>
 
@@ -7345,7 +7504,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-CAPABILITY-LOST .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1811).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1828).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d434c4f534544"></a>
 
@@ -7377,7 +7536,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-CLOSED .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1804).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1821).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d444541444c494e45"></a>
 
@@ -7409,7 +7568,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-DEADLINE .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1809).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1826).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d454f46"></a>
 
@@ -7441,7 +7600,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-EOF .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1802).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1819).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d4641494c4544"></a>
 
@@ -7473,7 +7632,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-FAILED .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1806).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1823).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d4641494c555245"></a>
 
@@ -7505,7 +7664,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-FAILURE .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1803).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1820).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d494e505554"></a>
 
@@ -7537,7 +7696,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-INPUT .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1799).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1816).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d5041494e544544"></a>
 
@@ -7569,7 +7728,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-PAINTED .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1810).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1827).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d5245414441424c45"></a>
 
@@ -7601,7 +7760,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-READABLE .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1800).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1817).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d52454c4541534544"></a>
 
@@ -7633,7 +7792,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-RELEASED .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1808).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1825).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d535543434545444544"></a>
 
@@ -7665,7 +7824,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-SUCCEEDED .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1805).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1822).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d5752495441424c45"></a>
 
@@ -7697,7 +7856,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-WRITABLE .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1801).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1818).
 
 <a id="w-455854454e53494f4e3a5441534b2d4641494c4544"></a>
 
@@ -7729,7 +7888,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-FAILED .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1771).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1788).
 
 <a id="w-455854454e53494f4e3a5441534b2d4731"></a>
 
@@ -7761,7 +7920,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-G1 .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1773).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1790).
 
 <a id="w-455854454e53494f4e3a5441534b2d4732"></a>
 
@@ -7793,7 +7952,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-G2 .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1774).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1791).
 
 <a id="w-455854454e53494f4e3a5441534b2d4931"></a>
 
@@ -7825,7 +7984,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-I1 .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1776).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1793).
 
 <a id="w-455854454e53494f4e3a5441534b2d515545554544"></a>
 
@@ -7857,7 +8016,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-QUEUED .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1768).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1785).
 
 <a id="w-455854454e53494f4e3a5441534b2d52454c45415345"></a>
 
@@ -7889,7 +8048,7 @@ REQUIRE-EXTENSION ALSO EXTENSION : TC-ECHO ; CREATE TC-OUT 32 ALLOT TASK-SNAPSHO
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1766).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1783).
 
 <a id="w-455854454e53494f4e3a5441534b2d524553554c54"></a>
 
@@ -7921,7 +8080,7 @@ REQUIRE-EXTENSION ALSO EXTENSION : TC-ECHO ; CREATE TC-OUT 32 ALLOT TASK-SNAPSHO
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。 番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1764).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1781).
 
 <a id="w-455854454e53494f4e3a5441534b2d52554e4e494e47"></a>
 
@@ -7953,7 +8112,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-RUNNING .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1769).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1786).
 
 <a id="w-455854454e53494f4e3a5441534b2d534e415053484f54"></a>
 
@@ -7985,7 +8144,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-SNAPSHOT THROW TASK-SNAPSHOT-RELEASE THROW
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1758).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1775).
 
 <a id="w-455854454e53494f4e3a5441534b2d534e415053484f542d52454c45415345"></a>
 
@@ -8017,7 +8176,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-SNAPSHOT THROW TASK-SNAPSHOT-RELEASE THROW
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1759).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1776).
 
 <a id="w-455854454e53494f4e3a5441534b2d5354415445"></a>
 
@@ -8049,7 +8208,7 @@ REQUIRE-EXTENSION ALSO EXTENSION : TC-ECHO ; CREATE TC-OUT 32 ALLOT TASK-SNAPSHO
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1761).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1778).
 
 <a id="w-455854454e53494f4e3a5441534b2d5355424d4954"></a>
 
@@ -8081,7 +8240,7 @@ REQUIRE-EXTENSION ALSO EXTENSION : TC-ECHO ; CREATE TC-OUT 32 ALLOT TASK-SNAPSHO
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。 番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1760).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1777).
 
 <a id="w-455854454e53494f4e3a5441534b2d535543434545444544"></a>
 
@@ -8113,7 +8272,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-SUCCEEDED .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1770).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1787).
 
 <a id="w-455854454e53494f4e3a5441534b2d5431"></a>
 
@@ -8145,7 +8304,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-T1 .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1775).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1792).
 
 <a id="w-455854454e53494f4e3a5441534b2d57414954"></a>
 
@@ -8177,7 +8336,7 @@ REQUIRE-EXTENSION ALSO EXTENSION : TC-ECHO ; CREATE TC-OUT 32 ALLOT TASK-SNAPSHO
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1763).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1780).
 
 <a id="w-455854454e53494f4e3a5441534b2d574149542d43414e43454c4c4544"></a>
 
@@ -8209,7 +8368,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-WAIT-CANCELLED .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1813).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1830).
 
 <a id="w-455854454e53494f4e3a5441534b2d574149542d434c4f434b"></a>
 
@@ -8241,7 +8400,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-WAIT-CLOCK .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1797).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1814).
 
 <a id="w-455854454e53494f4e3a5441534b2d574149542d4556454e542d43454c4c53"></a>
 
@@ -8273,7 +8432,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-WAIT-EVENT-CELLS .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1778).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1795).
 
 <a id="w-455854454e53494f4e3a5441534b2d574149542d45585049524544"></a>
 
@@ -8305,7 +8464,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-WAIT-EXPIRED .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1812).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1829).
 
 <a id="w-455854454e53494f4e3a5441534b2d574149542d484f53542d4641494c4544"></a>
 
@@ -8337,7 +8496,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-WAIT-HOST-FAILED .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1815).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1832).
 
 <a id="w-455854454e53494f4e3a5441534b2d574149542d494e505554"></a>
 
@@ -8369,7 +8528,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-WAIT-INPUT .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1794).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1811).
 
 <a id="w-455854454e53494f4e3a5441534b2d574149542d494e544552525550544544"></a>
 
@@ -8401,7 +8560,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-WAIT-INTERRUPTED .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1814).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1831).
 
 <a id="w-455854454e53494f4e3a5441534b2d574149542d494f"></a>
 
@@ -8433,7 +8592,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-WAIT-IO .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1795).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1812).
 
 <a id="w-455854454e53494f4e3a5441534b2d574149542d4d414e59"></a>
 
@@ -8465,7 +8624,7 @@ REQUIRE-EXTENSION ALSO EXTENSION CREATE TC-TARGET 4 , 0 , 0 , 0 , 42 , CREATE TC
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1767).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1784).
 
 <a id="w-455854454e53494f4e3a5441534b2d574149542d5041494e54"></a>
 
@@ -8497,7 +8656,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-WAIT-PAINT .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1798).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1815).
 
 <a id="w-455854454e53494f4e3a5441534b2d574149542d5441524745542d43454c4c53"></a>
 
@@ -8529,7 +8688,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-WAIT-TARGET-CELLS .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1777).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1794).
 
 <a id="w-455854454e53494f4e3a5441534b2d574149542d5441534b"></a>
 
@@ -8561,7 +8720,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-WAIT-TASK .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1796).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1813).
 
 <a id="w-455854454e53494f4e3a5445524d2d414c542d53435245454e"></a>
 
@@ -8599,7 +8758,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TERM-ALT-SCREEN . PREVIOUS
 1 CONSTANT TERM-ALT-SCREEN
 ```
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1407).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1424).
 
 <a id="w-455854454e53494f4e3a5445524d2d484944452d435552534f52"></a>
 
@@ -8637,7 +8796,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TERM-HIDE-CURSOR . PREVIOUS
 4 CONSTANT TERM-HIDE-CURSOR
 ```
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1409).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1426).
 
 <a id="w-455854454e53494f4e3a5445524d2d4d4f444521"></a>
 
@@ -8669,7 +8828,7 @@ REQUIRE-EXTENSION ALSO EXTENSION 0 TERM-MODE! . PREVIOUS
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1403).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1420).
 
 <a id="w-455854454e53494f4e3a5445524d2d4d4f444540"></a>
 
@@ -8701,7 +8860,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TERM-MODE@ . PREVIOUS
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1404).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1421).
 
 <a id="w-455854454e53494f4e3a5445524d2d4d4f555345"></a>
 
@@ -8739,7 +8898,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TERM-MOUSE . PREVIOUS
 8 CONSTANT TERM-MOUSE
 ```
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1410).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1427).
 
 <a id="w-455854454e53494f4e3a5445524d2d5041535445"></a>
 
@@ -8777,7 +8936,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TERM-PASTE . PREVIOUS
 2 CONSTANT TERM-PASTE
 ```
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1408).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1425).
 
 <a id="w-455854454e53494f4e3a574149542d46494c4553"></a>
 
@@ -8944,6 +9103,2556 @@ REQUIRE-EXTENSION ALSO EXTENSION S" abc" X-GRAPHEME-LAST . PREVIOUS
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
 
 出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1394).
+
+<a id="w-455854454e53494f4e3a5a49502d414444"></a>
+
+### ` ZIP-ADD `
+
+` ( addr u1 c-addr u2 zip -- ior ) `
+
+addrからのu1バイトを、名前c-addr u2の項目として加えます。小さくなる時だけ圧縮し、現地時刻を付けます。名前は/で区切ったUTF-8の相対パスです。空の名前、NUL・バックスラッシュ・..の部分を含む名前、/で始まる名前はZIP-E-NAMEです。/で終わる名前はディレクトリになり、u1は0でなければなりません。項目やバイトが多すぎればZIP-E-LIMITです。これらとALLOCATEの失敗では何も書いておらず、zipを続けて使えます。書込みに失敗すると、この呼出しと以後のZIP-ADD、ZIP-CLOSEが同じiorを返します。同じ名前を2度加えても拒みません。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+Add an entry named c-addr u2 with the u1 bytes at addr, compressed when that makes it smaller, with the local time. The name is a relative UTF-8 path with / between its parts; one that is empty, has a NUL, a backslash or a .. part, or starts with / gives ZIP-E-NAME. A name that ends in / makes a directory and needs u1 = 0. Too many entries or bytes give ZIP-E-LIMIT. After these, and after an error of ALLOCATE, nothing was written and the zip can be used further; after an error in writing, this and later calls and ZIP-CLOSE give that error. The same name twice is not refused.
+
+</details>
+
+worker: 定義による（depends on definition）。投入時に定義と到達する命令を検査する。
+
+種別：file library.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+関連説明：[9. 圧縮データと ZIP ファイル](EXTENSION.ja.md#9-圧縮データと-zip-ファイル), [作る](EXTENSION.ja.md#作る).
+
+使用例
+
+```forth
+REQUIRE-EXTENSION ALSO EXTENSION
+S" word-reference-demo.zip" ZIP-CREATE THROW CONSTANT OUT-ZIP
+S" hello" S" hello.txt" OUT-ZIP ZIP-ADD THROW
+OUT-ZIP ZIP-CLOSE THROW
+S" word-reference-demo.zip" DELETE-FILE THROW PREVIOUS
+```
+
+注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。 番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+: ZIP-ADD { addr u c-addr u2 zip -- ior }
+   zip TRUE (ZIP-CHECK)  addr u (ZIP-AREA)  c-addr u2 (ZIP-AREA)
+   zip (ZIP-FAILED) @ ?DUP IF EXIT THEN
+   u c-addr u2 zip (ZIP-REFUSED) ?DUP IF EXIT THEN
+   addr u c-addr u2 zip ['] (ZIP-PREPARE) CATCH DUP IF >R 2DROP 2DROP DROP R> ELSE
+      DROP addr zip ['] (ZIP-STORE) zip (ZIP-WRITE) DUP IF NIP NIP THEN
+   THEN
+   zip (ZIP-TEMP) (ZIP-DROP)  (ZIP-IOR) ;
+```
+
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1405).
+
+<a id="w-455854454e53494f4e3a5a49502d434c4f5345"></a>
+
+### ` ZIP-CLOSE `
+
+` ( zip -- ior ) `
+
+ZIPを閉じてメモリーを返します。ZIP-CREATEで作ったものは、先に一覧を書きます。iorが0でなくても、zipはもう使えません。その時、新しいファイルは未完成のまま残り、削除されません。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+Close a ZIP and free its memory; for one made by ZIP-CREATE, first write its directory. The zip is gone even when ior is not 0; a new file is then not complete and is not deleted.
+
+</details>
+
+worker: 定義による（depends on definition）。投入時に定義と到達する命令を検査する。
+
+種別：file library.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+関連説明：[9. 圧縮データと ZIP ファイル](EXTENSION.ja.md#9-圧縮データと-zip-ファイル), [作る](EXTENSION.ja.md#作る).
+
+使用例
+
+```forth
+REQUIRE-EXTENSION ALSO EXTENSION
+S" word-reference-demo.zip" ZIP-CREATE THROW CONSTANT OUT-ZIP
+S" hello" S" hello.txt" OUT-ZIP ZIP-ADD THROW
+OUT-ZIP ZIP-CLOSE THROW
+S" word-reference-demo.zip" DELETE-FILE THROW PREVIOUS
+```
+
+注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+: ZIP-CLOSE { zip | ior -- ior }
+   zip (ZIP-OPEN?)
+   zip (ZIP-WRITING) @ IF
+      zip (ZIP-FAILED) @ TO ior
+      ior 0= IF zip ['] (ZIP-FINISH) zip (ZIP-WRITE) DUP IF NIP THEN TO ior THEN
+   THEN
+   zip (ZIP-RELEASE)  ior ?DUP IF NIP THEN  (ZIP-IOR) ;
+```
+
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1406).
+
+<a id="w-455854454e53494f4e3a5a49502d434f554e54"></a>
+
+### ` ZIP-COUNT `
+
+` ( zip -- n ) `
+
+読むために開いたZIPの項目数を返します。項目の番号は0からです。このようなzipでない値は-24をTHROWします。ほかのZIPの語も同じです。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+The number of entries of a ZIP open for reading, numbered from 0. A value that is not such a zip throws -24, here and in the other ZIP words.
+
+</details>
+
+worker: 定義による（depends on definition）。投入時に定義と到達する命令を検査する。
+
+種別：file library.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+関連説明：[9. 圧縮データと ZIP ファイル](EXTENSION.ja.md#9-圧縮データと-zip-ファイル).
+
+使用例
+
+```forth
+REQUIRE-EXTENSION ALSO EXTENSION
+S" word-reference-demo.zip" ZIP-CREATE THROW CONSTANT OUT-ZIP
+S" hello" S" hello.txt" OUT-ZIP ZIP-ADD THROW
+OUT-ZIP ZIP-CLOSE THROW
+S" word-reference-demo.zip" ZIP-OPEN THROW CONSTANT IN-ZIP
+IN-ZIP ZIP-COUNT .
+IN-ZIP ZIP-CLOSE THROW
+S" word-reference-demo.zip" DELETE-FILE THROW PREVIOUS
+```
+
+注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+: ZIP-COUNT ( zip -- n )   DUP FALSE (ZIP-CHECK) (ZIP-ENTRIES) @ ;
+```
+
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1399).
+
+<a id="w-455854454e53494f4e3a5a49502d435245415445"></a>
+
+### ` ZIP-CREATE `
+
+` ( c-addr u -- zip ior ) `
+
+ZIP-ADDで項目を加える新しいZIPファイルを作ります。CREATE-FILEと同じく、同名のファイルは空になります。ZIP-CLOSEが成功して初めてZIPになります。安全に置き換えるには、別の名前で作ってからRENAME-FILEを使います。失敗時は0とiorです。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+Make a new ZIP file for ZIP-ADD; like CREATE-FILE it empties a file of that name. It is a ZIP only once ZIP-CLOSE has succeeded: to replace a file safely, make another and use RENAME-FILE. Errors give 0 and the ior.
+
+</details>
+
+worker: 定義による（depends on definition）。投入時に定義と到達する命令を検査する。
+
+種別：file library.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+関連説明：[9. 圧縮データと ZIP ファイル](EXTENSION.ja.md#9-圧縮データと-zip-ファイル), [制限とエラー](EXTENSION.ja.md#制限とエラー).
+
+使用例
+
+```forth
+REQUIRE-EXTENSION ALSO EXTENSION
+S" word-reference-demo.zip" ZIP-CREATE THROW CONSTANT OUT-ZIP
+S" hello" S" hello.txt" OUT-ZIP ZIP-ADD THROW
+OUT-ZIP ZIP-CLOSE THROW
+S" word-reference-demo.zip" DELETE-FILE THROW PREVIOUS
+```
+
+注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。 番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+: ZIP-CREATE ( c-addr u -- zip ior )
+   W/O BIN CREATE-FILE ?DUP IF NIP 0 SWAP EXIT THEN  TRUE (ZIP-START) ;
+```
+
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1404).
+
+<a id="w-455854454e53494f4e3a5a49502d452d44415441"></a>
+
+### ` ZIP-E-DATA `
+
+` ( -- ior ) `
+
+-322です。圧縮データが壊れているか、長さまたはCRC-32が合いません。INFLATEも返します。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+-322: compressed data is damaged, or its size or CRC-32 is wrong; INFLATE gives it too.
+
+</details>
+
+worker: 許可。入口の静的到達検査・最適化後Op検査を通る必要がある。
+
+種別：library.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+関連説明：[9. 圧縮データと ZIP ファイル](EXTENSION.ja.md#9-圧縮データと-zip-ファイル), [読む](EXTENSION.ja.md#読む), [制限とエラー](EXTENSION.ja.md#制限とエラー).
+
+使用例
+
+```forth
+REQUIRE-EXTENSION ALSO EXTENSION ZIP-E-DATA . PREVIOUS
+```
+
+注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+-322 CONSTANT ZIP-E-DATA
+```
+
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1409).
+
+<a id="w-455854454e53494f4e3a5a49502d452d464f524d4154"></a>
+
+### ` ZIP-E-FORMAT `
+
+` ( -- ior ) `
+
+-320です。ZIPファイルではないか、一覧または見出しが壊れています。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+-320: not a ZIP file, or its directory or a header is damaged.
+
+</details>
+
+worker: 許可。入口の静的到達検査・最適化後Op検査を通る必要がある。
+
+種別：library.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+関連説明：[9. 圧縮データと ZIP ファイル](EXTENSION.ja.md#9-圧縮データと-zip-ファイル), [制限とエラー](EXTENSION.ja.md#制限とエラー).
+
+使用例
+
+```forth
+REQUIRE-EXTENSION ALSO EXTENSION ZIP-E-FORMAT . PREVIOUS
+```
+
+注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+-320 CONSTANT ZIP-E-FORMAT
+```
+
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1407).
+
+<a id="w-455854454e53494f4e3a5a49502d452d4c494d4954"></a>
+
+### ` ZIP-E-LIMIT `
+
+` ( -- ior ) `
+
+-323です。項目数またはバイト数が、ZIP64なしのZIPの上限を超えます。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+-323: more entries or bytes than a ZIP without ZIP64 can hold.
+
+</details>
+
+worker: 許可。入口の静的到達検査・最適化後Op検査を通る必要がある。
+
+種別：library.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+関連説明：[9. 圧縮データと ZIP ファイル](EXTENSION.ja.md#9-圧縮データと-zip-ファイル), [作る](EXTENSION.ja.md#作る), [制限とエラー](EXTENSION.ja.md#制限とエラー).
+
+使用例
+
+```forth
+REQUIRE-EXTENSION ALSO EXTENSION ZIP-E-LIMIT . PREVIOUS
+```
+
+注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+-323 CONSTANT ZIP-E-LIMIT
+```
+
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1410).
+
+<a id="w-455854454e53494f4e3a5a49502d452d4e414d45"></a>
+
+### ` ZIP-E-NAME `
+
+` ( -- ior ) `
+
+-324です。新しい項目に使えない名前です。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+-324: a name that cannot be used for a new entry.
+
+</details>
+
+worker: 許可。入口の静的到達検査・最適化後Op検査を通る必要がある。
+
+種別：library.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+関連説明：[9. 圧縮データと ZIP ファイル](EXTENSION.ja.md#9-圧縮データと-zip-ファイル), [作る](EXTENSION.ja.md#作る), [制限とエラー](EXTENSION.ja.md#制限とエラー).
+
+使用例
+
+```forth
+REQUIRE-EXTENSION ALSO EXTENSION ZIP-E-NAME . PREVIOUS
+```
+
+注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+-324 CONSTANT ZIP-E-NAME
+```
+
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1411).
+
+<a id="w-455854454e53494f4e3a5a49502d452d554e535550504f52544544"></a>
+
+### ` ZIP-E-UNSUPPORTED `
+
+` ( -- ior ) `
+
+-321です。ZIP64、分割されたZIP、暗号化、無圧縮とdeflate以外の圧縮方式を表します。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+-321: ZIP64, a split ZIP, encryption, or a compression method other than stored and deflated.
+
+</details>
+
+worker: 許可。入口の静的到達検査・最適化後Op検査を通る必要がある。
+
+種別：library.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+関連説明：[9. 圧縮データと ZIP ファイル](EXTENSION.ja.md#9-圧縮データと-zip-ファイル), [制限とエラー](EXTENSION.ja.md#制限とエラー).
+
+使用例
+
+```forth
+REQUIRE-EXTENSION ALSO EXTENSION ZIP-E-UNSUPPORTED . PREVIOUS
+```
+
+注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+-321 CONSTANT ZIP-E-UNSUPPORTED
+```
+
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1408).
+
+<a id="w-455854454e53494f4e3a5a49502d46494e44"></a>
+
+### ` ZIP-FIND `
+
+` ( c-addr u zip -- i true | false ) `
+
+名前がc-addr uと完全に一致する最初の項目を探します。大文字と小文字は区別します。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+Find the first entry whose name is exactly c-addr u; upper and lower case differ.
+
+</details>
+
+worker: 定義による（depends on definition）。投入時に定義と到達する命令を検査する。
+
+種別：file library.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+関連説明：[9. 圧縮データと ZIP ファイル](EXTENSION.ja.md#9-圧縮データと-zip-ファイル).
+
+使用例
+
+```forth
+REQUIRE-EXTENSION ALSO EXTENSION
+S" word-reference-demo.zip" ZIP-CREATE THROW CONSTANT OUT-ZIP
+S" hello" S" hello.txt" OUT-ZIP ZIP-ADD THROW
+OUT-ZIP ZIP-CLOSE THROW
+S" word-reference-demo.zip" ZIP-OPEN THROW CONSTANT IN-ZIP
+S" hello.txt" IN-ZIP ZIP-FIND . .
+S" missing" IN-ZIP ZIP-FIND .
+IN-ZIP ZIP-CLOSE THROW
+S" word-reference-demo.zip" DELETE-FILE THROW PREVIOUS
+```
+
+注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+: ZIP-FIND { c-addr u zip -- i true | false }
+   zip ZIP-COUNT 0 ?DO
+      I zip ZIP-NAME c-addr u COMPARE 0= IF I TRUE UNLOOP EXIT THEN
+   LOOP FALSE ;
+```
+
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1402).
+
+<a id="w-455854454e53494f4e3a5a49502d4e414d45"></a>
+
+### ` ZIP-NAME `
+
+` ( i zip -- c-addr u ) `
+
+項目の名前を、ファイルにあるバイト列のまま返します。ZIP-CLOSEまで有効で、書き換えてはいけません。/で終わる名前はディレクトリです。この名前でファイルを作るプログラムは、絶対パスと..の部分を自分で拒む必要があります。範囲外のiは-24をTHROWします。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+The name of an entry, as the bytes in the file; it stays until ZIP-CLOSE and must not be changed. A name that ends in / is a directory. A program that makes files with these names must itself refuse absolute paths and .. parts. An i out of range throws -24.
+
+</details>
+
+worker: 定義による（depends on definition）。投入時に定義と到達する命令を検査する。
+
+種別：file library.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+関連説明：[9. 圧縮データと ZIP ファイル](EXTENSION.ja.md#9-圧縮データと-zip-ファイル).
+
+使用例
+
+```forth
+REQUIRE-EXTENSION ALSO EXTENSION
+S" word-reference-demo.zip" ZIP-CREATE THROW CONSTANT OUT-ZIP
+S" hello" S" hello.txt" OUT-ZIP ZIP-ADD THROW
+OUT-ZIP ZIP-CLOSE THROW
+S" word-reference-demo.zip" ZIP-OPEN THROW CONSTANT IN-ZIP
+0 IN-ZIP ZIP-NAME TYPE
+IN-ZIP ZIP-CLOSE THROW
+S" word-reference-demo.zip" DELETE-FILE THROW PREVIOUS
+```
+
+注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+: ZIP-NAME ( i zip -- c-addr u )   (ZIP-ENTRY) DUP 46 + SWAP 28 + W@ ;
+```
+
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1400).
+
+<a id="w-455854454e53494f4e3a5a49502d4f50454e"></a>
+
+### ` ZIP-OPEN `
+
+` ( c-addr u -- zip ior ) `
+
+ZIPファイルを読むために開き、一覧を検査します。使い終えたらZIP-CLOSEで閉じます。失敗時は0とiorです。iorはファイルやALLOCATEのもの、ZIP-E-FORMAT、ZIP-E-UNSUPPORTED（ZIP64・分割）のどれかです。先頭に別のデータが付いたZIPは読みません。開いたzipは、SAVEして読み直した後には使えません。実行の上限（EXEC-LIMITED）でZIP-OPENが打ち切られると、ファイルは開いたまま、メモリーも使ったままになります。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+Open a ZIP file for reading and check its directory; close it with ZIP-CLOSE. Errors give 0 and an ior: that of the file or of ALLOCATE, ZIP-E-FORMAT, or ZIP-E-UNSUPPORTED (ZIP64 or split). A ZIP with other data in front of it is not read. An open zip cannot be used after SAVE and reload. A step limit (EXEC-LIMITED) that ends ZIP-OPEN leaves its file open and its memory in use.
+
+</details>
+
+worker: 定義による（depends on definition）。投入時に定義と到達する命令を検査する。
+
+種別：file library.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+関連説明：[9. 圧縮データと ZIP ファイル](EXTENSION.ja.md#9-圧縮データと-zip-ファイル), [制限とエラー](EXTENSION.ja.md#制限とエラー).
+
+使用例
+
+```forth
+REQUIRE-EXTENSION ALSO EXTENSION
+S" word-reference-demo.zip" ZIP-CREATE THROW CONSTANT OUT-ZIP
+S" hello" S" hello.txt" OUT-ZIP ZIP-ADD THROW
+OUT-ZIP ZIP-CLOSE THROW
+S" word-reference-demo.zip" ZIP-OPEN THROW CONSTANT IN-ZIP
+IN-ZIP ZIP-COUNT .
+IN-ZIP ZIP-CLOSE THROW
+S" word-reference-demo.zip" DELETE-FILE THROW PREVIOUS
+```
+
+注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。 番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+: ZIP-OPEN ( c-addr u -- zip ior )
+   R/O BIN OPEN-FILE ?DUP IF NIP 0 SWAP EXIT THEN
+   FALSE (ZIP-START) ?DUP IF EXIT THEN
+   DUP ['] (ZIP-LIST) CATCH ?DUP IF NIP SWAP (ZIP-RELEASE) DROP (ZIP-IOR) 0 SWAP ELSE 0 THEN ;
+```
+
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1398).
+
+<a id="w-455854454e53494f4e3a5a49502d52454144"></a>
+
+### ` ZIP-READ `
+
+` ( addr u1 i zip -- u2 ior ) `
+
+項目をaddrへ展開し、長さとCRC-32を確かめます。u2は項目の長さです。u1がZIP-SIZEより小さければ0とERANGE（-546）を返し、addrは変えません。ほかの失敗も0とiorです。iorはZIP-E-FORMAT、ZIP-E-UNSUPPORTED（暗号化、ZIP64、無圧縮とdeflate以外の方式）、ZIP-E-DATA（破損。addrの中身は不定）、ファイルのもの、圧縮データ用のメモリーのもののどれかです。失敗の後も、ほかの項目は読めます。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+Decompress an entry to addr and check its size and CRC-32; u2 is its size. If u1 is less than ZIP-SIZE the result is 0 and ERANGE (-546) and addr is unchanged. Other errors give 0 and an ior: ZIP-E-FORMAT, ZIP-E-UNSUPPORTED (encrypted, ZIP64, or a method other than stored and deflated), ZIP-E-DATA (damaged; addr is then undefined), or that of the file or of the memory for the compressed data. Other entries can still be read.
+
+</details>
+
+worker: 定義による（depends on definition）。投入時に定義と到達する命令を検査する。
+
+種別：file library.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+関連説明：[9. 圧縮データと ZIP ファイル](EXTENSION.ja.md#9-圧縮データと-zip-ファイル).
+
+使用例
+
+```forth
+REQUIRE-EXTENSION ALSO EXTENSION
+S" word-reference-demo.zip" ZIP-CREATE THROW CONSTANT OUT-ZIP
+S" hello" S" hello.txt" OUT-ZIP ZIP-ADD THROW
+OUT-ZIP ZIP-CLOSE THROW
+S" word-reference-demo.zip" ZIP-OPEN THROW CONSTANT IN-ZIP
+CREATE ENTRY-BUF 64 ALLOT
+ENTRY-BUF 64 0 IN-ZIP ZIP-READ THROW ENTRY-BUF SWAP TYPE
+IN-ZIP ZIP-CLOSE THROW
+S" word-reference-demo.zip" DELETE-FILE THROW PREVIOUS
+```
+
+注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。 番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+: ZIP-READ { addr u i zip | entry -- u2 ior }
+   i zip (ZIP-ENTRY) TO entry  addr u (ZIP-AREA)
+   entry ['] (ZIP-SUPPORTED) CATCH ?DUP IF NIP 0 SWAP EXIT THEN
+   u entry 24 + L@ < IF 0 -546 EXIT THEN
+   addr entry zip ['] (ZIP-FETCH) CATCH DUP IF >R 2DROP DROP R> THEN
+   zip (ZIP-TEMP) (ZIP-DROP)
+   (ZIP-IOR) DUP IF 0 ELSE entry 24 + L@ THEN SWAP ;
+```
+
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1403).
+
+<a id="w-455854454e53494f4e3a5a49502d53495a45"></a>
+
+### ` ZIP-SIZE `
+
+` ( i zip -- u ) `
+
+項目の展開後のバイト数を、ZIPの一覧にある値で返します。範囲外のiは-24をTHROWします。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+The size in bytes of an entry once it is decompressed, as the directory of the ZIP gives it. An i out of range throws -24.
+
+</details>
+
+worker: 定義による（depends on definition）。投入時に定義と到達する命令を検査する。
+
+種別：file library.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+関連説明：[9. 圧縮データと ZIP ファイル](EXTENSION.ja.md#9-圧縮データと-zip-ファイル), [読む](EXTENSION.ja.md#読む).
+
+使用例
+
+```forth
+REQUIRE-EXTENSION ALSO EXTENSION
+S" word-reference-demo.zip" ZIP-CREATE THROW CONSTANT OUT-ZIP
+S" hello" S" hello.txt" OUT-ZIP ZIP-ADD THROW
+OUT-ZIP ZIP-CLOSE THROW
+S" word-reference-demo.zip" ZIP-OPEN THROW CONSTANT IN-ZIP
+0 IN-ZIP ZIP-SIZE .
+IN-ZIP ZIP-CLOSE THROW
+S" word-reference-demo.zip" DELETE-FILE THROW PREVIOUS
+```
+
+注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+: ZIP-SIZE ( i zip -- u )   (ZIP-ENTRY) 24 + L@ ;
+```
+
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1401).
+
+<a id="w-455854454e53494f4e3a282f5a495029"></a>
+
+### ` (/ZIP) `
+
+` ( -- x ) `
+
+zipの値が指す構造のバイト数です。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+Size in bytes of the structure a zip value points to.
+
+</details>
+
+worker: 定義による（depends on definition）。投入時に定義と到達する命令を検査する。
+
+種別：private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+使用例
+
+```forth
+REQUIRE-EXTENSION ALSO EXTENSION (/ZIP) . PREVIOUS
+```
+
+注意：内部処理です。通常は対応する公開語を使い、内部状態や呼出規約に依存しないでください。 対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+BEGIN-STRUCTURE (/ZIP)
+```
+
+出典：[src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d414c4c4f5429"></a>
+
+### ` (ZIP-ALLOT) `
+
+` ( u field -- addr ) `
+
+欄に残るメモリーを返してから、uバイト（最小1）を確保し、番地を欄に入れて返します。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+A step limit is not caught, so the memory of an operation it ended may still be there.
+
+</details>
+
+worker: 定義による（depends on definition）。投入時に定義と到達する命令を検査する。
+
+種別：private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+内部補助語の定義です。単独での呼出例ではありません。
+
+使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
+
+```forth
+: (ZIP-ALLOT) ( u field -- addr )   DUP (ZIP-DROP) >R 1 MAX ALLOCATE THROW DUP R> ! ;
+```
+
+[使用例の文脈](../src/extension/zip.fs#L64)
+
+注意：内部処理です。通常は対応する公開語を使い、内部状態や呼出規約に依存しないでください。 対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+: (ZIP-ALLOT) ( u field -- addr )   DUP (ZIP-DROP) >R 1 MAX ALLOCATE THROW DUP R> ! ;
+```
+
+出典：[src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d4152454129"></a>
+
+### ` (ZIP-AREA) `
+
+` ( addr u -- ) `
+
+領域の両端を読んで、使えることを先に確かめます。負の長さと不正な領域は-9をTHROWします。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+The addresses of an area, checked before anything is done: -9 as a memory word throws.
+
+</details>
+
+worker: 定義による（depends on definition）。投入時に定義と到達する命令を検査する。
+
+種別：private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+内部補助語の定義です。単独での呼出例ではありません。
+
+使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
+
+```forth
+: (ZIP-AREA) ( addr u -- )
+   DUP 0< IF -9 THROW THEN
+   DUP IF OVER C@ DROP + 1- C@ DROP ELSE 2DROP THEN ;
+```
+
+[使用例の文脈](../src/extension/zip.fs#L31)
+
+注意：内部処理です。通常は対応する公開語を使い、内部状態や呼出規約に依存しないでください。 対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+: (ZIP-AREA) ( addr u -- )
+   DUP 0< IF -9 THROW THEN
+   DUP IF OVER C@ DROP + 1- C@ DROP ELSE 2DROP THEN ;
+```
+
+出典：[src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d41534349493f29"></a>
+
+### ` (ZIP-ASCII?) `
+
+` ( c-addr u -- flag ) `
+
+文字列がASCIIだけかを返します。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+Internal library operation. Its exact implementation is reproduced below; it is not a stable public interface.
+
+</details>
+
+worker: 定義による（depends on definition）。投入時に定義と到達する命令を検査する。
+
+種別：private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+内部補助語の定義です。単独での呼出例ではありません。
+
+使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
+
+```forth
+: (ZIP-ASCII?) ( c-addr u -- flag )
+   BOUNDS ?DO I C@ 127 > IF FALSE UNLOOP EXIT THEN LOOP TRUE ;
+```
+
+[使用例の文脈](../src/extension/zip.fs#L185)
+
+注意：内部処理です。通常は対応する公開語を使い、内部状態や呼出規約に依存しないでください。 対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+: (ZIP-ASCII?) ( c-addr u -- flag )
+   BOUNDS ?DO I C@ 127 > IF FALSE UNLOOP EXIT THEN LOOP TRUE ;
+```
+
+出典：[src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d434845434b29"></a>
+
+### ` (ZIP-CHECK) `
+
+` ( zip writing -- ) `
+
+開いたzipであり、読込み用・書出し用の種類がwritingと合うことを確かめます。違えば-24をTHROWします。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+Internal library operation. Its exact implementation is reproduced below; it is not a stable public interface.
+
+</details>
+
+worker: 定義による（depends on definition）。投入時に定義と到達する命令を検査する。
+
+種別：private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+内部補助語の定義です。単独での呼出例ではありません。
+
+使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
+
+```forth
+: (ZIP-CHECK) ( zip writing -- )
+   OVER (ZIP-OPEN?)  SWAP (ZIP-WRITING) @ <> IF -24 THROW THEN ;
+```
+
+[使用例の文脈](../src/extension/zip.fs#L27)
+
+注意：内部処理です。通常は対応する公開語を使い、内部状態や呼出規約に依存しないでください。 対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+: (ZIP-CHECK) ( zip writing -- )
+   OVER (ZIP-OPEN?)  SWAP (ZIP-WRITING) @ <> IF -24 THROW THEN ;
+```
+
+出典：[src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d44495229"></a>
+
+### ` (ZIP-DIR) `
+
+` ( struct -- field-addr ) `
+
+メモリーに置いた一覧の番地を持つ欄です。なければ0です。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+Field with the address of the central directory in memory, or zero.
+
+</details>
+
+worker: 許可。入口の静的到達検査・最適化後Op検査を通る必要がある。
+
+種別：private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+内部補助語の定義です。単独での呼出例ではありません。
+
+使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
+
+```forth
+FIELD: (ZIP-DIR)
+```
+
+[使用例の文脈](../src/extension/zip.fs#L11)
+
+注意：内部処理です。通常は対応する公開語を使い、内部状態や呼出規約に依存しないでください。 対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+FIELD: (ZIP-DIR)
+```
+
+出典：[src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d444f545329"></a>
+
+### ` (ZIP-DOTS) `
+
+` ( start end -- flag ) `
+
+名前の一部分が..と等しいかを返します。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+Internal library operation. Its exact implementation is reproduced below; it is not a stable public interface.
+
+</details>
+
+worker: 定義による（depends on definition）。投入時に定義と到達する命令を検査する。
+
+種別：private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+内部補助語の定義です。単独での呼出例ではありません。
+
+使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
+
+```forth
+: (ZIP-DOTS) ( start end -- flag )   OVER - S" .." COMPARE 0= ;
+```
+
+[使用例の文脈](../src/extension/zip.fs#L165)
+
+注意：内部処理です。通常は対応する公開語を使い、内部状態や呼出規約に依存しないでください。 対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+: (ZIP-DOTS) ( start end -- flag )   OVER - S" .." COMPARE 0= ;
+```
+
+出典：[src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d44524f5029"></a>
+
+### ` (ZIP-DROP) `
+
+` ( field -- ) `
+
+欄を0にしてから、そこにあったメモリーを返します。途中で打ち切られても、解放済みの番地が欄に残りません。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+A step limit may end any word here at any place, so a field never holds memory that has been freed: at worst some is not given back.
+
+</details>
+
+worker: 定義による（depends on definition）。投入時に定義と到達する命令を検査する。
+
+種別：private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+内部補助語の定義です。単独での呼出例ではありません。
+
+使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
+
+```forth
+: (ZIP-DROP) ( field -- )   DUP @ 0 ROT ! ?DUP IF FREE DROP THEN ;
+```
+
+[使用例の文脈](../src/extension/zip.fs#L42)
+
+注意：内部処理です。通常は対応する公開語を使い、内部状態や呼出規約に依存しないでください。 対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+: (ZIP-DROP) ( field -- )   DUP @ 0 ROT ! ?DUP IF FREE DROP THEN ;
+```
+
+出典：[src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d454e4429"></a>
+
+### ` (ZIP-END) `
+
+` ( struct -- field-addr ) `
+
+読込み用：一覧が始まるファイル内の位置を持つ欄です。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+Reading: field with the position in the file where the central directory starts.
+
+</details>
+
+worker: 許可。入口の静的到達検査・最適化後Op検査を通る必要がある。
+
+種別：private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+内部補助語の定義です。単独での呼出例ではありません。
+
+使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
+
+```forth
+FIELD: (ZIP-END)
+```
+
+[使用例の文脈](../src/extension/zip.fs#L13)
+
+注意：内部処理です。通常は対応する公開語を使い、内部状態や呼出規約に依存しないでください。 対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+FIELD: (ZIP-END)
+```
+
+出典：[src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d454e545249455329"></a>
+
+### ` (ZIP-ENTRIES) `
+
+` ( struct -- field-addr ) `
+
+項目の数を持つ欄です。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+Field with the number of entries.
+
+</details>
+
+worker: 許可。入口の静的到達検査・最適化後Op検査を通る必要がある。
+
+種別：private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+内部補助語の定義です。単独での呼出例ではありません。
+
+使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
+
+```forth
+FIELD: (ZIP-ENTRIES)
+```
+
+[使用例の文脈](../src/extension/zip.fs#L10)
+
+注意：内部処理です。通常は対応する公開語を使い、内部状態や呼出規約に依存しないでください。 対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+FIELD: (ZIP-ENTRIES)
+```
+
+出典：[src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d454e54525929"></a>
+
+### ` (ZIP-ENTRY) `
+
+` ( i zip -- entry ) `
+
+番号iの項目の、一覧の中の番地を返します。範囲外は-24をTHROWします。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+Internal library operation. Its exact implementation is reproduced below; it is not a stable public interface.
+
+</details>
+
+worker: 定義による（depends on definition）。投入時に定義と到達する命令を検査する。
+
+種別：private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+内部補助語の定義です。単独での呼出例ではありません。
+
+使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
+
+```forth
+: (ZIP-ENTRY) ( i zip -- entry )
+   2DUP ZIP-COUNT U< 0= IF -24 THROW THEN  (ZIP-TABLE) @ SWAP CELLS + @ ;
+```
+
+[使用例の文脈](../src/extension/zip.fs#L111)
+
+注意：内部処理です。通常は対応する公開語を使い、内部状態や呼出規約に依存しないでください。 対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+: (ZIP-ENTRY) ( i zip -- entry )
+   2DUP ZIP-COUNT U< 0= IF -24 THROW THEN  (ZIP-TABLE) @ SWAP CELLS + @ ;
+```
+
+出典：[src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d4641494c454429"></a>
+
+### ` (ZIP-FAILED) `
+
+` ( struct -- field-addr ) `
+
+書出し用：失敗した書込みのエラーを持つ欄です。なければ0です。失敗の後は何も書きません。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+Writing: field with the error of a failed write, or zero; nothing is written after a failure.
+
+</details>
+
+worker: 許可。入口の静的到達検査・最適化後Op検査を通る必要がある。
+
+種別：private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+内部補助語の定義です。単独での呼出例ではありません。
+
+使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
+
+```forth
+FIELD: (ZIP-FAILED)
+```
+
+[使用例の文脈](../src/extension/zip.fs#L18)
+
+注意：内部処理です。通常は対応する公開語を使い、内部状態や呼出規約に依存しないでください。 対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+FIELD: (ZIP-FAILED)
+```
+
+出典：[src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d464554434829"></a>
+
+### ` (ZIP-FETCH) `
+
+` { addr entry zip | pos packed size -- } `
+
+項目のデータをaddrへ写すか展開し、長さとCRC-32を確かめます。合わなければZIP-E-DATAをTHROWします。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+Internal library operation. Its exact implementation is reproduced below; it is not a stable public interface.
+
+</details>
+
+worker: 定義による（depends on definition）。投入時に定義と到達する命令を検査する。
+
+種別：private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+内部補助語の定義です。単独での呼出例ではありません。
+
+使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
+
+```forth
+: (ZIP-FETCH) { addr entry zip | pos packed size -- }
+   entry zip (ZIP-PLACE) TO pos  entry 20 + L@ TO packed  entry 24 + L@ TO size
+   entry 10 + W@ IF
+      packed zip (ZIP-TEMP) (ZIP-ALLOT) packed pos zip (ZIP-GET)
+      zip (ZIP-TEMP) @ packed addr size INFLATE
+      \ More data than the directory says is damage too.
+      DUP -546 = IF DROP ZIP-E-DATA THEN THROW
+      size <> IF ZIP-E-DATA THROW THEN
+   ELSE
+      packed size <> IF ZIP-E-DATA THROW THEN
+      addr size pos zip (ZIP-GET)
+   THEN
+   0 addr size CRC32 entry 16 + L@ <> IF ZIP-E-DATA THROW THEN ;
+```
+
+[使用例の文脈](../src/extension/zip.fs#L138)
+
+注意：内部処理です。通常は対応する公開語を使い、内部状態や呼出規約に依存しないでください。 対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+: (ZIP-FETCH) { addr entry zip | pos packed size -- }
+   entry zip (ZIP-PLACE) TO pos  entry 20 + L@ TO packed  entry 24 + L@ TO size
+   entry 10 + W@ IF
+      packed zip (ZIP-TEMP) (ZIP-ALLOT) packed pos zip (ZIP-GET)
+      zip (ZIP-TEMP) @ packed addr size INFLATE
+      \ More data than the directory says is damage too.
+      DUP -546 = IF DROP ZIP-E-DATA THEN THROW
+      size <> IF ZIP-E-DATA THROW THEN
+   ELSE
+      packed size <> IF ZIP-E-DATA THROW THEN
+      addr size pos zip (ZIP-GET)
+   THEN
+   0 addr size CRC32 entry 16 + L@ <> IF ZIP-E-DATA THROW THEN ;
+```
+
+出典：[src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d46494c4529"></a>
+
+### ` (ZIP-FILE) `
+
+` ( struct -- field-addr ) `
+
+ファイルIDを持つ欄です。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+Field with the file id.
+
+</details>
+
+worker: 許可。入口の静的到達検査・最適化後Op検査を通る必要がある。
+
+種別：private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+内部補助語の定義です。単独での呼出例ではありません。
+
+使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
+
+```forth
+FIELD: (ZIP-FILE)
+```
+
+[使用例の文脈](../src/extension/zip.fs#L8)
+
+注意：内部処理です。通常は対応する公開語を使い、内部状態や呼出規約に依存しないでください。 対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+FIELD: (ZIP-FILE)
+```
+
+出典：[src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d46494e442d454e4429"></a>
+
+### ` (ZIP-FIND-END) `
+
+` { addr u -- offset } `
+
+ファイル末尾の写しから、注釈の長さが末尾と合う終わりの記録を探します。なければZIP-E-FORMATをTHROWします。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+The end record is in the last bytes of the file, before a comment whose length it holds.
+
+</details>
+
+worker: 定義による（depends on definition）。投入時に定義と到達する命令を検査する。
+
+種別：private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+内部補助語の定義です。単独での呼出例ではありません。
+
+使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
+
+```forth
+: (ZIP-FIND-END) { addr u -- offset }
+   u 22 - BEGIN DUP 0< 0= WHILE
+      DUP addr + L@ $06054B50 = IF
+         DUP addr + 20 + W@ OVER 22 + + u = IF EXIT THEN
+      THEN 1-
+   REPEAT ZIP-E-FORMAT THROW ;
+```
+
+[使用例の文脈](../src/extension/zip.fs#L67)
+
+注意：内部処理です。通常は対応する公開語を使い、内部状態や呼出規約に依存しないでください。 対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+: (ZIP-FIND-END) { addr u -- offset }
+   u 22 - BEGIN DUP 0< 0= WHILE
+      DUP addr + L@ $06054B50 = IF
+         DUP addr + 20 + W@ OVER 22 + + u = IF EXIT THEN
+      THEN 1-
+   REPEAT ZIP-E-FORMAT THROW ;
+```
+
+出典：[src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d46494e49534829"></a>
+
+### ` (ZIP-FINISH) `
+
+` { zip | start -- } `
+
+一覧と終わりの記録を書きます。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+Internal library operation. Its exact implementation is reproduced below; it is not a stable public interface.
+
+</details>
+
+worker: 定義による（depends on definition）。投入時に定義と到達する命令を検査する。
+
+種別：private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+内部補助語の定義です。単独での呼出例ではありません。
+
+使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
+
+```forth
+: (ZIP-FINISH) { zip | start -- }
+   zip (ZIP-POS) @ TO start
+   zip (ZIP-DIR) @ zip (ZIP-LENGTH) @ DUP IF zip (ZIP-PUT) ELSE 2DROP THEN
+   zip (ZIP-HEADER) 22 ERASE  $06054B50 zip (ZIP-HEADER) L!
+   zip (ZIP-ENTRIES) @ DUP zip (ZIP-HEADER) 8 + W! zip (ZIP-HEADER) 10 + W!
+   zip (ZIP-LENGTH) @ zip (ZIP-HEADER) 12 + L!  start zip (ZIP-HEADER) 16 + L!
+   zip (ZIP-HEADER) 22 zip (ZIP-PUT) ;
+```
+
+[使用例の文脈](../src/extension/zip.fs#L260)
+
+注意：内部処理です。通常は対応する公開語を使い、内部状態や呼出規約に依存しないでください。 対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+: (ZIP-FINISH) { zip | start -- }
+   zip (ZIP-POS) @ TO start
+   zip (ZIP-DIR) @ zip (ZIP-LENGTH) @ DUP IF zip (ZIP-PUT) ELSE 2DROP THEN
+   zip (ZIP-HEADER) 22 ERASE  $06054B50 zip (ZIP-HEADER) L!
+   zip (ZIP-ENTRIES) @ DUP zip (ZIP-HEADER) 8 + W! zip (ZIP-HEADER) 10 + W!
+   zip (ZIP-LENGTH) @ zip (ZIP-HEADER) 12 + L!  start zip (ZIP-HEADER) 16 + L!
+   zip (ZIP-HEADER) 22 zip (ZIP-PUT) ;
+```
+
+出典：[src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d47455429"></a>
+
+### ` (ZIP-GET) `
+
+` { addr u pos zip -- } `
+
+ファイルの位置posからuバイトを読みます。足りなければZIP-E-FORMATをTHROWします。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+Internal library operation. Its exact implementation is reproduced below; it is not a stable public interface.
+
+</details>
+
+worker: 定義による（depends on definition）。投入時に定義と到達する命令を検査する。
+
+種別：private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+内部補助語の定義です。単独での呼出例ではありません。
+
+使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
+
+```forth
+: (ZIP-GET) { addr u pos zip -- }
+   pos 0 zip (ZIP-FILE) @ REPOSITION-FILE THROW
+   addr u zip (ZIP-FILE) @ READ-FILE THROW  u <> IF ZIP-E-FORMAT THROW THEN ;
+```
+
+[使用例の文脈](../src/extension/zip.fs#L59)
+
+注意：内部処理です。通常は対応する公開語を使い、内部状態や呼出規約に依存しないでください。 対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+: (ZIP-GET) { addr u pos zip -- }
+   pos 0 zip (ZIP-FILE) @ REPOSITION-FILE THROW
+   addr u zip (ZIP-FILE) @ READ-FILE THROW  u <> IF ZIP-E-FORMAT THROW THEN ;
+```
+
+出典：[src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d47524f5729"></a>
+
+### ` (ZIP-GROW) `
+
+` { more zip | room old -- } `
+
+一覧にmoreバイトを足せるように、必要なら領域を広げます。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+Room for one more entry of the directory.
+
+</details>
+
+worker: 定義による（depends on definition）。投入時に定義と到達する命令を検査する。
+
+種別：private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+内部補助語の定義です。単独での呼出例ではありません。
+
+使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
+
+```forth
+: (ZIP-GROW) { more zip | room old -- }
+   zip (ZIP-LENGTH) @ more + TO room
+   room zip (ZIP-ROOM) @ > 0= IF EXIT THEN
+   room zip (ZIP-ROOM) @ 2* MAX 1024 MAX TO room
+   zip (ZIP-DIR) @ TO old
+   room ALLOCATE THROW  old IF old OVER zip (ZIP-LENGTH) @ MOVE THEN  zip (ZIP-DIR) !
+   room zip (ZIP-ROOM) !  old IF old FREE DROP THEN ;
+```
+
+[使用例の文脈](../src/extension/zip.fs#L207)
+
+注意：内部処理です。通常は対応する公開語を使い、内部状態や呼出規約に依存しないでください。 対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+: (ZIP-GROW) { more zip | room old -- }
+   zip (ZIP-LENGTH) @ more + TO room
+   room zip (ZIP-ROOM) @ > 0= IF EXIT THEN
+   room zip (ZIP-ROOM) @ 2* MAX 1024 MAX TO room
+   zip (ZIP-DIR) @ TO old
+   room ALLOCATE THROW  old IF old OVER zip (ZIP-LENGTH) @ MOVE THEN  zip (ZIP-DIR) !
+   room zip (ZIP-ROOM) !  old IF old FREE DROP THEN ;
+```
+
+出典：[src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d48454144455229"></a>
+
+### ` (ZIP-HEADER) `
+
+` ( struct -- field-addr ) `
+
+読み書きする見出しを置く、構造内の32バイトの領域です。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+32-byte buffer in the structure for a header being read or written.
+
+</details>
+
+worker: 許可。入口の静的到達検査・最適化後Op検査を通る必要がある。
+
+種別：private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+内部補助語の定義です。単独での呼出例ではありません。
+
+使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
+
+```forth
+32 +FIELD (ZIP-HEADER)
+```
+
+[使用例の文脈](../src/extension/zip.fs#L19)
+
+注意：内部処理です。通常は対応する公開語を使い、内部状態や呼出規約に依存しないでください。 対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+32 +FIELD (ZIP-HEADER)
+```
+
+出典：[src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d494e44455829"></a>
+
+### ` (ZIP-INDEX) `
+
+` { size zip | at -- } `
+
+一覧の全項目が過不足なく収まることを確かめ、各項目の番地の表を作ります。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+Every entry of the directory is in it, and nothing is left over.
+
+</details>
+
+worker: 定義による（depends on definition）。投入時に定義と到達する命令を検査する。
+
+種別：private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+内部補助語の定義です。単独での呼出例ではありません。
+
+使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
+
+```forth
+: (ZIP-INDEX) { size zip | at -- }
+   zip (ZIP-ENTRIES) @ 46 * size > IF ZIP-E-FORMAT THROW THEN
+   zip (ZIP-ENTRIES) @ CELLS zip (ZIP-TABLE) (ZIP-ALLOT) DROP
+   zip (ZIP-ENTRIES) @ 0 ?DO
+      size at - 46 < IF ZIP-E-FORMAT THROW THEN
+      zip (ZIP-DIR) @ at +
+      DUP L@ $02014B50 <> IF ZIP-E-FORMAT THROW THEN
+      DUP zip (ZIP-TABLE) @ I CELLS + !
+      DUP 28 + W@ OVER 30 + W@ + SWAP 32 + W@ + 46 + at + TO at
+      at size > IF ZIP-E-FORMAT THROW THEN
+   LOOP
+   at size <> IF ZIP-E-FORMAT THROW THEN ;
+```
+
+[使用例の文脈](../src/extension/zip.fs#L75)
+
+注意：内部処理です。通常は対応する公開語を使い、内部状態や呼出規約に依存しないでください。 対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+: (ZIP-INDEX) { size zip | at -- }
+   zip (ZIP-ENTRIES) @ 46 * size > IF ZIP-E-FORMAT THROW THEN
+   zip (ZIP-ENTRIES) @ CELLS zip (ZIP-TABLE) (ZIP-ALLOT) DROP
+   zip (ZIP-ENTRIES) @ 0 ?DO
+      size at - 46 < IF ZIP-E-FORMAT THROW THEN
+      zip (ZIP-DIR) @ at +
+      DUP L@ $02014B50 <> IF ZIP-E-FORMAT THROW THEN
+      DUP zip (ZIP-TABLE) @ I CELLS + !
+      DUP 28 + W@ OVER 30 + W@ + SWAP 32 + W@ + 46 + at + TO at
+      at size > IF ZIP-E-FORMAT THROW THEN
+   LOOP
+   at size <> IF ZIP-E-FORMAT THROW THEN ;
+```
+
+出典：[src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d494f5229"></a>
+
+### ` (ZIP-IOR) `
+
+` ( x -- ior ) `
+
+捕まえた値のうち、iorとして返すもの（0、-257、ZIP-E-\*、-512より小さい値）を残します。中断などのほかの値は、もう一度THROWします。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+What a word gives as its ior; anything else that was thrown (Ctrl+C, a step limit) goes on.
+
+</details>
+
+worker: 定義による（depends on definition）。投入時に定義と到達する命令を検査する。
+
+種別：private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+内部補助語の定義です。単独での呼出例ではありません。
+
+使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
+
+```forth
+: (ZIP-IOR) ( x -- ior )
+   DUP 0= OVER -257 = OR OVER ZIP-E-NAME ZIP-E-FORMAT 1+ WITHIN OR OVER -512 < OR
+   IF EXIT THEN THROW ;
+```
+
+[使用例の文脈](../src/extension/zip.fs#L36)
+
+注意：内部処理です。通常は対応する公開語を使い、内部状態や呼出規約に依存しないでください。 対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+: (ZIP-IOR) ( x -- ior )
+   DUP 0= OVER -257 = OR OVER ZIP-E-NAME ZIP-E-FORMAT 1+ WITHIN OR OVER -512 < OR
+   IF EXIT THEN THROW ;
+```
+
+出典：[src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d4c454e47544829"></a>
+
+### ` (ZIP-LENGTH) `
+
+` ( struct -- field-addr ) `
+
+書出し用：一覧の使用バイト数を持つ欄です。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+Writing: field with the number of bytes used in the central directory.
+
+</details>
+
+worker: 許可。入口の静的到達検査・最適化後Op検査を通る必要がある。
+
+種別：private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+内部補助語の定義です。単独での呼出例ではありません。
+
+使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
+
+```forth
+FIELD: (ZIP-LENGTH)
+```
+
+[使用例の文脈](../src/extension/zip.fs#L15)
+
+注意：内部処理です。通常は対応する公開語を使い、内部状態や呼出規約に依存しないでください。 対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+FIELD: (ZIP-LENGTH)
+```
+
+出典：[src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d4c49535429"></a>
+
+### ` (ZIP-LIST) `
+
+` { zip | length tail end size -- } `
+
+終わりの記録を読んで検査し、一覧をメモリーに読み込んで表を作ります。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+Internal library operation. Its exact implementation is reproduced below; it is not a stable public interface.
+
+</details>
+
+worker: 定義による（depends on definition）。投入時に定義と到達する命令を検査する。
+
+種別：private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+内部補助語の定義です。単独での呼出例ではありません。
+
+使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
+
+```forth
+: (ZIP-LIST) { zip | length tail end size -- }
+   zip (ZIP-FILE) @ FILE-SIZE THROW IF ZIP-E-UNSUPPORTED THROW THEN TO length
+   length 22 < IF ZIP-E-FORMAT THROW THEN
+   length 65557 MIN TO tail
+   tail zip (ZIP-TEMP) (ZIP-ALLOT) tail length tail - zip (ZIP-GET)
+   zip (ZIP-TEMP) @ tail (ZIP-FIND-END) TO end
+   zip (ZIP-TEMP) @ end +                                    ( record )
+   length tail - end + TO end                                \ now in the file
+   DUP 10 + W@ $FFFF =  OVER 12 + L@ $FFFFFFFF = OR  OVER 16 + L@ $FFFFFFFF = OR
+   OVER 4 + L@ OR  OVER 8 + W@ 2 PICK 10 + W@ <> OR IF ZIP-E-UNSUPPORTED THROW THEN
+   DUP 10 + W@ zip (ZIP-ENTRIES) !  DUP 12 + L@ TO size  16 + L@ zip (ZIP-END) !
+   zip (ZIP-TEMP) (ZIP-DROP)
+   zip (ZIP-END) @ size + end > IF ZIP-E-FORMAT THROW THEN
+   size zip (ZIP-DIR) (ZIP-ALLOT) size zip (ZIP-END) @ zip (ZIP-GET)
+   size zip (ZIP-INDEX) ;
+```
+
+[使用例の文脈](../src/extension/zip.fs#L88)
+
+注意：内部処理です。通常は対応する公開語を使い、内部状態や呼出規約に依存しないでください。 対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+: (ZIP-LIST) { zip | length tail end size -- }
+   zip (ZIP-FILE) @ FILE-SIZE THROW IF ZIP-E-UNSUPPORTED THROW THEN TO length
+   length 22 < IF ZIP-E-FORMAT THROW THEN
+   length 65557 MIN TO tail
+   tail zip (ZIP-TEMP) (ZIP-ALLOT) tail length tail - zip (ZIP-GET)
+   zip (ZIP-TEMP) @ tail (ZIP-FIND-END) TO end
+   zip (ZIP-TEMP) @ end +                                    ( record )
+   length tail - end + TO end                                \ now in the file
+   DUP 10 + W@ $FFFF =  OVER 12 + L@ $FFFFFFFF = OR  OVER 16 + L@ $FFFFFFFF = OR
+   OVER 4 + L@ OR  OVER 8 + W@ 2 PICK 10 + W@ <> OR IF ZIP-E-UNSUPPORTED THROW THEN
+   DUP 10 + W@ zip (ZIP-ENTRIES) !  DUP 12 + L@ TO size  16 + L@ zip (ZIP-END) !
+   zip (ZIP-TEMP) (ZIP-DROP)
+   zip (ZIP-END) @ size + end > IF ZIP-E-FORMAT THROW THEN
+   size zip (ZIP-DIR) (ZIP-ALLOT) size zip (ZIP-END) @ zip (ZIP-GET)
+   size zip (ZIP-INDEX) ;
+```
+
+出典：[src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d4d41524b29"></a>
+
+### ` (ZIP-MARK) `
+
+` ( struct -- field-addr ) `
+
+開いている間、構造自身の番地から作った印を持つ欄です。閉じると0になります。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+Field with a mark made from the structure's own address while the zip is open; zero once closed.
+
+</details>
+
+worker: 許可。入口の静的到達検査・最適化後Op検査を通る必要がある。
+
+種別：private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+内部補助語の定義です。単独での呼出例ではありません。
+
+使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
+
+```forth
+FIELD: (ZIP-MARK)
+```
+
+[使用例の文脈](../src/extension/zip.fs#L7)
+
+注意：内部処理です。通常は対応する公開語を使い、内部状態や呼出規約に依存しないでください。 対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+FIELD: (ZIP-MARK)
+```
+
+出典：[src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d4e414d453f29"></a>
+
+### ` (ZIP-NAME?) `
+
+` { c-addr u | part -- flag } `
+
+新しい項目に使える名前か（UTF-8の相対パスで、NUL・バックスラッシュ・..の部分がないか）を返します。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+A relative path with / between its parts, none of them "..", in UTF-8.
+
+</details>
+
+worker: 定義による（depends on definition）。投入時に定義と到達する命令を検査する。
+
+種別：private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+内部補助語の定義です。単独での呼出例ではありません。
+
+使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
+
+```forth
+: (ZIP-NAME?) { c-addr u | part -- flag }
+   u 1 65536 WITHIN 0= IF FALSE EXIT THEN
+   c-addr C@ [CHAR] / = IF FALSE EXIT THEN
+   c-addr TO part
+   u 0 DO
+      c-addr I + C@ DUP 0= OVER [CHAR] \ = OR IF DROP FALSE UNLOOP EXIT THEN
+      [CHAR] / = IF
+         part c-addr I + (ZIP-DOTS) IF FALSE UNLOOP EXIT THEN
+         c-addr I + 1+ TO part
+      THEN
+   LOOP
+   part c-addr u + (ZIP-DOTS) IF FALSE EXIT THEN
+   \ X-GRAPHEME-LAST reads all of the text and throws -24 when it is not UTF-8.
+   c-addr u ['] X-GRAPHEME-LAST CATCH DUP IF
+      NIP NIP DUP -24 <> IF THROW THEN DROP FALSE
+   ELSE 2DROP TRUE THEN ;
+```
+
+[使用例の文脈](../src/extension/zip.fs#L168)
+
+注意：内部処理です。通常は対応する公開語を使い、内部状態や呼出規約に依存しないでください。 対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+: (ZIP-NAME?) { c-addr u | part -- flag }
+   u 1 65536 WITHIN 0= IF FALSE EXIT THEN
+   c-addr C@ [CHAR] / = IF FALSE EXIT THEN
+   c-addr TO part
+   u 0 DO
+      c-addr I + C@ DUP 0= OVER [CHAR] \ = OR IF DROP FALSE UNLOOP EXIT THEN
+      [CHAR] / = IF
+         part c-addr I + (ZIP-DOTS) IF FALSE UNLOOP EXIT THEN
+         c-addr I + 1+ TO part
+      THEN
+   LOOP
+   part c-addr u + (ZIP-DOTS) IF FALSE EXIT THEN
+   \ X-GRAPHEME-LAST reads all of the text and throws -24 when it is not UTF-8.
+   c-addr u ['] X-GRAPHEME-LAST CATCH DUP IF
+      NIP NIP DUP -24 <> IF THROW THEN DROP FALSE
+   ELSE 2DROP TRUE THEN ;
+```
+
+出典：[src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d4f50454e3f29"></a>
+
+### ` (ZIP-OPEN?) `
+
+` ( zip -- ) `
+
+開いたzipかを印で確かめます。違えば-24をTHROWします。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+-24 for a value that is not an open zip, or not of the kind wanted.
+
+</details>
+
+worker: 定義による（depends on definition）。投入時に定義と到達する命令を検査する。
+
+種別：private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+内部補助語の定義です。単独での呼出例ではありません。
+
+使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
+
+```forth
+: (ZIP-OPEN?) ( zip -- )
+   DUP ['] @ CATCH IF -24 THROW THEN  SWAP (ZIP-SIGN) <> IF -24 THROW THEN ;
+```
+
+[使用例の文脈](../src/extension/zip.fs#L25)
+
+注意：内部処理です。通常は対応する公開語を使い、内部状態や呼出規約に依存しないでください。 対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+: (ZIP-OPEN?) ( zip -- )
+   DUP ['] @ CATCH IF -24 THROW THEN  SWAP (ZIP-SIGN) <> IF -24 THROW THEN ;
+```
+
+出典：[src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d504c41434529"></a>
+
+### ` (ZIP-PLACE) `
+
+` { entry zip | at -- pos } `
+
+項目の見出しを読み、データが始まるファイル内の位置を返します。一覧より前に収まらなければZIP-E-FORMATをTHROWします。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+Where the data of an entry starts. All of it is before the directory.
+
+</details>
+
+worker: 定義による（depends on definition）。投入時に定義と到達する命令を検査する。
+
+種別：private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+内部補助語の定義です。単独での呼出例ではありません。
+
+使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
+
+```forth
+: (ZIP-PLACE) { entry zip | at -- pos }
+   entry 42 + L@ TO at
+   zip (ZIP-END) @ at - 30 < IF ZIP-E-FORMAT THROW THEN
+   zip (ZIP-HEADER) 30 at zip (ZIP-GET)
+   zip (ZIP-HEADER) L@ $04034B50 <> IF ZIP-E-FORMAT THROW THEN
+   at 30 + zip (ZIP-HEADER) 26 + W@ + zip (ZIP-HEADER) 28 + W@ + TO at
+   zip (ZIP-END) @ at - entry 20 + L@ < IF ZIP-E-FORMAT THROW THEN  at ;
+```
+
+[使用例の文脈](../src/extension/zip.fs#L130)
+
+注意：内部処理です。通常は対応する公開語を使い、内部状態や呼出規約に依存しないでください。 対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+: (ZIP-PLACE) { entry zip | at -- pos }
+   entry 42 + L@ TO at
+   zip (ZIP-END) @ at - 30 < IF ZIP-E-FORMAT THROW THEN
+   zip (ZIP-HEADER) 30 at zip (ZIP-GET)
+   zip (ZIP-HEADER) L@ $04034B50 <> IF ZIP-E-FORMAT THROW THEN
+   at 30 + zip (ZIP-HEADER) 26 + W@ + zip (ZIP-HEADER) 28 + W@ + TO at
+   zip (ZIP-END) @ at - entry 20 + L@ < IF ZIP-E-FORMAT THROW THEN  at ;
+```
+
+出典：[src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d504f5329"></a>
+
+### ` (ZIP-POS) `
+
+` ( struct -- field-addr ) `
+
+書出し用：ファイルに書いたバイト数を持つ欄です。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+Writing: field with the number of bytes written to the file.
+
+</details>
+
+worker: 許可。入口の静的到達検査・最適化後Op検査を通る必要がある。
+
+種別：private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+内部補助語の定義です。単独での呼出例ではありません。
+
+使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
+
+```forth
+FIELD: (ZIP-POS)
+```
+
+[使用例の文脈](../src/extension/zip.fs#L17)
+
+注意：内部処理です。通常は対応する公開語を使い、内部状態や呼出規約に依存しないでください。 対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+FIELD: (ZIP-POS)
+```
+
+出典：[src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d5052455041524529"></a>
+
+### ` (ZIP-PREPARE) `
+
+` { addr u c-addr u2 zip | entry packed -- } `
+
+データを圧縮し、一覧の使用部分の後に新しい項目を用意します。ファイルにはまだ書きません。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+Compresses, and makes the new entry of the directory after those in use. Nothing has been written when it throws, and the directory is as it was.
+
+</details>
+
+worker: 定義による（depends on definition）。投入時に定義と到達する命令を検査する。
+
+種別：private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+内部補助語の定義です。単独での呼出例ではありません。
+
+使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
+
+```forth
+: (ZIP-PREPARE) { addr u c-addr u2 zip | entry packed -- }
+   u2 46 + zip (ZIP-GROW)
+   zip (ZIP-DIR) @ zip (ZIP-LENGTH) @ + TO entry  entry 46 ERASE
+   u TO packed
+   u 1 > IF
+      \ Only a result that is smaller fits; else the data is stored as it is.
+      u 1- zip (ZIP-TEMP) (ZIP-ALLOT) >R  addr u R> u 1- DEFLATE
+      DUP -546 = IF 2DROP ELSE THROW TO packed 8 entry 10 + W! THEN
+   THEN
+   $02014B50 entry L!  20 entry 4 + W!  20 entry 6 + W!
+   c-addr u2 (ZIP-ASCII?) 0= IF $800 entry 8 + W! THEN
+   (ZIP-TIME) entry 14 + W! entry 12 + W!
+   0 addr u CRC32 entry 16 + L!  packed entry 20 + L!  u entry 24 + L!  u2 entry 28 + W!
+   c-addr u2 + 1- C@ [CHAR] / = IF $10 entry 38 + L! THEN
+   zip (ZIP-POS) @ entry 42 + L!
+   c-addr entry 46 + u2 MOVE ;
+```
+
+[使用例の文脈](../src/extension/zip.fs#L217)
+
+注意：内部処理です。通常は対応する公開語を使い、内部状態や呼出規約に依存しないでください。 対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+: (ZIP-PREPARE) { addr u c-addr u2 zip | entry packed -- }
+   u2 46 + zip (ZIP-GROW)
+   zip (ZIP-DIR) @ zip (ZIP-LENGTH) @ + TO entry  entry 46 ERASE
+   u TO packed
+   u 1 > IF
+      \ Only a result that is smaller fits; else the data is stored as it is.
+      u 1- zip (ZIP-TEMP) (ZIP-ALLOT) >R  addr u R> u 1- DEFLATE
+      DUP -546 = IF 2DROP ELSE THROW TO packed 8 entry 10 + W! THEN
+   THEN
+   $02014B50 entry L!  20 entry 4 + W!  20 entry 6 + W!
+   c-addr u2 (ZIP-ASCII?) 0= IF $800 entry 8 + W! THEN
+   (ZIP-TIME) entry 14 + W! entry 12 + W!
+   0 addr u CRC32 entry 16 + L!  packed entry 20 + L!  u entry 24 + L!  u2 entry 28 + W!
+   c-addr u2 + 1- C@ [CHAR] / = IF $10 entry 38 + L! THEN
+   zip (ZIP-POS) @ entry 42 + L!
+   c-addr entry 46 + u2 MOVE ;
+```
+
+出典：[src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d50555429"></a>
+
+### ` (ZIP-PUT) `
+
+` { addr u zip -- } `
+
+ファイルにuバイトを書き、書いた長さを進めます。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+Internal library operation. Its exact implementation is reproduced below; it is not a stable public interface.
+
+</details>
+
+worker: 定義による（depends on definition）。投入時に定義と到達する命令を検査する。
+
+種別：private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+内部補助語の定義です。単独での呼出例ではありません。
+
+使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
+
+```forth
+: (ZIP-PUT) { addr u zip -- }
+   addr u zip (ZIP-FILE) @ WRITE-FILE THROW  u zip (ZIP-POS) +! ;
+```
+
+[使用例の文脈](../src/extension/zip.fs#L234)
+
+注意：内部処理です。通常は対応する公開語を使い、内部状態や呼出規約に依存しないでください。 対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+: (ZIP-PUT) { addr u zip -- }
+   addr u zip (ZIP-FILE) @ WRITE-FILE THROW  u zip (ZIP-POS) +! ;
+```
+
+出典：[src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d5245465553454429"></a>
+
+### ` (ZIP-REFUSED) `
+
+` { u c-addr u2 zip -- ior } `
+
+書く前に分かる誤りを調べ、ZIP-E-NAME、ZIP-E-LIMIT、または0を返します。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+What can be refused before anything is done.
+
+</details>
+
+worker: 定義による（depends on definition）。投入時に定義と到達する命令を検査する。
+
+種別：private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+内部補助語の定義です。単独での呼出例ではありません。
+
+使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
+
+```forth
+: (ZIP-REFUSED) { u c-addr u2 zip -- ior }
+   c-addr u2 (ZIP-NAME?) 0= IF ZIP-E-NAME EXIT THEN
+   u IF c-addr u2 + 1- C@ [CHAR] / = IF ZIP-E-NAME EXIT THEN THEN
+   zip (ZIP-ENTRIES) @ 65534 < 0=
+   u $FFFFFFFE > OR
+   zip (ZIP-POS) @ 30 + u2 + u + $FFFFFFFE > OR
+   zip (ZIP-LENGTH) @ 46 + u2 + $FFFFFFFE > OR
+   IF ZIP-E-LIMIT ELSE 0 THEN ;
+```
+
+[使用例の文脈](../src/extension/zip.fs#L197)
+
+注意：内部処理です。通常は対応する公開語を使い、内部状態や呼出規約に依存しないでください。 対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。 番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+: (ZIP-REFUSED) { u c-addr u2 zip -- ior }
+   c-addr u2 (ZIP-NAME?) 0= IF ZIP-E-NAME EXIT THEN
+   u IF c-addr u2 + 1- C@ [CHAR] / = IF ZIP-E-NAME EXIT THEN THEN
+   zip (ZIP-ENTRIES) @ 65534 < 0=
+   u $FFFFFFFE > OR
+   zip (ZIP-POS) @ 30 + u2 + u + $FFFFFFFE > OR
+   zip (ZIP-LENGTH) @ 46 + u2 + $FFFFFFFE > OR
+   IF ZIP-E-LIMIT ELSE 0 THEN ;
+```
+
+出典：[src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d52454c4541534529"></a>
+
+### ` (ZIP-RELEASE) `
+
+` { zip | ior -- ior } `
+
+印を消し、ファイルを閉じ、zipのメモリーをすべて返します。結果はCLOSE-FILEのiorです。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+Closes the file and frees everything, whatever happens.
+
+</details>
+
+worker: 定義による（depends on definition）。投入時に定義と到達する命令を検査する。
+
+種別：private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+内部補助語の定義です。単独での呼出例ではありません。
+
+使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
+
+```forth
+: (ZIP-RELEASE) { zip | ior -- ior }
+   0 zip (ZIP-MARK) !
+   zip (ZIP-FILE) @ CLOSE-FILE TO ior
+   zip (ZIP-TEMP) (ZIP-DROP)  zip (ZIP-TABLE) (ZIP-DROP)  zip (ZIP-DIR) (ZIP-DROP)
+   zip FREE DROP  ior ;
+```
+
+[使用例の文脈](../src/extension/zip.fs#L45)
+
+注意：内部処理です。通常は対応する公開語を使い、内部状態や呼出規約に依存しないでください。 対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+: (ZIP-RELEASE) { zip | ior -- ior }
+   0 zip (ZIP-MARK) !
+   zip (ZIP-FILE) @ CLOSE-FILE TO ior
+   zip (ZIP-TEMP) (ZIP-DROP)  zip (ZIP-TABLE) (ZIP-DROP)  zip (ZIP-DIR) (ZIP-DROP)
+   zip FREE DROP  ior ;
+```
+
+出典：[src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d524f4f4d29"></a>
+
+### ` (ZIP-ROOM) `
+
+` ( struct -- field-addr ) `
+
+書出し用：一覧のために確保したバイト数を持つ欄です。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+Writing: field with the number of bytes allocated for the central directory.
+
+</details>
+
+worker: 許可。入口の静的到達検査・最適化後Op検査を通る必要がある。
+
+種別：private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+内部補助語の定義です。単独での呼出例ではありません。
+
+使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
+
+```forth
+FIELD: (ZIP-ROOM)
+```
+
+[使用例の文脈](../src/extension/zip.fs#L16)
+
+注意：内部処理です。通常は対応する公開語を使い、内部状態や呼出規約に依存しないでください。 対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+FIELD: (ZIP-ROOM)
+```
+
+出典：[src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d5349474e29"></a>
+
+### ` (ZIP-SIGN) `
+
+` ( zip -- x ) `
+
+zipの番地から、開いていることを示す印の値を求めます。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+Internal library operation. Its exact implementation is reproduced below; it is not a stable public interface.
+
+</details>
+
+worker: 定義による（depends on definition）。投入時に定義と到達する命令を検査する。
+
+種別：private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+内部補助語の定義です。単独での呼出例ではありません。
+
+使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
+
+```forth
+: (ZIP-SIGN) ( zip -- x )   $5A49505369676D61 XOR ;
+```
+
+[使用例の文脈](../src/extension/zip.fs#L22)
+
+注意：内部処理です。通常は対応する公開語を使い、内部状態や呼出規約に依存しないでください。 対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+: (ZIP-SIGN) ( zip -- x )   $5A49505369676D61 XOR ;
+```
+
+出典：[src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d535441525429"></a>
+
+### ` (ZIP-START) `
+
+` { file writing | zip -- zip ior } `
+
+開いたファイルを持つ新しい構造を作ります。メモリーが足りなければファイルを閉じ、0とiorを返します。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+A new structure that owns the file; without memory for it the file is closed.
+
+</details>
+
+worker: 定義による（depends on definition）。投入時に定義と到達する命令を検査する。
+
+種別：private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+内部補助語の定義です。単独での呼出例ではありません。
+
+使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
+
+```forth
+: (ZIP-START) { file writing | zip -- zip ior }
+   (/ZIP) ALLOCATE ?DUP IF NIP file CLOSE-FILE DROP 0 SWAP EXIT THEN TO zip
+   zip (/ZIP) ERASE  file zip (ZIP-FILE) !  writing zip (ZIP-WRITING) !
+   zip (ZIP-SIGN) zip (ZIP-MARK) !  zip 0 ;
+```
+
+[使用例の文脈](../src/extension/zip.fs#L52)
+
+注意：内部処理です。通常は対応する公開語を使い、内部状態や呼出規約に依存しないでください。 対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+: (ZIP-START) { file writing | zip -- zip ior }
+   (/ZIP) ALLOCATE ?DUP IF NIP file CLOSE-FILE DROP 0 SWAP EXIT THEN TO zip
+   zip (/ZIP) ERASE  file zip (ZIP-FILE) !  writing zip (ZIP-WRITING) !
+   zip (ZIP-SIGN) zip (ZIP-MARK) !  zip 0 ;
+```
+
+出典：[src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d53544f524529"></a>
+
+### ` (ZIP-STORE) `
+
+` { addr zip | entry -- } `
+
+用意した項目の見出し、名前、データをファイルに書き、項目数と一覧の長さを進めます。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+The local header has the same fields as the entry.
+
+</details>
+
+worker: 定義による（depends on definition）。投入時に定義と到達する命令を検査する。
+
+種別：private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+内部補助語の定義です。単独での呼出例ではありません。
+
+使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
+
+```forth
+: (ZIP-STORE) { addr zip | entry -- }
+   zip (ZIP-DIR) @ zip (ZIP-LENGTH) @ + TO entry
+   $04034B50 zip (ZIP-HEADER) L!  entry 6 + zip (ZIP-HEADER) 4 + 26 MOVE
+   zip (ZIP-HEADER) 30 zip (ZIP-PUT)
+   entry 46 + entry 28 + W@ zip (ZIP-PUT)
+   entry 10 + W@ IF zip (ZIP-TEMP) @ ELSE addr THEN entry 20 + L@ zip (ZIP-PUT)
+   entry 28 + W@ 46 + zip (ZIP-LENGTH) +!  1 zip (ZIP-ENTRIES) +! ;
+```
+
+[使用例の文脈](../src/extension/zip.fs#L238)
+
+注意：内部処理です。通常は対応する公開語を使い、内部状態や呼出規約に依存しないでください。 対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+: (ZIP-STORE) { addr zip | entry -- }
+   zip (ZIP-DIR) @ zip (ZIP-LENGTH) @ + TO entry
+   $04034B50 zip (ZIP-HEADER) L!  entry 6 + zip (ZIP-HEADER) 4 + 26 MOVE
+   zip (ZIP-HEADER) 30 zip (ZIP-PUT)
+   entry 46 + entry 28 + W@ zip (ZIP-PUT)
+   entry 10 + W@ IF zip (ZIP-TEMP) @ ELSE addr THEN entry 20 + L@ zip (ZIP-PUT)
+   entry 28 + W@ 46 + zip (ZIP-LENGTH) +!  1 zip (ZIP-ENTRIES) +! ;
+```
+
+出典：[src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d535550504f5254454429"></a>
+
+### ` (ZIP-SUPPORTED) `
+
+` ( entry -- ) `
+
+暗号化、0と8以外の方式、ZIP64、別ディスクの項目ならZIP-E-UNSUPPORTEDをTHROWします。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+Encrypted or patched data, a method other than 0 and 8, ZIP64 sizes, and data on another disk are not read.
+
+</details>
+
+worker: 定義による（depends on definition）。投入時に定義と到達する命令を検査する。
+
+種別：private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+内部補助語の定義です。単独での呼出例ではありません。
+
+使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
+
+```forth
+: (ZIP-SUPPORTED) ( entry -- )
+   DUP 8 + W@ $2061 AND  OVER 34 + W@ OR  OVER 10 + W@ DUP 0<> SWAP 8 <> AND OR
+   OVER 20 + L@ $FFFFFFFF = OR  OVER 24 + L@ $FFFFFFFF = OR  SWAP 42 + L@ $FFFFFFFF = OR
+   IF ZIP-E-UNSUPPORTED THROW THEN ;
+```
+
+[使用例の文脈](../src/extension/zip.fs#L124)
+
+注意：内部処理です。通常は対応する公開語を使い、内部状態や呼出規約に依存しないでください。 対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+: (ZIP-SUPPORTED) ( entry -- )
+   DUP 8 + W@ $2061 AND  OVER 34 + W@ OR  OVER 10 + W@ DUP 0<> SWAP 8 <> AND OR
+   OVER 20 + L@ $FFFFFFFF = OR  OVER 24 + L@ $FFFFFFFF = OR  SWAP 42 + L@ $FFFFFFFF = OR
+   IF ZIP-E-UNSUPPORTED THROW THEN ;
+```
+
+出典：[src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d5441424c4529"></a>
+
+### ` (ZIP-TABLE) `
+
+` ( struct -- field-addr ) `
+
+読込み用：一覧の中の各項目の番地を並べた表の番地を持つ欄です。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+Reading: field with the address of a table of the entries in the central directory.
+
+</details>
+
+worker: 許可。入口の静的到達検査・最適化後Op検査を通る必要がある。
+
+種別：private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+内部補助語の定義です。単独での呼出例ではありません。
+
+使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
+
+```forth
+FIELD: (ZIP-TABLE)
+```
+
+[使用例の文脈](../src/extension/zip.fs#L12)
+
+注意：内部処理です。通常は対応する公開語を使い、内部状態や呼出規約に依存しないでください。 対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+FIELD: (ZIP-TABLE)
+```
+
+出典：[src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d54454d5029"></a>
+
+### ` (ZIP-TEMP) `
+
+` ( struct -- field-addr ) `
+
+1回の操作で使う一時領域の番地を持つ欄です。なければ0です。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+Field with the temporary memory of one operation, or zero.
+
+</details>
+
+worker: 許可。入口の静的到達検査・最適化後Op検査を通る必要がある。
+
+種別：private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+内部補助語の定義です。単独での呼出例ではありません。
+
+使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
+
+```forth
+FIELD: (ZIP-TEMP)
+```
+
+[使用例の文脈](../src/extension/zip.fs#L14)
+
+注意：内部処理です。通常は対応する公開語を使い、内部状態や呼出規約に依存しないでください。 対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+FIELD: (ZIP-TEMP)
+```
+
+出典：[src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d54494d4529"></a>
+
+### ` (ZIP-TIME) `
+
+` ( -- time date ) `
+
+現地時刻をZIPの形式（2秒単位、1980〜2107年）で返します。範囲外の年は近い方の端にします。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+The local time as ZIP keeps it: two seconds, from 1980 to 2107.
+
+</details>
+
+worker: 定義による（depends on definition）。投入時に定義と到達する命令を検査する。
+
+種別：private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+内部補助語の定義です。単独での呼出例ではありません。
+
+使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
+
+```forth
+: (ZIP-TIME) ( -- time date )
+   TIME&DATE { seconds minutes hour day month year -- }
+   year 1980 < IF 0 $21 EXIT THEN
+   year 2107 > IF $BF7D $FF9F EXIT THEN
+   hour 11 LSHIFT minutes 5 LSHIFT OR seconds 2/ 29 MIN OR
+   year 1980 - 9 LSHIFT month 5 LSHIFT OR day OR ;
+```
+
+[使用例の文脈](../src/extension/zip.fs#L189)
+
+注意：内部処理です。通常は対応する公開語を使い、内部状態や呼出規約に依存しないでください。 対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+: (ZIP-TIME) ( -- time date )
+   TIME&DATE { seconds minutes hour day month year -- }
+   year 1980 < IF 0 $21 EXIT THEN
+   year 2107 > IF $BF7D $FF9F EXIT THEN
+   hour 11 LSHIFT minutes 5 LSHIFT OR seconds 2/ 29 MIN OR
+   year 1980 - 9 LSHIFT month 5 LSHIFT OR day OR ;
+```
+
+出典：[src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d575249544529"></a>
+
+### ` (ZIP-WRITE) `
+
+` ( i*x xt zip -- j*x ior ) `
+
+書込みの語を実行し、失敗をzipに覚えます。実行中は入出力エラーを入れておくので、打ち切られた書込みも失敗として残ります。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+An I/O error (EIO) is set while a write is under way, so that one a step limit ended counts as failed.
+
+</details>
+
+worker: 定義による（depends on definition）。投入時に定義と到達する命令を検査する。
+
+種別：private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+内部補助語の定義です。単独での呼出例ではありません。
+
+使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
+
+```forth
+: (ZIP-WRITE) ( i*x xt zip -- j*x ior )
+   -517 OVER (ZIP-FAILED) !  >R CATCH DUP R> (ZIP-FAILED) ! ;
+```
+
+[使用例の文脈](../src/extension/zip.fs#L248)
+
+注意：内部処理です。通常は対応する公開語を使い、内部状態や呼出規約に依存しないでください。 対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+: (ZIP-WRITE) ( i*x xt zip -- j*x ior )
+   -517 OVER (ZIP-FAILED) !  >R CATCH DUP R> (ZIP-FAILED) ! ;
+```
+
+出典：[src/extension/zip.fs](../src/extension/zip.fs).
+
+<a id="w-455854454e53494f4e3a285a49502d57524954494e4729"></a>
+
+### ` (ZIP-WRITING) `
+
+` ( struct -- field-addr ) `
+
+ZIP-CREATEで作ったzipなら真、ZIP-OPENで開いたzipなら偽の欄です。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+Field that is true for a zip made by ZIP-CREATE and false for one opened by ZIP-OPEN.
+
+</details>
+
+worker: 許可。入口の静的到達検査・最適化後Op検査を通る必要がある。
+
+種別：private library helper.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+内部補助語の定義です。単独での呼出例ではありません。
+
+使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
+
+```forth
+FIELD: (ZIP-WRITING)
+```
+
+[使用例の文脈](../src/extension/zip.fs#L9)
+
+注意：内部処理です。通常は対応する公開語を使い、内部状態や呼出規約に依存しないでください。 対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
+
+実装定義（内部補助語は変更される場合があります）：
+
+```forth
+FIELD: (ZIP-WRITING)
+```
+
+出典：[src/extension/zip.fs](../src/extension/zip.fs).
 
 <a id="namespace-forth"></a>
 
@@ -12522,10 +15231,10 @@ worker: 条件付き。許可された論理ペイロード範囲・書込権限
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
 ```forth
-VARIABLE CALLED : P 1 CALLED +! ;
+: RUN 12 V ! 3 V +! V @ ;
 ```
 
-[使用例の文脈](../src/tests/p07d_test.zig#L210)
+[使用例の文脈](../src/tests/fast_loop_test.zig#L1455)
 
 注意：番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
 
@@ -13633,7 +16342,7 @@ worker: 許可。入口の静的到達検査・最適化後Op検査を通る必�
 
 種別：builtin.
 
-関連説明：[5. ファイルシステムのパスと Unicode 文字列](EXTENSION.ja.md#5-ファイルシステムのパスと-unicode-文字列), [スタック操作の追加語](USER_MANUAL.ja.md#スタック操作の追加語), [数値](USER_MANUAL.ja.md#数値).
+関連説明：[5. ファイルシステムのパスと Unicode 文字列](EXTENSION.ja.md#5-ファイルシステムのパスと-unicode-文字列), [読む](EXTENSION.ja.md#読む), [作る](EXTENSION.ja.md#作る).
 
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
@@ -17004,7 +19713,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 1 2 ' + CATCH : V 1 0 / ; ' V CATCH ' ABORT CATCH S" NOSUCHWORD" ' EVALUATE CATCH NIP NIP
 ```
 
-[使用例の文脈](../src/tests/catch_test.zig#L435)
+[使用例の文脈](../src/tests/catch_test.zig#L437)
 
 注意：スタック効果の入力順を守ってください。使用例の名前・値は例の定義や初期状態に依存します。
 
@@ -17154,7 +19863,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 4 ACT 3 BUILTIN-ACT ACTION-OF ACT ' TWICE =
 ```
 
-[使用例の文脈](../src/tests/dictionary_test.zig#L567)
+[使用例の文脈](../src/tests/dictionary_test.zig#L569)
 
 注意：即時語なので、定義のコンパイル中にもその場で実行されます。
 
@@ -17307,10 +20016,10 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
 ```forth
-: FOREVER BEGIN AGAIN ; : RUN-LIMIT ['] FOREVER CATCH ;
+: STOP BYE ; : BUSY BEGIN AGAIN ; : BAD TYPE ;
 ```
 
-[使用例の文脈](../src/tests/catch_test.zig#L354)
+[使用例の文脈](../src/tests/fast_loop_test.zig#L678)
 
 注意：コンパイル専用です。通常の解釈時入力では実行できません。
 
@@ -17458,7 +20167,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 種別：builtin.
 
-関連説明：[メモリとスタックの大きさ](USER_MANUAL.ja.md#メモリとスタックの大きさ), [ファイルと例外](USER_MANUAL.ja.md#ファイルと例外), [動的メモリと動的文字列](USER_MANUAL.ja.md#動的メモリと動的文字列).
+関連説明：[制限とエラー](EXTENSION.ja.md#制限とエラー), [メモリとスタックの大きさ](USER_MANUAL.ja.md#メモリとスタックの大きさ), [ファイルと例外](USER_MANUAL.ja.md#ファイルと例外).
 
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
@@ -20197,10 +22906,10 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
 ```forth
-7 CONSTANT C 10
+23 CONSTANT NEW
 ```
 
-[使用例の文脈](../src/tests/task_control_1384_test.zig#L61)
+[使用例の文脈](../src/tests/fast_loop_test.zig#L154)
 
 注意：スタック効果の入力順を守ってください。使用例の名前・値は例の定義や初期状態に依存します。
 
@@ -21659,10 +24368,10 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
 ```forth
-: A 1 ; : B 2 ; : C 3 ; DEFER D ' C IS D
+DEFER ND : NC 1 ; : CALLER NC ;
 ```
 
-[使用例の文脈](../src/tests/p08b_test.zig#L150)
+[使用例の文脈](../src/tests/native_codegen_test.zig#L76)
 
 注意：スタック効果の入力順を守ってください。使用例の名前・値は例の定義や初期状態に依存します。
 
@@ -22369,10 +25078,10 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
 ```forth
-: MANY 1000 0 DO LOOP ; MANY
+: BR 1 0 DO LOOP ;
 ```
 
-[使用例の文脈](../src/tests/debug_test.zig#L138)
+[使用例の文脈](../src/tests/fast_loop_test.zig#L81)
 
 注意：コンパイル専用です。通常の解釈時入力では実行できません。
 
@@ -23562,7 +26271,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 S" STACK-CELLS" ENVIRONMENT? DROP S" RETURN-STACK-CELLS" ENVIRONMENT? DROP UNUSED
 ```
 
-[使用例の文脈](../src/tests/dictionary_test.zig#L617)
+[使用例の文脈](../src/tests/dictionary_test.zig#L619)
 
 注意：番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
 
@@ -28443,10 +31152,10 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
 ```forth
-: Z 0 5 DO I LEAVE 0 -LOOP ; Z
+: RUN 0 10 0 DO I + LOOP ;
 ```
 
-[使用例の文脈](../src/tests/p07c_test.zig#L25)
+[使用例の文脈](../src/tests/fast_loop_test.zig#L194)
 
 注意：スタック効果の入力順を守ってください。使用例の名前・値は例の定義や初期状態に依存します。
 
@@ -30059,10 +32768,10 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
 ```forth
-: MANY 1000 0 DO LOOP ; MANY
+: BR 1 0 DO LOOP ;
 ```
 
-[使用例の文脈](../src/tests/debug_test.zig#L138)
+[使用例の文脈](../src/tests/fast_loop_test.zig#L81)
 
 注意：コンパイル専用です。通常の解釈時入力では実行できません。
 
@@ -31276,7 +33985,7 @@ worker: 許可。入口の静的到達検査・最適化後Op検査を通る必�
 3 VIA  ' NEGATE IS LATER 3 VIA  ' OTHER IS LATER 3 VIA  ' DOUBLE IS LATER 3 VIA
 ```
 
-[使用例の文脈](../src/tests/catch_test.zig#L508)
+[使用例の文脈](../src/tests/catch_test.zig#L510)
 
 注意：スタック効果の入力順を守ってください。使用例の名前・値は例の定義や初期状態に依存します。
 
@@ -32888,7 +35597,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 : Q QUIT ; : RUN-Q ['] Q CATCH ;
 ```
 
-[使用例の文脈](../src/tests/catch_test.zig#L349)
+[使用例の文脈](../src/tests/catch_test.zig#L351)
 
 注意：スタック効果の入力順を守ってください。使用例の名前・値は例の定義や初期状態に依存します。
 
@@ -33263,10 +35972,10 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
 ```forth
-: DOWN DUP IF 1- RECURSE THEN ; 1023 DOWN
+: NA RECURSE ; : NB 1 ;
 ```
 
-[使用例の文脈](../src/tests/core_words_test.zig#L519)
+[使用例の文脈](../src/tests/native_codegen_test.zig#L114)
 
 注意：即時語なので、定義のコンパイル中にもその場で実行されます。
 
@@ -33354,7 +36063,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 種別：builtin.
 
-関連説明：[ファイルと例外](USER_MANUAL.ja.md#ファイルと例外).
+関連説明：[作る](EXTENSION.ja.md#作る), [ファイルと例外](USER_MANUAL.ja.md#ファイルと例外).
 
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
@@ -34134,7 +36843,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 種別：builtin.
 
-関連説明：[8. 保存アプリの自動起動と実行時資源](EXTENSION.ja.md#8-保存アプリの自動起動と実行時資源), [グラフィックス](GRAPHICS_AND_SOUND.ja.md#グラフィックス), [画像](GRAPHICS_AND_SOUND.ja.md#画像).
+関連説明：[8. 保存アプリの自動起動と実行時資源](EXTENSION.ja.md#8-保存アプリの自動起動と実行時資源), [制限とエラー](EXTENSION.ja.md#制限とエラー), [グラフィックス](GRAPHICS_AND_SOUND.ja.md#グラフィックス).
 
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
@@ -36018,7 +38727,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 : CALL-DUP DUP ; : TICK-DUP ['] DUP ; SYNONYM MY-DUP DUP
 ```
 
-[使用例の文脈](../src/tests/dictionary_test.zig#L250)
+[使用例の文脈](../src/tests/dictionary_test.zig#L252)
 
 注意：スタック効果の入力順を守ってください。使用例の名前・値は例の定義や初期状態に依存します。
 
@@ -36374,7 +39083,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 4.5E TO FV
 ```
 
-[使用例の文脈](../src/tests/dictionary_test.zig#L353)
+[使用例の文脈](../src/tests/dictionary_test.zig#L355)
 
 注意：即時語なので、定義のコンパイル中にもその場で実行されます。
 
@@ -37661,10 +40370,10 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
 ```forth
-VARIABLE OTHER
+VARIABLE V
 ```
 
-[使用例の文脈](../src/tests/dictionary_test.zig#L605)
+[使用例の文脈](../src/tests/fast_loop_test.zig#L1425)
 
 注意：スタック効果の入力順を守ってください。使用例の名前・値は例の定義や初期状態に依存します。
 
@@ -46339,7 +49048,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS : SC-EVENT-DEMO GFX-KEY-EVENT IF . . ELSE ." none
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1477).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1494).
 
 <a id="w-47524150484943533a4746582d4b45592d48454c44"></a>
 
@@ -46405,7 +49114,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS CREATE SC-BITS 32 ALLOT SC-BITS GFX-KEY-RESYNC SC
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1479).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1496).
 
 <a id="w-47524150484943533a4746582d4d4f555345"></a>
 
@@ -46950,7 +49659,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-LSHIFT GFX-SCAN-HELD? .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1475).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1492).
 
 <a id="w-47524150484943533a4746582d5343414e2d494e5055543f"></a>
 
@@ -46982,7 +49691,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS GFX-SCAN-INPUT? .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1471).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1488).
 
 <a id="w-47524150484943533a4746582d5343414e2d535550504f525445443f"></a>
 
@@ -47014,7 +49723,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-A GFX-SCAN-SUPPORTED? .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1473).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1490).
 
 <a id="w-47524150484943533a4746582d53484f572d424c4f434b53"></a>
 
@@ -49268,7 +51977,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS : SC-EVENT-DEMO KEY-EVENT IF . . ELSE ." none" TH
 : KEY-EVENT ( -- scan kind true | false ) GFX-KEY-EVENT ;
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1476).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1493).
 
 <a id="w-47524150484943533a4b45592d48454c443f"></a>
 
@@ -49346,7 +52055,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS CREATE SC-BITS 32 ALLOT SC-BITS KEY-RESYNC SC-BIT
 : KEY-RESYNC ( addr -- ) GFX-KEY-RESYNC ;
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1478).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1495).
 
 <a id="w-47524150484943533a4c494e45"></a>
 
@@ -50591,7 +53300,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-0 .
 39 CONSTANT SC-0
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1515).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1532).
 
 <a id="w-47524150484943533a53432d31"></a>
 
@@ -50629,7 +53338,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-1 .
 30 CONSTANT SC-1
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1506).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1523).
 
 <a id="w-47524150484943533a53432d32"></a>
 
@@ -50667,7 +53376,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-2 .
 31 CONSTANT SC-2
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1507).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1524).
 
 <a id="w-47524150484943533a53432d33"></a>
 
@@ -50705,7 +53414,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-3 .
 32 CONSTANT SC-3
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1508).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1525).
 
 <a id="w-47524150484943533a53432d34"></a>
 
@@ -50743,7 +53452,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-4 .
 33 CONSTANT SC-4
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1509).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1526).
 
 <a id="w-47524150484943533a53432d35"></a>
 
@@ -50781,7 +53490,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-5 .
 34 CONSTANT SC-5
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1510).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1527).
 
 <a id="w-47524150484943533a53432d36"></a>
 
@@ -50819,7 +53528,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-6 .
 35 CONSTANT SC-6
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1511).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1528).
 
 <a id="w-47524150484943533a53432d37"></a>
 
@@ -50857,7 +53566,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-7 .
 36 CONSTANT SC-7
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1512).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1529).
 
 <a id="w-47524150484943533a53432d38"></a>
 
@@ -50895,7 +53604,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-8 .
 37 CONSTANT SC-8
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1513).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1530).
 
 <a id="w-47524150484943533a53432d39"></a>
 
@@ -50933,7 +53642,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-9 .
 38 CONSTANT SC-9
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1514).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1531).
 
 <a id="w-47524150484943533a53432d41"></a>
 
@@ -50971,7 +53680,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-A .
 4 CONSTANT SC-A
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1480).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1497).
 
 <a id="w-47524150484943533a53432d414741494e"></a>
 
@@ -51009,7 +53718,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-AGAIN .
 121 CONSTANT SC-AGAIN
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1597).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1614).
 
 <a id="w-47524150484943533a53432d414c544552415345"></a>
 
@@ -51047,7 +53756,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-ALTERASE .
 153 CONSTANT SC-ALTERASE
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1629).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1646).
 
 <a id="w-47524150484943533a53432d41504f5354524f504845"></a>
 
@@ -51085,7 +53794,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-APOSTROPHE .
 52 CONSTANT SC-APOSTROPHE
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1528).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1545).
 
 <a id="w-47524150484943533a53432d4150504c49434154494f4e"></a>
 
@@ -51123,7 +53832,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-APPLICATION .
 101 CONSTANT SC-APPLICATION
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1577).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1594).
 
 <a id="w-47524150484943533a53432d42"></a>
 
@@ -51161,7 +53870,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-B .
 5 CONSTANT SC-B
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1481).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1498).
 
 <a id="w-47524150484943533a53432d4241434b534c415348"></a>
 
@@ -51199,7 +53908,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-BACKSLASH .
 49 CONSTANT SC-BACKSLASH
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1525).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1542).
 
 <a id="w-47524150484943533a53432d4241434b5350414345"></a>
 
@@ -51237,7 +53946,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-BACKSPACE .
 42 CONSTANT SC-BACKSPACE
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1518).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1535).
 
 <a id="w-47524150484943533a53432d43"></a>
 
@@ -51275,7 +53984,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-C .
 6 CONSTANT SC-C
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1482).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1499).
 
 <a id="w-47524150484943533a53432d43414e43454c"></a>
 
@@ -51313,7 +54022,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-CANCEL .
 155 CONSTANT SC-CANCEL
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1631).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1648).
 
 <a id="w-47524150484943533a53432d434150534c4f434b"></a>
 
@@ -51351,7 +54060,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-CAPSLOCK .
 57 CONSTANT SC-CAPSLOCK
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1533).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1550).
 
 <a id="w-47524150484943533a53432d434c454152"></a>
 
@@ -51389,7 +54098,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-CLEAR .
 156 CONSTANT SC-CLEAR
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1632).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1649).
 
 <a id="w-47524150484943533a53432d434c454152414741494e"></a>
 
@@ -51427,7 +54136,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-CLEARAGAIN .
 162 CONSTANT SC-CLEARAGAIN
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1638).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1655).
 
 <a id="w-47524150484943533a53432d434f4d4d41"></a>
 
@@ -51465,7 +54174,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-COMMA .
 54 CONSTANT SC-COMMA
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1530).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1547).
 
 <a id="w-47524150484943533a53432d434f5059"></a>
 
@@ -51503,7 +54212,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-COPY .
 124 CONSTANT SC-COPY
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1600).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1617).
 
 <a id="w-47524150484943533a53432d435253454c"></a>
 
@@ -51541,7 +54250,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-CRSEL .
 163 CONSTANT SC-CRSEL
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1639).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1656).
 
 <a id="w-47524150484943533a53432d43555252454e4359535542554e4954"></a>
 
@@ -51579,7 +54288,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-CURRENCYSUBUNIT .
 181 CONSTANT SC-CURRENCYSUBUNIT
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1646).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1663).
 
 <a id="w-47524150484943533a53432d43555252454e4359554e4954"></a>
 
@@ -51617,7 +54326,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-CURRENCYUNIT .
 180 CONSTANT SC-CURRENCYUNIT
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1645).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1662).
 
 <a id="w-47524150484943533a53432d435554"></a>
 
@@ -51655,7 +54364,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-CUT .
 123 CONSTANT SC-CUT
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1599).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1616).
 
 <a id="w-47524150484943533a53432d44"></a>
 
@@ -51693,7 +54402,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-D .
 7 CONSTANT SC-D
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1483).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1500).
 
 <a id="w-47524150484943533a53432d444543494d414c534550415241544f52"></a>
 
@@ -51731,7 +54440,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-DECIMALSEPARATOR .
 179 CONSTANT SC-DECIMALSEPARATOR
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1644).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1661).
 
 <a id="w-47524150484943533a53432d44454c455445"></a>
 
@@ -51769,7 +54478,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-DELETE .
 76 CONSTANT SC-DELETE
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1552).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1569).
 
 <a id="w-47524150484943533a53432d444f574e"></a>
 
@@ -51807,7 +54516,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-DOWN .
 81 CONSTANT SC-DOWN
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1557).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1574).
 
 <a id="w-47524150484943533a53432d45"></a>
 
@@ -51845,7 +54554,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-E .
 8 CONSTANT SC-E
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1484).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1501).
 
 <a id="w-47524150484943533a53432d454e44"></a>
 
@@ -51883,7 +54592,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-END .
 77 CONSTANT SC-END
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1553).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1570).
 
 <a id="w-47524150484943533a53432d455155414c53"></a>
 
@@ -51921,7 +54630,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-EQUALS .
 46 CONSTANT SC-EQUALS
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1522).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1539).
 
 <a id="w-47524150484943533a53432d455343415045"></a>
 
@@ -51959,7 +54668,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-ESCAPE .
 41 CONSTANT SC-ESCAPE
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1517).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1534).
 
 <a id="w-47524150484943533a53432d45584543555445"></a>
 
@@ -51997,7 +54706,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-EXECUTE .
 116 CONSTANT SC-EXECUTE
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1592).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1609).
 
 <a id="w-47524150484943533a53432d455853454c"></a>
 
@@ -52035,7 +54744,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-EXSEL .
 164 CONSTANT SC-EXSEL
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1640).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1657).
 
 <a id="w-47524150484943533a53432d46"></a>
 
@@ -52073,7 +54782,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-F .
 9 CONSTANT SC-F
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1485).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1502).
 
 <a id="w-47524150484943533a53432d4631"></a>
 
@@ -52111,7 +54820,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-F1 .
 58 CONSTANT SC-F1
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1534).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1551).
 
 <a id="w-47524150484943533a53432d463130"></a>
 
@@ -52149,7 +54858,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-F10 .
 67 CONSTANT SC-F10
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1543).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1560).
 
 <a id="w-47524150484943533a53432d463131"></a>
 
@@ -52187,7 +54896,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-F11 .
 68 CONSTANT SC-F11
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1544).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1561).
 
 <a id="w-47524150484943533a53432d463132"></a>
 
@@ -52225,7 +54934,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-F12 .
 69 CONSTANT SC-F12
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1545).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1562).
 
 <a id="w-47524150484943533a53432d463133"></a>
 
@@ -52263,7 +54972,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-F13 .
 104 CONSTANT SC-F13
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1580).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1597).
 
 <a id="w-47524150484943533a53432d463134"></a>
 
@@ -52301,7 +55010,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-F14 .
 105 CONSTANT SC-F14
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1581).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1598).
 
 <a id="w-47524150484943533a53432d463135"></a>
 
@@ -52339,7 +55048,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-F15 .
 106 CONSTANT SC-F15
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1582).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1599).
 
 <a id="w-47524150484943533a53432d463136"></a>
 
@@ -52377,7 +55086,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-F16 .
 107 CONSTANT SC-F16
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1583).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1600).
 
 <a id="w-47524150484943533a53432d463137"></a>
 
@@ -52415,7 +55124,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-F17 .
 108 CONSTANT SC-F17
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1584).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1601).
 
 <a id="w-47524150484943533a53432d463138"></a>
 
@@ -52453,7 +55162,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-F18 .
 109 CONSTANT SC-F18
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1585).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1602).
 
 <a id="w-47524150484943533a53432d463139"></a>
 
@@ -52491,7 +55200,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-F19 .
 110 CONSTANT SC-F19
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1586).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1603).
 
 <a id="w-47524150484943533a53432d4632"></a>
 
@@ -52529,7 +55238,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-F2 .
 59 CONSTANT SC-F2
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1535).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1552).
 
 <a id="w-47524150484943533a53432d463230"></a>
 
@@ -52567,7 +55276,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-F20 .
 111 CONSTANT SC-F20
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1587).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1604).
 
 <a id="w-47524150484943533a53432d463231"></a>
 
@@ -52605,7 +55314,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-F21 .
 112 CONSTANT SC-F21
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1588).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1605).
 
 <a id="w-47524150484943533a53432d463232"></a>
 
@@ -52643,7 +55352,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-F22 .
 113 CONSTANT SC-F22
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1589).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1606).
 
 <a id="w-47524150484943533a53432d463233"></a>
 
@@ -52681,7 +55390,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-F23 .
 114 CONSTANT SC-F23
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1590).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1607).
 
 <a id="w-47524150484943533a53432d463234"></a>
 
@@ -52719,7 +55428,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-F24 .
 115 CONSTANT SC-F24
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1591).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1608).
 
 <a id="w-47524150484943533a53432d4633"></a>
 
@@ -52757,7 +55466,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-F3 .
 60 CONSTANT SC-F3
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1536).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1553).
 
 <a id="w-47524150484943533a53432d4634"></a>
 
@@ -52795,7 +55504,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-F4 .
 61 CONSTANT SC-F4
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1537).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1554).
 
 <a id="w-47524150484943533a53432d4635"></a>
 
@@ -52833,7 +55542,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-F5 .
 62 CONSTANT SC-F5
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1538).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1555).
 
 <a id="w-47524150484943533a53432d4636"></a>
 
@@ -52871,7 +55580,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-F6 .
 63 CONSTANT SC-F6
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1539).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1556).
 
 <a id="w-47524150484943533a53432d4637"></a>
 
@@ -52909,7 +55618,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-F7 .
 64 CONSTANT SC-F7
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1540).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1557).
 
 <a id="w-47524150484943533a53432d4638"></a>
 
@@ -52947,7 +55656,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-F8 .
 65 CONSTANT SC-F8
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1541).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1558).
 
 <a id="w-47524150484943533a53432d4639"></a>
 
@@ -52985,7 +55694,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-F9 .
 66 CONSTANT SC-F9
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1542).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1559).
 
 <a id="w-47524150484943533a53432d46494e44"></a>
 
@@ -53023,7 +55732,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-FIND .
 126 CONSTANT SC-FIND
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1602).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1619).
 
 <a id="w-47524150484943533a53432d47"></a>
 
@@ -53061,7 +55770,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-G .
 10 CONSTANT SC-G
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1486).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1503).
 
 <a id="w-47524150484943533a53432d4752415645"></a>
 
@@ -53099,7 +55808,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-GRAVE .
 53 CONSTANT SC-GRAVE
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1529).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1546).
 
 <a id="w-47524150484943533a53432d48"></a>
 
@@ -53137,7 +55846,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-H .
 11 CONSTANT SC-H
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1487).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1504).
 
 <a id="w-47524150484943533a53432d48454c50"></a>
 
@@ -53175,7 +55884,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-HELP .
 117 CONSTANT SC-HELP
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1593).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1610).
 
 <a id="w-47524150484943533a53432d484f4d45"></a>
 
@@ -53213,7 +55922,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-HOME .
 74 CONSTANT SC-HOME
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1550).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1567).
 
 <a id="w-47524150484943533a53432d49"></a>
 
@@ -53251,7 +55960,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-I .
 12 CONSTANT SC-I
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1488).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1505).
 
 <a id="w-47524150484943533a53432d494e53455254"></a>
 
@@ -53289,7 +55998,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-INSERT .
 73 CONSTANT SC-INSERT
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1549).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1566).
 
 <a id="w-47524150484943533a53432d494e5445524e4154494f4e414c31"></a>
 
@@ -53327,7 +56036,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-INTERNATIONAL1 .
 135 CONSTANT SC-INTERNATIONAL1
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1611).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1628).
 
 <a id="w-47524150484943533a53432d494e5445524e4154494f4e414c32"></a>
 
@@ -53365,7 +56074,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-INTERNATIONAL2 .
 136 CONSTANT SC-INTERNATIONAL2
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1612).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1629).
 
 <a id="w-47524150484943533a53432d494e5445524e4154494f4e414c33"></a>
 
@@ -53403,7 +56112,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-INTERNATIONAL3 .
 137 CONSTANT SC-INTERNATIONAL3
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1613).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1630).
 
 <a id="w-47524150484943533a53432d494e5445524e4154494f4e414c34"></a>
 
@@ -53441,7 +56150,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-INTERNATIONAL4 .
 138 CONSTANT SC-INTERNATIONAL4
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1614).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1631).
 
 <a id="w-47524150484943533a53432d494e5445524e4154494f4e414c35"></a>
 
@@ -53479,7 +56188,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-INTERNATIONAL5 .
 139 CONSTANT SC-INTERNATIONAL5
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1615).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1632).
 
 <a id="w-47524150484943533a53432d494e5445524e4154494f4e414c36"></a>
 
@@ -53517,7 +56226,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-INTERNATIONAL6 .
 140 CONSTANT SC-INTERNATIONAL6
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1616).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1633).
 
 <a id="w-47524150484943533a53432d494e5445524e4154494f4e414c37"></a>
 
@@ -53555,7 +56264,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-INTERNATIONAL7 .
 141 CONSTANT SC-INTERNATIONAL7
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1617).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1634).
 
 <a id="w-47524150484943533a53432d494e5445524e4154494f4e414c38"></a>
 
@@ -53593,7 +56302,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-INTERNATIONAL8 .
 142 CONSTANT SC-INTERNATIONAL8
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1618).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1635).
 
 <a id="w-47524150484943533a53432d494e5445524e4154494f4e414c39"></a>
 
@@ -53631,7 +56340,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-INTERNATIONAL9 .
 143 CONSTANT SC-INTERNATIONAL9
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1619).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1636).
 
 <a id="w-47524150484943533a53432d4a"></a>
 
@@ -53669,7 +56378,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-J .
 13 CONSTANT SC-J
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1489).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1506).
 
 <a id="w-47524150484943533a53432d4b"></a>
 
@@ -53707,7 +56416,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-K .
 14 CONSTANT SC-K
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1490).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1507).
 
 <a id="w-47524150484943533a53432d4b502d30"></a>
 
@@ -53745,7 +56454,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-0 .
 98 CONSTANT SC-KP-0
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1574).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1591).
 
 <a id="w-47524150484943533a53432d4b502d3030"></a>
 
@@ -53783,7 +56492,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-00 .
 176 CONSTANT SC-KP-00
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1641).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1658).
 
 <a id="w-47524150484943533a53432d4b502d303030"></a>
 
@@ -53821,7 +56530,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-000 .
 177 CONSTANT SC-KP-000
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1642).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1659).
 
 <a id="w-47524150484943533a53432d4b502d31"></a>
 
@@ -53859,7 +56568,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-1 .
 89 CONSTANT SC-KP-1
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1565).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1582).
 
 <a id="w-47524150484943533a53432d4b502d32"></a>
 
@@ -53897,7 +56606,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-2 .
 90 CONSTANT SC-KP-2
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1566).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1583).
 
 <a id="w-47524150484943533a53432d4b502d33"></a>
 
@@ -53935,7 +56644,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-3 .
 91 CONSTANT SC-KP-3
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1567).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1584).
 
 <a id="w-47524150484943533a53432d4b502d34"></a>
 
@@ -53973,7 +56682,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-4 .
 92 CONSTANT SC-KP-4
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1568).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1585).
 
 <a id="w-47524150484943533a53432d4b502d35"></a>
 
@@ -54011,7 +56720,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-5 .
 93 CONSTANT SC-KP-5
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1569).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1586).
 
 <a id="w-47524150484943533a53432d4b502d36"></a>
 
@@ -54049,7 +56758,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-6 .
 94 CONSTANT SC-KP-6
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1570).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1587).
 
 <a id="w-47524150484943533a53432d4b502d37"></a>
 
@@ -54087,7 +56796,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-7 .
 95 CONSTANT SC-KP-7
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1571).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1588).
 
 <a id="w-47524150484943533a53432d4b502d38"></a>
 
@@ -54125,7 +56834,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-8 .
 96 CONSTANT SC-KP-8
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1572).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1589).
 
 <a id="w-47524150484943533a53432d4b502d39"></a>
 
@@ -54163,7 +56872,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-9 .
 97 CONSTANT SC-KP-9
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1573).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1590).
 
 <a id="w-47524150484943533a53432d4b502d41"></a>
 
@@ -54201,7 +56910,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-A .
 188 CONSTANT SC-KP-A
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1653).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1670).
 
 <a id="w-47524150484943533a53432d4b502d414d50455253414e44"></a>
 
@@ -54239,7 +56948,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-AMPERSAND .
 199 CONSTANT SC-KP-AMPERSAND
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1664).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1681).
 
 <a id="w-47524150484943533a53432d4b502d4154"></a>
 
@@ -54277,7 +56986,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-AT .
 206 CONSTANT SC-KP-AT
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1671).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1688).
 
 <a id="w-47524150484943533a53432d4b502d42"></a>
 
@@ -54315,7 +57024,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-B .
 189 CONSTANT SC-KP-B
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1654).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1671).
 
 <a id="w-47524150484943533a53432d4b502d4241434b5350414345"></a>
 
@@ -54353,7 +57062,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-BACKSPACE .
 187 CONSTANT SC-KP-BACKSPACE
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1652).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1669).
 
 <a id="w-47524150484943533a53432d4b502d42494e415259"></a>
 
@@ -54391,7 +57100,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-BINARY .
 218 CONSTANT SC-KP-BINARY
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1683).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1700).
 
 <a id="w-47524150484943533a53432d4b502d43"></a>
 
@@ -54429,7 +57138,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-C .
 190 CONSTANT SC-KP-C
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1655).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1672).
 
 <a id="w-47524150484943533a53432d4b502d434c454152"></a>
 
@@ -54467,7 +57176,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-CLEAR .
 216 CONSTANT SC-KP-CLEAR
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1681).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1698).
 
 <a id="w-47524150484943533a53432d4b502d434c454152454e545259"></a>
 
@@ -54505,7 +57214,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-CLEARENTRY .
 217 CONSTANT SC-KP-CLEARENTRY
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1682).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1699).
 
 <a id="w-47524150484943533a53432d4b502d434f4c4f4e"></a>
 
@@ -54543,7 +57252,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-COLON .
 203 CONSTANT SC-KP-COLON
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1668).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1685).
 
 <a id="w-47524150484943533a53432d4b502d434f4d4d41"></a>
 
@@ -54581,7 +57290,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-COMMA .
 133 CONSTANT SC-KP-COMMA
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1609).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1626).
 
 <a id="w-47524150484943533a53432d4b502d44"></a>
 
@@ -54619,7 +57328,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-D .
 191 CONSTANT SC-KP-D
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1656).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1673).
 
 <a id="w-47524150484943533a53432d4b502d44424c414d50455253414e44"></a>
 
@@ -54657,7 +57366,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-DBLAMPERSAND .
 200 CONSTANT SC-KP-DBLAMPERSAND
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1665).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1682).
 
 <a id="w-47524150484943533a53432d4b502d44424c564552544943414c424152"></a>
 
@@ -54695,7 +57404,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-DBLVERTICALBAR .
 202 CONSTANT SC-KP-DBLVERTICALBAR
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1667).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1684).
 
 <a id="w-47524150484943533a53432d4b502d444543494d414c"></a>
 
@@ -54733,7 +57442,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-DECIMAL .
 220 CONSTANT SC-KP-DECIMAL
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1685).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1702).
 
 <a id="w-47524150484943533a53432d4b502d444956494445"></a>
 
@@ -54771,7 +57480,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-DIVIDE .
 84 CONSTANT SC-KP-DIVIDE
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1560).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1577).
 
 <a id="w-47524150484943533a53432d4b502d45"></a>
 
@@ -54809,7 +57518,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-E .
 192 CONSTANT SC-KP-E
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1657).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1674).
 
 <a id="w-47524150484943533a53432d4b502d454e544552"></a>
 
@@ -54847,7 +57556,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-ENTER .
 88 CONSTANT SC-KP-ENTER
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1564).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1581).
 
 <a id="w-47524150484943533a53432d4b502d455155414c53"></a>
 
@@ -54885,7 +57594,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-EQUALS .
 103 CONSTANT SC-KP-EQUALS
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1579).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1596).
 
 <a id="w-47524150484943533a53432d4b502d455155414c534153343030"></a>
 
@@ -54923,7 +57632,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-EQUALSAS400 .
 134 CONSTANT SC-KP-EQUALSAS400
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1610).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1627).
 
 <a id="w-47524150484943533a53432d4b502d4558434c414d"></a>
 
@@ -54961,7 +57670,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-EXCLAM .
 207 CONSTANT SC-KP-EXCLAM
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1672).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1689).
 
 <a id="w-47524150484943533a53432d4b502d46"></a>
 
@@ -54999,7 +57708,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-F .
 193 CONSTANT SC-KP-F
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1658).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1675).
 
 <a id="w-47524150484943533a53432d4b502d47524541544552"></a>
 
@@ -55037,7 +57746,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-GREATER .
 198 CONSTANT SC-KP-GREATER
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1663).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1680).
 
 <a id="w-47524150484943533a53432d4b502d48415348"></a>
 
@@ -55075,7 +57784,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-HASH .
 204 CONSTANT SC-KP-HASH
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1669).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1686).
 
 <a id="w-47524150484943533a53432d4b502d48455841444543494d414c"></a>
 
@@ -55113,7 +57822,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-HEXADECIMAL .
 221 CONSTANT SC-KP-HEXADECIMAL
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1686).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1703).
 
 <a id="w-47524150484943533a53432d4b502d4c4546544252414345"></a>
 
@@ -55151,7 +57860,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-LEFTBRACE .
 184 CONSTANT SC-KP-LEFTBRACE
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1649).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1666).
 
 <a id="w-47524150484943533a53432d4b502d4c454654504152454e"></a>
 
@@ -55189,7 +57898,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-LEFTPAREN .
 182 CONSTANT SC-KP-LEFTPAREN
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1647).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1664).
 
 <a id="w-47524150484943533a53432d4b502d4c455353"></a>
 
@@ -55227,7 +57936,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-LESS .
 197 CONSTANT SC-KP-LESS
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1662).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1679).
 
 <a id="w-47524150484943533a53432d4b502d4d454d414444"></a>
 
@@ -55265,7 +57974,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-MEMADD .
 211 CONSTANT SC-KP-MEMADD
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1676).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1693).
 
 <a id="w-47524150484943533a53432d4b502d4d454d434c454152"></a>
 
@@ -55303,7 +58012,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-MEMCLEAR .
 210 CONSTANT SC-KP-MEMCLEAR
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1675).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1692).
 
 <a id="w-47524150484943533a53432d4b502d4d454d444956494445"></a>
 
@@ -55341,7 +58050,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-MEMDIVIDE .
 214 CONSTANT SC-KP-MEMDIVIDE
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1679).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1696).
 
 <a id="w-47524150484943533a53432d4b502d4d454d4d554c5449504c59"></a>
 
@@ -55379,7 +58088,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-MEMMULTIPLY .
 213 CONSTANT SC-KP-MEMMULTIPLY
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1678).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1695).
 
 <a id="w-47524150484943533a53432d4b502d4d454d524543414c4c"></a>
 
@@ -55417,7 +58126,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-MEMRECALL .
 209 CONSTANT SC-KP-MEMRECALL
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1674).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1691).
 
 <a id="w-47524150484943533a53432d4b502d4d454d53544f5245"></a>
 
@@ -55455,7 +58164,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-MEMSTORE .
 208 CONSTANT SC-KP-MEMSTORE
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1673).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1690).
 
 <a id="w-47524150484943533a53432d4b502d4d454d5355425452414354"></a>
 
@@ -55493,7 +58202,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-MEMSUBTRACT .
 212 CONSTANT SC-KP-MEMSUBTRACT
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1677).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1694).
 
 <a id="w-47524150484943533a53432d4b502d4d494e5553"></a>
 
@@ -55531,7 +58240,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-MINUS .
 86 CONSTANT SC-KP-MINUS
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1562).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1579).
 
 <a id="w-47524150484943533a53432d4b502d4d554c5449504c59"></a>
 
@@ -55569,7 +58278,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-MULTIPLY .
 85 CONSTANT SC-KP-MULTIPLY
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1561).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1578).
 
 <a id="w-47524150484943533a53432d4b502d4f4354414c"></a>
 
@@ -55607,7 +58316,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-OCTAL .
 219 CONSTANT SC-KP-OCTAL
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1684).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1701).
 
 <a id="w-47524150484943533a53432d4b502d50455243454e54"></a>
 
@@ -55645,7 +58354,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-PERCENT .
 196 CONSTANT SC-KP-PERCENT
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1661).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1678).
 
 <a id="w-47524150484943533a53432d4b502d504552494f44"></a>
 
@@ -55683,7 +58392,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-PERIOD .
 99 CONSTANT SC-KP-PERIOD
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1575).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1592).
 
 <a id="w-47524150484943533a53432d4b502d504c5553"></a>
 
@@ -55721,7 +58430,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-PLUS .
 87 CONSTANT SC-KP-PLUS
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1563).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1580).
 
 <a id="w-47524150484943533a53432d4b502d504c55534d494e5553"></a>
 
@@ -55759,7 +58468,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-PLUSMINUS .
 215 CONSTANT SC-KP-PLUSMINUS
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1680).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1697).
 
 <a id="w-47524150484943533a53432d4b502d504f574552"></a>
 
@@ -55797,7 +58506,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-POWER .
 195 CONSTANT SC-KP-POWER
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1660).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1677).
 
 <a id="w-47524150484943533a53432d4b502d52494748544252414345"></a>
 
@@ -55835,7 +58544,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-RIGHTBRACE .
 185 CONSTANT SC-KP-RIGHTBRACE
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1650).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1667).
 
 <a id="w-47524150484943533a53432d4b502d5249474854504152454e"></a>
 
@@ -55873,7 +58582,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-RIGHTPAREN .
 183 CONSTANT SC-KP-RIGHTPAREN
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1648).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1665).
 
 <a id="w-47524150484943533a53432d4b502d5350414345"></a>
 
@@ -55911,7 +58620,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-SPACE .
 205 CONSTANT SC-KP-SPACE
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1670).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1687).
 
 <a id="w-47524150484943533a53432d4b502d544142"></a>
 
@@ -55949,7 +58658,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-TAB .
 186 CONSTANT SC-KP-TAB
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1651).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1668).
 
 <a id="w-47524150484943533a53432d4b502d564552544943414c424152"></a>
 
@@ -55987,7 +58696,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-VERTICALBAR .
 201 CONSTANT SC-KP-VERTICALBAR
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1666).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1683).
 
 <a id="w-47524150484943533a53432d4b502d584f52"></a>
 
@@ -56025,7 +58734,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-KP-XOR .
 194 CONSTANT SC-KP-XOR
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1659).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1676).
 
 <a id="w-47524150484943533a53432d4c"></a>
 
@@ -56063,7 +58772,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-L .
 15 CONSTANT SC-L
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1491).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1508).
 
 <a id="w-47524150484943533a53432d4c414c54"></a>
 
@@ -56101,7 +58810,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-LALT .
 226 CONSTANT SC-LALT
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1689).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1706).
 
 <a id="w-47524150484943533a53432d4c414e4731"></a>
 
@@ -56139,7 +58848,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-LANG1 .
 144 CONSTANT SC-LANG1
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1620).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1637).
 
 <a id="w-47524150484943533a53432d4c414e4732"></a>
 
@@ -56177,7 +58886,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-LANG2 .
 145 CONSTANT SC-LANG2
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1621).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1638).
 
 <a id="w-47524150484943533a53432d4c414e4733"></a>
 
@@ -56215,7 +58924,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-LANG3 .
 146 CONSTANT SC-LANG3
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1622).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1639).
 
 <a id="w-47524150484943533a53432d4c414e4734"></a>
 
@@ -56253,7 +58962,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-LANG4 .
 147 CONSTANT SC-LANG4
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1623).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1640).
 
 <a id="w-47524150484943533a53432d4c414e4735"></a>
 
@@ -56291,7 +59000,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-LANG5 .
 148 CONSTANT SC-LANG5
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1624).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1641).
 
 <a id="w-47524150484943533a53432d4c414e4736"></a>
 
@@ -56329,7 +59038,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-LANG6 .
 149 CONSTANT SC-LANG6
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1625).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1642).
 
 <a id="w-47524150484943533a53432d4c414e4737"></a>
 
@@ -56367,7 +59076,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-LANG7 .
 150 CONSTANT SC-LANG7
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1626).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1643).
 
 <a id="w-47524150484943533a53432d4c414e4738"></a>
 
@@ -56405,7 +59114,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-LANG8 .
 151 CONSTANT SC-LANG8
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1627).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1644).
 
 <a id="w-47524150484943533a53432d4c414e4739"></a>
 
@@ -56443,7 +59152,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-LANG9 .
 152 CONSTANT SC-LANG9
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1628).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1645).
 
 <a id="w-47524150484943533a53432d4c4354524c"></a>
 
@@ -56481,7 +59190,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-LCTRL .
 224 CONSTANT SC-LCTRL
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1687).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1704).
 
 <a id="w-47524150484943533a53432d4c454654"></a>
 
@@ -56519,7 +59228,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-LEFT .
 80 CONSTANT SC-LEFT
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1556).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1573).
 
 <a id="w-47524150484943533a53432d4c454654425241434b4554"></a>
 
@@ -56557,7 +59266,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-LEFTBRACKET .
 47 CONSTANT SC-LEFTBRACKET
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1523).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1540).
 
 <a id="w-47524150484943533a53432d4c475549"></a>
 
@@ -56595,7 +59304,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-LGUI .
 227 CONSTANT SC-LGUI
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1690).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1707).
 
 <a id="w-47524150484943533a53432d4c4f434b494e47434150534c4f434b"></a>
 
@@ -56633,7 +59342,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-LOCKINGCAPSLOCK .
 130 CONSTANT SC-LOCKINGCAPSLOCK
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1606).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1623).
 
 <a id="w-47524150484943533a53432d4c4f434b494e474e554d4c4f434b"></a>
 
@@ -56671,7 +59380,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-LOCKINGNUMLOCK .
 131 CONSTANT SC-LOCKINGNUMLOCK
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1607).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1624).
 
 <a id="w-47524150484943533a53432d4c4f434b494e475343524f4c4c4c4f434b"></a>
 
@@ -56709,7 +59418,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-LOCKINGSCROLLLOCK .
 132 CONSTANT SC-LOCKINGSCROLLLOCK
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1608).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1625).
 
 <a id="w-47524150484943533a53432d4c5348494654"></a>
 
@@ -56747,7 +59456,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-LSHIFT .
 225 CONSTANT SC-LSHIFT
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1688).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1705).
 
 <a id="w-47524150484943533a53432d4d"></a>
 
@@ -56785,7 +59494,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-M .
 16 CONSTANT SC-M
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1492).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1509).
 
 <a id="w-47524150484943533a53432d4d454e55"></a>
 
@@ -56823,7 +59532,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-MENU .
 118 CONSTANT SC-MENU
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1594).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1611).
 
 <a id="w-47524150484943533a53432d4d494e5553"></a>
 
@@ -56861,7 +59570,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-MINUS .
 45 CONSTANT SC-MINUS
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1521).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1538).
 
 <a id="w-47524150484943533a53432d4d555445"></a>
 
@@ -56899,7 +59608,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-MUTE .
 127 CONSTANT SC-MUTE
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1603).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1620).
 
 <a id="w-47524150484943533a53432d4e"></a>
 
@@ -56937,7 +59646,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-N .
 17 CONSTANT SC-N
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1493).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1510).
 
 <a id="w-47524150484943533a53432d4e4f4e55534241434b534c415348"></a>
 
@@ -56975,7 +59684,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-NONUSBACKSLASH .
 100 CONSTANT SC-NONUSBACKSLASH
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1576).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1593).
 
 <a id="w-47524150484943533a53432d4e4f4e555348415348"></a>
 
@@ -57013,7 +59722,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-NONUSHASH .
 50 CONSTANT SC-NONUSHASH
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1526).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1543).
 
 <a id="w-47524150484943533a53432d4e554d4c4f434b434c454152"></a>
 
@@ -57051,7 +59760,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-NUMLOCKCLEAR .
 83 CONSTANT SC-NUMLOCKCLEAR
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1559).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1576).
 
 <a id="w-47524150484943533a53432d4f"></a>
 
@@ -57089,7 +59798,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-O .
 18 CONSTANT SC-O
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1494).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1511).
 
 <a id="w-47524150484943533a53432d4f504552"></a>
 
@@ -57127,7 +59836,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-OPER .
 161 CONSTANT SC-OPER
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1637).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1654).
 
 <a id="w-47524150484943533a53432d4f5554"></a>
 
@@ -57165,7 +59874,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-OUT .
 160 CONSTANT SC-OUT
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1636).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1653).
 
 <a id="w-47524150484943533a53432d50"></a>
 
@@ -57203,7 +59912,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-P .
 19 CONSTANT SC-P
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1495).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1512).
 
 <a id="w-47524150484943533a53432d50414745444f574e"></a>
 
@@ -57241,7 +59950,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-PAGEDOWN .
 78 CONSTANT SC-PAGEDOWN
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1554).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1571).
 
 <a id="w-47524150484943533a53432d504147455550"></a>
 
@@ -57279,7 +59988,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-PAGEUP .
 75 CONSTANT SC-PAGEUP
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1551).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1568).
 
 <a id="w-47524150484943533a53432d5041535445"></a>
 
@@ -57317,7 +60026,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-PASTE .
 125 CONSTANT SC-PASTE
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1601).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1618).
 
 <a id="w-47524150484943533a53432d5041555345"></a>
 
@@ -57355,7 +60064,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-PAUSE .
 72 CONSTANT SC-PAUSE
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1548).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1565).
 
 <a id="w-47524150484943533a53432d504552494f44"></a>
 
@@ -57393,7 +60102,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-PERIOD .
 55 CONSTANT SC-PERIOD
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1531).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1548).
 
 <a id="w-47524150484943533a53432d504f574552"></a>
 
@@ -57431,7 +60140,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-POWER .
 102 CONSTANT SC-POWER
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1578).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1595).
 
 <a id="w-47524150484943533a53432d5052455353"></a>
 
@@ -57469,7 +60178,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-PRESS .
 1 CONSTANT SC-PRESS
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1695).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1712).
 
 <a id="w-47524150484943533a53432d5052494e5453435245454e"></a>
 
@@ -57507,7 +60216,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-PRINTSCREEN .
 70 CONSTANT SC-PRINTSCREEN
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1546).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1563).
 
 <a id="w-47524150484943533a53432d5052494f52"></a>
 
@@ -57545,7 +60254,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-PRIOR .
 157 CONSTANT SC-PRIOR
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1633).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1650).
 
 <a id="w-47524150484943533a53432d51"></a>
 
@@ -57583,7 +60292,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-Q .
 20 CONSTANT SC-Q
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1496).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1513).
 
 <a id="w-47524150484943533a53432d52"></a>
 
@@ -57621,7 +60330,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-R .
 21 CONSTANT SC-R
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1497).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1514).
 
 <a id="w-47524150484943533a53432d52414c54"></a>
 
@@ -57659,7 +60368,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-RALT .
 230 CONSTANT SC-RALT
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1693).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1710).
 
 <a id="w-47524150484943533a53432d524354524c"></a>
 
@@ -57697,7 +60406,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-RCTRL .
 228 CONSTANT SC-RCTRL
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1691).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1708).
 
 <a id="w-47524150484943533a53432d52454c45415345"></a>
 
@@ -57735,7 +60444,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-RELEASE .
 2 CONSTANT SC-RELEASE
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1696).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1713).
 
 <a id="w-47524150484943533a53432d524553594e43"></a>
 
@@ -57773,7 +60482,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-RESYNC .
 3 CONSTANT SC-RESYNC
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1697).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1714).
 
 <a id="w-47524150484943533a53432d52455455524e"></a>
 
@@ -57811,7 +60520,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-RETURN .
 40 CONSTANT SC-RETURN
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1516).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1533).
 
 <a id="w-47524150484943533a53432d52455455524e32"></a>
 
@@ -57849,7 +60558,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-RETURN2 .
 158 CONSTANT SC-RETURN2
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1634).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1651).
 
 <a id="w-47524150484943533a53432d52475549"></a>
 
@@ -57887,7 +60596,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-RGUI .
 231 CONSTANT SC-RGUI
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1694).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1711).
 
 <a id="w-47524150484943533a53432d5249474854"></a>
 
@@ -57925,7 +60634,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-RIGHT .
 79 CONSTANT SC-RIGHT
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1555).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1572).
 
 <a id="w-47524150484943533a53432d5249474854425241434b4554"></a>
 
@@ -57963,7 +60672,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-RIGHTBRACKET .
 48 CONSTANT SC-RIGHTBRACKET
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1524).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1541).
 
 <a id="w-47524150484943533a53432d525348494654"></a>
 
@@ -58001,7 +60710,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-RSHIFT .
 229 CONSTANT SC-RSHIFT
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1692).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1709).
 
 <a id="w-47524150484943533a53432d53"></a>
 
@@ -58039,7 +60748,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-S .
 22 CONSTANT SC-S
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1498).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1515).
 
 <a id="w-47524150484943533a53432d5343524f4c4c4c4f434b"></a>
 
@@ -58077,7 +60786,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-SCROLLLOCK .
 71 CONSTANT SC-SCROLLLOCK
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1547).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1564).
 
 <a id="w-47524150484943533a53432d53454c454354"></a>
 
@@ -58115,7 +60824,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-SELECT .
 119 CONSTANT SC-SELECT
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1595).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1612).
 
 <a id="w-47524150484943533a53432d53454d49434f4c4f4e"></a>
 
@@ -58153,7 +60862,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-SEMICOLON .
 51 CONSTANT SC-SEMICOLON
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1527).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1544).
 
 <a id="w-47524150484943533a53432d534550415241544f52"></a>
 
@@ -58191,7 +60900,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-SEPARATOR .
 159 CONSTANT SC-SEPARATOR
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1635).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1652).
 
 <a id="w-47524150484943533a53432d534c415348"></a>
 
@@ -58229,7 +60938,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-SLASH .
 56 CONSTANT SC-SLASH
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1532).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1549).
 
 <a id="w-47524150484943533a53432d5350414345"></a>
 
@@ -58267,7 +60976,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-SPACE .
 44 CONSTANT SC-SPACE
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1520).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1537).
 
 <a id="w-47524150484943533a53432d53544f50"></a>
 
@@ -58305,7 +61014,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-STOP .
 120 CONSTANT SC-STOP
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1596).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1613).
 
 <a id="w-47524150484943533a53432d535953524551"></a>
 
@@ -58343,7 +61052,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-SYSREQ .
 154 CONSTANT SC-SYSREQ
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1630).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1647).
 
 <a id="w-47524150484943533a53432d54"></a>
 
@@ -58381,7 +61090,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-T .
 23 CONSTANT SC-T
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1499).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1516).
 
 <a id="w-47524150484943533a53432d544142"></a>
 
@@ -58419,7 +61128,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-TAB .
 43 CONSTANT SC-TAB
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1519).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1536).
 
 <a id="w-47524150484943533a53432d54484f5553414e4453534550415241544f52"></a>
 
@@ -58457,7 +61166,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-THOUSANDSSEPARATOR .
 178 CONSTANT SC-THOUSANDSSEPARATOR
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1643).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1660).
 
 <a id="w-47524150484943533a53432d55"></a>
 
@@ -58495,7 +61204,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-U .
 24 CONSTANT SC-U
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1500).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1517).
 
 <a id="w-47524150484943533a53432d554e444f"></a>
 
@@ -58533,7 +61242,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-UNDO .
 122 CONSTANT SC-UNDO
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1598).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1615).
 
 <a id="w-47524150484943533a53432d5550"></a>
 
@@ -58571,7 +61280,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-UP .
 82 CONSTANT SC-UP
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1558).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1575).
 
 <a id="w-47524150484943533a53432d56"></a>
 
@@ -58609,7 +61318,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-V .
 25 CONSTANT SC-V
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1501).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1518).
 
 <a id="w-47524150484943533a53432d564f4c554d45444f574e"></a>
 
@@ -58647,7 +61356,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-VOLUMEDOWN .
 129 CONSTANT SC-VOLUMEDOWN
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1605).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1622).
 
 <a id="w-47524150484943533a53432d564f4c554d455550"></a>
 
@@ -58685,7 +61394,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-VOLUMEUP .
 128 CONSTANT SC-VOLUMEUP
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1604).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1621).
 
 <a id="w-47524150484943533a53432d57"></a>
 
@@ -58723,7 +61432,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-W .
 26 CONSTANT SC-W
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1502).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1519).
 
 <a id="w-47524150484943533a53432d58"></a>
 
@@ -58761,7 +61470,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-X .
 27 CONSTANT SC-X
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1503).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1520).
 
 <a id="w-47524150484943533a53432d59"></a>
 
@@ -58799,7 +61508,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-Y .
 28 CONSTANT SC-Y
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1504).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1521).
 
 <a id="w-47524150484943533a53432d5a"></a>
 
@@ -58837,7 +61546,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-Z .
 29 CONSTANT SC-Z
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1505).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1522).
 
 <a id="w-47524150484943533a5343414e2d48454c443f"></a>
 
@@ -58875,7 +61584,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-LSHIFT SCAN-HELD? .
 : SCAN-HELD? ( scan -- flag ) GFX-SCAN-HELD? ;
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1474).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1491).
 
 <a id="w-47524150484943533a5343414e2d494e5055543f"></a>
 
@@ -58913,7 +61622,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SCAN-INPUT? .
 : SCAN-INPUT? ( -- flag ) GFX-SCAN-INPUT? ;
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1470).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1487).
 
 <a id="w-47524150484943533a5343414e2d535550504f525445443f"></a>
 
@@ -58951,7 +61660,7 @@ REQUIRE-GRAPHICS ALSO GRAPHICS SC-A SCAN-SUPPORTED? .
 : SCAN-SUPPORTED? ( scan -- flag ) GFX-SCAN-SUPPORTED? ;
 ```
 
-出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1472).
+出典：[src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](../src/core/help_text.zig#L1489).
 
 <a id="w-47524150484943533a53435245454e"></a>
 
@@ -70238,7 +72947,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 ." shown"
 ```
 
-[使用例の文脈](../src/tests/catch_test.zig#L458)
+[使用例の文脈](../src/tests/catch_test.zig#L460)
 
 注意：スタック効果の入力順を守ってください。使用例の名前・値は例の定義や初期状態に依存します。
 
@@ -70424,7 +73133,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 : Q QUIT ; : RUN-Q ['] Q CATCH ;
 ```
 
-[使用例の文脈](../src/tests/catch_test.zig#L349)
+[使用例の文脈](../src/tests/catch_test.zig#L351)
 
 注意：スタック効果の入力順を守ってください。使用例の名前・値は例の定義や初期状態に依存します。
 
@@ -70930,7 +73639,7 @@ REQUIRE-AUDIO
 
 注意：スタック効果の入力順を守ってください。使用例の名前・値は例の定義や初期状態に依存します。
 
-出典：[src/core/help_text.zig](../src/core/help_text.zig), [HELP](../src/core/help_text.zig#L1411).
+出典：[src/core/help_text.zig](../src/core/help_text.zig), [HELP](../src/core/help_text.zig#L1428).
 
 <a id="w-53796e7461783a524551554952452d455854454e53494f4e"></a>
 

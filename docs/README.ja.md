@@ -11,7 +11,7 @@
 - [全ワードリファレンス](WORD_REFERENCE.ja.md): 現在の全語・構文・標準キー・内部補助語のスタック効果、日本語説明、使用例、注意点。[読み方と確認済み使用例](WORD_REFERENCE_GUIDE.ja.md)
 - [デバッグの手引き](DEBUGGING.ja.md): プログラムの悪いところを調べる方法。コマンドラインとエージェントから使う（バックトレース、トレース、ステップ実行、メモリの監視、プロファイル、カバレッジ、lint、フォーマッター、JSON Lines のログ）
 - [グラフィックスとサウンドのマニュアル](GRAPHICS_AND_SOUND.ja.md): グラフィックスの語（描画、文字、Tcl/Tk、キー、マウス、アニメーション）とサウンドの語（MSX BASIC の PLAY、標準の音と音色、機種のライブラリ、録音した音、モジュール、PCMストリーム）
-- [拡張機能の手引き](EXTENSION.ja.md): 端末、イベント、非ブロッキング I/O、子プロセス、ファイルシステム、実行制限、タスク、複合待機、保存アプリの使い方
+- [拡張機能の手引き](EXTENSION.ja.md): 端末、イベント、非ブロッキング I/O、子プロセス、ファイルシステム、実行制限、タスク、複合待機、保存アプリ、ZIP ファイルの使い方
 - [グラフィックモード](GRAPHICS_MODES.ja.md): `SHOW` の表示先（端末、Sixel、ウィンドウ、Tkのウィンドウ）、色数、表示の大きさ
 - [サウンドの調査](SOUND_RESEARCH.md): MSX、Atari ST、C64、NES、Amiga の音源、MSX BASIC の音の語、各システムの音の出力と、その出典
 - [ネイティブウィンドウの検討（Windows・macOS・Linux）](NATIVE_WINDOW_STUDY.md): `SHOW` の共通条件の案と、macOS・Linux の表示方式・依存・検証条件（検討段階）
@@ -23,6 +23,7 @@
 - [本体の機能拡張の全体](CORE_EXTENSION_PLAN.md): 共通基盤・OS判別、TUI・非同期、音と描画、ゲーム表示、タスク制御の範囲、依存関係、段階0〜Eの工程（tque 613、共通基盤・637のMac実機まで完了、638はWindows/Linux受け入れ済み・Mac実機待ち）。[実装・検証記録](CORE_EXTENSION_IMPLEMENTATION.md)
 - [Unicode書記素の設計](GRAPHEME_DESIGN.md)と[実装・検証記録](GRAPHEME_IMPLEMENTATION.md): Unicode 18.0.0の境界、検査範囲と計算量、試験とMac実機の残作業
 - [ファイルシステム設計](FILESYSTEM_DESIGN.md)と[実装・検証記録](FILESYSTEM_IMPLEMENTATION.md): パス補助・metadata・同期、レビュー採否とMac実機の残作業
+- [ZIPの設計](ZIP_DESIGN.md): ZIPを読み書きする語、メモリ上の圧縮と展開、制限、エラー、試験
 - [本体機能拡張の引継ぎ（2026-11-19）](CORE_EXTENSION_HANDOFF_2026-11-19.md): 現在の本体拡張、Git・tque・検証結果
 - [語群基盤とOS判別の設計](EXTENSION_GROUP_DESIGN.md): extensionの選択・読込み、HOST-OS、除外構成・イメージの契約（1056・1036）
 - [保存アプリの起動基盤](SAVED_APPLICATION_STARTUP_PLAN.md): SAVESYS実行体の自動起動・引数・終了・保存整合の計画（1003配下1066）。LOGO本体は外部Forthアプリ

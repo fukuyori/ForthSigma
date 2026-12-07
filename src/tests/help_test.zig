@@ -89,14 +89,20 @@ test "HELP has a description for every built-in word, and only for words that ex
         }
     }
     if (@import("build_options").extension) {
+        const here_before = machine.data_here;
         try machine.interpretLine("REQUIRE-EXTENSION ALSO EXTENSION");
         for (@import("../core/words_extension.zig").enabled_definitions) |definition| {
             try std.testing.expect(machine.lookup(definition[0]) != null);
             try std.testing.expect(words_help.entry(definition[0]) != null);
         }
         const extension = @import("../core/words_extension.zig");
-        // The library leaves HERE aligned for what the program makes next.
-        try std.testing.expectEqual(@as(forth.Cell, 0), @mod(machine.data_here, 8));
+        // zip.fs leaves HERE aligned for what the program makes next. Without it the library has
+        // only constants, and HERE stays where the libraries loaded above left it.
+        if (@import("build_options").files) {
+            try std.testing.expectEqual(@as(forth.Cell, 0), @mod(machine.data_here, 8));
+        } else {
+            try std.testing.expectEqual(here_before, machine.data_here);
+        }
         for (extension.library_words) |name| {
             try std.testing.expect(machine.lookup(name) != null and words_help.entry(name) != null);
         }

@@ -1,37 +1,35 @@
 # ForthSigma 作業引き継ぎ
 
-## 再開時の要点（2026-12-07 深夜、ZIP のワードを実装、次は 1709）
+## 再開時の要点（2026-12-08 朝、ZIP の説明書まで済み、次は 1696）
 
 ### 状態
 
-- main の最新の実装は `6822110`。未コミットの変更と、実行中の作業はない。Arduboy 全体（1480）の様子は、すぐ下の節を見る。
-- **ZIP を読み書きするワード（1704）**：利用者の決定（2026-12-07）で、読むのと作るのと両方を Sigma の EXTENSION 語群に足した。1705〜1708 は完了。残りは 1709。
+- main の最新の実装は `6822110`。その後は説明書（1709）と試験の直しだけ。未コミットの変更と、実行中の作業はない。Arduboy 全体（1480）の様子は、すぐ下の節を見る。
+- **ZIP を読み書きするワード（1704）**：利用者の決定（2026-12-07）で、読むのと作るのと両方を Sigma の EXTENSION 語群に足した。1705〜1708 は完了。1709（説明書）も済み、tque の完了は利用者に伺う。
   - 本体の3語 `CRC32`・`INFLATE`・`DEFLATE`：`src/core/words_compress.zig`、試験は `src/tests/compress_test.zig`。
   - ZIP の9語 `ZIP-OPEN`・`ZIP-COUNT`・`ZIP-NAME`・`ZIP-SIZE`・`ZIP-FIND`・`ZIP-READ`・`ZIP-CREATE`・`ZIP-ADD`・`ZIP-CLOSE`：`src/extension/zip.fs`。`-Dfiles=false` では除く。エラーの定数 `ZIP-E-*`（-320〜-324）は `src/extension/extension.fs`。
   - 設計と決めごと：`docs/ZIP_DESIGN.md`。英語の HELP は書いた。
-  - 確認（Linux）：`zig build test` 合格。`python3 tests/scripts/verify-zip.py` 合格（Python の zipfile、`zip`、`unzip` との相互、壊した ZIP 約4,900個、26,012か所での中断、満杯のディスク）。`-Dfiles=false` の `zig build test` は、最後の修正（中断への備え、`ALIGN`）の前に合格した。
+  - 確認（Linux）：`zig build test` 合格。`python3 tests/scripts/verify-zip.py` 合格（Python の zipfile、`zip`、`unzip` との相互、壊した ZIP 約4,900個、26,012か所での中断、満杯のディスク）。2026-12-08 に `-Dfiles=false`・`-Dextension=false`・全機能の `zig build test` が合格（`help_test.zig` の `HERE` の揃いの条件を、`-Dfiles=false` では「動かない」に直した）。
   - 組込み語が増えたので、以前に `SAVE` した画像は作り直す。
 - **FX（1695）**：1700〜1703 は Linux で済み（`5c1c9bd`）。手元の4本が動く。速さは実機の12〜21%（窓なし）。残りは Windows の確認と、窓と音を付けた確認、実際のゲームが FX にセーブする場面。1700〜1703 はまだ完了にしていない（Windows の確認の時に、まとめて利用者に伺う）。
 - **Windows の試験は、利用者の指示（2026-12-07）があるまで頼まない。**
 
 ### 次にやること（順番）
 
-1. **1709 ZIP の説明書**
-   - `scripts/word-reference.py` は、拡張のライブラリとして `extension.fs` と `library_words` だけを読む。`zip.fs` と `file_library_words` も読むように直す（220行と212行の付近）。
-   - `docs/word-reference/` の日本語訳と使用例を足し、`WORD_REFERENCE.md`・`.ja.md` を作り直す。`--check` は ZIP の変更の前（`5c1c9bd`）から、翻訳元のソースが変わったという理由で通らない。日本語を見直してから `--record-reviewed-sources` で記録する。
-   - `docs/EXTENSION.md`・`.ja.md` に ZIP の章を足す（語の数「全97語」も直す）。`CHANGELOG.md`、`docs/README` の目次、`DECISIONS.md` にも書く。
-   - 書いておく注意：中の名前でファイルを作るプログラムは `..` と絶対パスを自分で拒む、ZIP64 と暗号化は扱わない、項目は丸ごとメモリーに置く（`-m`）、安全な置き換えは別名で作ってから `RENAME-FILE`。
-   - `-Dextension=false` と `-Dfiles=false` の `zig build test`、`scripts/check-docs.py`（今は指摘30件。ZIP と関係のないものが含まれる）。
-2. **1696 `.arduboy` を直接開く**：ZIP の語を使う。**`.work/arduboy/1487/sigma-u8-native/bin/sigma` は古く、ZIP の語がない**ので、今の main から速い版を作り直し、エミュレーターの試験3つと速さを確かめてから使う。本物の `.arduboy` は手元にない。FX のゲームの ZIP も広げずに開くかは、この中で決める。
-3. **1697 LED を表示するか**：利用者に、案とおすすめを添えて1つだけ伺う。
-4. **1698 エミュレーターの README（日英）**：FX のゲームは ZIP ごとに別のフォルダーへ広げること、ファイル名（`fxdata.bin` など）、セーブの `.eep` と `.fxs` を書く。
-5. **1699 まとめ**。その後に高速化の試作（1694）。
+1. **1696 `.arduboy` を直接開く**：ZIP の語を使う。**`.work/arduboy/1487/sigma-u8-native/bin/sigma` は古く、ZIP の語がない**ので、今の main から速い版を作り直し、エミュレーターの試験3つと速さを確かめてから使う。FX のゲームの ZIP も広げずに開くかは、この中で決める。
+   - 本物の `.arduboy` は `emu/roms/Arduboy/` にある（2026-12-08、利用者が用意。Git 管理外）。4ファイル（2つは同じ内容）とも ZIP の語で全項目を読めた。
+   - SIEGE と Omega Horizon は `schemaVersion` 2。`info.json` の `binaries` は1つで、`device` は `Arduboy`、`filename` に HEX。
+   - Omega Monsters - Pocket Pet は `schemaVersion` 4 の FX ゲーム。`binaries` は `ArduboyFX` と `ArduboyMini` の2つで、それぞれ `filename`・`flashdata`・`flashsave` を持つ。HEX が2つあるので、最初の `.hex` を選ぶだけでは足りず、`info.json` を読む。
+2. **1697 LED を表示するか**：利用者に、案とおすすめを添えて1つだけ伺う。
+3. **1698 エミュレーターの README（日英）**：FX のゲームは ZIP ごとに別のフォルダーへ広げること、ファイル名（`fxdata.bin` など）、セーブの `.eep` と `.fxs` を書く。
+4. **1699 まとめ**。その後に高速化の試作（1694）。
 
 ### 進め方（利用者の指示）
 
 - 話す言葉はいつも日本語。専門用語を減らし、短く書く。決めてもらうことは、平らな文で1つずつ、「何が変わるか」から書く（`.arduboy` の質問は、説明が難しくて伝わらなかった）。
 - 確かめた段階ごとに main へ直接 commit・push してよい。tque の完了は利用者に伺ってから。進み具合は auto。残りの作業は最初に全部登録する。
-- 1ブロックごとに codex の読取り専用レビューを受ける。依頼文と結果は `.work/arduboy/1487/review/`（ZIP は `zip1`〜`zip5`、Git 管理外）。
+- 1ブロックごとに codex の読取り専用レビューを受ける。依頼文と結果は `.work/arduboy/1487/review/`（ZIP は `zip1`〜`zip6`、Git 管理外）。
+- `src` を変えたら `scripts/word-reference.py --check` が通らなくなる。日本語の説明を見直してから `--record-reviewed-sources` で記録する。
 - `zig fmt` は変えたファイルだけにかける。`src/core` 全体にかけると、関係のない15ファイルの書式が変わる。
 
 ## 再開時の要点（2026-12-07 夜、1487・1488・1490 完了、次は 1489）

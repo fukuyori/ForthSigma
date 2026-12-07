@@ -104,7 +104,7 @@ def forth_definitions(path):
         cursor = end
     result = []
     index = 0
-    definers = {':', 'VARIABLE', 'FVARIABLE', '2VARIABLE', 'CREATE', 'CONSTANT', 'FCONSTANT', '2CONSTANT', 'VALUE', 'FVALUE', 'FIELD:', 'CFIELD:', 'BEGIN-STRUCTURE'}
+    definers = {':', 'VARIABLE', 'FVARIABLE', '2VARIABLE', 'CREATE', 'CONSTANT', 'FCONSTANT', '2CONSTANT', 'VALUE', 'FVALUE', 'FIELD:', 'CFIELD:', '+FIELD', 'BEGIN-STRUCTURE'}
     while index < len(tokens):
         token, start, end = tokens[index]
         if token.upper() not in definers:
@@ -141,13 +141,16 @@ def forth_definitions(path):
         elif kind in ('VARIABLE', 'FVARIABLE', '2VARIABLE', 'CREATE'):
             stack = '( -- addr )'
             text = 'Return the address of private library storage. ' + comment
-        elif kind in ('FIELD:', 'CFIELD:'):
+        elif kind in ('FIELD:', 'CFIELD:', '+FIELD'):
             stack = '( struct -- field-addr )'
             text = 'Return the address of this structure field. ' + comment
         else:
             stack = '( -- x )' if kind != 'FCONSTANT' else '( F: -- r )'
             text = 'Return the private library constant or structure size defined on the source line below. ' + comment
             body = source[line_start:source.find('\n', stop) if '\n' in source[stop:] else len(source)]
+        if kind == '+FIELD':
+            # The size of the field comes before the defining word.
+            body = source[line_start:stop].strip()
         result.append(dict(name=name, stack=stack, text=text.strip(), definition=body, declaration=kind, origin=path, origin_line=source.count('\n', 0, start) + 1))
     return result
 
@@ -214,10 +217,13 @@ def inventory():
         if group == 'graphics':
             for name in names(module, 'float_library_words'):
                 add(namespace, name, path, 'float library')
+        if group == 'extension':
+            for name in names(module, 'file_library_words'):
+                add(namespace, name, path, 'file library')
         vocabulary_text = 'Select ' + namespace + ' as the first-searched vocabulary. Load it first with REQUIRE-' + namespace + '; use ALSO to retain the current first vocabulary.'
         add('FORTH', namespace, path, 'vocabulary', override=dict(stack='( -- )', text=vocabulary_text, category='Optional vocabularies', help_line=None))
 
-        libraries = ['src/extension/extension.fs'] if group == 'extension' else ['src/audio/audio.fs'] if group == 'audio' else ['src/graphics/' + group + '.fs']
+        libraries = ['src/extension/extension.fs', 'src/extension/zip.fs'] if group == 'extension' else ['src/audio/audio.fs'] if group == 'audio' else ['src/graphics/' + group + '.fs']
         if group == 'graphics':
             libraries += ['src/graphics/graphics_float.fs']
         for library in libraries:
@@ -515,7 +521,7 @@ def worker_policy(entry, japanese):
     policy = re.search(r'\.' + re.escape(builtin or '__unknown__') + r'\s*=>\s*\.(allow|memory)', source)
     category = policy.group(1) if policy else 'deny'
     if not builtin:
-        if entry.get('declaration') in ('CONSTANT', 'FCONSTANT', 'VARIABLE', '2VARIABLE', 'FVARIABLE', 'CREATE', 'FIELD:', 'CFIELD:') or entry['namespace'] == 'EKEYS':
+        if entry.get('declaration') in ('CONSTANT', 'FCONSTANT', 'VARIABLE', '2VARIABLE', 'FVARIABLE', 'CREATE', 'FIELD:', 'CFIELD:', '+FIELD') or entry['namespace'] == 'EKEYS':
             category = 'allow'
         elif entry.get('definition'):
             category = 'definition'

@@ -373,6 +373,10 @@ Windowsの新語は単方向同期pipeをworkerで扱い、双方向pipeとstdin
 
 EXTENSIONへ`COMPACT-FILENAME`・`FILE>REALPATH`・`FILE-METADATA`・`SYNC-FILE`を追加します。COMPACTはGforth 1.0.2のバイト単位の動作と1,010例で一致し、GPLソースはコピーしていません。字句的な整理によりリンクを含むパスの意味が変わる場合があるため、OSによる解決にはFILE>REALPATHを使います。他のAPIはSigma独自です。パス解決・metadata・Cのflush・OS同期を分けて扱い、OSごとのファイル名の符号化や時刻精度の違いは残ります。OS側の3語はfiles/host能力が必要で、欠けると-21です。COMPACTはホスト不要で、extension除外時は4語すべてを外します。Builtin追加により保存画像のABI署名が変わります。[ファイルシステム設計](FILESYSTEM_DESIGN.md)を参照してください。
 
+## ZIPファイルと圧縮データ
+
+EXTENSIONへSigma独自の`CRC32`・`INFLATE`・`DEFLATE`と、`ZIP-*`の9語、定数`ZIP-E-*`（-320〜-324）を追加します。Gforthとの同等性は主張しません。ZIP64、暗号化、分割、無圧縮とdeflate以外の方式は扱いません。`-Dfiles=false`はZIPの9語を、`-Dextension=false`はすべてを外します。Builtin追加により保存画像のABI署名が変わるので、以前の画像は作り直してください。[ZIPの設計](ZIP_DESIGN.md)を参照してください。
+
 ## EXEC-LIMITED (652)
 
 Sigma独自のdebug実行入口`EXEC-LIMITED`は正常時0、自分の予算切れでは-280を返し、CLI上限・通常THROW・-28は外へ伝えます。外側すべての予算を消費します。協調的な中断で、継続再開や副作用の巻戻しは行いません。Raw文字を保持し、満杯の後ろのCtrl+Cを検出できない場合があります。-Ddebug=falseまたは-Dextension=falseで除外します。予算は画像に保存しませんが、新Builtinで画像ABIは変わります。[設計](EXECUTION_CONTROL_DESIGN.md)。

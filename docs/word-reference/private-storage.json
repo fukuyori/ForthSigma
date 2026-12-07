@@ -250,5 +250,61 @@
   "GUI:(WHEEL)": [
     "Address of the frame's accumulated mouse-wheel delta.",
     "フレーム内のマウスホイール移動量を保持するセルの番地です。"
+  ],
+  "EXTENSION:(/ZIP)": [
+    "Size in bytes of the structure a zip value points to.",
+    "zipの値が指す構造のバイト数です。"
+  ],
+  "EXTENSION:(ZIP-MARK)": [
+    "Field with a mark made from the structure's own address while the zip is open; zero once closed.",
+    "開いている間、構造自身の番地から作った印を持つ欄です。閉じると0になります。"
+  ],
+  "EXTENSION:(ZIP-FILE)": [
+    "Field with the file id.",
+    "ファイルIDを持つ欄です。"
+  ],
+  "EXTENSION:(ZIP-WRITING)": [
+    "Field that is true for a zip made by ZIP-CREATE and false for one opened by ZIP-OPEN.",
+    "ZIP-CREATEで作ったzipなら真、ZIP-OPENで開いたzipなら偽の欄です。"
+  ],
+  "EXTENSION:(ZIP-ENTRIES)": [
+    "Field with the number of entries.",
+    "項目の数を持つ欄です。"
+  ],
+  "EXTENSION:(ZIP-DIR)": [
+    "Field with the address of the central directory in memory, or zero.",
+    "メモリーに置いた一覧の番地を持つ欄です。なければ0です。"
+  ],
+  "EXTENSION:(ZIP-TABLE)": [
+    "Reading: field with the address of a table of the entries in the central directory.",
+    "読込み用：一覧の中の各項目の番地を並べた表の番地を持つ欄です。"
+  ],
+  "EXTENSION:(ZIP-END)": [
+    "Reading: field with the position in the file where the central directory starts.",
+    "読込み用：一覧が始まるファイル内の位置を持つ欄です。"
+  ],
+  "EXTENSION:(ZIP-TEMP)": [
+    "Field with the temporary memory of one operation, or zero.",
+    "1回の操作で使う一時領域の番地を持つ欄です。なければ0です。"
+  ],
+  "EXTENSION:(ZIP-LENGTH)": [
+    "Writing: field with the number of bytes used in the central directory.",
+    "書出し用：一覧の使用バイト数を持つ欄です。"
+  ],
+  "EXTENSION:(ZIP-ROOM)": [
+    "Writing: field with the number of bytes allocated for the central directory.",
+    "書出し用：一覧のために確保したバイト数を持つ欄です。"
+  ],
+  "EXTENSION:(ZIP-POS)": [
+    "Writing: field with the number of bytes written to the file.",
+    "書出し用：ファイルに書いたバイト数を持つ欄です。"
+  ],
+  "EXTENSION:(ZIP-FAILED)": [
+    "Writing: field with the error of a failed write, or zero; nothing is written after a failure.",
+    "書出し用：失敗した書込みのエラーを持つ欄です。なければ0です。失敗の後は何も書きません。"
+  ],
+  "EXTENSION:(ZIP-HEADER)": [
+    "32-byte buffer in the structure for a header being read or written.",
+    "読み書きする見出しを置く、構造内の32バイトの領域です。"
   ]
 }
