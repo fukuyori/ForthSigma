@@ -13,7 +13,7 @@ ForthSigma の全機能版上で動く外部 Forth スクリプトを `emu/ardub
 
 読取り専用の参考実装は `D:/home/source/rust/arduboy-emu` の `crates/core/src/{opcodes,cpu,memory,lib,hex,display}.rs` と `peripherals/*.rs` である。本タスクでは実行していない。Rust 版の多機種対応、未対応アクセスの無視、端子別stereoを要件にはしない。Sigma 語の根拠は `docs/WORD_REFERENCE.md` と `docs/USER_MANUAL.md` である。実装の成功と設計上の規則を区別する。
 
-対象外は FX flash、`.arduboy` ZIP 展開、ELF/DWARF、他のAVR・Gamebuino・別配線の自動判別、USBホスト接続・実列挙・書込み器・ブートローダ、flash自己書換え、watchdog reset、外部クロック・入力捕獲、OLED scroll、LEDの窓表示・PWM輝度積分、gamepad、巻戻し・ゲーム全状態の永続保存である。SAVESYSは後段とし、最初はスクリプトから動かす。配布物・インストーラーは本タスクでは作らない。
+対象外は`.arduboy` ZIP 展開、ELF/DWARF、他のAVR・Gamebuino・別配線の自動判別、USBホスト接続・実列挙・書込み器・ブートローダ、flash自己書換え、watchdog reset、外部クロック・入力捕獲、OLED scroll、LEDの窓表示・PWM輝度積分、gamepad、巻戻し・ゲーム全状態の永続保存である。SAVESYSは後段とし、最初はスクリプトから動かす。配布物・インストーラーは本タスクでは作らない。
 
 ## 2. ファイル、名前、責務
 
@@ -280,7 +280,7 @@ ADCはADEN AND ADSCで同じI/O完了時に10bit値生成、ADSC clear、ADIF se
 
 SPIはmaster/8bit。SPCRのSPE/MSTR/DORD/CPOL/CPHA/SPR、SPSRのSPI2X/SPIF/WCOL、SPDRを扱う。SPR=0..3は4/16/64/128分周、SPI2Xで半分。SPDR writeから8×除数cycle後完了しSPIFを立てSPIEならIRQ。busy中の再writeはWCOLを立て元転送を維持。SPSRでflagを読み次のSPDRアクセスでSPIF/WCOL clear。MISO=FF。転送中（SPIFが立つ前）のSPCR書込みは、SPIE以外のbit（SPE/DORD/MSTR/CPOL/CPHA/SPR）を変えるものを停止し、SPSRのSPI2Xを変える書込みも停止する（datasheetが定めていないため。1487、codexのレビュー）。SPEでSPDRに書いて転送を始める時（PRSPI=0）、SCK（PB1）とMOSI（PB2）がDDRBで出力でなければ停止し、転送中にDDRBでどちらかを入力にする書込みも停止する（datasheet Table 17-1：masterのSCK/MOSIの向きはDDRBで決まる。1487、codexのレビュー）。OLED用はMSB firstのmode0とmode3のみ受理し他の有効転送は停止（SSD1306はSCLK立ち上がりでD7から取り込み、mode0/3はともに立ち上がりで標本化するため同じbyteが届く）。SPE=0時writeはlatchのみ。
 
-OLEDはCS=PD6 active-low、DC=PD4（0command/1data）、RESET=PD7 active-low。転送開始時CS/DCを保持し完了時配送する。busy中のCS/DC/RESET変化は非対応タイミング診断。CS highでも完了flagは立つが配送しない。RESET lowはparser/表示制御をresetしRAMを0にする決定的近似。PD1をFX選択として使う転送は対象外である。
+OLEDはCS=PD6 active-low、DC=PD4（0command/1data）、RESET=PD7 active-low。転送開始時CS/DCを保持し完了時配送する。busy中のCS/DC/RESET変化は非対応タイミング診断。CS highでも完了flagは立つが配送しない。RESET lowはparser/表示制御をresetしRAMを0にする決定的近似。PD1はFX flashのchip select（1489で追加、`IMPLEMENTATION-1489.md`）で、chipを付けた時だけ働く。
 
 EEPROMはEEAR下位10bit、EEDR、EECRのEERE/EEPE/EEMPE/EERIE/EEPMを扱う。EEMPE操作から4cycle未満でEEPEが立つ場合のみ開始。EEPM=00は54400cycle、01/10は28800cycle後完了の固定近似。11はエラー。開始時address/data/modeをlatchし、完了時00=値、01=FF、10=旧値AND値。busy中の再要求/EEREは開始しない。通常EEREは即読出し＋CPU4cycle、EEPE開始はCPU2cycleを追加する。非busy AND EERIEはreadyのlevel要求となり、受付後も条件が続けば再要求する。
 

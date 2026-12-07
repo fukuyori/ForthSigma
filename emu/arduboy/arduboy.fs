@@ -28,6 +28,7 @@ INCLUDE emu/arduboy/peripherals/eeprom.fs
 INCLUDE emu/arduboy/peripherals/irq.fs
 INCLUDE emu/arduboy/ssd1306.fs
 INCLUDE emu/arduboy/sound.fs
+INCLUDE emu/arduboy/peripherals/fx.fs
 INCLUDE emu/arduboy/peripherals/gpio.fs
 ' AB@GPIO-OUTPUT AB@IRQ-DEFER-OUTPUT-XT !
 INCLUDE emu/arduboy/peripherals/usb.fs

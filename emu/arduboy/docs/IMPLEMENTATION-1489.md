@@ -1,0 +1,21 @@
+# 1489：追加の機能と説明書
+
+## 1695 FX（外付け flash）：対応する（利用者の決定、2026-12-07）
+
+手元の FX 専用ゲームは ArduGolf、Manic Miner、Prince of Arabia（v1.0〜v1.2）、Shadows and Eternity（NoIntro、データ付き）。ROM とデータはコミットしない。
+
+### 1700 メモリー本体（`peripherals/fx.fs`）
+
+- W25Q128（16 MiB）を、chip select = PD1、OLED と同じ SPI につなぐ。`AB@FX-ATTACH` で消去済みの chip を付け、`AB-LOAD` が外す。付けていない時の MISO は従来どおり FF で、snapshot も同じ。
+- 命令：03・0B（読出し）、9F（EF 40 18）、AB・B9（復帰・power down）、05・35・15（status）、06・04（WEL）、02（page program）、20（4 KiB erase）。ほかは -4304 で停止する。
+- 時間は W25Q128JV の標準値：program 0.7 ms（11,200 cycle）、erase 45 ms（720,000 cycle）。内容は chip select が上がった時に変わる。BUSY の間は status 以外を無視するので、終わりは次に使う時に判定すれば足りる。suspend（75）と reset（66、99）は BUSY 中でも実機が従うので停止する。
+- byte の途中で chip select が上がると、その byte は届かず MISO は FF。program と erase は実行しない。
+- PD1 が入力の時は選択しない（基板の pull-up）。
+- 領域は heap から一度だけ取り、外しても返さない。heap は 32 MiB で、返した所に小さな領域が入ると次の 16 MiB が入らないため。
+- snapshot は FX がある時だけ tag 11 が付く（`STATE_FORMAT.md`）。
+- 変更された 4 KiB 区画を `AB@FX-DIRTY` に記録する（1702 の保存で使う）。
+- 試験：`tests/test-fx.fs`。本体が増えて `run.fs` が命令の上限を超えたので、gpio-cache・pending・lazy-sync・access-cost を `run-host.fs` へ移した。件数は、移した 43,109 と FX の分だけ動いた。
+- 1943 の速さ（i7-8700K、窓なし）は 36.8% で前と同じ、終了時の状態も同じ。
+- codex のレビュー：4件のうち3件を直した（suspend の診断、ID の途中での復帰、status 2・3 の工場値）。復帰後の tRES1（3 µs）を守らないアクセスを止める案は採らない。その間の動作はデータシートに定めがなく、実機で動くゲームまで止めるおそれがあるため。
+
+参照：Winbond W25Q128JV datasheet、ArduboyFX と Arduboy-Python-Utilities（Mr.Blinky、CC0-1.0。命令の使い方とデータの配置の確認だけに使い、コードは写していない）、利用者の Rust 版 `fx_flash.rs`。
