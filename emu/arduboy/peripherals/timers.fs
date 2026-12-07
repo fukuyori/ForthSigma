@@ -104,16 +104,19 @@ VARIABLE AB@TIMER-GPIO-XT
  t ch AB@TIMER-CHANNEL-PWM? IF com 2 >= IF
  t ch com t 17 * 2 + CELLS AB@TIMER-STATE + @ IF 1 XOR THEN AB@TIMER-OUT THEN
  ELSE t ch com AB@TIMER-OUT THEN ;
-: AB@TIMER-ENDPOINTS { t | top com ocr -- }
- t AB@TIMER-PWM? 0= IF EXIT THEN t AB@TIMER-TOP TO top top 0= IF EXIT THEN
- t 12 AB@TIMER-C 0 DO t I AB@TIMER-COM TO com com 2 >= t I AB@TIMER-CHANNEL-PWM? AND IF
- t I 4 + AB@TIMER-S @ TO ocr
- ocr 0= ocr top = OR IF t I ocr top = com 3 = XOR IF 3 ELSE 2 THEN AB@TIMER-OUT THEN THEN LOOP ;
 \ Last count before the wrap to 0. A Timer0/1/3 single-slope counter above TOP has missed the match
 \ and runs to MAX (1671, datasheet 13.6.2, 14.8.2, 14.8.3). Timer4 and dual slope: not defined there.
 : AB@TIMER-LIMIT { t top -- limit }
  t 17 * CELLS AB@TIMER-STATE + @ top > 0= IF top EXIT THEN t 3 = IF top EXIT THEN
  t AB@TIMER-PHASE? IF top EXIT THEN t 11 AB@TIMER-C ;
+\ OCR=0 or OCR=TOP gives a constant output, but not while the counter runs from above TOP to MAX:
+\ neither TOP nor BOTTOM is passed there. A pending wrap (16) is already at its TOP.
+: AB@TIMER-ENDPOINTS { t | top com ocr -- }
+ t AB@TIMER-PWM? 0= IF EXIT THEN t AB@TIMER-TOP TO top top 0= IF EXIT THEN
+ t 17 * 16 + CELLS AB@TIMER-STATE + @ 0= IF t top AB@TIMER-LIMIT top <> IF EXIT THEN THEN
+ t 12 AB@TIMER-C 0 DO t I AB@TIMER-COM TO com com 2 >= t I AB@TIMER-CHANNEL-PWM? AND IF
+ t I 4 + AB@TIMER-S @ TO ocr
+ ocr 0= ocr top = OR IF t I ocr top = com 3 = XOR IF 3 ELSE 2 THEN AB@TIMER-OUT THEN THEN LOOP ;
 : AB@TIMER-DIST { t | c top distance ocr limit -- ticks }
  t 17 * 16 + CELLS AB@TIMER-STATE + @ IF 1 EXIT THEN
  t 17 * CELLS AB@TIMER-STATE + @ TO c t AB@TIMER-TOP TO top t top AB@TIMER-LIMIT TO limit
