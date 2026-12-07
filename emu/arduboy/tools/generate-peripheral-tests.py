@@ -79,7 +79,7 @@ for t,modes in enumerate([[0,1,2,3,5,7],[0,4,8,9,10,11,12,14,15],[0,4,8,9,10,11,
   lines+=[f"' AB@TEST-EDGES-{t}-{m} S\" 1673 flags on each tick timer {t} mode {m}\" AB@TEST-GROUP"]
 # 1671: Timer0/1/3 single slope with TCNT written above TOP. The counter misses TOP, runs to MAX and
 # wraps (datasheet 13.6.2, 14.8.2, 14.8.3). CTC sets TOV at that wrap, fast PWM only at a wrap from TOP. Compare
-# values above TOP match on the way. The write suppresses the match of the next tick.
+# values above TOP match on the way. The write blocks the flag due on the next tick, that of the written count itself (1673).
 def above(t,m,start,ocr,cycles):
  maximum=255 if t==0 else 65535;pwm=m not in ((0,2) if t==0 else (0,4,12))
  top=ocr[0] if m in ((2,7) if t==0 else (4,15)) else {5:255,6:511,7:1023,12:7,14:7}[m]
@@ -94,9 +94,8 @@ def above(t,m,start,ocr,cycles):
    if not pwm:flags|=1
   else:c+=1
   if c==top and m in (12,14) and t:due|=32
-  if tick:
-   for ch,compare in enumerate(ocr):
-    if c==compare:due|=2<<ch
+  for ch,compare in enumerate(ocr):
+   if c==compare:due|=2<<ch
  return c,flags
 
 for t,modes in enumerate([[2,7],[4,5,6,7,12,14,15],[4,5,6,7,12,14,15]]):
