@@ -45,3 +45,18 @@
 - codex のレビューの指摘1件を直した：CS を上げた時刻ではなく、最後の標本化の時刻で status の BUSY を決める。
 - 速さ（i7-8700K、窓なし、最初から30仮想秒、ボタンあり、1回）：ArduGolf 16%、Manic Miner 14%、Prince of Arabia v1.2 21%、Shadows and Eternity 12%。
 - 確かめていないこと：実際のゲームが FX に書く場面（30秒の間にはなかった。保存は `tests/test-fxsave.fs` で確かめた）、窓と音を付けた FX のゲーム、Windows と Mac。**Windows の試験は、利用者の指示（2026-12-07）でまだ行わない。**
+
+## 1696 `.arduboy` と ZIP を直接開く（`archive.fs`、2026-12-08）
+
+- `sigma emu/arduboy/arduboy.fs game.arduboy` のように、HEX と同じく渡す。拡張子ではなく先頭の `PK` で見分ける。Sigma の ZIP の語（1704）を使い、ディスクには広げない。`AB-LOAD` の中で行うので、`AB-HEADLESS` でも使える（FX のデータを付けるのは `AB-PLAY` だけ。広げたファイルと同じ）。
+- FX のゲームの ZIP も広げずに開く。追加が少なく、手元の FX の ZIP がそのまま動くため。データは chip の領域へ直接読む。ZIP の時は、ZIP の隣の `.bin` は探さない。
+- 選び方は `SPECIFICATION.md` 7.1 の終わり。`ArduboyMini` は配線が違うので選ばない。両方ある時は `info.json` の並びで最初のものを使う。
+- `info.json` は小さな JSON の読み手で読む。手書きのものもあるので、BOM、閉じる前の余分なコンマ、文字列の中の改行、終わりの後の文字を許す。選ぶのに使う項目が文字列でも null でもなければ止まる。名前は ZIP の中を探すためだけに使い、ディスクのパスにはしない。
+- セーブ（`.eep`、`.fxs`）は ZIP の隣に ZIP の名前で作る。`game.zip` を広げた `game.hex` が同じフォルダーにあれば、同じセーブを使う。
+- 制限：HEX と `info.json` は 1 MiB まで、ZIP の中の名前は255バイトまで。
+- 試験：`tests/test-archive.fs`（`run-host.fs` に入れた。passed 133280）、`tools/check-play.py` の `.arduboy`（スクリプトと単独の実行ファイル、Linux）。
+- 手元の ZIP 532本と `.arduboy` 4ファイルを、そのまま読んだ時と Python で広げてから読んだ時で、プログラムと FX の内容が全部同じ（7本が FX）。
+- 利用者が用意した `.arduboy`（SIEGE、Omega Horizon、FX の Omega Monsters - Pocket Pet）は、窓なしでボタンを押しながら30仮想秒を停止せずに進み、ゲームの画面が出る。速さは 19%、25%、19%（i7-8700K、1回）。ROM はコミットしない。
+- 1943 の速さは 37.2% で、変更前（37.4%）と同じ。実行体は今の main から作り直した `.work/arduboy/sigma-fast/`。
+- codex のレビューの5件：型の違う項目、ZIP を閉じる時の失敗、値の途中の空白を直した。FX の読込みの失敗で前の ROM に戻さないこと、headless で FX を付けないことは、広げたファイルと同じなので変えず、仕様に書いた。
+- 確かめていないこと：窓と音を付けた本物の `.arduboy`、Windows と Mac。

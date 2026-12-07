@@ -1,4 +1,4 @@
-\ Arduboy emulator. Run from the repository root: sigma emu/arduboy/arduboy.fs game.hex
+\ Arduboy emulator. Run from the repository root: sigma emu/arduboy/arduboy.fs game.hex (or game.arduboy, game.zip)
 \ Without arguments, or with -e first, it only loads the words of ARDUBOY.
 BASE @ GET-CURRENT GET-ORDER
 INCLUDE emu/arduboy/preflight.fs
@@ -34,6 +34,7 @@ INCLUDE emu/arduboy/peripherals/gpio.fs
 INCLUDE emu/arduboy/peripherals/usb.fs
 INCLUDE emu/arduboy/snapshot.fs
 INCLUDE emu/arduboy/save.fs
+INCLUDE emu/arduboy/archive.fs
 INCLUDE emu/arduboy/fxload.fs
 INCLUDE emu/arduboy/fxsave.fs
 \ Predicate ( -- flag ), true means stop before STEP. IRQ/wake is not an

@@ -20,8 +20,8 @@
  ELSE AB@PLAY-UNSAVED THEN error THROW ;
 VARIABLE AB@PLAY-APP \ true in the stand-alone player (build-app.fs)
 : AB@PLAY-USAGE ( -- )
- ." ARDUBOY error phase=usage code=-4300: expected one HEX file" CR
- ." Usage: " AB@PLAY-APP @ IF ." arduboy" ELSE ." sigma emu/arduboy/arduboy.fs" THEN ."  game.hex" CR
+ ." ARDUBOY error phase=usage code=-4300: expected one game file" CR
+ ." Usage: " AB@PLAY-APP @ IF ." arduboy" ELSE ." sigma emu/arduboy/arduboy.fs" THEN ."  game.hex (or .arduboy, .zip)" CR
  ." Keys: arrows, Z = A, X = B, F5 = reset, Esc = quit" CR
  TRUE AB@BUS-DIAGNOSED ! -4300 THROW ;
 : AB@PLAY-ARGS { | a n -- }

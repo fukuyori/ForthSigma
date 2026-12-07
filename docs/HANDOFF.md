@@ -1,28 +1,26 @@
 # ForthSigma 作業引き継ぎ
 
-## 再開時の要点（2026-12-08 朝、ZIP の説明書まで済み、次は 1696）
+## 再開時の要点（2026-12-08、`.arduboy` を直接開けるように、次は 1697）
 
 ### 状態
 
-- main の最新の実装は `6822110`。その後は説明書（1709）と試験の直しだけ。未コミットの変更と、実行中の作業はない。Arduboy 全体（1480）の様子は、すぐ下の節を見る。
-- **ZIP を読み書きするワード（1704）**：利用者の決定（2026-12-07）で、読むのと作るのと両方を Sigma の EXTENSION 語群に足した。1705〜1708 は完了。1709（説明書）も済み、tque の完了は利用者に伺う。
+- main の最新の実装は `6822110`。その後は ZIP の説明書（1709）と、エミュレーターの 1696。未コミットの変更と、実行中の作業はない。Arduboy 全体（1480）の様子は、すぐ下の節を見る。
+- **ZIP を読み書きするワード（1704）**：利用者の決定（2026-12-07）で、読むのと作るのと両方を Sigma の EXTENSION 語群に足した。1705〜1708 は完了。1709（説明書）も 1704 も完了（利用者の確認、2026-12-08）。
   - 本体の3語 `CRC32`・`INFLATE`・`DEFLATE`：`src/core/words_compress.zig`、試験は `src/tests/compress_test.zig`。
   - ZIP の9語 `ZIP-OPEN`・`ZIP-COUNT`・`ZIP-NAME`・`ZIP-SIZE`・`ZIP-FIND`・`ZIP-READ`・`ZIP-CREATE`・`ZIP-ADD`・`ZIP-CLOSE`：`src/extension/zip.fs`。`-Dfiles=false` では除く。エラーの定数 `ZIP-E-*`（-320〜-324）は `src/extension/extension.fs`。
   - 設計と決めごと：`docs/ZIP_DESIGN.md`。英語の HELP は書いた。
   - 確認（Linux）：`zig build test` 合格。`python3 tests/scripts/verify-zip.py` 合格（Python の zipfile、`zip`、`unzip` との相互、壊した ZIP 約4,900個、26,012か所での中断、満杯のディスク）。2026-12-08 に `-Dfiles=false`・`-Dextension=false`・全機能の `zig build test` が合格（`help_test.zig` の `HERE` の揃いの条件を、`-Dfiles=false` では「動かない」に直した）。
   - 組込み語が増えたので、以前に `SAVE` した画像は作り直す。
+- **`.arduboy` と ZIP（1696）**：`emu/arduboy/archive.fs`。FX のデータも ZIP から読む。記録は `IMPLEMENTATION-1489.md`。手元の536本で、広げて読んだ結果と同じ。本物の `.arduboy` は `emu/roms/Arduboy/`（利用者が用意、Git 管理外）。tque の完了は利用者に伺う。
+- **速い実行体は `.work/arduboy/sigma-fast/bin/sigma`**（`zig build -Doptimize=ReleaseFast -Dcpu=native --prefix .work/arduboy/sigma-fast`）。下の節の `sigma-u8-native` は古く、ZIP の語がないので使わない。
 - **FX（1695）**：1700〜1703 は Linux で済み（`5c1c9bd`）。手元の4本が動く。速さは実機の12〜21%（窓なし）。残りは Windows の確認と、窓と音を付けた確認、実際のゲームが FX にセーブする場面。1700〜1703 はまだ完了にしていない（Windows の確認の時に、まとめて利用者に伺う）。
 - **Windows の試験は、利用者の指示（2026-12-07）があるまで頼まない。**
 
 ### 次にやること（順番）
 
-1. **1696 `.arduboy` を直接開く**：ZIP の語を使う。**`.work/arduboy/1487/sigma-u8-native/bin/sigma` は古く、ZIP の語がない**ので、今の main から速い版を作り直し、エミュレーターの試験3つと速さを確かめてから使う。FX のゲームの ZIP も広げずに開くかは、この中で決める。
-   - 本物の `.arduboy` は `emu/roms/Arduboy/` にある（2026-12-08、利用者が用意。Git 管理外）。4ファイル（2つは同じ内容）とも ZIP の語で全項目を読めた。
-   - SIEGE と Omega Horizon は `schemaVersion` 2。`info.json` の `binaries` は1つで、`device` は `Arduboy`、`filename` に HEX。
-   - Omega Monsters - Pocket Pet は `schemaVersion` 4 の FX ゲーム。`binaries` は `ArduboyFX` と `ArduboyMini` の2つで、それぞれ `filename`・`flashdata`・`flashsave` を持つ。HEX が2つあるので、最初の `.hex` を選ぶだけでは足りず、`info.json` を読む。
-2. **1697 LED を表示するか**：利用者に、案とおすすめを添えて1つだけ伺う。
-3. **1698 エミュレーターの README（日英）**：FX のゲームは ZIP ごとに別のフォルダーへ広げること、ファイル名（`fxdata.bin` など）、セーブの `.eep` と `.fxs` を書く。
-4. **1699 まとめ**。その後に高速化の試作（1694）。
+1. **1697 LED を表示するか**：利用者に、案とおすすめを添えて1つだけ伺う。
+2. **1698 エミュレーターの README（日英）**：HEX・`.arduboy`・ZIP をそのまま渡せること、広げて使う時の FX のファイル名（`fxdata.bin` など）、セーブの `.eep` と `.fxs` を書く。
+3. **1699 まとめ**。その後に高速化の試作（1694）。
 
 ### 進め方（利用者の指示）
 
@@ -41,7 +39,7 @@
 - 利用者が Windows で画面・キー・音・セーブを確かめた：すべて動いた。1943 は遅い。
 - 速さ（窓なし、実機 = 100%）：i7-8700K で 11〜67%、Ryzen 7 7700 で 22〜120%（3本が 100% 以上）、Apple M5 は 1943 だけで 81%。低速を受け入れるのは 2026-11-28 の決定。
 - 記録：`emu/arduboy/docs/` の `IMPLEMENTATION-1487.md`・`IMPLEMENTATION-1488.md`・`IMPLEMENTATION-1490.md`。
-- 試験は3つとも流す（先に `run.fs`）：`tests/run.fs` passed 75764086、`tests/run-devices.fs` passed 5050900、`tests/run-host.fs` passed 132008、どれも failed 0。普通の build では `--no-native-code` を付けても同じ VM なので、1回でよい。
+- 試験は3つとも流す（先に `run.fs`）：`tests/run.fs` passed 75764086、`tests/run-devices.fs` passed 5050900、`tests/run-host.fs` passed 133280、どれも failed 0。普通の build では `--no-native-code` を付けても同じ VM なので、1回でよい。
 - 窓の通し確認（Linux、Xvfb）：`tools/check-play.py`。速さ：`tools/run-play-bench.py`。arduboy-long の中央値は約1.29秒、基準の行は `BENCH-STATE 4729 583833198 189038 1023269999`。
 
 ### 作業の場所と道具（`.work/arduboy/1487/`、Git 管理外）

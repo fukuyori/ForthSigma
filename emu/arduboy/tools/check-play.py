@@ -5,7 +5,7 @@ Usage, from the repository root:
   python3 emu/arduboy/tools/check-play.py SIGMA emu/arduboy/arduboy.fs
   python3 emu/arduboy/tools/check-play.py SAVED-EXECUTABLE
 """
-import ctypes, os, shutil, subprocess, sys, tempfile, time
+import ctypes, os, shutil, subprocess, sys, tempfile, time, zipfile
 from pathlib import Path
 
 command = [os.path.abspath(sys.argv[1])] + sys.argv[2:]
@@ -146,6 +146,14 @@ check('A pressed twice, saved at Esc', code == 0 and save.exists() and save.read
 code, out, window = play(game, ['z', 'F5', 'z', 'CLOSE'])
 check('next start continues, F5 keeps the data, closing the window saves', code == 0 and save.read_bytes()[5] == 3, (code, out, save.read_bytes()[5]))
 check('no temporary files', sorted(f.name for f in work.iterdir() if 'eep' in f.name) == [save.name], list(work.iterdir()))
+package = work / 'パッケージ 2.arduboy'
+with zipfile.ZipFile(package, 'w', zipfile.ZIP_DEFLATED) as z:
+    z.write(broken, 'mini.hex')
+    z.write(game, 'game.hex')
+    z.writestr('info.json', '{"binaries": [{"device": "ArduboyMini", "filename": "mini.hex"}, {"device": "Arduboy", "filename": "game.hex"}]}')
+files = set(work.iterdir())
+code, out, window = play(package, ['z', 'Escape'])
+check('.arduboy package: plays, saved beside it, nothing unpacked', code == 0 and not errors(out) and {f.name for f in set(work.iterdir()) - files} == {'パッケージ 2.eep'} and (work / 'パッケージ 2.eep').read_bytes()[5] == 0, (code, out, list(work.iterdir())))
 code, out, window = play(broken, [])
 check('program error: one diagnostic, status 1', code == 1 and errors(out) == 1 and 'unsupported opcode' in out, (code, out))
 old = bytes(range(256)) * 4

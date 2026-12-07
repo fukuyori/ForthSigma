@@ -13,7 +13,7 @@ ForthSigma の全機能版上で動く外部 Forth スクリプトを `emu/ardub
 
 読取り専用の参考実装は `D:/home/source/rust/arduboy-emu` の `crates/core/src/{opcodes,cpu,memory,lib,hex,display}.rs` と `peripherals/*.rs` である。本タスクでは実行していない。Rust 版の多機種対応、未対応アクセスの無視、端子別stereoを要件にはしない。Sigma 語の根拠は `docs/WORD_REFERENCE.md` と `docs/USER_MANUAL.md` である。実装の成功と設計上の規則を区別する。
 
-対象外は`.arduboy` ZIP 展開、ELF/DWARF、他のAVR・Gamebuino・別配線の自動判別、USBホスト接続・実列挙・書込み器・ブートローダ、flash自己書換え、watchdog reset、外部クロック・入力捕獲、OLED scroll、LEDの窓表示・PWM輝度積分、gamepad、巻戻し・ゲーム全状態の永続保存である。SAVESYSは後段とし、最初はスクリプトから動かす。配布物・インストーラーは本タスクでは作らない。
+対象外はELF/DWARF、他のAVR・Gamebuino・別配線の自動判別、USBホスト接続・実列挙・書込み器・ブートローダ、flash自己書換え、watchdog reset、外部クロック・入力捕獲、OLED scroll、LEDの窓表示・PWM輝度積分、gamepad、巻戻し・ゲーム全状態の永続保存である。SAVESYSは後段とし、最初はスクリプトから動かす。配布物・インストーラーは本タスクでは作らない。
 
 ## 2. ファイル、名前、責務
 
@@ -368,6 +368,8 @@ ASCII、BOMなし、LF/CRLF、空行と両端space/tabを許す。内部空白�
 
 base+address+lengthをoverflowなしで求め0000..7FFFへ制限する。16bit address境界跨ぎ、範囲超過、同値でも重複addressはエラー。未配置FF、奇数address/byte数を許し命令境界を推測しない。最大入力1MiB、両端空白を除く1行521文字。全検証を一時flash/配置bitmapで行い失敗時に現ROMを置換しない。Rustの読み飛ばし・範囲切捨ては採用しない。
 
+ファイルが`PK`で始まればZIPとして扱う（1696）。`.arduboy`と普通のZIPを、ディスクへ広げずに読む。`info.json`の`binaries`に項目があれば、`device`がArduboyかArduboyFX（または記載なし）の最初のものを選び、`filename`・`flashdata`・`flashsave`を使う。なければ、ただ1つのHEXと、ZIP内でその隣にあるFXのデータ（IMPLEMENTATION-1489.mdの1701と同じ名前）を使う。HEXが複数、対象のdeviceなし、名前の不在、読めない`info.json`、壊れたZIPやHEXは-4301で、現ROMを置換しない。FXのデータは、広げたファイルと同じくHEXの後で`AB-PLAY`だけが読み、失敗すれば`phase=fx`で止まる（この時ROMは置換済み）。セーブはZIPの隣に、ZIPの名前で作る。
+
 ### 7.2 EEPROMパスと保存
 
 game.hexに同じフォルダーのgame.eepを対応させる。FILE>REALPATHでROMを正規化し最後の拡張子を除き.eepを付ける。拡張子なしなら追加。HEXと同一パスは拒否。headerなし1024byte、欠損FF、長さ違い/読取り失敗はエラー。
@@ -432,7 +434,7 @@ sigma emu/arduboy/arduboy.fs path/to/game.hex
 sigma emu/arduboy/arduboy.fs -e 'ALSO ARDUBOY S" path/to/game.hex" 16000000 AB-HEADLESS . PREVIOUS BYE'
 ```
 
-NEXT-ARGでROM引数を消費しSigmaにForthとして読ませない。無引数/先頭-eはライブラリ読込みだけ。通常起動はHEX1個、未知option/余分な引数は使用法エラー。後段の保存アプリはAB-MAINをAPP-ENTRY!登録し、その入口の無引数は使用法エラー。保存host handleは再利用しない。
+NEXT-ARGでROM引数を消費しSigmaにForthとして読ませない。無引数/先頭-eはライブラリ読込みだけ。通常起動はHEX・`.arduboy`・ZIPのどれか1個、未知option/余分な引数は使用法エラー。後段の保存アプリはAB-MAINをAPP-ENTRY!登録し、その入口の無引数は使用法エラー。保存host handleは再利用しない。
 
 正常/Esc/close/headless budget終了は状態0。使用法/読込み/非対応/実行/保存/後始末失敗は1。command lineは診断1回後、**元エラーをTHROWせずQUIT**しSigmaのERROR/BACKTRACEを重ねない。成功のソース起動はBYE。ライブラリAPIは正常復帰または元例外THROWで、QUIT/BYEを呼ばない。
 

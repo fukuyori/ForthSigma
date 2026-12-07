@@ -9,5 +9,6 @@ INCLUDE emu/arduboy/tests/test-fx.fs
 INCLUDE emu/arduboy/tests/test-save.fs
 INCLUDE emu/arduboy/tests/test-fxload.fs
 INCLUDE emu/arduboy/tests/test-fxsave.fs
+INCLUDE emu/arduboy/tests/test-archive.fs
 INCLUDE emu/arduboy/tests/test-host.fs
 INCLUDE emu/arduboy/tests/finish.fs
