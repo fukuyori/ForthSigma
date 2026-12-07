@@ -297,7 +297,8 @@ VARIABLE AB@TIMER-NOW
  field 11 = IF t 3 = IF combined t 17 * 15 + CELLS AB@TIMER-STATE + !
  t AB@TIMER-PWM? IF t 17 * 10 + CELLS AB@TIMER-STATE + DUP @ 8 OR SWAP ! t AB@TIMER-THAW ELSE combined t 17 * 11 + CELLS AB@TIMER-STATE + ! THEN
  ELSE t AB@TIMER-FROZEN? TO frozen combined t 17 * 11 + CELLS AB@TIMER-STATE + ! t AB@TIMER-ICR-TOP? IF combined t 8 AB@TIMER-RELATCH THEN
- frozen IF t AB@TIMER-THAWED THEN THEN EXIT THEN
+ \ ICR 0 enters the TOP 0 freeze like a control write: undelivered flags are dropped (1675 review).
+ frozen IF t AB@TIMER-THAWED ELSE t AB@TIMER-FROZEN? IF 0 t 17 * 15 + CELLS AB@TIMER-STATE + ! THEN THEN THEN EXIT THEN
  t field 4 - AB@TIMER-CHANNEL-PWM? IF combined t field 3 + AB@TIMER-S !
  t 17 * 10 + CELLS AB@TIMER-STATE + DUP @ 1 field 4 - LSHIFT OR SWAP ! t AB@TIMER-THAW
  ELSE combined t AB@TIMER-TRUE t field AB@TIMER-S ! combined t field 3 + AB@TIMER-S !
