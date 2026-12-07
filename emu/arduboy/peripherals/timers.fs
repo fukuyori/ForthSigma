@@ -109,21 +109,26 @@ VARIABLE AB@TIMER-GPIO-XT
  t 12 AB@TIMER-C 0 DO t I AB@TIMER-COM TO com com 2 >= t I AB@TIMER-CHANNEL-PWM? AND IF
  t I 4 + AB@TIMER-S @ TO ocr
  ocr 0= ocr top = OR IF t I ocr top = com 3 = XOR IF 3 ELSE 2 THEN AB@TIMER-OUT THEN THEN LOOP ;
-: AB@TIMER-DIST { t | c top distance ocr -- ticks }
+\ Last count before the wrap to 0. A Timer0/1/3 single-slope counter above TOP has missed the match
+\ and runs to MAX (1671, datasheet 13.6.2, 14.8.2, 14.8.3). Timer4 and dual slope: not defined there.
+: AB@TIMER-LIMIT { t top -- limit }
+ t 17 * CELLS AB@TIMER-STATE + @ top > 0= IF top EXIT THEN t 3 = IF top EXIT THEN
+ t AB@TIMER-PHASE? IF top EXIT THEN t 11 AB@TIMER-C ;
+: AB@TIMER-DIST { t | c top distance ocr limit -- ticks }
  t 17 * 16 + CELLS AB@TIMER-STATE + @ IF 1 EXIT THEN
- t 17 * CELLS AB@TIMER-STATE + @ TO c t AB@TIMER-TOP TO top
+ t 17 * CELLS AB@TIMER-STATE + @ TO c t AB@TIMER-TOP TO top t top AB@TIMER-LIMIT TO limit
  t AB@TIMER-PHASE? IF t 17 * 2 + CELLS AB@TIMER-STATE + @ IF c ELSE top c - THEN
- ELSE t AB@TIMER-PWM? t 3 = OR c top < AND IF top c - ELSE top c - 1+ THEN THEN 1 MAX TO distance
+ ELSE t AB@TIMER-PWM? t 3 = OR c top < AND IF top c - ELSE limit c - 1+ THEN THEN 1 MAX TO distance
  t 12 AB@TIMER-C 0 DO t I 4 + AB@TIMER-S @ TO ocr
  t 17 * 2 + CELLS AB@TIMER-STATE + @ IF c ocr - ELSE ocr c - THEN
- DUP 0> ocr top <= AND IF distance MIN TO distance ELSE DROP THEN LOOP
+ DUP 0> ocr limit <= AND IF distance MIN TO distance ELSE DROP THEN LOOP
  t AB@TIMER-ICR-TOP? t 17 * 2 + CELLS AB@TIMER-STATE + @ 0= AND c top < AND IF top c - distance MIN TO distance THEN
  t 17 * 3 + CELLS AB@TIMER-STATE + @ IF 1 TO distance THEN distance ;
-: AB@TIMER-TICKS { ticks t | step c top phase suppressed m -- }
+: AB@TIMER-TICKS { ticks t | step c top phase suppressed m limit -- }
  BEGIN ticks 0> WHILE t AB@TIMER-DIST ticks MIN TO step ticks step - TO ticks
- t AB@TIMER-TOP TO top t AB@TIMER-PHASE? TO phase t AB@TIMER-MODE TO m
+ t AB@TIMER-TOP TO top t top AB@TIMER-LIMIT TO limit t AB@TIMER-PHASE? TO phase t AB@TIMER-MODE TO m
  t 17 * 3 + CELLS AB@TIMER-STATE + @ TO suppressed 0 t 17 * 3 + CELLS AB@TIMER-STATE + !
- t 17 * 16 + CELLS AB@TIMER-STATE + @ IF top 1+ TO c 0 t 17 * 16 + CELLS AB@TIMER-STATE + ! ELSE
+ t 17 * 16 + CELLS AB@TIMER-STATE + @ IF limit 1+ TO c 0 t 17 * 16 + CELLS AB@TIMER-STATE + ! ELSE
  t 17 * CELLS AB@TIMER-STATE + @ t 17 * 2 + CELLS AB@TIMER-STATE + @ IF step - ELSE step + THEN TO c THEN
  phase IF
  c top >= t 17 * 2 + CELLS AB@TIMER-STATE + @ 0= AND IF top TO c TRUE t 17 * 2 + CELLS AB@TIMER-STATE + !
@@ -133,8 +138,8 @@ VARIABLE AB@TIMER-GPIO-XT
  ELSE c top = IF
  t 3 = t AB@TIMER-PWM? OR IF t AB@TIMER-OVERFLOW THEN
  t 0= t 3 = OR t AB@TIMER-PWM? AND IF TRUE t 17 * 16 + CELLS AB@TIMER-STATE + ! t AB@TIMER-BUFFER THEN THEN
- c top > IF 0 TO c t 3 = top 0= AND IF t AB@TIMER-OVERFLOW THEN
- t 3 <> t AB@TIMER-PWM? 0= AND top t 11 AB@TIMER-C = AND IF t AB@TIMER-OVERFLOW THEN
+ c limit > IF 0 TO c t 3 = top 0= AND IF t AB@TIMER-OVERFLOW THEN
+ t 3 <> t AB@TIMER-PWM? 0= AND limit t 11 AB@TIMER-C = AND IF t AB@TIMER-OVERFLOW THEN
  t AB@TIMER-PWM? IF t 0<> t 3 <> AND IF t AB@TIMER-BUFFER THEN t 12 AB@TIMER-C 0 DO
  t I AB@TIMER-CHANNEL-PWM? IF t I t I AB@TIMER-COM DUP 2 >= IF 1 XOR THEN AB@TIMER-OUT THEN LOOP THEN THEN THEN
  c t 17 * CELLS AB@TIMER-STATE + !
