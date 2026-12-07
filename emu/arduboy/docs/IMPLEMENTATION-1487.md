@@ -366,3 +366,17 @@ SPI/Timer4を推測で拡張せず、現状の診断を維持した。
   - 影響の確認：全317本×3秒（`.work/arduboy/1487/dtov-3s/`）で、止まるのは既知の2本だけ。`buf-3s/` と比べて、結果の行は2本（MUGICGEN POCKET、Petitseq）、画面は1本（MUGICGEN POCKET）で変わった。
   - MUGICGEN POCKET は起動のロゴから進まなくなった。16個の音を乱数で変え、1つも変わらなければやり直すループ（word 3335〜3394）で、16個全部が対象外の値だと抜けられない。乱数の種（`AB-SEED!` 6〜35）を変えると、直す前の版でも30のうち6、後の版で3が同じ所で止まる。ゲームの不具合で、時点の変更で既定の種がその並びに当たった。
 - **利用者の決定（2026-12-07、tque 1676・1677）：Timer4 の counter が OCR4C を超えた時の扱い（次の tick で0に戻す）と、Timer0/1/3 の出力 OCnx が一致と同時に変わることは、今のまま変えない。** 前者は datasheet に定めがない。後者はずれが1 timer clock だけで、ゲームへの影響はほとんどない見込み。
+
+## 2026-12-07 FX collection と NoIntro の確認（tque 1670）
+
+- 対象：`arduboy-fx-collection` の .hex 233本と `NoIntroArduboy` の zip 532本。flash の中身で重複を除き（`.work/arduboy/1487/tools1670/collect.py`）、ArduboyCollection と同じ351本と、互いに同じ4本を省いた **410本**（FX collection 225、NoIntro 185）を3秒ずつ流した（`run_survey_1670.py`、`new-3s/`、実装は `264007a`）。FX のデータは使わない。
+- **FX collection の225本は、HEX の EOF record がない。** 今の loader は仕様（EOF は必ず1個）どおり -4301 で断る。確認では、手元の写しにだけ EOF record を足した。受け付けるかは 1678 で判断する。
+- 結果：406本が3秒を完走、4本が停止。
+  - Arduminer、Ardynia（FX collection）：既知の data 範囲外（-4303、1668 で対象外）。
+  - Launcher（FX collection）：SPMCSR への書き込み（-4304）。flash の自己書き換えは対象外。
+  - ArduGolf (FX Only)（NoIntro）：SPI の転送中に PORTD の OLED の端子を変える（-4304）。FX 専用なので対象外。
+- 完走したが画面が真っ黒の6本（10秒でも同じ）：
+  - Prince of Arabia (v1.0・v1.1・v1.2)、Shadows and Eternity（NoIntro）：FX 専用で、データがない。Shadows and Eternity は3秒より後の cycle 65316756 で -4303 になる。
+  - Chrome Dino (World)（NoIntro）：PD6 を RESET、PD7 を CS として使う。製品版（CS=PD6、RESET=PD7）と逆の配線用で、対象外（別配線）。ほかの Chrome Dino は動く。
+  - 1nvader (v1.0)（NoIntro）：PD6 を入力のまま、PD7（RESET）を low の出力にする。別の配線用で、対象外。(v1.0) (Alt) と (v1.1) は動く。
+- 完走した残りの400本の画面を一覧で目視し、崩れて見えるものはなかった（題名、起動のロゴ、遊んでいる画面）。入力ありでは動かしていない。
