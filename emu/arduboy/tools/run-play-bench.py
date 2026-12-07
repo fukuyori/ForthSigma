@@ -1,6 +1,6 @@
 """Speed of the core set (1690). From the repository root, with a fast build of Sigma:
 
-  python emu/arduboy/tools/run-play-bench.py SIGMA OUTPUT.jsonl [headless|ui|both] [JOBS]
+  python emu/arduboy/tools/run-play-bench.py SIGMA OUTPUT.jsonl [headless|ui|both] [JOBS] [TITLE,TITLE...]
 
 Three runs per game and mode, each in its own process. "headless" opens nothing. "ui" opens
 a window and plays sound, so use JOBS=1; on Linux without DISPLAY it uses Xvfb. Games whose
@@ -13,6 +13,8 @@ sigma, output = os.path.abspath(sys.argv[1]), Path(sys.argv[2])
 mode = sys.argv[3] if len(sys.argv) > 3 else 'headless'
 jobs = int(sys.argv[4]) if len(sys.argv) > 4 else 1
 games = json.loads(Path('emu/arduboy/tools/core-set.json').read_text(encoding='utf-8'))
+if len(sys.argv) > 5:
+    games = [g for g in games if g['title'] in sys.argv[5].split(',')]
 missing = [g['title'] for g in games if not Path(g['path']).exists()]
 games = [g for g in games if g['title'] not in missing]
 print('games', len(games), 'missing', missing, flush=True)
