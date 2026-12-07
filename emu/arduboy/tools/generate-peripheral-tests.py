@@ -29,7 +29,10 @@ def oracle(t,m,cycles,clear=0):  # clear: the flags are cleared after that many 
    if c==top:
     direction=-1
     if icrtop:due|=32
-   if c==0:direction=1;flags|=4 if t==3 else 1
+   if c==0:
+    direction=1
+    if t==3:flags|=4
+    else:due|=1  # 1675, text of Figure 14-12: TOV on the tick that leaves BOTTOM
   else:
    c+=1
    if c==top and t==3:flags|=4
@@ -127,11 +130,12 @@ def buffered(t,m,ocr,icr,writes,cycles):
   if not tick:flags=0
   if phase:
    if arrived=='top' and not ocrtop:flags|=32
+   if arrived=='bottom':flags|=1  # 1675
    if arrived==('bottom' if bottom else 'top'):ocr=list(buf)
    top=ocr[0] if ocrtop else icr
    c+=direction;arrived=False
    if direction>0 and c>=top:direction=-1;arrived='top'
-   elif c==0:direction=1;arrived='bottom';flags|=1
+   elif c==0:direction=1;arrived='bottom'
   elif c==top:
    c=0;ocr=list(buf);flags|=1|(0 if ocrtop else 32)
   else:c+=1

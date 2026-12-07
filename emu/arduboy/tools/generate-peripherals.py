@@ -125,13 +125,14 @@ VARIABLE AB@TIMER-GPIO-XT
  t I 4 + AB@TIMER-S @ TO ocr
  ocr 0= ocr top = OR IF t I ocr top = com 3 = XOR IF 3 ELSE 2 THEN AB@TIMER-OUT THEN THEN LOOP ;
 \ OCF0/1/3 and ICF1/3 are set one timer clock after the match (1673, 13.4, 14.6, Figures 13-10, 13-11,
-\ 14-10..14-13). The match is latched in cell 15 and delivered by the next tick.
+\ 14-10..14-13). The match is latched in cell 15 and delivered by the next tick. Bit 4 is TOV0/1/3 of the dual
+\ slope modes, set on the tick that leaves BOTTOM (1675, the text of Figure 14-12).
 : AB@TIMER-MATCHES { t c | bits -- bits }
  0 TO bits t 12 AB@TIMER-C 0 DO c t I 4 + AB@TIMER-S @ = IF bits 1 I LSHIFT OR TO bits THEN LOOP bits ;
 : AB@TIMER-DELIVER { t | bits -- }
  t 3 = IF EXIT THEN t 15 AB@TIMER-S @ TO bits bits 0= IF EXIT THEN 0 t 15 AB@TIMER-S !
  t 12 AB@TIMER-C 0 DO bits 1 I LSHIFT AND IF t I AB@TIMER-FLAG THEN LOOP
- bits 8 AND IF TRUE t AB@TIMER-CAPSRC AB@FLAG! THEN ;
+ bits 8 AND IF TRUE t AB@TIMER-CAPSRC AB@FLAG! THEN bits 16 AND IF t AB@TIMER-OVERFLOW THEN ;
 \ The comparator works continuously: an unbuffered compare or ICR write before that tick decides anew.
 \ A TCNT write blocks the match until the next tick. A PWM frozen at TOP 0 makes no new match.
 : AB@TIMER-RELATCH { value t bit -- }
@@ -148,7 +149,7 @@ VARIABLE AB@TIMER-GPIO-XT
  DUP 0> ocr limit <= t 3 <> t 2 AB@TIMER-S @ AND OR AND IF distance MIN TO distance ELSE DROP THEN LOOP
  t AB@TIMER-ICR-TOP? t 2 AB@TIMER-S @ 0= AND c top < AND IF top c - distance MIN TO distance THEN
  t 3 AB@TIMER-S @ IF 1 TO distance THEN distance ;
-: AB@TIMER-TICKS { ticks t | step c top phase suppressed m limit -- }
+: AB@TIMER-TICKS { ticks t | step c top phase suppressed m limit over -- }
  BEGIN ticks 0> WHILE t AB@TIMER-DIST ticks MIN TO step ticks step - TO ticks
  \ A buffer transfer to TOP 0 freezes the timer: the next tick only delivers the flags.
  t AB@TIMER-DELIVER t AB@TIMER-FROZEN? IF EXIT THEN t AB@TIMER-MODE TO m
@@ -156,15 +157,15 @@ VARIABLE AB@TIMER-GPIO-XT
  \ 14-12, 14-13). A mode changed in between transfers only if the turn just made is its own.
  t 3 <> IF t 16 AB@TIMER-S @ IF 0 t 16 AB@TIMER-S !
  t 2 AB@TIMER-S @ 0= t 0<> m 8 = m 9 = OR AND = IF t AB@TIMER-BUFFER t AB@TIMER-FROZEN? IF EXIT THEN THEN THEN THEN
- t AB@TIMER-TOP TO top t top AB@TIMER-LIMIT TO limit t AB@TIMER-PHASE? TO phase
+ t AB@TIMER-TOP TO top t top AB@TIMER-LIMIT TO limit t AB@TIMER-PHASE? TO phase 0 TO over
  t 3 AB@TIMER-S @ TO suppressed 0 t 3 AB@TIMER-S !
  t 16 AB@TIMER-S @ IF limit 1+ TO c 0 t 16 AB@TIMER-S ! ELSE
  t 0 AB@TIMER-S @ t 2 AB@TIMER-S @ IF step - ELSE step + THEN TO c THEN
  phase IF
  c top >= t 2 AB@TIMER-S @ 0= AND IF top TO c TRUE t 2 AB@TIMER-S !
  t 3 <> IF m 8 = m 9 = OR 0= IF TRUE t 16 AB@TIMER-S ! THEN THEN THEN
- c 0<= t 2 AB@TIMER-S @ AND IF 0 TO c FALSE t 2 AB@TIMER-S ! t AB@TIMER-OVERFLOW
- t 3 = IF t AB@TIMER-BUFFER ELSE m 8 = m 9 = OR t 16 AB@TIMER-S ! THEN THEN
+ c 0<= t 2 AB@TIMER-S @ AND IF 0 TO c FALSE t 2 AB@TIMER-S !
+ t 3 = IF t AB@TIMER-OVERFLOW t AB@TIMER-BUFFER ELSE 16 TO over m 8 = m 9 = OR t 16 AB@TIMER-S ! THEN THEN
  ELSE c top = IF
  t 3 = IF t AB@TIMER-OVERFLOW THEN
  t 3 = t AB@TIMER-PWM? AND IF TRUE t 16 AB@TIMER-S ! t AB@TIMER-BUFFER THEN THEN
@@ -180,7 +181,7 @@ VARIABLE AB@TIMER-GPIO-XT
  \ A TCNT write blocked only the flag due on this tick, so the count reached now is compared.
  \ A transfer to TOP 0 on the wrap freezes the timer, which then makes no new match.
  t 3 <> IF t c AB@TIMER-MATCHES
- c top = t AB@TIMER-ICR-TOP? AND IF 8 OR THEN c 0= IF t AB@TIMER-FROZEN? IF DROP 0 THEN THEN t 15 AB@TIMER-S ! THEN
+ c top = t AB@TIMER-ICR-TOP? AND IF 8 OR THEN c 0= IF t AB@TIMER-FROZEN? IF DROP 0 THEN THEN over OR t 15 AB@TIMER-S ! THEN
  suppressed 0= IF t 12 AB@TIMER-C 0 DO c t I 4 + AB@TIMER-S @ = IF t I AB@TIMER-MATCH THEN LOOP THEN
  t AB@TIMER-ENDPOINTS REPEAT ;
 
@@ -294,8 +295,9 @@ VARIABLE AB@TIMER-NOW
  role 2 / 5 - CASE 0 OF 0 ENDOF 1 OF 11 ENDOF 2 OF 4 ENDOF 3 OF 5 ENDOF 4 OF 6 ENDOF ENDCASE TO field
  role 1 AND IF value t 12 AB@TIMER-S ! EXIT THEN
  t 0= IF value ELSE t 3 = IF 191 AB@BUS-RAW@ field 4 7 WITHIN IF 7 ELSE 3 THEN AND ELSE t 12 AB@TIMER-S @ THEN 8 LSHIFT value OR THEN TO combined
- \ Rewriting the same TCNT0/1/3 at TOP or BOTTOM leaves the counter there, so the OCR transfer stays due (1674).
- field 0= IF t 3 = combined t 0 AB@TIMER-S @ <> OR IF 0 t 16 AB@TIMER-S ! THEN combined t 0 AB@TIMER-S ! TRUE t 3 AB@TIMER-S ! t 3 <> IF 0 t 15 AB@TIMER-S ! THEN EXIT THEN
+ \ Rewriting the same TCNT0/1/3 at TOP or BOTTOM leaves the counter there, so the OCR transfer (1674) and TOV (1675) stay due.
+ field 0= IF t 3 = combined t 0 AB@TIMER-S @ <> OR IF 0 t 16 AB@TIMER-S ! t 3 <> IF 0 t 15 AB@TIMER-S ! THEN THEN
+ t 3 <> IF t 15 AB@TIMER-S DUP @ 16 AND SWAP ! THEN combined t 0 AB@TIMER-S ! TRUE t 3 AB@TIMER-S ! EXIT THEN
  field 11 = IF t 3 = IF combined t 15 AB@TIMER-S !
  t AB@TIMER-PWM? IF t 10 AB@TIMER-S DUP @ 8 OR SWAP ! t AB@TIMER-THAW ELSE combined t 11 AB@TIMER-S ! THEN
  ELSE t AB@TIMER-FROZEN? TO frozen combined t 11 AB@TIMER-S ! t AB@TIMER-ICR-TOP? IF combined t 8 AB@TIMER-RELATCH THEN
@@ -320,10 +322,10 @@ VARIABLE AB@TIMER-NOW
  address 196 = IF enh AB@TIMER-REENHANCE THEN
  pwm t AB@TIMER-PWM? 0= AND IF t AB@TIMER-TRANSFER THEN
  t AB@TIMER-PWM? 0= IF 0 t 16 AB@TIMER-S ! THEN
- t 3 <> IF t AB@TIMER-ICR-TOP? IF t 11 AB@TIMER-S @ t 8 AB@TIMER-RELATCH ELSE t 15 AB@TIMER-S DUP @ 7 AND SWAP ! THEN
+ t 3 <> IF t AB@TIMER-ICR-TOP? IF t 11 AB@TIMER-S @ t 8 AB@TIMER-RELATCH ELSE t 15 AB@TIMER-S DUP @ 23 AND SWAP ! THEN
  \ Entering a TOP 0 freeze drops an undelivered match: a frozen PWM sets no flag.
  frozen IF t AB@TIMER-THAWED ELSE t AB@TIMER-FROZEN? IF 0 t 15 AB@TIMER-S ! THEN THEN THEN
- t AB@TIMER-PHASE? 0= IF 0 t 2 AB@TIMER-S ! t 3 <> IF 0 t 16 AB@TIMER-S ! THEN THEN t AB@TIMER-ENDPOINTS
+ t AB@TIMER-PHASE? 0= IF 0 t 2 AB@TIMER-S ! t 3 <> IF 0 t 16 AB@TIMER-S ! t 15 AB@TIMER-S DUP @ 15 AND SWAP ! THEN THEN t AB@TIMER-ENDPOINTS
  owned t AB@TIMER-OWNED XOR ?DUP IF t SWAP AB@TIMER-GPIO-XT @ EXECUTE THEN
  \ COM4A 10<->01, PWM4x and PWM4X change /OC4A and the inversion without changing the owned set.
  address 192 = address 193 = OR IF 3 7 AB@TIMER-GPIO-XT @ EXECUTE THEN ;
