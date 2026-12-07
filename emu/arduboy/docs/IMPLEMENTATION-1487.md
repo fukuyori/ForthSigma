@@ -354,3 +354,9 @@ SPI/Timer4を推測で拡張せず、現状の診断を維持した。
   - codex のレビュー（`review/ocf-result.md`〜`ocf5-result.md`、5回）：TOP=0 で止まる時の flag の時点、mode の変更と TOP=0 から抜けた時の比べ直し、TCNT の書き込みが flag を2回ぶん止めていたこと、リセット直後の一致を直した。5回目は不具合なし。
   - 残した指摘：Timer0 の fast PWM と、TOP で buffer を移す両方向 PWM は、TCNT が TOP に達した時に buffer を移す。図ではその次の timer clock なので、TOP にいる間に書いた OCR の反映が1周期遅れる（以前からの動き）。次の判断とする。
   - 影響の確認：全317本×3秒（`.work/arduboy/1487/ocf5-3s/`）で、止まるのは既知の2本だけ。`tov-3s/` と比べて、3秒後の画面は317本とも同じ。結果の行（PC や cycle など）は27本で変わった。
+- **利用者の決定（2026-12-07、tque 1674）：Timer0/1/3 の PWM の OCR の buffer を、TOP（WGM 8・9 は BOTTOM）に達した時ではなく、そこを離れる tick で移す（datasheet Figure 14-12・14-13、1673 の codex のレビューの指摘）。** 今までは Timer0 の fast PWM と両方向 PWM で1 tick 早く、TOP にいる間に書いた値の反映が1周期遅れていた。Timer1/3 の fast PWM は以前から0に戻る tick で移していた。生成器→`timers.fs`（両方向 PWM は cell 16 で待つ）、仕様 6.1。Timer4 は変えていない。
+  - 試験：任意の tick で OCR を書く独立の模型 `AB@TEST-BUFFERED-*`（14 mode×400 tick、TCNT・TIFR・使用中の OCR を毎 tick 照合）、一括と1 cycle ずつの比較 `AB@TEST-CATCH-DUAL`。古い時点を前提にした試験4つは図に合わせて直した。passed 76098171 failed 0（既定・`--no-native-code`）。arduboy-long の中央値は 1.29〜1.30秒、BENCH-STATE は同じ。
+  - 模型で見つけた以前からの不具合：両方向 PWM で TOP が下がり、それより上から下る間、新しい TOP より大きい OCR との一致を見落としていた。`AB@TIMER-DIST` で直した（Timer0/1/3）。
+  - codex のレビュー（`review/buf-result.md`、`buf2-result.md`）：TOP・BOTTOM で TCNT に同じ値を書き戻すと転送が消えていたので直した。2回目は不具合なし。一括進行の試験を足した。
+  - 残り：両方向 PWM の TOV は、BOTTOM に達した時に立てている。Figure 14-12 の説明（TOV を BOTTOM で立てる mode も同じ読み替え）では、その次の timer clock。次の判断とする。
+  - 影響の確認：全317本×3秒（`.work/arduboy/1487/buf-3s/`）で、止まるのは既知の2本だけ。結果の行と画面は `ocf5-3s/` と全部同じ。
