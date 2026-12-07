@@ -1,5 +1,27 @@
 # ForthSigma 作業引き継ぎ
 
+## 再開時の要点（2026-12-07 夕方、1487 の作業が終わり、完了の確認待ち）
+
+### 状態
+
+- 1487（実際のゲーム ROM での互換性の確認と、足りない部分の実装、親 1480）の作業は全部終わった。子タスクの 1678〜1680 と 1487 自体を完了にするのは、利用者の確認を待っている。何も実行中ではない。
+- 結果は `emu/arduboy/docs/IMPLEMENTATION-1487.md` の冒頭の「結論」。決めたことと理由も同じ文書にある。
+- 試験：passed 76098279 failed 0（既定・`--no-native-code`）。arduboy-long の中央値は約1.29秒、基準の行は `BENCH-STATE 4729 583833198 189038 1023269999`。
+
+### 作業の場所と道具（`.work/arduboy/1487/`、Git 管理外）
+
+- 作業ツリーは `wt/`（git worktree、detached HEAD）。`emu/roms` は symlink なので、`git add -A` ではなく `git add -u` を使う。push は `git push origin HEAD:main`、その後に元のツリーで fetch と `merge --ff-only`。
+- 実行体 `sigma-u8-native/bin/sigma`。
+- `run_survey_wt.py OUTDIR 48000000 12`：317本×3秒、約19分。最新の結果は `dtov-3s/`。
+- `run_survey_1670.py`：FX collection と NoIntro の410本×3秒、約24分。結果は `new-3s/`。ROM の写しは `roms1670/`（コミットしない）。
+- `run_core_wt.py OUTDIR 12`：core set の10秒、約8分。結果は `core-final/`。
+- `timers.fs`・`spi.fs`・`irq.fs`・`cpu.fs`・`test-timer-oracle.fs` は `emu/arduboy/tools/` の生成器から作る。語を足したら `preflight.py` も流す。
+
+### 次にやること
+
+- 1480 の残り：1490（Rust 版との比較。**実行の前に利用者の許可が要る**）→ 1488（UI、設定、EEPROM の保存、SAVESYS での起動、Windows の実機確認、全体の速さ）→ 1489（FX、.arduboy ZIP、LED などの追加の判断と、利用者向け README）。
+- tque の進め方（利用者の指示）：進捗は auto、1ブロック1子タスク。**残りの作業は最初に全部登録し**、報告に残りの数を書く。
+
 ## 再開時の要点（2026-12-05 夜2、1487 途中＝Timer4 の対応まで）
 
 ### 状態

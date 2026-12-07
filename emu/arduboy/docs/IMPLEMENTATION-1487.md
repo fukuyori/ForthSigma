@@ -1,6 +1,17 @@
 # 1487：実ゲーム起動のUSB対応と互換性検証
 
-実装日：2026-11-28。**タスク全体は未完了。** 以下は実測済みの範囲と未実施を区別した記録。
+## 結論（2026-12-07）
+
+- ArduboyCollection 317本は、3秒の実行で315本が完走する。止まるのは Arduminer と Ardynia だけで、ゲームがメモリの範囲外にアクセスするため対象外（1668）。
+- FX collection と NoIntro の、中身の違う410本は、406本が3秒を完走する。止まる4本も、完走しても画面が真っ黒の6本も、対象外の理由が分かっている（1670）。
+- core set 20本の10秒の確認（入力あり・なし）は、40回すべて完走し、画面も正しい（1679）。
+- 対象外のまま：FX flash、flash の自己書き換え、製品版と違う配線、data 範囲外のアクセス。
+- datasheet と違うと分かっていて変えないもの：Timer0/1/3 の出力 OCnx は一致と同時に変わる（1677）。datasheet に定めがないもの：Timer4 の counter が OCR4C を超えると次の tick で0に戻す（1676）。
+- 以下は時系列の記録で、途中の節の「残り」「未検証」「未確認」はその時点のもの。
+
+## 2026-11-28 の記録
+
+実装日：2026-11-28。この時点ではタスク全体は未完了。以下は実測済みの範囲と未実施を区別した記録。
 すべてのAVR実行・周辺処理・入力・画面取得は外部Forthで行う。
 Sigma本体の変更・再ビルド、Git操作、Rust版の実行、ROMの複製・再配布は行っていない。
 書込みは`emu/arduboy/`と`.work/arduboy/`内だけ。
@@ -121,6 +132,8 @@ PNGを目視すると白い輪郭の大きな文字の一部が画面外へ続�
 
 ### 個別traceで確認した残りの停止
 
+> 途中の記録。ここに挙げた残りは、その後すべて対応するか対象外と決めた（冒頭の「結論」）。
+
 `.work/arduboy/1487/probe.log`に400,000cycle予算と各停止時の直近256traceを記録。
 
 | title/source | 確認した停止条件 | 残件 |
@@ -179,6 +192,8 @@ HEXは元のパスをAB-LOADへ渡し、ROMファイルや隣接EEPROMを書き�
 FX collection/NoIntroは今回まだ実行していない。FXの.binは対象外。ライセンス不明ROMはtitle/sourceだけを記録する。
 
 ## 残件と推奨
+
+> 途中の記録。ここに挙げた残りは、その後すべて対応するか対象外と決めた（冒頭の「結論」）。
 
 - 変更後の317本×3秒の完走、停止原因histogramと修正前後比較。
 - 20本×10秒の対照/入力実行、入力反応とPNG目視。現在の合格数は未確定。
@@ -244,6 +259,8 @@ SPI/Timer4を推測で拡張せず、現状の診断を維持した。
 - 5本を3秒で再実行（`.work/arduboy/1487/t4-3s/`）：Evade 2、abSynth FM、Sensitive、Ardletics は完走し、音の標本は無音と異なる。BiriBiriBeat は PWM4X で止まったので PWM4X を加え、完走を確認した。
 
 ### 残り
+
+> 途中の記録。ここに挙げた残りは、その後すべて対応するか対象外と決めた（冒頭の「結論」）。
 
 - TCCR1B（ICR1=0 の PWM）、SPSR の直後の停止、SPI mode3、data 範囲外の各2本は、原因の確定と仕様の判断が要る。
 - Tiny 系の Timer の同期の速さ。
@@ -370,7 +387,7 @@ SPI/Timer4を推測で拡張せず、現状の診断を維持した。
 ## 2026-12-07 FX collection と NoIntro の確認（tque 1670）
 
 - 対象：`arduboy-fx-collection` の .hex 233本と `NoIntroArduboy` の zip 532本。flash の中身で重複を除き（`.work/arduboy/1487/tools1670/collect.py`）、ArduboyCollection と同じ351本と、互いに同じ4本を省いた **410本**（FX collection 225、NoIntro 185）を3秒ずつ流した（`run_survey_1670.py`、`new-3s/`、実装は `264007a`）。FX のデータは使わない。
-- **FX collection の225本は、HEX の EOF record がない。** 今の loader は仕様（EOF は必ず1個）どおり -4301 で断る。確認では、手元の写しにだけ EOF record を足した。受け付けるかは 1678 で判断する。
+- **FX collection の225本は、HEX の EOF record がない。** 今の loader は仕様（EOF は必ず1個）どおり -4301 で断る。確認では、手元の写しにだけ EOF record を足した。1678 で、注意を出して受け付けるようにした（下）。
 - 結果：406本が3秒を完走、4本が停止。
   - Arduminer、Ardynia（FX collection）：既知の data 範囲外（-4303、1668 で対象外）。
   - Launcher（FX collection）：SPMCSR への書き込み（-4304）。flash の自己書き換えは対象外。
@@ -380,3 +397,16 @@ SPI/Timer4を推測で拡張せず、現状の診断を維持した。
   - Chrome Dino (World)（NoIntro）：PD6 を RESET、PD7 を CS として使う。製品版（CS=PD6、RESET=PD7）と逆の配線用で、対象外（別配線）。ほかの Chrome Dino は動く。
   - 1nvader (v1.0)（NoIntro）：PD6 を入力のまま、PD7（RESET）を low の出力にする。別の配線用で、対象外。(v1.0) (Alt) と (v1.1) は動く。
 - 完走した残りの400本の画面を一覧で目視し、崩れて見えるものはなかった（題名、起動のロゴ、遊んでいる画面）。入力ありでは動かしていない。
+
+## 2026-12-07 EOF record のない HEX（tque 1678）
+
+- **利用者の決定（2026-12-07）：EOF record のない HEX も、ほかの検査をすべて通れば読み込み、注意を1行出す。** `loader.fs` の `AB@LOAD-WARN`、仕様 7.1。途中で切れた行、data のないファイル、EOF の後の行、2つの EOF は今までどおり -4301 で断る。行の切れ目で途切れたファイルは見分けられない（注意だけで読み込む）。
+- 試験：`no-eof.hex`（読める）、`bad-no-eof-cut.hex`・`bad-no-eof-empty.hex`（断る）、出力の `AB@TEST-HEX-WARNING`。passed 76098279 failed 0（既定・`--no-native-code`）。
+- FX collection の225本をそのまま読み込み、160,000 cycle の結果の行が、EOF を足した写しと全部同じ。注意は1本に1行。
+- codex のレビュー（`review/eof-result.md`）：実装の不具合なし。注意の出力を見る試験がないとの指摘で足した。
+
+## 2026-12-07 core set の最終確認（tque 1679）
+
+- 条件は 2026-12-06 と同じ（20本、10秒、入力なしと、3秒A・5秒B・7秒Right）。実装は `2b0ea58`（1678 の loader の変更の前。20本とも EOF があり、影響しない）。runner は `.work/arduboy/1487/run_core_wt.py`、結果は `core-final/`。
+- 40回すべてが停止なしで10秒を完走。12本並べて約8分（2026-12-06 は約37分）。画面は40枚とも正しく見える。
+- 入力で最終画面が変わらなかったのは Nohzdyve と Ardu-Racer で、2026-12-06 と同じ。理由も確認済み（演出の途中、B でタイトルへ戻る）。

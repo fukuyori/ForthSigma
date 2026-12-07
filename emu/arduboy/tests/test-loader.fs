@@ -49,3 +49,15 @@ INCLUDE emu/arduboy/tests/roms/loader-fixtures.fs
  3 AB-EEPROM@ 165 AB@TEST-EQ 100 AB@BUS-FLASH@ 90 AB@TEST-EQ
  AB@STATE-DIRTY @ 0<> TRUE AB@TEST-EQ ;
 ' AB@TEST-PROGRAM S" hand assembled sum full data image STEP batch HEADLESS reset retention" AB@TEST-GROUP
+\ 1678: exactly one warning line without an EOF record, none with one, none for a failed load.
+: AB@TEST-LOAD-QUIET ( a n -- code ) ['] AB-LOAD CATCH DUP IF NIP NIP THEN ;
+: AB@TEST-LOAD-OUTPUT ( a n -- code addr u ) ['] AB@TEST-LOAD-QUIET >STRING-EXECUTE ;
+: AB@TEST-HEX-WARNING { | out n -- }
+ S" .work/arduboy/tests/no-eof.hex" AB@TEST-LOAD-OUTPUT TO n TO out 0 AB@TEST-EQ
+ S\" ARDUBOY warning phase=loader file=\".work/arduboy/tests/no-eof.hex\": no EOF record, the file may be cut off"
+ DUP n SWAP - 1 3 WITHIN TRUE AB@TEST-EQ \ only the line end follows
+ out OVER COMPARE 0 AB@TEST-EQ out FREE THROW
+ S" .work/arduboy/tests/sum.hex" AB@TEST-LOAD-OUTPUT TO n TO out 0 AB@TEST-EQ n 0 AB@TEST-EQ out IF out FREE THROW THEN
+ S" .work/arduboy/tests/bad-no-eof-cut.hex" AB@TEST-LOAD-OUTPUT TO n TO out -4301 AB@TEST-EQ
+ out n S" ARDUBOY error" SEARCH NIP NIP TRUE AB@TEST-EQ out n S" warning" SEARCH NIP NIP 0 AB@TEST-EQ out FREE THROW ;
+' AB@TEST-HEX-WARNING S" 1678 HEX without an EOF record warns once" AB@TEST-GROUP
