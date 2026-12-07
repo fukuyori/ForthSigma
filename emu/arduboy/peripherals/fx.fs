@@ -14,7 +14,11 @@ VARIABLE AB@FX-BUSY \ cycle at which program or erase ends, 0 when idle
 VARIABLE AB@FX-WEL VARIABLE AB@FX-SLEEP
 : AB@FX-RESET ( -- ) \ power on; the contents stay
  -1 AB@FX-COMMAND ! 0 AB@FX-N ! 0 AB@FX-ADDRESS ! 0 AB@FX-BUSY ! 0 AB@FX-WEL ! 0 AB@FX-SLEEP !
- AB@FX-PAGE 256 255 FILL ;
+ AB@FX-PAGE 256 255 FILL
+ \ The bootloader of the Arduboy FX (Cathy3K) jumps to the game with PD1 as a high output and the
+ \ chip in power-down. Games rely on it: their start-up code only adds bits to DDRD.
+ AB@FX-MEM @ IF TRUE AB@FX-SLEEP !
+ 42 AB@STATE-DATA + DUP C@ 2 OR SWAP C! 43 AB@STATE-DATA + DUP C@ 2 OR SWAP C! THEN ;
 AB@FX-RESET
 : AB@FX-DETACH ( -- )
  0 AB@FX-MEM ! 0 AB@SPI-FX ! 0 AB@SPI-FX-BYTE ! AB@FX-RESET AB@FX-DIRTY 4096 ERASE FALSE AB@FX-UNSAVED ! ;
@@ -58,7 +62,7 @@ VARIABLE AB@FX-AREA
  159 OF n AB@FX-ID ENDOF
  171 OF n 3 < IF 255 ELSE 23 THEN ENDOF
  255 SWAP ENDCASE ;
-\ One complete byte, at the cycle of its last bit. BUSY is bit 0 of the status, so it is exact.
+\ One complete byte, with the cycle at which its last bit is sampled. BUSY is bit 0 of the status, so it is exact.
 : AB@FX-TRANSFER ( cycle byte -- miso )
  SWAP AB@FX-SETTLE AB@FX-COMMAND @ -1 = IF AB@FX-BEGIN 255 EXIT THEN
  AB@FX-N @ AB@FX-ARGUMENT 1 AB@FX-N +! ;
@@ -71,7 +75,8 @@ VARIABLE AB@FX-AREA
  4096 0 DO dst I + C@ 255 <> IF AB@FX-CHANGED THEN LOOP dst 4096 255 FILL ;
 \ Commands act when the chip select rises. Program and erase need WEL and a whole number of bytes.
 : AB@FX-END { cycle | cut -- }
- AB@SPI-DEADLINE @ 0<> AB@SPI-FX-BYTE @ AND TO cut 0 AB@SPI-FX-BYTE !
+ AB@SPI-DEADLINE @ 0<> AB@SPI-FX-BYTE @ AND TO cut
+ cut AB@SPI-ARRIVED? AND IF AB@SPI-SAMPLED AB@SPI-BYTE @ AB@FX-TRANSFER AB@SPI-MISO ! FALSE TO cut THEN 0 AB@SPI-FX-BYTE !
  cycle AB@FX-SETTLE cut 0= IF AB@FX-COMMAND @ CASE
  2 OF AB@FX-N @ 3 > AB@FX-WEL @ AND IF AB@FX-PROGRAM cycle AB@FX-PROGRAM-CYCLES + AB@FX-BUSY ! THEN ENDOF
  32 OF AB@FX-N @ 3 = AB@FX-WEL @ AND IF AB@FX-ERASE cycle AB@FX-ERASE-CYCLES + AB@FX-BUSY ! THEN ENDOF

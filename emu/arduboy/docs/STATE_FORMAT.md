@@ -127,10 +127,10 @@ version1/tag10の既定形式を実装へ接続した。count=0時の大きさ�
 必要容量は189038+10×count。容量不足は書込み前に-4307。
 USBの状態保持registerは従来のdata領域へ含み、実endpoint bank/FIFOは生成しない。
 
-## tag 11（1700、FX のメモリーがある時だけ、payload 324 byte）
+## tag 11（1700、FX のメモリーがある時だけ、payload 332 byte）
 
-tag 10 の後に続く。FX がない時は付かず、大きさも内容も従来と同じ。必要容量は 330 byte 増える。
+tag 10 の後に続く。FX がない時は付かず、大きさも内容も従来と同じ。必要容量は 338 byte 増える。
 
-- `AB@FX-COMMAND`、`AB@FX-N`、`AB@FX-ADDRESS`、`AB@FX-BUSY`、`AB@FX-WEL`、`AB@FX-SLEEP`、`AB@SPI-FX`、`AB@SPI-FX-BYTE`: 各 8 byte。COMMAND は s64（-1 = 命令待ち、-2 = 無視中）。
+- `AB@FX-COMMAND`、`AB@FX-N`、`AB@FX-ADDRESS`、`AB@FX-BUSY`、`AB@FX-WEL`、`AB@FX-SLEEP`、`AB@SPI-FX`、`AB@SPI-FX-BYTE`、`AB@SPI-MISO`: 各 8 byte。COMMAND は s64（-1 = 命令待ち、-2 = 無視中）。
 - 変更された 4 KiB 区画の番号と内容の FNV-1a32: 4 byte。
 - `AB@FX-PAGE`: 256 byte。

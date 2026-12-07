@@ -9,7 +9,7 @@
 - 利用者が Windows で画面・キー・音・セーブを確かめた：すべて動いた。1943 は遅い。
 - 速さ（窓なし、実機 = 100%）：i7-8700K で 11〜67%、Ryzen 7 7700 で 22〜120%（3本が 100% 以上）、Apple M5 は 1943 だけで 81%。低速を受け入れるのは 2026-11-28 の決定。
 - 記録：`emu/arduboy/docs/` の `IMPLEMENTATION-1487.md`・`IMPLEMENTATION-1488.md`・`IMPLEMENTATION-1490.md`。
-- 試験は3つとも流す（先に `run.fs`）：`tests/run.fs` passed 75764086、`tests/run-devices.fs` passed 5050900、`tests/run-host.fs` passed 131701、どれも failed 0。普通の build では `--no-native-code` を付けても同じ VM なので、1回でよい。
+- 試験は3つとも流す（先に `run.fs`）：`tests/run.fs` passed 75764086、`tests/run-devices.fs` passed 5050900、`tests/run-host.fs` passed 132008、どれも failed 0。普通の build では `--no-native-code` を付けても同じ VM なので、1回でよい。
 - 窓の通し確認（Linux、Xvfb）：`tools/check-play.py`。速さ：`tools/run-play-bench.py`。arduboy-long の中央値は約1.29秒、基準の行は `BENCH-STATE 4729 583833198 189038 1023269999`。
 
 ### 作業の場所と道具（`.work/arduboy/1487/`、Git 管理外）
@@ -24,7 +24,7 @@
 ### 次にやること
 
 - 1488 は子タスク（1685〜1693）も含めて完了（利用者の確認、2026-12-07）。Windows に特有の遅さは見つからず、CPU をまねる計算が中心（`IMPLEMENTATION-1488.md` の 1693）。
-- 次は 1489（記録は `IMPLEMENTATION-1489.md`）。FX は対応すると決まり（1695）、1700〜1703 に分けた。1700（メモリー本体）、1701（データの読み込み）、1702（セーブ）は実装済み、残りは 1703（4本での確認）。ほかの子タスクは 1696〜1699：`.arduboy` ZIP、LED の判断を1つずつ利用者に伺い、その後に README（日英）とまとめ。
+- 次は 1489（記録は `IMPLEMENTATION-1489.md`）。FX は対応すると決まり（1695）、1700〜1703 に分けた。1700（メモリー本体）、1701（データの読み込み）、1702（セーブ）は実装済み、1703（4本での確認）は Linux で済み。**Windows の試験は、利用者の指示があるまで頼まない**。ほかの子タスクは 1696〜1699：`.arduboy` ZIP、LED の判断を1つずつ利用者に伺い、その後に README（日英）とまとめ。
 - 高速化の試作（1694）は 1489 の後（利用者の決定、2026-12-07）。
 - Windows と Mac の Claude には、両方の会話で `/remote-control` を入れると頼める。Mac の `emu/roms/` には 1943 しかない。代表20本は `.work/arduboy/core-roms.zip`（Git 管理外）にまとめてある。
 - tque の進め方（利用者の指示）：進捗は auto、1ブロック1子タスク。**残りの作業は最初に全部登録し**、報告に残りの数を書く。

@@ -35,3 +35,13 @@
 - 置き換えの順は `save.fs` と同じ。違いは、失敗で残った tmp や bak を自動では片付けず、次の保存も起動も止めること。完全なセーブを上書きしない。
 - codex のレビューの指摘1件（`AB@FXS-UNCHANGED` が値を1つ余分に使う）は誤りだった。`DUP E <> SWAP H AND OR` は1つ受けて1つ返す。保存の前後の stack の深さを試験に足した。
 - 試験は `run.fs`・`run-devices.fs`・`run-host.fs` の3つに分けた。本体が増えるたびに命令の上限（65535）を超えるため。
+
+### 1703 手元の4本での確認（Linux、2026-12-07）
+
+- ボタンを押しながら30仮想秒ずつ、窓なしで動かした。6つの ROM（4本、Prince of Arabia は3つの版）がどれも停止せず、題名の後のゲームの画面まで進む。
+- 見つけて直したこと：
+  - **始まりの状態。** Arduboy FX の bootloader（Cathy3K）は、DDRD・PORTD を戻さず、flash に power-down を送ってから `jmp 0` でゲームへ移る。Manic Miner・Shadows and Eternity・ArduGolf は `in DDRD; ori D0; out DDRD` だけで、PD1 を出力にしない。chip がある時の reset で、PD1 を high の出力、chip を power-down にした。PD1 を使うことは、4本のプログラムが PORTD の bit 1 を操作することから決めた。bootloader のほかの設定（SPCR など）は写していない。
+  - **最後の bit。** mode 0 の最後の bit は、転送の終わりの SCK 半周期前に標本化される。それ以後の CS と D/C の変化は、その byte が届いたものとして受け付ける。ArduGolf は終わりの1 cycle 前に OLED の CS を上げるので停止していた。
+- codex のレビューの指摘1件を直した：CS を上げた時刻ではなく、最後の標本化の時刻で status の BUSY を決める。
+- 速さ（i7-8700K、窓なし、最初から30仮想秒、ボタンあり、1回）：ArduGolf 16%、Manic Miner 14%、Prince of Arabia v1.2 21%、Shadows and Eternity 12%。
+- 確かめていないこと：実際のゲームが FX に書く場面（30秒の間にはなかった。保存は `tests/test-fxsave.fs` で確かめた）、窓と音を付けた FX のゲーム、Windows と Mac。**Windows の試験は、利用者の指示（2026-12-07）でまだ行わない。**
