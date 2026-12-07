@@ -41,6 +41,7 @@ INCLUDE emu/arduboy/tests/test-gpio-cache.fs
 INCLUDE emu/arduboy/tests/test-pending.fs
 INCLUDE emu/arduboy/tests/test-lazy-sync.fs
 INCLUDE emu/arduboy/tests/test-access-cost.fs
+INCLUDE emu/arduboy/tests/test-save.fs
 DEPTH 0 AB@TEST-EQ
 ." passed " AB@TEST-PASSED @ . ." failed " AB@TEST-FAILED @ . ." skipped 0" CR
 :NONAME AB@TEST-FAILED @ IF QUIT THEN ; EXECUTE
