@@ -5,6 +5,7 @@
 720000 CONSTANT AB@FX-ERASE-CYCLES \ tSE 45 ms
 VARIABLE AB@FX-MEM \ heap address, 0 without a chip
 CREATE AB@FX-DIRTY 4096 ALLOT \ one byte for each 4 KiB sector changed by the game
+VARIABLE AB@FX-UNSAVED \ true after a change that is not in the save file (fxsave.fs)
 CREATE AB@FX-PAGE 256 ALLOT \ page buffer of command 02
 VARIABLE AB@FX-COMMAND \ -1 before the command byte, -2 while the chip ignores the bytes
 VARIABLE AB@FX-N \ complete bytes after the command byte
@@ -16,7 +17,7 @@ VARIABLE AB@FX-WEL VARIABLE AB@FX-SLEEP
  AB@FX-PAGE 256 255 FILL ;
 AB@FX-RESET
 : AB@FX-DETACH ( -- )
- 0 AB@FX-MEM ! 0 AB@SPI-FX ! 0 AB@SPI-FX-BYTE ! AB@FX-RESET AB@FX-DIRTY 4096 ERASE ;
+ 0 AB@FX-MEM ! 0 AB@SPI-FX ! 0 AB@SPI-FX-BYTE ! AB@FX-RESET AB@FX-DIRTY 4096 ERASE FALSE AB@FX-UNSAVED ! ;
 \ The area is kept after detaching: in the 32 MiB heap a small block in the space of a freed one
 \ would leave no room for the next.
 VARIABLE AB@FX-AREA
@@ -61,7 +62,7 @@ VARIABLE AB@FX-AREA
 : AB@FX-TRANSFER ( cycle byte -- miso )
  SWAP AB@FX-SETTLE AB@FX-COMMAND @ -1 = IF AB@FX-BEGIN 255 EXIT THEN
  AB@FX-N @ AB@FX-ARGUMENT 1 AB@FX-N +! ;
-: AB@FX-CHANGED ( -- ) TRUE AB@FX-DIRTY AB@FX-ADDRESS @ 12 RSHIFT + C! ;
+: AB@FX-CHANGED ( -- ) TRUE AB@FX-UNSAVED ! TRUE AB@FX-DIRTY AB@FX-ADDRESS @ 12 RSHIFT + C! ;
 : AB@FX-PROGRAM { | dst old -- }
  AB@FX-MEM @ AB@FX-ADDRESS @ -256 AND + TO dst
  256 0 DO dst I + C@ TO old AB@FX-PAGE I + C@ old AND DUP old <> IF DUP dst I + C! AB@FX-CHANGED THEN DROP LOOP ;

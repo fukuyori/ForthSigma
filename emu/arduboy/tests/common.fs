@@ -1,4 +1,4 @@
-\ Shared by run.fs and run-host.fs.
+\ Shared by run.fs, run-devices.fs and run-host.fs.
 INCLUDE emu/arduboy/arduboy.fs
 DECIMAL ALSO ARDUBOY DEFINITIONS
 VARIABLE AB@TEST-PASSED VARIABLE AB@TEST-FAILED
