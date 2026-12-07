@@ -82,7 +82,8 @@ VARIABLE AB@TIMER-GPIO-XT
 \ cycles while writing WGM before ICR/OCR, so the counter simply stops until TOP is nonzero.
 : AB@TIMER-DIV { t | cs -- div }
  67 AB@BUS-RAW@ 128 AND IF 0 EXIT THEN
- t AB@TIMER-FROZEN? IF 0 EXIT THEN
+ \ A match latched before the freeze still needs one tick for its flag (1673).
+ t AB@TIMER-FROZEN? IF t 3 = IF 0 EXIT THEN t 15 AB@TIMER-S @ 0= IF 0 EXIT THEN THEN
  t CASE 0 OF 100 AB@BUS-RAW@ 32 AND ENDOF 1 OF 100 AB@BUS-RAW@ 8 AND ENDOF
  2 OF 101 AB@BUS-RAW@ 8 AND ENDOF 3 OF 101 AB@BUS-RAW@ 16 AND ENDOF ENDCASE IF 0 EXIT THEN
  t 1 AB@TIMER-C AB@BUS-RAW@ t 3 = IF 15 ELSE 7 THEN AND TO cs
@@ -131,10 +132,10 @@ VARIABLE AB@TIMER-GPIO-XT
  t 12 AB@TIMER-C 0 DO bits 1 I LSHIFT AND IF t I AB@TIMER-FLAG THEN LOOP
  bits 8 AND IF TRUE t AB@TIMER-CAPSRC AB@FLAG! THEN ;
 \ The comparator works continuously: an unbuffered compare or ICR write before that tick decides anew.
-\ A TCNT write blocks the match until the next tick.
+\ A TCNT write blocks the match until the next tick. A PWM frozen at TOP 0 makes no new match.
 : AB@TIMER-RELATCH { value t bit -- }
  t 15 AB@TIMER-S @ bit INVERT AND
- value t 0 AB@TIMER-S @ = t 3 AB@TIMER-S @ 0= AND IF bit OR THEN t 15 AB@TIMER-S ! ;
+ value t 0 AB@TIMER-S @ = t 3 AB@TIMER-S @ 0= AND IF t AB@TIMER-FROZEN? 0= IF bit OR THEN THEN t 15 AB@TIMER-S ! ;
 : AB@TIMER-DIST { t | c top distance ocr limit -- ticks }
  t 16 AB@TIMER-S @ IF 1 EXIT THEN t 3 <> IF t 15 AB@TIMER-S @ IF 1 EXIT THEN THEN
  t 0 AB@TIMER-S @ TO c t AB@TIMER-TOP TO top t top AB@TIMER-LIMIT TO limit
@@ -147,7 +148,8 @@ VARIABLE AB@TIMER-GPIO-XT
  t 3 AB@TIMER-S @ IF 1 TO distance THEN distance ;
 : AB@TIMER-TICKS { ticks t | step c top phase suppressed m limit pending bits -- }
  BEGIN ticks 0> WHILE t AB@TIMER-DIST ticks MIN TO step ticks step - TO ticks
- t AB@TIMER-DELIVER -1 TO bits
+ \ A buffer transfer to TOP 0 freezes the timer: the next tick only delivers the flags.
+ t AB@TIMER-DELIVER t AB@TIMER-FROZEN? IF EXIT THEN -1 TO bits
  t AB@TIMER-TOP TO top t top AB@TIMER-LIMIT TO limit t AB@TIMER-PHASE? TO phase t AB@TIMER-MODE TO m
  t 3 AB@TIMER-S @ TO suppressed 0 t 3 AB@TIMER-S !
  t 16 AB@TIMER-S @ DUP TO pending IF limit 1+ TO c 0 t 16 AB@TIMER-S ! ELSE
@@ -172,9 +174,7 @@ VARIABLE AB@TIMER-GPIO-XT
  t 3 <> IF suppressed IF 0 ELSE bits 0< IF t c AB@TIMER-MATCHES ELSE bits THEN THEN
  c top = t AB@TIMER-ICR-TOP? AND IF 8 OR THEN t 15 AB@TIMER-S ! THEN
  suppressed 0= IF t 12 AB@TIMER-C 0 DO c t I 4 + AB@TIMER-S @ = IF t I AB@TIMER-MATCH THEN LOOP THEN
- t AB@TIMER-ENDPOINTS
- \ A buffer transfer to TOP 0 freezes the timer for the rest of these ticks.
- ticks t 3 <> IF t 15 AB@TIMER-S @ OR THEN IF t AB@TIMER-FROZEN? IF t AB@TIMER-DELIVER 0 TO ticks THEN THEN REPEAT ;
+ t AB@TIMER-ENDPOINTS REPEAT ;
 
 \ Derived scheduling data is excluded from the stable hardware snapshot.
 \ Deadlines use synchronized CPU cycles, -1 for a stopped/gated or quiet timer.
@@ -268,7 +268,7 @@ VARIABLE AB@TIMER-NOW
   was 0= AB@TIMER-ENHANCED? AND IF 3 I 4 + AB@TIMER-S DUP @ 1 RSHIFT SWAP ! THEN
  ELSE 3 I 7 + AB@TIMER-S @ 3 AB@TIMER-TRUE 3 I 4 + AB@TIMER-S ! THEN LOOP ;
 : AB@TIMER-THAW ( t -- ) DUP AB@TIMER-FROZEN? IF DUP AB@TIMER-BUFFER AB@TIMER-ENDPOINTS ELSE DROP THEN ;
-: AB@TIMER-WRITE-INNER { value address | t role field combined pwm owned enh -- }
+: AB@TIMER-WRITE-INNER { value address | t role field combined pwm owned enh dirty -- }
  AB@TIMER-MAP address CELLS + @ TO t AB@TIMER-ROLE address CELLS + @ TO role
  role 3 8 WITHIN IF t AB@TIMER-OWNED TO owned THEN
  role 1 = IF value t FALSE AB@TIMER-IRQ-WRITE EXIT THEN
@@ -299,9 +299,10 @@ VARIABLE AB@TIMER-NOW
  t 3 = role 4 = AND value 64 AND 0<> AND IF 0 t 1 AB@TIMER-S ! value 191 AND TO value THEN
  -1 AB@TIMER-OVERRIDE ! t AB@TIMER-PWM? TO pwm AB@TIMER-ENHANCED? TO enh value address AB@BUS-RAW!
  address 196 = IF enh AB@TIMER-REENHANCE THEN
- pwm t AB@TIMER-PWM? 0= AND IF t AB@TIMER-BUFFER THEN
+ pwm t AB@TIMER-PWM? 0= AND IF t 10 AB@TIMER-S @ TO dirty t AB@TIMER-BUFFER
+ t 3 <> IF t 12 AB@TIMER-C 0 DO dirty 1 I LSHIFT AND IF t I 4 + AB@TIMER-S @ t 1 I LSHIFT AB@TIMER-RELATCH THEN LOOP THEN THEN
  t AB@TIMER-PWM? 0= IF 0 t 16 AB@TIMER-S ! THEN
- t 3 <> IF t AB@TIMER-ICR-TOP? 0= IF t 15 AB@TIMER-S DUP @ 7 AND SWAP ! THEN THEN
+ t 3 <> IF t AB@TIMER-ICR-TOP? IF t 11 AB@TIMER-S @ t 8 AB@TIMER-RELATCH ELSE t 15 AB@TIMER-S DUP @ 7 AND SWAP ! THEN THEN
  t AB@TIMER-PHASE? 0= IF 0 t 2 AB@TIMER-S ! THEN t AB@TIMER-ENDPOINTS
  owned t AB@TIMER-OWNED XOR ?DUP IF t SWAP AB@TIMER-GPIO-XT @ EXECUTE THEN
  \ COM4A 10<->01, PWM4x and PWM4X change /OC4A and the inversion without changing the owned set.
