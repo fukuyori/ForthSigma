@@ -31,6 +31,7 @@ good = {
                              record(0, 4, b'\0\0'), record(3, 0, b'\xBB'),
                              record(0, 3, b'\x01\x02\x03\x04'),
                              record(0, 5, b'\x05\x06\x07\x08'), eof]),
+    'no-eof': record(0, 0, b'\x12\x34') + '\r\n' + record(2, 0, b'\x56\x78'),
     'maxrecord': record(0, 0, bytes(range(255))) + '\n' + eof,
 }
 for name, text in good.items():
@@ -47,7 +48,8 @@ bad = {
     'comment': data + ';comment\n' + eof,
     'duplicate': data + '\n' + data + '\n' + eof,
     'overlap': data + '\n' + record(1, 0, b'\0') + '\n' + eof,
-    'no-eof': data,
+    'no-eof-cut': data + '\n' + record(2, 0, b'\0\0')[:12],
+    'no-eof-empty': '\n',
     'two-eof': data + '\n' + eof + '\n' + eof,
     'after-eof': data + '\n' + eof + '\n' + data,
     'empty': eof,
@@ -81,4 +83,4 @@ save('maxfile', good_max + '\n' * (1048576 - len(good_max)))
 calls = '\n'.join(f' S" .work/arduboy/1484/bad-{name}.hex" AB@TEST-HEX-FAIL'
                   for name in bad)
 (out / 'bad-cases.fs').write_text(': AB@TEST-HEX-ALL-BAD\n' + calls + '\n;\n', encoding='ascii', newline='\n')
-print('HEX fixtures: good=7 bad=' + str(len(bad)))
+print('HEX fixtures: good=8 bad=' + str(len(bad)))

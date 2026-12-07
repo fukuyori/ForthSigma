@@ -21,7 +21,10 @@ INCLUDE emu/arduboy/tests/roms/loader-fixtures.fs
  S" .work/arduboy/tests/last.hex" AB-LOAD 32767 AB@BUS-FLASH@ 66 AB@TEST-EQ
  S" .work/arduboy/tests/extensions.hex" AB-LOAD
  18 AB@BUS-FLASH@ 170 AB@TEST-EQ 3 AB@BUS-FLASH@ 187 AB@TEST-EQ AB-PC@ 0 AB@TEST-EQ
- S" .work/arduboy/tests/maxrecord.hex" AB-LOAD
+ \ 1678: without an EOF record the file loads with a warning; the next file has one again.
+ S" .work/arduboy/tests/no-eof.hex" AB-LOAD AB@LOAD-EOF @ 0 AB@TEST-EQ
+ 0 AB@BUS-FLASH@ 18 AB@TEST-EQ 3 AB@BUS-FLASH@ 120 AB@TEST-EQ 4 AB@BUS-FLASH@ 255 AB@TEST-EQ
+ S" .work/arduboy/tests/maxrecord.hex" AB-LOAD AB@LOAD-EOF @ TRUE AB@TEST-EQ
  255 0 DO I AB@BUS-FLASH@ I AB@TEST-EQ LOOP
  S" .work/arduboy/tests/maxfile.hex" AB-LOAD 0 AB@BUS-FLASH@ 0 AB@TEST-EQ
  AB-SP@ 2815 AB@TEST-EQ AB-CYCLES@ 0 AB@TEST-EQ

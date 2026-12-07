@@ -364,7 +364,7 @@ USB送信記録はresetで0件に戻す。snapshot tag10は既定形式のcount 
 
 ASCII、BOMなし、LF/CRLF、空行と両端space/tabを許す。内部空白・コメント・コロンなし非空行はエラー。`:LLAAAATT[DD...]CC`の正確な長さ（コロンを除き2×(LL+5)文字）、偶数桁、hex数字、全byte合計mod256=0を検査。lineは1始まり。
 
-00=data、01=EOF（LL=0/address=0）、02=segment（LL=2/address=0、値<<4）、04=linear（LL=2/address=0、値<<16）。03/05=startはLL=4/address=0を検証して無視しentry=0。02/04はbaseを置換。未知typeはエラー。EOFは必ず1個、後続非空行はエラー。dataが0byteもエラー。
+00=data、01=EOF（LL=0/address=0）、02=segment（LL=2/address=0、値<<4）、04=linear（LL=2/address=0、値<<16）。03/05=startはLL=4/address=0を検証して無視しentry=0。02/04はbaseを置換。未知typeはエラー。EOFは1個までで、後続非空行はエラー。EOFがないファイルは、ほかの検査をすべて通れば読み込み、`ARDUBOY warning phase=loader file="…": no EOF record, the file may be cut off` を1行出す（1678。arduboy-fx-collectionの225本にEOFがない。行の切れ目で途切れたファイルは見分けられない）。dataが0byteもエラー。
 
 base+address+lengthをoverflowなしで求め0000..7FFFへ制限する。16bit address境界跨ぎ、範囲超過、同値でも重複addressはエラー。未配置FF、奇数address/byte数を許し命令境界を推測しない。最大入力1MiB、両端空白を除く1行521文字。全検証を一時flash/配置bitmapで行い失敗時に現ROMを置換しない。Rustの読み飛ばし・範囲切捨ては採用しない。
 

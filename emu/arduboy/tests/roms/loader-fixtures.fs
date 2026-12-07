@@ -74,8 +74,14 @@ AB@FIX-NEWLINES 4096 10 FILL
  S\" 0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000" R@ AB@FIX-WRITE
  S\" 000000000000000000000000" R@ AB@FIX-WRITE
  R> CLOSE-FILE THROW
- S" .work/arduboy/tests/bad-no-eof.hex" AB@FIX-OPEN >R
- S\" :020000000000FE" R@ AB@FIX-WRITE
+ S" .work/arduboy/tests/bad-no-eof-cut.hex" AB@FIX-OPEN >R
+ S\" :020000000000FE\x0A:02000200000" R@ AB@FIX-WRITE
+ R> CLOSE-FILE THROW
+ S" .work/arduboy/tests/bad-no-eof-empty.hex" AB@FIX-OPEN >R
+ 1 R@ AB@FIX-LF
+ R> CLOSE-FILE THROW
+ S" .work/arduboy/tests/no-eof.hex" AB@FIX-OPEN >R
+ S\" :020000001234B8\x0D\x0A:0200020056782E" R@ AB@FIX-WRITE
  R> CLOSE-FILE THROW
  S" .work/arduboy/tests/bad-odd.hex" AB@FIX-OPEN >R
  S\" :00000001F" R@ AB@FIX-WRITE
@@ -172,7 +178,8 @@ AB@FIX-MAKE
  S" .work/arduboy/tests/bad-linear-count.hex" AB@TEST-HEX-FAIL
  S" .work/arduboy/tests/bad-linear-high.hex" AB@TEST-HEX-FAIL
  S" .work/arduboy/tests/bad-longline.hex" AB@TEST-HEX-FAIL
- S" .work/arduboy/tests/bad-no-eof.hex" AB@TEST-HEX-FAIL
+ S" .work/arduboy/tests/bad-no-eof-cut.hex" AB@TEST-HEX-FAIL
+ S" .work/arduboy/tests/bad-no-eof-empty.hex" AB@TEST-HEX-FAIL
  S" .work/arduboy/tests/bad-odd.hex" AB@TEST-HEX-FAIL
  S" .work/arduboy/tests/bad-overlap.hex" AB@TEST-HEX-FAIL
  S" .work/arduboy/tests/bad-past-end.hex" AB@TEST-HEX-FAIL
