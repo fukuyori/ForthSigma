@@ -336,3 +336,11 @@ SPI/Timer4を推測で拡張せず、現状の診断を維持した。
   - 効果：4,000,000 cycle で Tiny Depth 74.9秒→1.0秒、Tiny NS-Tower 75.0秒→0.9秒、Galaxion 44.8秒→1.4秒。19本（この原因で遅かった14本と、そうでない5本）で、結果の行と snapshot（189038 byte）の hash が変更前と全部同じ（`.work/arduboy/1487/quiet-before.txt`、`quiet-after.txt`）。
   - 試験：`AB@TEST-TIMER-QUIET`。passed 75992991 failed 0（既定・`--no-native-code`）。arduboy-long の中央値は前 1.28秒、後 1.28〜1.29秒、PC と hash は同じ。
   - `preflight.fs` は 1487 で足した word の名前が抜けていたので、`tools/preflight.py` で作り直した。
+  - codex のレビュー（`review/quiet-result.md`）：不具合なし。TCNT を書いた後の1 tick の抑制と、CPU の本当の割り込み受付の試験を足した。
+  - 影響の確認：全317本×3秒（`.work/arduboy/1487/quiet-3s/`）で、結果の行と画面が前回（`ddrb-3s/`）と全部同じ。全体は17分で終わり、一番長いものは 1827秒→103秒（12本並列）。
+- **利用者の決定（2026-12-07、tque 1671）：Timer0/1/3 の CTC・fast PWM で counter が TOP を超えている時は、最大値まで数えてから0に戻す（1669 の codex のレビューで見つかった、以前からの不具合）。** 今までは次の tick で0に戻していた。datasheet 13.6.2・14.8.2（CTC、MAX からの wrap で TOV）、14.8.3（fast PWM、TOV は TOP に達した時だけ）。途中の OCR とは一致する。`AB@TIMER-LIMIT`（生成器→`timers.fs`）、仕様 6.1。Timer4 と両方向 PWM は datasheet に定めがなく、変えていない。
+  - 試験：1 tick ずつ数える独立の oracle（`AB@TEST-ABOVE-*`、16 mode×22時点）と、TOP を下げる `AB@TEST-TIMER-LOWER`。直す前の timers.fs では17件とも失敗する。
+  - codex のレビュー（`review/above-result.md`）：TOP を超えている間に、別の channel の一致をきっかけに OCR=TOP の定常出力が出ていた。`AB@TIMER-ENDPOINTS` を、TOP を超えている間は何もしないように直した。2回目（`review/above2-result.md`）は不具合なし。Timer0 の buffer 転送の時の出力の試験を足した。
+  - passed 75994072 failed 0（既定・`--no-native-code`）。arduboy-long の中央値は前後とも 1.29秒、PC と hash は同じ。
+  - 影響の確認：全317本×3秒（`.work/arduboy/1487/above-3s/`）で、止まるのは既知の2本だけ。`quiet-3s/` と比べて40本で3秒後の状態が変わり、うち11本は画面も違う。40本とも、起動時の PWM の TCNT が残ったまま TOP=0 の CTC に切り替えるなど、TOP を超える場面を通っていた（`above-trace.txt`）。画面を見比べた4本（Fanboat、Quadrastic、Evade、Bangi）は、場面は同じで進み具合が違う。
+  - 割り込みのずれは約50µs なのに進み具合が大きく違う理由を調べ、以前からの別の不具合を見つけた（tque 1672）。Quadrastic の `delay(2000)` が、直す前は54ms、後は410ms で終わる。fast PWM の TOV を TOP に達した時に立てているので、TCNT0=255 の間に Timer0 の割り込みが走り、Arduino の `micros()` が逆戻りして `delay()` が早く終わる。datasheet Figure 13-8・13-9・14-12・14-13 では、TOV は TOP から BOTTOM に移る時に立つ。試しに TOV を0に戻る時に移すと、`delay(27)` の呼び出しは約30ms ごとに揃った。図では OCF・ICF も一致の次の tick で立つ（Figure 13-10・13-11・14-12）。
