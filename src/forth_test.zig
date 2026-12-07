@@ -95,6 +95,7 @@ comptime {
     _ = @import("tests/extension_test.zig");
     _ = @import("tests/grapheme_test.zig");
     _ = @import("tests/filesystem_test.zig");
+    _ = @import("tests/compress_test.zig");
     _ = @import("tests/execution_replay_test.zig");
     _ = @import("tests/execution_control_test.zig");
     _ = @import("tests/app_entry_test.zig");

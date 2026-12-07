@@ -1276,6 +1276,10 @@ pub const Builtin = enum {
     gfx_save_png_alpha,
     // The display the host's own window opens on, or moves to (tque 1039).
     gfx_window_on,
+    // Compressed data in memory, for the ZIP words (tque 1706).
+    crc32,
+    inflate,
+    deflate,
 };
 
 pub const HeapResult = union(enum) { address: Cell, no_memory, bad_pointer };

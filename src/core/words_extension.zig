@@ -8,7 +8,7 @@ const Builtin = defs.Builtin;
 const RuntimeError = defs.RuntimeError;
 const State = forth.State;
 
-pub const words = [_]Builtin{ .host_os, .term_mode_set, .term_mode_get, .terminal_cols, .terminal_rows, .ekey_wait, .ekey_mouse, .wait_files, .read_available, .write_available, .wait_writable, .proc_new, .proc_arg, .proc_cwd, .proc_env, .proc_io, .proc_start, .proc_stdin, .proc_stdout, .proc_stderr, .proc_status, .proc_wait, .proc_term, .proc_kill, .proc_free, .x_grapheme, .x_grapheme_last, .compact_filename, .file_realpath, .file_metadata, .sync_file, .task_snapshot, .task_snapshot_release, .task_submit, .task_state, .task_cancel, .task_wait, .task_result, .task_diagnostic, .task_release, .task_wait_many, .task_queued, .task_running, .task_succeeded, .task_failed, .task_cancelled, .task_g1, .task_g2, .task_t1, .task_i1, .task_wait_target_cells, .task_wait_event_cells, .task_e_handle, .task_e_full, .task_e_stale, .task_e_entry, .task_e_denied, .task_e_limit, .task_e_not_ready, .task_e_short, .task_e_abi, .task_e_busy, .task_e_exhausted, .task_e_no_capability, .task_e_host, .task_e_queue_expired, .task_e_stop_unconfirmed, .task_wait_input, .task_wait_io, .task_wait_task, .task_wait_clock, .task_wait_paint, .task_event_input, .task_event_readable, .task_event_writable, .task_event_eof, .task_event_failure, .task_event_closed, .task_event_succeeded, .task_event_failed, .task_event_cancelled, .task_event_released, .task_event_deadline, .task_event_painted, .task_event_capability_lost, .task_wait_expired, .task_wait_cancelled, .task_wait_interrupted, .task_wait_host_failed, .exec_limited };
+pub const words = [_]Builtin{ .crc32, .inflate, .deflate, .host_os, .term_mode_set, .term_mode_get, .terminal_cols, .terminal_rows, .ekey_wait, .ekey_mouse, .wait_files, .read_available, .write_available, .wait_writable, .proc_new, .proc_arg, .proc_cwd, .proc_env, .proc_io, .proc_start, .proc_stdin, .proc_stdout, .proc_stderr, .proc_status, .proc_wait, .proc_term, .proc_kill, .proc_free, .x_grapheme, .x_grapheme_last, .compact_filename, .file_realpath, .file_metadata, .sync_file, .task_snapshot, .task_snapshot_release, .task_submit, .task_state, .task_cancel, .task_wait, .task_result, .task_diagnostic, .task_release, .task_wait_many, .task_queued, .task_running, .task_succeeded, .task_failed, .task_cancelled, .task_g1, .task_g2, .task_t1, .task_i1, .task_wait_target_cells, .task_wait_event_cells, .task_e_handle, .task_e_full, .task_e_stale, .task_e_entry, .task_e_denied, .task_e_limit, .task_e_not_ready, .task_e_short, .task_e_abi, .task_e_busy, .task_e_exhausted, .task_e_no_capability, .task_e_host, .task_e_queue_expired, .task_e_stop_unconfirmed, .task_wait_input, .task_wait_io, .task_wait_task, .task_wait_clock, .task_wait_paint, .task_event_input, .task_event_readable, .task_event_writable, .task_event_eof, .task_event_failure, .task_event_closed, .task_event_succeeded, .task_event_failed, .task_event_cancelled, .task_event_released, .task_event_deadline, .task_event_painted, .task_event_capability_lost, .task_wait_expired, .task_wait_cancelled, .task_wait_interrupted, .task_wait_host_failed, .exec_limited };
 const Definition = struct { []const u8, Builtin };
 pub const definitions = [_]Definition{
     .{ "HOST-OS", .host_os },
@@ -100,6 +100,9 @@ pub const definitions = [_]Definition{
     .{ "TASK-WAIT-CANCELLED", .task_wait_cancelled },
     .{ "TASK-WAIT-INTERRUPTED", .task_wait_interrupted },
     .{ "TASK-WAIT-HOST-FAILED", .task_wait_host_failed },
+    .{ "CRC32", .crc32 },
+    .{ "INFLATE", .inflate },
+    .{ "DEFLATE", .deflate },
     .{ "EXEC-LIMITED", .exec_limited },
 };
 comptime {
@@ -129,6 +132,7 @@ pub fn execute(self: *State, comptime builtin: Builtin) RuntimeError!void {
     switch (builtin) {
         .task_snapshot, .task_snapshot_release, .task_submit, .task_state, .task_cancel, .task_wait, .task_result, .task_diagnostic, .task_release, .task_wait_many, .task_queued, .task_running, .task_succeeded, .task_failed, .task_cancelled, .task_g1, .task_g2, .task_t1, .task_i1, .task_wait_target_cells, .task_wait_event_cells, .task_e_handle, .task_e_full, .task_e_stale, .task_e_entry, .task_e_denied, .task_e_limit, .task_e_not_ready, .task_e_short, .task_e_abi, .task_e_busy, .task_e_exhausted, .task_e_no_capability, .task_e_host, .task_e_queue_expired, .task_e_stop_unconfirmed, .task_wait_input, .task_wait_io, .task_wait_task, .task_wait_clock, .task_wait_paint, .task_event_input, .task_event_readable, .task_event_writable, .task_event_eof, .task_event_failure, .task_event_closed, .task_event_succeeded, .task_event_failed, .task_event_cancelled, .task_event_released, .task_event_deadline, .task_event_painted, .task_event_capability_lost, .task_wait_expired, .task_wait_cancelled, .task_wait_interrupted, .task_wait_host_failed => try @import("words_task.zig").execute(self, builtin),
         .exec_limited => try @import("execution_control.zig").run(self),
+        .crc32, .inflate, .deflate => try @import("words_compress.zig").execute(self, builtin),
         .compact_filename, .file_realpath, .file_metadata, .sync_file => try @import("words_filesystem.zig").execute(self, builtin),
         .x_grapheme, .x_grapheme_last => {
             try self.requireDepth(2);
