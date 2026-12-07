@@ -9,7 +9,7 @@
 - 利用者が Windows で画面・キー・音・セーブを確かめた：すべて動いた。1943 は遅い。
 - 速さ（窓なし、実機 = 100%）：i7-8700K で 11〜67%、Ryzen 7 7700 で 22〜120%（3本が 100% 以上）、Apple M5 は 1943 だけで 81%。低速を受け入れるのは 2026-11-28 の決定。
 - 記録：`emu/arduboy/docs/` の `IMPLEMENTATION-1487.md`・`IMPLEMENTATION-1488.md`・`IMPLEMENTATION-1490.md`。
-- 試験は2つとも流す：`tests/run.fs` passed 80816871 failed 0、`tests/run-host.fs` passed 40278 failed 0。普通の build では `--no-native-code` を付けても同じ VM なので、1回でよい。
+- 試験は2つとも流す：`tests/run.fs` passed 80816871 failed 0、`tests/run-host.fs` passed 40282 failed 0。普通の build では `--no-native-code` を付けても同じ VM なので、1回でよい。
 - 窓の通し確認（Linux、Xvfb）：`tools/check-play.py`。速さ：`tools/run-play-bench.py`。arduboy-long の中央値は約1.29秒、基準の行は `BENCH-STATE 4729 583833198 189038 1023269999`。
 
 ### 作業の場所と道具（`.work/arduboy/1487/`、Git 管理外）
