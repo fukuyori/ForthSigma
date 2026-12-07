@@ -9,7 +9,7 @@ configs=[(68,69,70,71,72,None,None,53),(128,129,132,136,138,140,134,54),(144,145
 def write16(addr,value):
  return f'{value>>8} {addr+1} AB-DATA! {value&255} {addr} AB-DATA!'
 
-def oracle(t,m,cycles):
+def oracle(t,m,cycles,clear=0):  # clear: the flags are cleared after that many ticks
  if t==0:
   top=5 if m in (2,5,7) else 255;phase=m in (1,5);pwm=m not in (0,2)
  elif t==3:
@@ -20,23 +20,28 @@ def oracle(t,m,cycles):
  c=0;direction=1;flags=0
  icrtop=t in (1,2) and m in (8,10,12,14)  # datasheet TIFRn ICFn: set when the counter reaches an ICRn TOP
  ocr=[5,3] if t==0 else [5,3,4]
- for _ in range(cycles):
+ due=0  # 1673: OCF0/1/3 and ICF1/3 come one timer clock after the match (Figures 13-10, 14-10..14-13)
+ for tick in range(cycles):
+  if clear and tick==clear:flags=0
+  flags|=due;due=0
   if phase:
    c+=direction
    if c==top:
     direction=-1
-    if icrtop:flags|=32
+    if icrtop:due|=32
    if c==0:direction=1;flags|=4 if t==3 else 1
   else:
    c+=1
    if c==top and t==3:flags|=4
-   if c==top and icrtop:flags|=32
+   if c==top and icrtop:due|=32
    if c>top:
     c=0
     if t!=3 and pwm:flags|=1  # Figures 13-8, 14-12: TOV with the step to BOTTOM
     if t!=3 and not pwm and top==(255 if t==0 else 65535):flags|=1
   for ch,compare in enumerate(ocr):
-   if c==compare:flags|=([64,32,128][ch] if t==3 else 2<<ch)
+   if c==compare:
+    if t==3:flags|=[64,32,128][ch]
+    else:due|=2<<ch
  return c,flags
 
 for t,modes in enumerate([[0,1,2,3,5,7],[0,1,2,3,4,5,6,7,8,9,10,11,12,14,15],[0,1,2,3,4,5,6,7,8,9,10,11,12,14,15],[0,1,2]]):
@@ -57,14 +62,30 @@ for t,modes in enumerate([[0,1,2,3,5,7],[0,1,2,3,4,5,6,7,8,9,10,11,12,14,15],[0,
   if t in (1,2):lines +=[f' {cnt+1} AB-DATA@ {count>>8} AB@TEST-EQ']
   if t==3:lines +=[f' 191 AB-DATA@ {count>>8} AB@TEST-EQ']
   lines +=[f' {flag} AB-DATA@ {flags} AB@TEST-EQ ;',f"' AB@TEST-ORACLE-{t}-{m} S\" 1485 independent normal PWM CTC timer {t} mode {m}\" AB@TEST-GROUP"]
+# 1673: the same model on every one of the first 34 ticks, so each flag is seen on its exact tick.
+for t,modes in enumerate([[0,1,2,3,5,7],[0,4,8,9,10,11,12,14,15],[0,4,8,9,10,11,12,14,15]]):
+ for m in modes:
+  a,b,cnt,oa,ob,oc,icr,flag=configs[t]
+  put=(lambda addr,val:f'{val} {addr} AB-DATA!') if t==0 else write16
+  lines+=[': AB@TEST-EDGES-%d-%d'%(t,m),' AB@TEST-PERIPHERAL-RESET']
+  lines+=[' '+put(addr,val) for addr,val in zip((oa,ob,oc),(5,3,4)) if addr]
+  if icr:lines+=[' '+put(icr,7)]
+  bv=((m&4)<<1 if t==0 else (m&12)<<1)|1
+  lines+=[f' {m&3} {a} AB-DATA! {bv} {b} AB-DATA!']
+  for n in range(1,35):
+   count,new=oracle(t,m,n,n-1)
+   lines+=[f' 1 AB@BUS-ADVANCE {cnt} AB-DATA@ {count&255} AB@TEST-EQ {flag} AB-DATA@ {new} AB@TEST-EQ 255 {flag} AB-DATA!']
+  lines[-1]+=' ;'
+  lines+=[f"' AB@TEST-EDGES-{t}-{m} S\" 1673 flags on each tick timer {t} mode {m}\" AB@TEST-GROUP"]
 # 1671: Timer0/1/3 single slope with TCNT written above TOP. The counter misses TOP, runs to MAX and
 # wraps (datasheet 13.6.2, 14.8.2, 14.8.3). CTC sets TOV at that wrap, fast PWM only at a wrap from TOP. Compare
 # values above TOP match on the way. The write suppresses the match of the next tick.
 def above(t,m,start,ocr,cycles):
  maximum=255 if t==0 else 65535;pwm=m not in ((0,2) if t==0 else (0,4,12))
  top=ocr[0] if m in ((2,7) if t==0 else (4,15)) else {5:255,6:511,7:1023,12:7,14:7}[m]
- c=start;flags=0
+ c=start;flags=0;due=0
  for tick in range(cycles):
+  flags|=due;due=0
   if c==top:
    c=0
    if pwm:flags|=1
@@ -72,10 +93,10 @@ def above(t,m,start,ocr,cycles):
    c=0
    if not pwm:flags|=1
   else:c+=1
-  if c==top and m in (12,14) and t:flags|=32
+  if c==top and m in (12,14) and t:due|=32
   if tick:
    for ch,compare in enumerate(ocr):
-    if c==compare:flags|=2<<ch
+    if c==compare:due|=2<<ch
  return c,flags
 
 for t,modes in enumerate([[2,7],[4,5,6,7,12,14,15],[4,5,6,7,12,14,15]]):
