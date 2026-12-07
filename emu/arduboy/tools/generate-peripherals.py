@@ -294,7 +294,8 @@ VARIABLE AB@TIMER-NOW
  role 2 / 5 - CASE 0 OF 0 ENDOF 1 OF 11 ENDOF 2 OF 4 ENDOF 3 OF 5 ENDOF 4 OF 6 ENDOF ENDCASE TO field
  role 1 AND IF value t 12 AB@TIMER-S ! EXIT THEN
  t 0= IF value ELSE t 3 = IF 191 AB@BUS-RAW@ field 4 7 WITHIN IF 7 ELSE 3 THEN AND ELSE t 12 AB@TIMER-S @ THEN 8 LSHIFT value OR THEN TO combined
- field 0= IF combined t 0 AB@TIMER-S ! TRUE t 3 AB@TIMER-S ! 0 t 16 AB@TIMER-S ! t 3 <> IF 0 t 15 AB@TIMER-S ! THEN EXIT THEN
+ \ Rewriting the same TCNT0/1/3 at TOP or BOTTOM leaves the counter there, so the OCR transfer stays due (1674).
+ field 0= IF t 3 = combined t 0 AB@TIMER-S @ <> OR IF 0 t 16 AB@TIMER-S ! THEN combined t 0 AB@TIMER-S ! TRUE t 3 AB@TIMER-S ! t 3 <> IF 0 t 15 AB@TIMER-S ! THEN EXIT THEN
  field 11 = IF t 3 = IF combined t 15 AB@TIMER-S !
  t AB@TIMER-PWM? IF t 10 AB@TIMER-S DUP @ 8 OR SWAP ! t AB@TIMER-THAW ELSE combined t 11 AB@TIMER-S ! THEN
  ELSE t AB@TIMER-FROZEN? TO frozen combined t 11 AB@TIMER-S ! t AB@TIMER-ICR-TOP? IF combined t 8 AB@TIMER-RELATCH THEN
