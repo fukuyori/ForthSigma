@@ -23,7 +23,7 @@
 
 ### 次にやること
 
-- 1693（Windows で遅い原因の調査）：Windows に特有の遅さは見つからず、CPU をまねる計算が中心。結果は `IMPLEMENTATION-1488.md` の 1693。窓と音ありの 1943 の測定だけ、Windows の Claude が利用者の了解を待っている。高速化をするかは利用者が決める。
+- 1693（Windows で遅い原因の調査）：Windows に特有の遅さは見つからず、CPU をまねる計算が中心。結果は `IMPLEMENTATION-1488.md` の 1693。測定は全部終わった。高速化をするかは利用者が決める。
 - 1690〜1693 と 1488 を完了にしてよいか、利用者に伺う。
 - 次は 1489：FX（外付け flash）、`.arduboy` ZIP、LED の表示を作るかどうかの判断と、利用者向け README（英日）。始める前に子タスクへ分ける。
 - Windows と Mac の Claude には、両方の会話で `/remote-control` を入れると頼める。Mac の `emu/roms/` には 1943 しかない。代表20本は `.work/arduboy/core-roms.zip`（Git 管理外）にまとめてある。
