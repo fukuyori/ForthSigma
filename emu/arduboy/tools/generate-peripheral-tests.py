@@ -115,4 +115,55 @@ for t,modes in enumerate([[2,7],[4,5,6,7,12,14,15],[4,5,6,7,12,14,15]]):
    lines+=[f' {cnt} AB-DATA@ {count&255} AB@TEST-EQ'+(f' {cnt+1} AB-DATA@ {count>>8} AB@TEST-EQ' if t else '')+f' {flag} AB-DATA@ {flags} AB@TEST-EQ']
   lines[-1]+=' ;'
   lines+=[f"' AB@TEST-ABOVE-{t}-{m} S\" 1671 counter above TOP runs to MAX timer {t} mode {m}\" AB@TEST-GROUP"]
+# 1674: buffered OCR writes at arbitrary ticks. The active value changes on the tick that leaves TOP
+# (WGM 8/9: BOTTOM), Figures 14-12 and 14-13. Every tick checks TCNT, all flags and the active OCR.
+def buffered(t,m,ocr,icr,writes,cycles):
+ phase=m in ((1,5) if t==0 else (1,2,3,8,9,10,11));bottom=t and m in (8,9)
+ ocrtop=m in ((5,7) if t==0 else (9,11,15));ocr=list(ocr);buf=list(ocr);c=0;direction=1;arrived=False
+ for tick in range(cycles):
+  for ch,value in writes.get(tick,[]):buf[ch]=value
+  top=ocr[0] if ocrtop else icr
+  flags=sum(2<<ch for ch,v in enumerate(ocr) if v==c)
+  if not tick:flags=0
+  if phase:
+   if arrived=='top' and not ocrtop:flags|=32
+   if arrived==('bottom' if bottom else 'top'):ocr=list(buf)
+   top=ocr[0] if ocrtop else icr
+   c+=direction;arrived=False
+   if direction>0 and c>=top:direction=-1;arrived='top'
+   elif c==0:direction=1;arrived='bottom';flags|=1
+  elif c==top:
+   c=0;ocr=list(buf);flags|=1|(0 if ocrtop else 32)
+  else:c+=1
+  yield c,flags,list(ocr)
+import random
+rng=random.Random(1674)
+lines+=[r"""\ Rows of 7 bytes, one per tick: written channel (255 none) and value, then TCNT, TIFR and the active OCRs.
+: AB@TEST-BUFFERED { rows n t | row ch flag -- }
+ t 3 AB@TIMER-C TO flag
+ n 0 DO rows I 7 * + TO row row C@ TO ch
+ ch 255 <> IF t ch 7 + AB@TIMER-C t IF 0 OVER 1+ AB-DATA! THEN row 1+ C@ SWAP AB-DATA! THEN
+ 1 AB@BUS-ADVANCE t 5 AB@TIMER-C AB-DATA@ row 2 + C@ AB@TEST-EQ
+ flag AB-DATA@ row 3 + C@ AB@TEST-EQ 255 flag AB-DATA!
+ t 12 AB@TIMER-C 0 DO t I 4 + AB@TIMER-S @ row 4 + I + C@ AB@TEST-EQ LOOP LOOP ;"""]
+for t,modes in enumerate([[5,7],[8,9,10,11,14,15],[8,9,10,11,14,15]]):
+ for m in modes:
+  a,b,cnt,oa,ob,oc,icr,flag=configs[t];regs=[x for x in (oa,ob,oc) if x]
+  put=(lambda addr,val:f'{val} {addr} AB-DATA!') if t==0 else write16
+  start=[9]+[rng.randint(1,9) for _ in regs[1:]]
+  ticks=400;writes={}
+  for tick in range(1,ticks):
+   if rng.random()<.4:
+    ch=rng.randrange(len(regs));writes[tick]=[(ch,rng.randint(3,12) if ch==0 else rng.randint(0,12))]
+  name=f'AB@TEST-BUFFERED-{t}-{m}'
+  lines+=[f'CREATE {name}-ROWS']
+  for tick,(count,flags,active) in enumerate(buffered(t,m,start,7,writes,ticks)):
+   row=list(writes.get(tick,[(255,0)])[0])+[count,flags]+(active+[0])[:3]
+   lines+=[' '+' '.join(f'{v} C,' for v in row)]
+  lines+=[f': {name} AB@TEST-PERIPHERAL-RESET']
+  lines+=[' '+put(addr,val) for addr,val in zip(regs,start)]
+  if icr:lines+=[' '+put(icr,7)]
+  bv=((m&4)<<1 if t==0 else (m&12)<<1)|1
+  lines+=[f' {m&3} {a} AB-DATA! {bv} {b} AB-DATA! {name}-ROWS {ticks} {t} AB@TEST-BUFFERED ;']
+  lines+=[f"' {name} S\" 1674 buffered compare writes on any tick timer {t} mode {m}\" AB@TEST-GROUP"]
 (root/'tests/test-timer-oracle.fs').write_text('\n'.join(lines)+'\n',encoding='utf-8',newline='\n')

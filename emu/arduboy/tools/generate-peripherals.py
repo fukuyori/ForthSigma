@@ -6,7 +6,8 @@ root = Path('emu/arduboy')
 \ Event-distance arithmetic: loops over compare/turn/wrap events, never ticks.
 \ Per timer: count remainder descending suppress OCR[3] buffer[3] dirty ICR
 \ high-write high-read output TOP-buffer pending-wrap. Timer0/1/3 have no TOP buffer: their cell 15
-\ holds the matches whose flag is due on the next tick (bits 0..2 OCF, bit 3 ICF). All cells initialized, snapshot contains no pointers.
+\ holds the matches whose flag is due on the next tick (bits 0..2 OCF, bit 3 ICF). Their cell 16 is set
+\ in dual slope at TOP (WGM 8/9: at BOTTOM): the OCR transfer is due on the next tick (1674). All cells initialized, snapshot contains no pointers.
 CREATE AB@TIMER-STATE 4 17 * CELLS ALLOT
 CREATE AB@TIMER-CONFIG
 \ A B C flags mask count ICR OCRA OCRB OCRC source max channels
@@ -143,37 +144,43 @@ VARIABLE AB@TIMER-GPIO-XT
  ELSE t AB@TIMER-PWM? t 3 = OR c top < AND IF top c - ELSE limit c - 1+ THEN THEN 1 MAX TO distance
  t 12 AB@TIMER-C 0 DO t I 4 + AB@TIMER-S @ TO ocr
  t 2 AB@TIMER-S @ IF c ocr - ELSE ocr c - THEN
- DUP 0> ocr limit <= AND IF distance MIN TO distance ELSE DROP THEN LOOP
+ \ Counting down from above a lowered TOP (Timer0/1/3) passes compare values above that TOP too (1674).
+ DUP 0> ocr limit <= t 3 <> t 2 AB@TIMER-S @ AND OR AND IF distance MIN TO distance ELSE DROP THEN LOOP
  t AB@TIMER-ICR-TOP? t 2 AB@TIMER-S @ 0= AND c top < AND IF top c - distance MIN TO distance THEN
  t 3 AB@TIMER-S @ IF 1 TO distance THEN distance ;
-: AB@TIMER-TICKS { ticks t | step c top phase suppressed m limit pending bits -- }
+: AB@TIMER-TICKS { ticks t | step c top phase suppressed m limit -- }
  BEGIN ticks 0> WHILE t AB@TIMER-DIST ticks MIN TO step ticks step - TO ticks
  \ A buffer transfer to TOP 0 freezes the timer: the next tick only delivers the flags.
- t AB@TIMER-DELIVER t AB@TIMER-FROZEN? IF EXIT THEN -1 TO bits
- t AB@TIMER-TOP TO top t top AB@TIMER-LIMIT TO limit t AB@TIMER-PHASE? TO phase t AB@TIMER-MODE TO m
+ t AB@TIMER-DELIVER t AB@TIMER-FROZEN? IF EXIT THEN t AB@TIMER-MODE TO m
+ \ Timer0/1/3 dual slope: OCR is transferred on the tick that leaves TOP, or BOTTOM in WGM 8/9 (1674, Figures
+ \ 14-12, 14-13). A mode changed in between transfers only if the turn just made is its own.
+ t 3 <> IF t 16 AB@TIMER-S @ IF 0 t 16 AB@TIMER-S !
+ t 2 AB@TIMER-S @ 0= t 0<> m 8 = m 9 = OR AND = IF t AB@TIMER-BUFFER t AB@TIMER-FROZEN? IF EXIT THEN THEN THEN THEN
+ t AB@TIMER-TOP TO top t top AB@TIMER-LIMIT TO limit t AB@TIMER-PHASE? TO phase
  t 3 AB@TIMER-S @ TO suppressed 0 t 3 AB@TIMER-S !
- t 16 AB@TIMER-S @ DUP TO pending IF limit 1+ TO c 0 t 16 AB@TIMER-S ! ELSE
+ t 16 AB@TIMER-S @ IF limit 1+ TO c 0 t 16 AB@TIMER-S ! ELSE
  t 0 AB@TIMER-S @ t 2 AB@TIMER-S @ IF step - ELSE step + THEN TO c THEN
  phase IF
  c top >= t 2 AB@TIMER-S @ 0= AND IF top TO c TRUE t 2 AB@TIMER-S !
- t 3 = IF ELSE m 8 = m 9 = OR 0= IF t c AB@TIMER-MATCHES TO bits t AB@TIMER-BUFFER THEN THEN THEN
+ t 3 <> IF m 8 = m 9 = OR 0= IF TRUE t 16 AB@TIMER-S ! THEN THEN THEN
  c 0<= t 2 AB@TIMER-S @ AND IF 0 TO c FALSE t 2 AB@TIMER-S ! t AB@TIMER-OVERFLOW
- t 3 = m 8 = OR m 9 = OR IF t c AB@TIMER-MATCHES TO bits t AB@TIMER-BUFFER THEN THEN
+ t 3 = IF t AB@TIMER-BUFFER ELSE m 8 = m 9 = OR t 16 AB@TIMER-S ! THEN THEN
  ELSE c top = IF
  t 3 = IF t AB@TIMER-OVERFLOW THEN
- t 0= t 3 = OR t AB@TIMER-PWM? AND IF TRUE t 16 AB@TIMER-S ! t c AB@TIMER-MATCHES TO bits t AB@TIMER-BUFFER THEN THEN
+ t 3 = t AB@TIMER-PWM? AND IF TRUE t 16 AB@TIMER-S ! t AB@TIMER-BUFFER THEN THEN
  \ Fast PWM sets TOV0/1/3 on the tick from TOP to BOTTOM (1672, Figures 13-8, 14-12), so never while
  \ TCNT still reads TOP; a wrap from MAX after a missed TOP sets none.
- c limit > IF 0 TO c t 3 <> t AB@TIMER-PWM? AND pending limit top = OR AND IF t AB@TIMER-OVERFLOW THEN
+ c limit > IF 0 TO c t 3 <> t AB@TIMER-PWM? AND limit top = AND IF t AB@TIMER-OVERFLOW THEN
  t 3 = top 0= AND IF t AB@TIMER-OVERFLOW THEN
  t 3 <> t AB@TIMER-PWM? 0= AND limit t 11 AB@TIMER-C = AND IF t AB@TIMER-OVERFLOW THEN
- t AB@TIMER-PWM? IF t 0<> t 3 <> AND IF t AB@TIMER-BUFFER THEN t 12 AB@TIMER-C 0 DO
+ \ Timer0 transfers only on a wrap from TOP, not from MAX.
+ t AB@TIMER-PWM? IF t 3 <> t 0<> limit top = OR AND IF t AB@TIMER-BUFFER THEN t 12 AB@TIMER-C 0 DO
  t I AB@TIMER-CHANNEL-PWM? IF t I t I AB@TIMER-COM DUP 2 >= IF 1 XOR THEN AB@TIMER-OUT THEN LOOP THEN THEN THEN
  c t 0 AB@TIMER-S !
- \ bits were taken before a transfer at TOP or BOTTOM: the figures transfer with the flag, a tick later.
  \ A TCNT write blocked only the flag due on this tick, so the count reached now is compared.
- t 3 <> IF bits 0< IF t c AB@TIMER-MATCHES ELSE bits THEN
- c top = t AB@TIMER-ICR-TOP? AND IF 8 OR THEN t 15 AB@TIMER-S ! THEN
+ \ A transfer to TOP 0 on the wrap freezes the timer, which then makes no new match.
+ t 3 <> IF t c AB@TIMER-MATCHES
+ c top = t AB@TIMER-ICR-TOP? AND IF 8 OR THEN c 0= IF t AB@TIMER-FROZEN? IF DROP 0 THEN THEN t 15 AB@TIMER-S ! THEN
  suppressed 0= IF t 12 AB@TIMER-C 0 DO c t I 4 + AB@TIMER-S @ = IF t I AB@TIMER-MATCH THEN LOOP THEN
  t AB@TIMER-ENDPOINTS REPEAT ;
 
@@ -315,7 +322,7 @@ VARIABLE AB@TIMER-NOW
  t 3 <> IF t AB@TIMER-ICR-TOP? IF t 11 AB@TIMER-S @ t 8 AB@TIMER-RELATCH ELSE t 15 AB@TIMER-S DUP @ 7 AND SWAP ! THEN
  \ Entering a TOP 0 freeze drops an undelivered match: a frozen PWM sets no flag.
  frozen IF t AB@TIMER-THAWED ELSE t AB@TIMER-FROZEN? IF 0 t 15 AB@TIMER-S ! THEN THEN THEN
- t AB@TIMER-PHASE? 0= IF 0 t 2 AB@TIMER-S ! THEN t AB@TIMER-ENDPOINTS
+ t AB@TIMER-PHASE? 0= IF 0 t 2 AB@TIMER-S ! t 3 <> IF 0 t 16 AB@TIMER-S ! THEN THEN t AB@TIMER-ENDPOINTS
  owned t AB@TIMER-OWNED XOR ?DUP IF t SWAP AB@TIMER-GPIO-XT @ EXECUTE THEN
  \ COM4A 10<->01, PWM4x and PWM4X change /OC4A and the inversion without changing the owned set.
  address 192 = address 193 = OR IF 3 7 AB@TIMER-GPIO-XT @ EXECUTE THEN ;
