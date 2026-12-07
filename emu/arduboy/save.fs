@@ -27,7 +27,7 @@ AB@SAVE-HOST
 : AB@SAVE-FILE? ( addr u -- flag ) FILE-STATUS NIP DUP -514 = IF DROP FALSE EXIT THEN THROW TRUE ;
 \ For diagnostics: an unreadable state counts as present and never throws.
 : AB@SAVE-SEEN? ( addr u -- flag ) FILE-STATUS NIP -514 <> ;
-: AB@SAVE-FAIL { code a n -- }
+: AB@SAVE-FAIL { code a n -- } TRUE AB@BUS-DIAGNOSED !
  ." ARDUBOY error phase=eeprom code=" code . ." file=" AB@SAVE-EEP$ AB@BUS-QUOTED
  AB@SAVE-TMP-N @ IF AB@SAVE-TMP$ AB@SAVE-SEEN? IF ."  tmp=" AB@SAVE-TMP$ AB@BUS-QUOTED THEN THEN
  AB@SAVE-BAK-N @ IF AB@SAVE-BAK$ AB@SAVE-SEEN? IF ."  bak=" AB@SAVE-BAK$ AB@BUS-QUOTED THEN THEN

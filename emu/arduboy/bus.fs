@@ -38,7 +38,8 @@ VARIABLE AB@BUS-TRACE-ENABLED
  DUP 9 > IF 55 ELSE 48 THEN + EMIT
  DUP 9 > IF 55 ELSE 48 THEN + EMIT ELSE EMIT THEN LOOP 34 EMIT ;
 : AB@BUS-FILENAME AB@LOAD-NAME AB@LOAD-NAME-N @ AB@BUS-QUOTED ;
-: AB@BUS-DIAG ( error -- )
+VARIABLE AB@BUS-DIAGNOSED \ a diagnostic was printed (command line)
+: AB@BUS-DIAG ( error -- ) TRUE AB@BUS-DIAGNOSED !
  ." ARDUBOY error phase=" AB@BUS-PHASE @ IF ." loader" ELSE ." cpu" THEN
  SPACE ." code=" DUP . SPACE ." file=" AB@BUS-FILENAME SPACE ." line="
  AB@LOAD-LINE @ ?DUP IF AB@BUS-DEC ELSE ." ?" THEN
@@ -51,6 +52,7 @@ VARIABLE AB@BUS-TRACE-ENABLED
  -4301 OF AB@LOAD-ERROR-N @ IF AB@LOAD-ERROR-A @ AB@LOAD-ERROR-N @ TYPE ELSE ." invalid Intel HEX" THEN ENDOF -4302 OF ." unsupported opcode" ENDOF
  -4303 OF ." address or operand out of range" ENDOF
  -4304 OF ." unsupported I/O or mode" ENDOF -4305 OF ." BREAK" ENDOF
+ -514 OF ." file not found" ENDOF
  ." host or configuration error" ENDCASE CR ;
 : AB@BUS-FAIL DUP AB@STATE-STOP ! DUP AB@BUS-DIAG THROW ;
 : AB@BUS-RANGE ( n limit -- n ) OVER SWAP U< IF EXIT THEN -4303 AB@BUS-FAIL ;

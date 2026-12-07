@@ -1,4 +1,5 @@
-\ CPU/headless entry point, task 1484. All emulator state lives in ARDUBOY.
+\ Arduboy emulator. Run from the repository root: sigma emu/arduboy/arduboy.fs game.hex
+\ Without arguments, or with -e first, it only loads the words of ARDUBOY.
 BASE @ GET-CURRENT GET-ORDER
 INCLUDE emu/arduboy/preflight.fs
 FORTH DEFINITIONS DECIMAL
@@ -50,4 +51,6 @@ INCLUDE emu/arduboy/save.fs
 : AB-BUTTONS! DUP 0< OVER 63 > OR IF -4300 THROW THEN AB@BUS-SYNC AB@GPIO-BUTTONS! AB-CYCLES@ AB@GPIO-UPDATE ;
 INCLUDE emu/arduboy/audio.fs
 INCLUDE emu/arduboy/host.fs
+INCLUDE emu/arduboy/play.fs
 ALSO ARDUBOY TRUE AB@MAIN-LOAD-DONE ! PREVIOUS
+ALSO ARDUBOY ' AB@PLAY-START PREVIOUS EXECUTE
