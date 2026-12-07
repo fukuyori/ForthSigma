@@ -168,6 +168,9 @@ fn isExcludedName(comptime name: []const u8) bool {
     for (words_extension.library_words) |library_word| {
         if (std.mem.eql(u8, library_word, name)) return !defs.extension_enabled;
     }
+    for (words_extension.file_library_words) |library_word| {
+        if (std.mem.eql(u8, library_word, name)) return !defs.extension_enabled or !defs.files_enabled;
+    }
     for (words_extension.definitions) |definition| {
         if (std.mem.eql(u8, definition[0], name)) return defs.isExcludedBuiltin(definition[1]);
     }

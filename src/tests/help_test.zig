@@ -94,6 +94,16 @@ test "HELP has a description for every built-in word, and only for words that ex
             try std.testing.expect(machine.lookup(definition[0]) != null);
             try std.testing.expect(words_help.entry(definition[0]) != null);
         }
+        const extension = @import("../core/words_extension.zig");
+        // The library leaves HERE aligned for what the program makes next.
+        try std.testing.expectEqual(@as(forth.Cell, 0), @mod(machine.data_here, 8));
+        for (extension.library_words) |name| {
+            try std.testing.expect(machine.lookup(name) != null and words_help.entry(name) != null);
+        }
+        for (extension.file_library_words) |name| {
+            try std.testing.expectEqual(@import("build_options").files, machine.lookup(name) != null);
+            try std.testing.expectEqual(@import("build_options").files and @import("build_options").help, words_help.entry(name) != null);
+        }
     }
     // The parser handles these without dictionary entries.
     const parser_words = [_][]const u8{ "[[", "(", "\\", ".(", "[", "]", "[']", "CHAR", "[CHAR]", "POSTPONE", "TO", "IS", "+TO", "ACTION-OF", ":NONAME", "{", "{:", "LOCALS|", "S\"", "S\\\"", ".\"", ".\\\"", "\"", "C\"", "ABORT\"", "FORGET", "REQUIRE-GRAPHICS", "REQUIRE-GUI", "REQUIRE-GAME", "REQUIRE-AUDIO", "REQUIRE-EXTENSION" };

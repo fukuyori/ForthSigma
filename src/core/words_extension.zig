@@ -109,9 +109,13 @@ comptime {
     if (definitions[definitions.len - 1][1] != .exec_limited) @compileError("EXEC-LIMITED must remain the final extension definition for debug exclusion");
 }
 pub const enabled_definitions = if (defs.debug_enabled) definitions else definitions[0 .. definitions.len - 1].*;
-pub const library_words = [_][]const u8{ "TERM-ALT-SCREEN", "TERM-PASTE", "TERM-HIDE-CURSOR", "TERM-MOUSE", "K-MOUSE", "K-PASTE-BEGIN", "K-PASTE-END" };
+pub const library_words = [_][]const u8{ "TERM-ALT-SCREEN", "TERM-PASTE", "TERM-HIDE-CURSOR", "TERM-MOUSE", "K-MOUSE", "K-PASTE-BEGIN", "K-PASTE-END", "ZIP-E-FORMAT", "ZIP-E-UNSUPPORTED", "ZIP-E-DATA", "ZIP-E-LIMIT", "ZIP-E-NAME" };
+/// The words of zip.fs, which a build without files leaves out.
+pub const file_library_words = [_][]const u8{ "ZIP-OPEN", "ZIP-COUNT", "ZIP-NAME", "ZIP-SIZE", "ZIP-FIND", "ZIP-READ", "ZIP-CREATE", "ZIP-ADD", "ZIP-CLOSE" };
 pub const library_name = "*extension library*";
-pub const library = @import("embedded_text.zig").withoutCarriageReturns(@embedFile("../extension/extension.fs"));
+const withoutCarriageReturns = @import("embedded_text.zig").withoutCarriageReturns;
+pub const library = withoutCarriageReturns(@embedFile("../extension/extension.fs")) ++
+    (if (defs.files_enabled) withoutCarriageReturns(@embedFile("../extension/zip.fs")) else "");
 pub const group: loading.Group(@TypeOf(definitions[0])) = .{
     .vocabulary = "EXTENSION",
     .definitions = &enabled_definitions,
