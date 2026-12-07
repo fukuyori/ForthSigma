@@ -360,3 +360,9 @@ SPI/Timer4を推測で拡張せず、現状の診断を維持した。
   - codex のレビュー（`review/buf-result.md`、`buf2-result.md`）：TOP・BOTTOM で TCNT に同じ値を書き戻すと転送が消えていたので直した。2回目は不具合なし。一括進行の試験を足した。
   - 残り：両方向 PWM の TOV は、BOTTOM に達した時に立てている。Figure 14-12 の説明（TOV を BOTTOM で立てる mode も同じ読み替え）では、その次の timer clock。次の判断とする。
   - 影響の確認：全317本×3秒（`.work/arduboy/1487/buf-3s/`）で、止まるのは既知の2本だけ。結果の行と画面は `ocf5-3s/` と全部同じ。
+- **利用者の決定（2026-12-07、tque 1675）：Timer0/1/3 の両方向 PWM の TOV を、BOTTOM に達した時ではなく、BOTTOM を離れる tick で立てる（datasheet Figure 14-12 の説明）。** cell 15 の bit 4 に残し、次の tick で `AB@TIMER-DELIVER` が立てる（生成器→`timers.fs`）、仕様 6.1。BOTTOM で TCNT に同じ 0 を書けば残り、違う値を書くか両方向 PWM でない mode に変えると消える（1674 の転送と同じ）。Timer4 は変えていない。
+  - 試験：両方の oracle と既存の1つを図に合わせ、`AB@TEST-DUAL-TOV` を足した。passed 76098264 failed 0（既定・`--no-native-code`）。arduboy-long の中央値は 1.29秒、BENCH-STATE は同じ（どちらも次の ICR の修正の前に測った）。
+  - codex のレビュー（`review/dtov-result.md`、`dtov2-result.md`）：ICR に 0 を書いて TOP=0 で止める時に、待っている flag が残っていたので直した。2回目は不具合なし。
+  - 影響の確認：全317本×3秒（`.work/arduboy/1487/dtov-3s/`）で、止まるのは既知の2本だけ。`buf-3s/` と比べて、結果の行は2本（MUGICGEN POCKET、Petitseq）、画面は1本（MUGICGEN POCKET）で変わった。
+  - MUGICGEN POCKET は起動のロゴから進まなくなった。16個の音を乱数で変え、1つも変わらなければやり直すループ（word 3335〜3394）で、16個全部が対象外の値だと抜けられない。乱数の種（`AB-SEED!` 6〜35）を変えると、直す前の版でも30のうち6、後の版で3が同じ所で止まる。ゲームの不具合で、時点の変更で既定の種がその並びに当たった。
+- **利用者の決定（2026-12-07、tque 1676・1677）：Timer4 の counter が OCR4C を超えた時の扱い（次の tick で0に戻す）と、Timer0/1/3 の出力 OCnx が一致と同時に変わることは、今のまま変えない。** 前者は datasheet に定めがない。後者はずれが1 timer clock だけで、ゲームへの影響はほとんどない見込み。
