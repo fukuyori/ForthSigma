@@ -6,7 +6,7 @@
 
 - 1487（実際のゲーム ROM での互換性の確認と、足りない部分の実装、親 1480）は、子タスクも含めて完了。何も実行中ではない。
 - 結果は `emu/arduboy/docs/IMPLEMENTATION-1487.md` の冒頭の「結論」。決めたことと理由も同じ文書にある。
-- 試験：passed 76098279 failed 0（既定・`--no-native-code`）。arduboy-long の中央値は約1.29秒、基準の行は `BENCH-STATE 4729 583833198 189038 1023269999`。
+- 試験：`tests/run.fs` passed 80816871 failed 0、`tests/run-host.fs` passed 40278 failed 0。普通の build では `--no-native-code` を付けても同じ VM なので、1回でよい。arduboy-long の中央値は約1.29秒、基準の行は `BENCH-STATE 4729 583833198 189038 1023269999`。
 
 ### 作業の場所と道具（`.work/arduboy/1487/`、Git 管理外）
 

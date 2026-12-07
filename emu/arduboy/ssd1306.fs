@@ -74,8 +74,17 @@ VARIABLE AB@OLED-BYTE
  row 8 / 128 * c + AB@OLED-RAM + C@ row 7 AND RSHIFT 1 AND THEN
  10 AB@OLED-S @ XOR ;
 : AB-GDDRAM AB@BUS-SYNC AB@OLED-RAM 1024 ;
-: AB-FRAMEBUFFER
+\ The Arduboy panel is mounted rotated 180 degrees: screen (x,y) is panel (127-x,63-y).
+\ AB@OLED-PIXEL defines the picture; this is the same, one screen row at a time.
+: AB@OLED-ROW { y dst | row src bit step invert -- }
+ 12 AB@OLED-S @ IF y ELSE 63 y - THEN 7 AB@OLED-S @ + 8 AB@OLED-S @ - 63 AND TO row
+ row 7 AND TO bit 10 AB@OLED-S @ TO invert
+ row 3 RSHIFT 7 LSHIFT AB@OLED-RAM +
+ 11 AB@OLED-S @ IF 1 TO step ELSE 127 + -1 TO step THEN TO src
+ src dst 128 OVER + SWAP DO DUP C@ bit RSHIFT 1 AND invert XOR I C! step + LOOP DROP ;
+: AB-FRAMEBUFFER ( -- addr u )
  AB@BUS-SYNC
- \ The Arduboy panel is mounted rotated 180 degrees: screen (x,y) is panel (127-x,63-y).
- 64 0 DO 128 0 DO 127 I - 63 J - AB@OLED-PIXEL AB@OLED-FRAME J 128 * I + + C! LOOP LOOP
+ 9 AB@OLED-S @ 0= IF AB@OLED-FRAME 8192 ERASE ELSE
+ 13 AB@OLED-S @ IF AB@OLED-FRAME 8192 10 AB@OLED-S @ 1 XOR FILL ELSE
+ 64 0 DO I DUP 128 * AB@OLED-FRAME + AB@OLED-ROW LOOP THEN THEN
  AB@OLED-FRAME 8192 ;
