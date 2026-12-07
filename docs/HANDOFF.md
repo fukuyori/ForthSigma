@@ -1,12 +1,16 @@
 # ForthSigma 作業引き継ぎ
 
-## 再開時の要点（2026-12-07 夕方、1487・1490 完了）
+## 再開時の要点（2026-12-07 夜、1487・1490 完了、1488 の仕上げ）
 
 ### 状態
 
-- 1487（実際のゲーム ROM での互換性の確認と、足りない部分の実装、親 1480）は、子タスクも含めて完了。何も実行中ではない。
-- 結果は `emu/arduboy/docs/IMPLEMENTATION-1487.md` の冒頭の「結論」。決めたことと理由も同じ文書にある。
-- 試験：`tests/run.fs` passed 80816871 failed 0、`tests/run-host.fs` passed 40278 failed 0。普通の build では `--no-native-code` を付けても同じ VM なので、1回でよい。arduboy-long の中央値は約1.29秒、基準の行は `BENCH-STATE 4729 583833198 189038 1023269999`。
+- Arduboy エミュレーター（1480）は、`sigma emu/arduboy/arduboy.fs game.hex` か、`build-app.fs` で作る単独の実行ファイルで遊べる。セーブはゲームの隣の `.eep`。
+- 1487（互換性）と 1490（Rust 版との比較）は完了。1488（セーブ・窓・音・起動・速さ・Windows の確認）は 1685〜1689 が完了、1690〜1692 は作業を終えて利用者の確認を待つ。
+- 利用者が Windows で画面・キー・音・セーブを確かめた：すべて動いた。1943 は遅い。
+- 速さ（窓なし、実機 = 100%）：i7-8700K で 11〜67%、Ryzen 7 7700 で 22〜120%（3本が 100% 以上）、Apple M5 は 1943 だけで 81%。低速を受け入れるのは 2026-11-28 の決定。
+- 記録：`emu/arduboy/docs/` の `IMPLEMENTATION-1487.md`・`IMPLEMENTATION-1488.md`・`IMPLEMENTATION-1490.md`。
+- 試験は2つとも流す：`tests/run.fs` passed 80816871 failed 0、`tests/run-host.fs` passed 40278 failed 0。普通の build では `--no-native-code` を付けても同じ VM なので、1回でよい。
+- 窓の通し確認（Linux、Xvfb）：`tools/check-play.py`。速さ：`tools/run-play-bench.py`。arduboy-long の中央値は約1.29秒、基準の行は `BENCH-STATE 4729 583833198 189038 1023269999`。
 
 ### 作業の場所と道具（`.work/arduboy/1487/`、Git 管理外）
 
@@ -19,8 +23,9 @@
 
 ### 次にやること
 
-- 1490（Rust 版との比較）の作業は終わった。Forth 版の不具合は見つからず、コードの変更はない。記録は `emu/arduboy/docs/IMPLEMENTATION-1490.md`。完了にするのは利用者の確認待ち。
-- 1480 の残り：1488（UI、設定、EEPROM の保存、SAVESYS での起動、Windows の実機確認、全体の速さ）→ 1489（FX、.arduboy ZIP、LED などの追加の判断と、利用者向け README）。
+- 1690〜1692 と 1488 を完了にしてよいか、利用者に伺う。
+- 次は 1489：FX（外付け flash）、`.arduboy` ZIP、LED の表示を作るかどうかの判断と、利用者向け README（英日）。始める前に子タスクへ分ける。
+- Windows と Mac の Claude には、両方の会話で `/remote-control` を入れると頼める。Mac の `emu/roms/` には 1943 しかない。代表20本は `.work/arduboy/core-roms.zip`（Git 管理外）にまとめてある。
 - tque の進め方（利用者の指示）：進捗は auto、1ブロック1子タスク。**残りの作業は最初に全部登録し**、報告に残りの数を書く。
 
 ## 再開時の要点（2026-12-05 夜2、1487 途中＝Timer4 の対応まで）
