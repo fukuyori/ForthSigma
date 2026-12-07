@@ -149,7 +149,7 @@ VARIABLE AB@TIMER-GPIO-XT
  ticks IF t AB@TIMER-FROZEN? IF 0 TO ticks THEN THEN REPEAT ;
 
 \ Derived scheduling data is excluded from the stable hardware snapshot.
-\ Deadlines use synchronized CPU cycles, -1 for a stopped/gated timer.
+\ Deadlines use synchronized CPU cycles, -1 for a stopped/gated or quiet timer.
 \ Ceiling division preserves subcycle remainder and Timer4 PLL rounding.
 \ Writes rebuild after commit; buffered writes still schedule active OCR/TOP.
 \ Event handling rebuilds after transfers, turns, matches and wraps.
@@ -158,10 +158,22 @@ CREATE AB@TIMER-DIVISORS 4 CELLS ALLOT
 CREATE AB@TIMER-RATES 4 CELLS ALLOT
 VARIABLE AB@TIMER-NOW
 : AB@TIMER-DEADLINE ( t -- address ) CELLS AB@TIMER-DEADLINES + ;
-: AB@TIMER-RESCHEDULE { t | div rate -- }
+: AB@TIMER-LATCHED? ( source -- flag ) CELLS DUP AB@STATE-FLAGS + @ 0<> SWAP AB@STATE-MASKS + @ 0= AND ;
+\ CTC with TOP 0 (1669) matches on every tick. Once the flags are set, with their interrupts masked
+\ and no output connected, a tick changes only the prescaler: no event until a register write.
+\ An acknowledge cannot clear a masked flag, and every timer register write reschedules.
+: AB@TIMER-QUIET? { t -- flag }
+ t 3 = IF FALSE EXIT THEN t AB@TIMER-PWM? IF FALSE EXIT THEN t AB@TIMER-TOP IF FALSE EXIT THEN
+ t 0 AB@TIMER-S @ t 3 AB@TIMER-S @ OR t 16 AB@TIMER-S @ OR IF FALSE EXIT THEN
+ t AB@TIMER-ICR-TOP? IF t AB@TIMER-CAPSRC AB@TIMER-LATCHED? 0= IF FALSE EXIT THEN THEN
+ t 12 AB@TIMER-C 0 DO t I 4 + AB@TIMER-S @ 0= IF
+ t I AB@TIMER-SOURCE AB@TIMER-LATCHED? t I AB@TIMER-COM 0= AND 0= IF FALSE UNLOOP EXIT THEN THEN LOOP TRUE ;
+: AB@TIMER-RESCHEDULE { t | div rate dist -- }
  t AB@TIMER-DIV DUP TO div AB@TIMER-DIVISORS t CELLS + !
  t AB@TIMER-RATE DUP TO rate AB@TIMER-RATES t CELLS + !
- div IF t AB@TIMER-DIST div * t 1 AB@TIMER-S @ -
+ div IF t AB@TIMER-DIST TO dist
+ dist 1 = IF t AB@TIMER-QUIET? IF -1 t AB@TIMER-DEADLINE ! EXIT THEN THEN
+ dist div * t 1 AB@TIMER-S @ -
  rate 1- + rate / 1 MAX AB@TIMER-NOW @ + ELSE -1 THEN t AB@TIMER-DEADLINE ! ;
 : AB@TIMER-RESCHEDULE-ALL 4 0 DO I AB@TIMER-RESCHEDULE LOOP ;
 \ Stack-only instruction path: delta t divisor; then t total divisor.
@@ -170,6 +182,8 @@ VARIABLE AB@TIMER-NOW
  >R SWAP OVER CELLS AB@TIMER-RATES + @ * OVER 1 AB@TIMER-S @ + R>
  2DUP MOD >R / SWAP R> OVER 1 AB@TIMER-S !
  DUP AB@TIMER-DEADLINE @ AB@TIMER-NOW @ <= IF
+ \ Running but quiet: the counter stays at 0 and only the prescaler moved.
+ DUP AB@TIMER-DEADLINE @ 0< IF 2DROP EXIT THEN
  DUP >R AB@TIMER-TICKS R> AB@TIMER-RESCHEDULE
  ELSE
  DUP 2 AB@TIMER-S @ IF SWAP NEGATE SWAP THEN
