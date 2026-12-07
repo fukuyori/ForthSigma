@@ -331,3 +331,4 @@ SPI/Timer4を推測で拡張せず、現状の診断を維持した。
   - 既存の試験は SPI の前に DDRB=6 を置いた。周辺だけの試験（AB@IRQ-CONNECT の reset）は音の状態を戻さないため、本物の GPIO の書き込みで -4300（時計の逆行）になった。そこで生の書き込み（AB@BUS-RAW!）を使い、AB@TEST-PERIPHERAL-RESET で AB@SOUND-RESET も呼ぶ。`run.fs` は group のエラーの時に試験名も出す。
   - codex のレビュー（`review/ddrb-result.md`）：不具合なし。MOSI だけを入力にする場合、完了の直前と直後の境界、PRSPI の場合の試験を足した。passed 75992940 failed 0（既定・`--no-native-code`）。arduboy-long の中央値 1.27秒→1.28秒、PC と hash は同じ。
   - 影響の確認：全317本×3秒（`.work/arduboy/1487/ddrb-3s/`）で、315本が完走。新しい検査で止まったものは0本。止まったのは Arduminer と Ardynia（既知の data 範囲外、-4303）だけ。
+- **利用者の決定（2026-12-07、tque 1668）：data 範囲外（0x0AFF より上）へのアクセスは、今までどおり -4303 で止める。Ardynia と Arduminer は「ゲームがメモリの範囲外にアクセスするため対象外」とする。** 範囲外の書き込みを捨てて読み出しに 0 を返す案は、実機と同じという根拠が datasheet になく、ほかの不具合も見つけにくくなるので採らない。コードの変更はない。
