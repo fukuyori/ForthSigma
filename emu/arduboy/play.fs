@@ -1,5 +1,6 @@
 \ Playing a game and the command line (1688), SPECIFICATION.md 7.2 and 8.2.
-: AB@PLAY-LOAD ( addr u -- ) 2DUP AB-LOAD AB@SAVE-ATTACH ;
+\ The save file name is the real path of the game with .eep.
+: AB@PLAY-LOAD ( addr u -- ) 2DUP AB-LOAD AB@SAVE-ATTACH AB@SAVE-EEP$ 4 - AB@FXLOAD ;
 : AB@PLAY-UNSAVED ( -- )
  AB@STATE-SAVE @ AB@STATE-DIRTY @ AND IF
  ." ARDUBOY warning phase=eeprom file=" AB@SAVE-EEP$ AB@BUS-QUOTED ." : the game stopped with an error, its latest data was not saved" CR THEN ;

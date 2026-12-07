@@ -19,3 +19,11 @@
 - codex のレビュー：4件のうち3件を直した（suspend の診断、ID の途中での復帰、status 2・3 の工場値）。復帰後の tRES1（3 µs）を守らないアクセスを止める案は採らない。その間の動作はデータシートに定めがなく、実機で動くゲームまで止めるおそれがあるため。
 
 参照：Winbond W25Q128JV datasheet、ArduboyFX と Arduboy-Python-Utilities（Mr.Blinky、CC0-1.0。命令の使い方とデータの配置の確認だけに使い、コードは写していない）、利用者の Rust 版 `fx_flash.rs`。
+
+### 1701 データファイル（`fxload.fs`）
+
+- ゲームの実パスの隣で、`game.bin`、`game-fx.bin`（利用者の Rust 版と同じ）、`fxdata.bin`（NoIntro の ZIP の中の名前）の順に探し、最初の1つを使う。`fxsave.bin` は `fxdata.bin` の時だけ、最初のセーブとして読む。どれも読むだけ。なければ chip を付けない。
+- 配置は開発用の書込みと同じ：データ（256 byte 単位）、セーブ（4 KiB 単位）、16 MiB の終わり。Manic Miner（FFB5）、Prince of Arabia（v1.0 F15C、v1.1・v1.2 F5B3）、Shadows and Eternity（FF9F）は、プログラムの中のデータの page と一致する。
+- flash cart の作成道具と同じく、予約の割込み vector 0x14（データ）と 0x18（セーブファイルがある時）に RETI と page（上位 byte が先）を書く。ArduGolf は組み込みの page（FFB2）がセーブなしの配置で、セーブの組み込みの page は 0 なので、これが要る。
+- 大きすぎるファイル、空のファイル、読めないファイルは `phase=fx` で止まり、窓を開かない。
+- codex のレビュー：重要な不具合なし。open・read・close の失敗の注入、長いパスの試験はない。

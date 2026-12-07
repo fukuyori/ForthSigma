@@ -34,6 +34,7 @@ INCLUDE emu/arduboy/peripherals/gpio.fs
 INCLUDE emu/arduboy/peripherals/usb.fs
 INCLUDE emu/arduboy/snapshot.fs
 INCLUDE emu/arduboy/save.fs
+INCLUDE emu/arduboy/fxload.fs
 \ Predicate ( -- flag ), true means stop before STEP. IRQ/wake is not an
 \ instruction. No-event sleep returns the count already executed.
 : AB@MAIN-RUN-INSTRUCTIONS { limit | count sleeping -- actual }
