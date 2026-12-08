@@ -3,8 +3,6 @@ VARIABLE R.A VARIABLE R.X VARIABLE R.Y VARIABLE R.S
 VARIABLE R.PC       \ may be 65536 or a little more inside a run; PC@ gives 16 bits
 VARIABLE F.C VARIABLE F.V VARIABLE F.I VARIABLE F.D \ 0 or 1
 VARIABLE F.NZ       \ last result: Z when bits 0-7 are 0, N when bit 7 or 8 is set
-VARIABLE CYCLES     \ cycles since the start
-VARIABLE RUN-LIMIT  \ RUN returns at the first instruction end at or after this cycle
 CREATE OPCODES 256 CELLS ALLOT
 
 : PC@ ( -- address ) R.PC @ 65535 AND ;
@@ -13,45 +11,50 @@ CREATE OPCODES 256 CELLS ALLOT
 : TEXT: ( "name" "text" -- )
  CREATE IMMEDIATE 0 PARSE DUP , HERE SWAP DUP ALLOT MOVE ALIGN DOES> DUP CELL+ SWAP @ EVALUATE ;
 
-TEXT: FETCH ( -- byte ) R.PC @ DUP 1+ R.PC ! 65535 AND DUP 8 RSHIFT CELLS READ-PAGES + @ DUP IF + C@ ELSE DROP IO-READ-XT @ EXECUTE THEN
+\ Bytes of the instruction. The number after ELSE DROP gives the cycle when the byte comes from I/O.
+\ Not done: the reads of instruction bytes that the CPU discards (the byte after a one-byte
+\ instruction, after a taken branch, in RTS and at an interrupt). Only code inside I/O pages could notice.
+TEXT: NEXT-BYTE ( -- address entry entry ) R.PC @ DUP 1+ R.PC ! 65535 AND DUP 8 RSHIFT CELLS READ-PAGES + @ DUP
+TEXT: FETCH-OPCODE ( -- byte ) NEXT-BYTE IF + C@ ELSE DROP 0 IO-READ THEN
+TEXT: FETCH ( -- byte ) NEXT-BYTE IF + C@ ELSE DROP -1 IO-READ THEN
+TEXT: FETCH-2 ( -- byte ) NEXT-BYTE IF + C@ ELSE DROP -2 IO-READ THEN
+TEXT: FETCH-5 ( -- byte ) NEXT-BYTE IF + C@ ELSE DROP -5 IO-READ THEN
 TEXT: +CY ( n -- ) CYCLES +!
 TEXT: PUSH ( byte -- ) R.S @ RAM 256 + + C! R.S @ 1- 255 AND R.S !
 TEXT: PULL ( -- byte ) R.S @ 1+ 255 AND DUP R.S ! RAM 256 + + C@
 
-\ Addresses. The cycles of an instruction are added before its last access, so an I/O word
-\ finds in CYCLES the end of the instruction, and the access is in the cycle before.
-\ Zero page addresses are host addresses in RAM; the others go through READ and WRITE.
+\ Addresses. Zero page addresses are host addresses in RAM; the others go through the words of bus.fs.
 TEXT: A-ZP ( -- host ) FETCH RAM +
 TEXT: A-ZPX ( -- host ) FETCH R.X @ + 255 AND RAM +
 TEXT: A-ZPY ( -- host ) FETCH R.Y @ + 255 AND RAM +
-TEXT: A-ABS ( -- address ) FETCH FETCH 8 LSHIFT OR
-TEXT: A-ABSX ( -- address ) A-ABS R.X @ + 65535 AND
-TEXT: A-ABSY ( -- address ) A-ABS R.Y @ + 65535 AND
+TEXT: A-ABS ( -- address ) FETCH FETCH-2 8 LSHIFT OR
 TEXT: POINTER ( zp -- low high ) DUP RAM + C@ SWAP 1+ 255 AND RAM + C@
 TEXT: A-INDX ( -- address ) FETCH R.X @ + 255 AND POINTER 8 LSHIFT OR
-TEXT: A-INDY ( -- address ) FETCH POINTER 8 LSHIFT OR R.Y @ + 65535 AND
+TEXT: I-ABSX ( -- low high ) FETCH R.X @ + FETCH-2 8 LSHIFT
+TEXT: I-ABSY ( -- low high ) FETCH R.Y @ + FETCH-2 8 LSHIFT
+TEXT: I-INDY ( -- low high ) FETCH DUP RAM + C@ R.Y @ + SWAP 1+ 255 AND RAM + C@ 8 LSHIFT
 
-\ Values read. +PAGE takes the low byte plus the index, and adds n cycles and one more for a carry.
-TEXT: +PAGE ( low n -- low ) OVER 8 RSHIFT + +CY
+\ Values read. The cycles are added before the access, see bus.fs.
+TEXT: READ-INDEXED ( low high -- byte ) OVER 255 > IF CROSSED THEN + 65535 AND READ
 TEXT: R-IMM ( -- byte ) FETCH 2 +CY
 TEXT: R-ZP ( -- byte ) A-ZP C@ 3 +CY
 TEXT: R-ZPX ( -- byte ) A-ZPX C@ 4 +CY
 TEXT: R-ZPY ( -- byte ) A-ZPY C@ 4 +CY
 TEXT: R-ABS ( -- byte ) A-ABS 4 +CY READ
-TEXT: R-ABSX ( -- byte ) FETCH R.X @ + 4 +PAGE FETCH 8 LSHIFT + 65535 AND READ
-TEXT: R-ABSY ( -- byte ) FETCH R.Y @ + 4 +PAGE FETCH 8 LSHIFT + 65535 AND READ
+TEXT: R-ABSX ( -- byte ) I-ABSX 4 +CY READ-INDEXED
+TEXT: R-ABSY ( -- byte ) I-ABSY 4 +CY READ-INDEXED
 TEXT: R-INDX ( -- byte ) A-INDX 6 +CY READ
-TEXT: R-INDY ( -- byte ) FETCH DUP RAM + C@ R.Y @ + 5 +PAGE SWAP 1+ 255 AND RAM + C@ 8 LSHIFT + 65535 AND READ
+TEXT: R-INDY ( -- byte ) I-INDY 5 +CY READ-INDEXED
 
 \ Values written
 TEXT: W-ZP ( byte -- ) A-ZP C! 3 +CY
 TEXT: W-ZPX ( byte -- ) A-ZPX C! 4 +CY
 TEXT: W-ZPY ( byte -- ) A-ZPY C! 4 +CY
 TEXT: W-ABS ( byte -- ) A-ABS 4 +CY WRITE
-TEXT: W-ABSX ( byte -- ) A-ABSX 5 +CY WRITE
-TEXT: W-ABSY ( byte -- ) A-ABSY 5 +CY WRITE
+TEXT: W-ABSX ( byte -- ) I-ABSX 5 +CY WRITE-INDEXED
+TEXT: W-ABSY ( byte -- ) I-ABSY 5 +CY WRITE-INDEXED
 TEXT: W-INDX ( byte -- ) A-INDX 6 +CY WRITE
-TEXT: W-INDY ( byte -- ) A-INDY 6 +CY WRITE
+TEXT: W-INDY ( byte -- ) I-INDY 6 +CY WRITE-INDEXED
 
 \ Flags and registers
 TEXT: >NZ ( byte -- ) F.NZ !
@@ -86,10 +89,65 @@ TEXT: ROR-C ( byte -- byte ) F.C @ 8 LSHIFT OR DUP 1 AND F.C ! 1 RSHIFT
 TEXT: INC-M ( byte -- byte ) 1+ 255 AND
 TEXT: DEC-M ( byte -- byte ) 1- 255 AND
 
-: BRANCH ( flag -- ) \ two cycles, three when taken, four when taken to another page
- FETCH SWAP IF DUP 128 AND 2* - R.PC @ TUCK + DUP R.PC ! XOR 256 AND IF 4 ELSE 3 THEN ELSE DROP 2 THEN +CY ;
 TEXT: PUSH-PC ( address -- ) DUP 8 RSHIFT PUSH PUSH
 TEXT: PULL-PC ( -- address ) PULL PULL 8 LSHIFT OR
+
+\ Interrupts. The CPU looks at the lines in the cycle before the last one of an instruction, so a line
+\ that becomes active in cycle t is served after the first instruction that ends at t+2 or later.
+\ NMI-DUE and IRQ-DUE hold that end. RUN compares CYCLES with one number only, STOP-AT.
+\ Devices say the cycle in advance, or from their I/O word with IO-CYCLE.
+1 62 LSHIFT CONSTANT NEVER
+VARIABLE RUN-LIMIT VARIABLE STOP-AT
+VARIABLE NMI-AT    \ cycle of the edge that is not served yet, or NEVER
+VARIABLE IRQ-AT    \ the line is active from this cycle, or NEVER
+VARIABLE NMI-DUE VARIABLE IRQ-DUE \ 0 in IRQ-DUE: seen before a STALL, nothing takes it back
+VARIABLE NMI-FROM VARIABLE IRQ-FROM \ not served before this end of an instruction
+: STOP-UPDATE ( -- ) RUN-LIMIT @ NMI-DUE @ MIN IRQ-DUE @ MIN STOP-AT ! ;
+: NMI-UPDATE ( -- ) NMI-AT @ 2 + NMI-FROM @ MAX NMI-DUE ! STOP-UPDATE ;
+: IRQ-UPDATE ( -- ) F.I @ IF NEVER ELSE IRQ-AT @ 2 + IRQ-FROM @ MAX THEN IRQ-DUE ! STOP-UPDATE ;
+: NMI-SET ( cycle -- ) NMI-AT @ MIN NMI-AT ! NMI-UPDATE ; \ one edge at a time: the next after this one is served
+: NMI-CANCEL ( cycle -- ) NMI-AT @ > 0= IF NEVER NMI-AT ! NMI-UPDATE THEN ; \ drops an edge at or after this cycle
+: IRQ-SET ( cycle -- ) IRQ-AT @ MIN IRQ-AT ! IRQ-DUE @ CYCLES @ > IF IRQ-UPDATE THEN ; \ one that is due stays
+: IRQ-CLEAR ( cycle -- ) \ inactive from this cycle; too late for an instruction that has looked before it
+ \ For data accesses and between runs, not for an I/O read that fetches an instruction byte.
+ NEVER IRQ-AT ! IRQ-DUE @ 0= IF DROP EXIT THEN
+ CYCLES @ 1- < IRQ-DUE @ CYCLES @ > OR IF NEVER IRQ-DUE ! STOP-UPDATE THEN ;
+: RUN-LIMIT! ( cycle -- ) RUN-LIMIT ! STOP-UPDATE ; \ a device may shorten the run
+
+\ The CPU stands still after the instruction that is running, as for the sprite DMA of the NES. It has
+\ looked at the lines before, so what comes meanwhile waits for one more instruction.
+\ Call it from the I/O word of the last access, where IO-CYCLE is CYCLES - 1.
+: STALL ( cycles -- )
+ CYCLES @ SWAP CYCLES +!
+ DUP NMI-DUE @ < IF CYCLES @ 1+ NMI-FROM ! NMI-UPDATE THEN
+ IRQ-DUE @ < IF CYCLES @ 1+ IRQ-FROM ! IRQ-UPDATE ELSE 0 IRQ-DUE ! STOP-UPDATE THEN ;
+
+\ CLI, SEI and PLP change I after the CPU has looked: the old I counts once more.
+: I-LATE! ( 0|1 -- )
+ DUP F.I @ = IF DROP EXIT THEN DUP F.I !
+ IF IRQ-DUE @ CYCLES @ > IF NEVER IRQ-DUE ! STOP-UPDATE THEN ELSE CYCLES @ 1+ IRQ-FROM ! IRQ-UPDATE THEN ;
+
+\ BRK, IRQ and NMI after their 7 cycles were added. An NMI in the first four cycles takes the vector
+\ of any of them. The CPU does not look at the lines here, so one instruction of the handler runs first.
+: INTERRUPT ( p -- )
+ R.PC @ PUSH-PC PUSH 1 F.I ! IRQ-UPDATE
+ NMI-AT @ CYCLES @ 4 - > IF 65534 ELSE NEVER NMI-AT ! 65530 THEN
+ CYCLES @ 1+ NMI-FROM ! NMI-UPDATE
+ DUP 2 READ-BACK SWAP 1+ READ 8 LSHIFT OR R.PC ! ;
+: RESET ( -- ) \ A, X, Y, the other flags and the IRQ line stay; an NMI edge is forgotten
+ R.S @ 3 - 255 AND R.S ! 1 F.I ! 7 +CY 0 NMI-FROM ! NEVER NMI-AT ! NMI-UPDATE IRQ-UPDATE
+ 65532 2 READ-BACK 65533 READ 8 LSHIFT OR R.PC ! ;
+: POWER-ON ( -- ) 0 R.A ! 0 R.X ! 0 R.Y ! 0 R.S ! 32 P! 0 CYCLES ! 0 IRQ-FROM ! NEVER IRQ-AT ! RESET ;
+
+\ A taken branch inside a page looks at the lines one cycle earlier than other instructions.
+: BRANCH-LATE ( -- )
+ NMI-DUE @ CYCLES @ = IF CYCLES @ 1+ NMI-FROM ! NMI-UPDATE THEN
+ IRQ-DUE @ CYCLES @ = IF CYCLES @ 1+ IRQ-FROM ! IRQ-UPDATE THEN ;
+: BRANCH ( flag -- ) \ two cycles, three when taken, four when taken to another page
+ FETCH SWAP IF
+  DUP 128 AND 2* - R.PC @ TUCK + DUP R.PC ! XOR 256 AND
+  IF 4 +CY ELSE 3 +CY CYCLES @ STOP-AT @ < 0= IF BRANCH-LATE THEN THEN
+ ELSE DROP 2 +CY THEN ;
 
 \ Anything without a definition: PC stays at the opcode.
 -4500 CONSTANT BAD-OPCODE
@@ -114,8 +172,8 @@ VARIABLE GROUP-BASE CREATE GROUP-NAME 32 ALLOT
 : CHANGE-GROUP ( base "name" -- ) GROUP
  S" $06 +OP: A-ZP DUP C@ OPERATION DUP >NZ SWAP C! 5 +CY ;OP" EVALUATE
  S" $16 +OP: A-ZPX DUP C@ OPERATION DUP >NZ SWAP C! 6 +CY ;OP" EVALUATE
- S" $0E +OP: A-ABS 6 +CY DUP READ OPERATION DUP >NZ SWAP WRITE ;OP" EVALUATE
- S" $1E +OP: A-ABSX 7 +CY DUP READ OPERATION DUP >NZ SWAP WRITE ;OP" EVALUATE ;
+ S" $0E +OP: A-ABS 6 +CY DUP READ-CHANGE OPERATION DUP >NZ SWAP WRITE ;OP" EVALUATE
+ S" $1E +OP: I-ABSX 7 +CY CHANGE-INDEXED DUP READ-CHANGE OPERATION DUP >NZ SWAP WRITE ;OP" EVALUATE ;
 
 $00 READ-GROUP ORA    $20 READ-GROUP AND-A  $40 READ-GROUP EOR  $60 READ-GROUP ADC
 $A0 READ-GROUP >A     $C0 READ-GROUP CMP    $E0 READ-GROUP SBC \ >A is LDA
@@ -146,23 +204,30 @@ $E8 OP: R.X @ INC-M >X 2 +CY ;OP  $C8 OP: R.Y @ INC-M >Y 2 +CY ;OP
 $CA OP: R.X @ DEC-M >X 2 +CY ;OP  $88 OP: R.Y @ DEC-M >Y 2 +CY ;OP
 
 \ Flags: CLC SEC CLI SEI CLV CLD SED, and NOP
-$18 OP: 0 F.C ! 2 +CY ;OP  $38 OP: 1 F.C ! 2 +CY ;OP  $58 OP: 0 F.I ! 2 +CY ;OP  $78 OP: 1 F.I ! 2 +CY ;OP
+$18 OP: 0 F.C ! 2 +CY ;OP  $38 OP: 1 F.C ! 2 +CY ;OP  $58 OP: 2 +CY 0 I-LATE! ;OP  $78 OP: 2 +CY 1 I-LATE! ;OP
 $B8 OP: 0 F.V ! 2 +CY ;OP  $D8 OP: 0 F.D ! 2 +CY ;OP  $F8 OP: 1 F.D ! 2 +CY ;OP  $EA OP: 2 +CY ;OP
 
 \ Branches: BPL BMI BVC BVS BCC BCS BNE BEQ
 $10 OP: N? 0= BRANCH ;OP    $30 OP: N? BRANCH ;OP     $50 OP: F.V @ 0= BRANCH ;OP  $70 OP: F.V @ BRANCH ;OP
 $90 OP: F.C @ 0= BRANCH ;OP  $B0 OP: F.C @ BRANCH ;OP  $D0 OP: Z? 0= BRANCH ;OP     $F0 OP: Z? BRANCH ;OP
 
+\ P! changes I at once; PLP puts the old I back first
+: PLP ( byte -- ) F.I @ SWAP P! F.I @ SWAP F.I ! I-LATE! ;
 \ Stack: PHA PLA PHP PLP
-$48 OP: R.A @ PUSH 3 +CY ;OP  $68 OP: PULL >A 4 +CY ;OP  $08 OP: P@ 16 OR PUSH 3 +CY ;OP  $28 OP: PULL P! 4 +CY ;OP
+$48 OP: R.A @ PUSH 3 +CY ;OP  $68 OP: PULL >A 4 +CY ;OP  $08 OP: P@ 16 OR PUSH 3 +CY ;OP  $28 OP: PULL 4 +CY PLP ;OP
 
 \ Jumps. JSR reads the high byte after the pushes. JMP (a) does not carry into the high byte of a.
 $4C OP: A-ABS R.PC ! 3 +CY ;OP
-$6C OP: A-ABS DUP READ SWAP DUP 1+ 255 AND SWAP 65280 AND OR 5 +CY READ 8 LSHIFT OR R.PC ! ;OP
-$20 OP: FETCH R.PC @ PUSH-PC FETCH 8 LSHIFT OR R.PC ! 6 +CY ;OP
+$6C OP: A-ABS 5 +CY DUP 2 READ-BACK SWAP DUP 1+ 255 AND SWAP 65280 AND OR READ 8 LSHIFT OR R.PC ! ;OP
+$20 OP: FETCH R.PC @ PUSH-PC FETCH-5 8 LSHIFT OR R.PC ! 6 +CY ;OP
 $60 OP: PULL-PC 1+ R.PC ! 6 +CY ;OP
-$40 OP: PULL P! PULL-PC R.PC ! 6 +CY ;OP
-$00 OP: R.PC @ 1+ PUSH-PC P@ 16 OR PUSH 1 F.I ! 65534 READ 7 +CY 65535 READ 8 LSHIFT OR R.PC ! ;OP
+$40 OP: PULL P! PULL-PC R.PC ! 6 +CY 0 IRQ-FROM ! IRQ-UPDATE ;OP \ the new I counts at once
+$00 OP: 1 R.PC +! 7 +CY P@ 16 OR INTERRUPT ;OP
 
-: RUN ( cycle -- ) \ whole instructions until CYCLES reaches the given cycle
- RUN-LIMIT ! BEGIN CYCLES @ RUN-LIMIT @ < WHILE FETCH CELLS OPCODES + @ EXECUTE REPEAT ;
+: RUN ( cycle -- ) \ whole instructions and interrupts until CYCLES reaches the given cycle
+ RUN-LIMIT!
+ BEGIN
+  BEGIN CYCLES @ STOP-AT @ < WHILE FETCH-OPCODE CELLS OPCODES + @ EXECUTE REPEAT
+  CYCLES @ RUN-LIMIT @ <
+ WHILE 7 +CY P@ INTERRUPT REPEAT ;
+POWER-ON

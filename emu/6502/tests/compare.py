@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Compare every official 6502 opcode with the model in this file: registers, flags, cycles and all of memory.
+"""Compare every official 6502 opcode with the model in this file: registers, flags, cycles and all of memory;
+then every access to I/O with its cycle, and programs with IRQ and NMI at random cycles.
 From the repository root: python3 emu/6502/tests/compare.py SIGMA [cases for each opcode] [seed]"""
 import random, subprocess, sys, tempfile
 from pathlib import Path
@@ -100,29 +101,99 @@ def step(m, pc, a, x, y, s, p):
     return nxt, a, x, y, s, p, cycles
 
 
-def main():
-    sigma = str(Path(sys.argv[1]).resolve()); each = int(sys.argv[2]) if len(sys.argv) > 2 else 300; seed = int(sys.argv[3]) if len(sys.argv) > 3 else 1
-    rnd = random.Random(seed); m = bytearray(65536); g = 1
-    for i in range(65536): g = (g * 1103515245 + 12345) & 0x7FFFFFFF; m[i] = g >> 16 & 255
-    byte = lambda: rnd.choice((0, 1, 127, 128, 254, 255)) if rnd.random() < .4 else rnd.randrange(256)
-    lines, want, names = [], [], []
-    order = [op for op in OPS for _ in range(each)]; rnd.shuffle(order)
-    for op in order:
-        pc = rnd.choice((0, 1, 0x1FE, 0xFFFD, 0xFFFE, 0xFFFF, rnd.randrange(256) * 256 + rnd.choice((0, 1, 2, 125, 253, 254, 255)))) if rnd.random() < .3 else rnd.randrange(65536)
-        regs = [byte(), byte(), byte(), byte(), rnd.randrange(256) & ~B | 32]; code = [op, byte(), byte()]
-        for i in (2, 1, 0): m[(pc + i) & 65535] = code[i]
-        lines.append(' '.join(map(str, code + [pc] + regs)) + ' T'); names.append((OPS[op], lines[-1])); want.append([*step(m, pc, *regs), 0])
+def accesses(m, pc, a, x, y, s, p, cycles):
+    """Bus accesses above page 1 as (cycle, kind, address, value), without the instruction bytes that the CPU discards."""
+    name, mode = OPS[m[pc]]; at1, at2 = (pc + 1) & 65535, (pc + 2) & 65535; lo, hi = m[at1], m[at2]; out = [(0, 'r', pc, m[pc])]
+    rd = lambda c, at: out.append((c, 'r', at, m[at]))
+    if mode not in ('-', 'A'): rd(1, at1)
+    if mode[0] == 'a' or mode == '(': rd(5 if name == 'JSR' else 2, at2)
+    if name == 'BRK': rd(5, 0xFFFE); rd(6, 0xFFFF)
+    if mode == '(': q = lo + 256 * hi; rd(3, q); rd(4, q & 0xFF00 | (q + 1) & 255)
+    if mode in ('a', 'ax', 'ay', '(x', '(y') and name not in ('JMP', 'JSR'):
+        if mode[0] == 'a': low, high, index, c = lo, hi, {'a': 0, 'ax': x, 'ay': y}[mode], 3
+        elif mode == '(x': low, high, index, c = m[(lo + x) % 256], m[(lo + x + 1) % 256], 0, 5
+        else: low, high, index, c = m[lo], m[(lo + 1) % 256], y, 4
+        final = (256 * high + low + index) % 65536; first = 256 * high + (low + index) % 256
+        writes = name in ('STA', 'ASL', 'ROL', 'LSR', 'ROR', 'INC', 'DEC', 'STX', 'STY')
+        if mode in ('ax', 'ay', '(y') and (writes or first != final): rd(c, first); c += 1
+        if name in ('STA', 'STX', 'STY'): out.append((c, 'w', final, {'A': a, 'X': x, 'Y': y}[name[2]]))
+        else:
+            rd(c, final)
+            if writes:
+                after = bytearray(m); step(after, pc, a, x, y, s, p); out += [(c + 1, 'w', final, m[final]), (c + 2, 'w', final, after[final])]; c += 2
+        assert c == cycles - 1, (name, mode, c, cycles)
+    return [e for e in out if e[2] >= 512]
+
+
+def program(m, irq, nmi, limit, part, pc, a, x, y, s, p):
+    """Runs instructions; samples the lines in the cycles where the CPU looks, with the I flag that counts there."""
+    now = 0; take = False; count = served = 0
+    while now < limit:
+        start = now
+        if take:
+            for v in (pc >> 8, pc & 255, p): m[256 + s] = v; s = (s - 1) % 256
+            p |= I; now += 7; take = False; vector = 0xFFFE; served += 1
+        else:
+            if m[pc] not in OPS: return [pc, a, x, y, s, p, now], True, count, served
+            name, mode = OPS[m[pc]]; old = p; count += 1; vector = 0xFFFE if name == 'BRK' else None
+            length = step(bytearray(m), pc, a, x, y, s, p)[6]
+            writes = [(start + c, at) for c, kind, at, _ in accesses(m, pc, a, x, y, s, p, length) if kind == 'w' and 0x4000 <= at < 0x8000]
+            pc, a, x, y, s, p, _ = step(m, pc, a, x, y, s, p); now += length
+            nmi = min([nmi] + [c for c, at in writes if at >= 0x6000]); off = min([NEVER] + [c for c, at in writes if at < 0x5000])
+            if name != 'BRK':
+                looks = {3: [start], 4: [start, start + 2]}.get(length, [now - 2]) if mode == 'r' else [now - 2]
+                masked = (p if name == 'RTI' else old) & I
+                take = any(nmi <= t or (not masked and irq <= t < off) for t in looks)
+            if off < NEVER: irq = NEVER
+            if any(0x5000 <= at < 0x6000 for _, at in writes): now += 20
+        if vector:
+            if nmi <= start + 3: vector = 0xFFFA; nmi = NEVER
+            pc = m[vector] + 256 * m[vector + 1]
+    return [pc, a, x, y, s, p, now], False, count, served
+
+
+NEVER = 1 << 60
+
+
+def compare(sigma, title, setup, lines, want, m):
+    """Forth runs the lines; its output lines and its memory must be the expected ones."""
     with tempfile.TemporaryDirectory() as d:
         cases = Path(d, 'cases.fs'); cases.write_text('\n'.join(lines) + '\n'); ram = Path(d, 'ram.bin')
-        r = subprocess.run([sigma, 'emu/6502/tests/steps.fs', '-e', f'INCLUDE {cases}', '-e', f'S" {ram}" SAVE-RAM BYE'], capture_output=True, text=True)
+        r = subprocess.run([sigma, 'emu/6502/tests/steps.fs', '-e', setup, '-e', f'INCLUDE {cases}', '-e', f'S" {ram}" SAVE-RAM BYE'], capture_output=True, text=True)
         got = [l.split() for l in r.stdout.splitlines() if l.strip()]; bad = 0
-        for n, w, l in zip(names, want, got):
-            if list(map(str, w)) != l:
+        for line, w, l in zip(lines, want, got):
+            if w.split() != l:
                 bad += 1
-                if bad <= 10: print('DIFFERENT', n, 'expected', w, 'got', l)
+                if bad <= 5: print('DIFFERENT', line, '\n expected', w, '\n got     ', ' '.join(l))
         same = ram.exists() and ram.read_bytes() == bytes(m)
-        print(f'{len(want)} instructions, {len(got)} results, {bad} different, memory {"equal" if same else "DIFFERENT"}, seed {seed}')
-        if r.returncode or len(got) != len(want) or bad or not same: print(r.stdout[-300:], r.stderr[-300:]); sys.exit(1)
+        print(f'{title}: {len(want)} cases, {len(got)} results, {bad} different, memory {"equal" if same else "DIFFERENT"}')
+        if r.returncode or len(got) != len(want) or bad or not same: print(r.stdout[-300:], r.stderr[-300:]); return False
+    return True
+
+
+def main():
+    sigma = str(Path(sys.argv[1]).resolve()); each = int(sys.argv[2]) if len(sys.argv) > 2 else 300; seed = int(sys.argv[3]) if len(sys.argv) > 3 else 1
+    rnd = random.Random(seed); first = bytearray(65536); g = 1; ok = True; text = lambda v: ' '.join(map(str, v))
+    for i in range(65536): g = (g * 1103515245 + 12345) & 0x7FFFFFFF; first[i] = g >> 16 & 255
+    byte = lambda: rnd.choice((0, 1, 127, 128, 254, 255)) if rnd.random() < .4 else rnd.randrange(256)
+    regs = lambda: [byte(), byte(), byte(), byte(), rnd.randrange(256) & ~B | 32]
+    for title, setup in (('instructions', ''), ('I/O accesses', 'IO-MODE')):
+        m = bytearray(first); lines, want = [], []; order = [op for op in OPS for _ in range(each)]; rnd.shuffle(order)
+        for op in order:
+            pc = rnd.choice((0, 1, 0x1FE, 0xFFFD, 0xFFFE, 0xFFFF, rnd.randrange(256) * 256 + rnd.choice((0, 1, 2, 125, 253, 254, 255)))) if rnd.random() < .3 else rnd.randrange(65536)
+            r = regs(); code = [op, byte(), byte()]
+            for i in (2, 1, 0): m[(pc + i) & 65535] = code[i]
+            log = [f'{k} {at} {v} {c}' for c, k, at, v in accesses(m, pc, *r, step(bytearray(m), pc, *r)[6])] if setup else []
+            lines.append(text(code + [pc] + r) + ' T'); want.append(text(log + [*step(m, pc, *r), 0]))
+        ok &= compare(sigma, title, setup, lines, want, m)
+    official = sorted(OPS); m = bytearray(official[b % 151] for b in first); lines, want = [], []; stops = count = served = 0
+    for _ in range(each * 20):
+        case = [rnd.choice((NEVER, rnd.randrange(60))), rnd.choice((NEVER, rnd.randrange(60))), (limit := rnd.randrange(30, 90)), rnd.randrange(limit), rnd.randrange(65536)] + regs()
+        state, stop, n, k = program(m, *case); stops += stop; count += n; served += k
+        lines.append(text(case) + ' P'); want.append(('error -4500 ' if stop else '') + text(state + [0]))
+    ok &= compare(sigma, 'programs', 'FILL-OFFICIAL LINE-MODE', lines, want, m)
+    print(f'programs: {count} instructions, {served} interrupts, {stops} stopped at an unofficial opcode; seed {seed}')
+    sys.exit(not ok)
 
 
 if __name__ == '__main__': main()
