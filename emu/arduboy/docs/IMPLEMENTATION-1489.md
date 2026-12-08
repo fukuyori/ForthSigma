@@ -88,3 +88,13 @@
 - Mac の画面・キー・音。
 
 次は Windows の確認（1710）と、高速化の試作（1694）。
+
+## 1710 Windows の確認（2026-12-08）
+
+Ryzen 7 7700、Windows 11 Pro 10.0.26300、`0b1f612` を `-Doptimize=fast` でビルド。Windows 側の Claude が実行した。
+
+- 1712：`run.fs` passed 75764086、`run-devices.fs` 5050900、`run-host.fs` 133280、どれも failed 0 で Linux と同じ。`build-app.fs` で `arduboy.exe` ができ、引数なしで使い方を出す。
+- 1711・1713：`tools/check-packages.py` で、FX の6ファイルと `.arduboy` の4ファイル（2つは同じ中身）を、窓なしでボタンを押しながら30仮想秒動かした。cycle 数と、画面・データメモリー・FX の中身の CRC32、セーブの内容が、10ファイルとも Linux と同じ。日本語の名前のフォルダーでのセーブと読み直しも通る。
+- 速さ（4本同時なので目安）：Windows 14.8〜29.8%、Linux の i7-8700K 11.4〜23.4%。
+- 30秒の間に FX へ書いたゲームはない。
+- 残り：窓・音・キー・セーブ（1714）。
