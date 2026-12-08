@@ -131,8 +131,9 @@ CREATE ON-LINE 240 ALLOT CREATE LISTS 240 8 * ALLOT VARIABLE LISTS-OLD
  E.BYTE @ FOUND @ 4 * E.COPIED @ + SECOND + C!
  E.COPIED @ IF
   DROP 1 E.COPIED +! NEXT-M
-  E.COPIED @ 4 = IF 0 E.COPIED ! 1 FOUND +! FOUND @ 8 = E.PHASE @ COPYING = AND IF OVERFLOWING E.PHASE ! THEN THEN
- ELSE E.BYTE @ INSIDE? IF 66 = IF TRUE ZERO-FOUND ! THEN 1 E.COPIED ! NEXT-M ELSE DROP NEXT-N THEN THEN ;
+  E.COPIED @ 4 = IF E.BYTE @ INSIDE? 0= IF 0 E.M ! THEN 0 E.COPIED ! \ X is compared with the line like Y: if it is outside, back to a multiple of 4
+   1 FOUND +! FOUND @ 8 = E.PHASE @ COPYING = AND IF OVERFLOWING E.PHASE ! THEN THEN
+ ELSE E.BYTE @ INSIDE? IF 66 = IF TRUE ZERO-FOUND ! THEN 1 E.COPIED ! NEXT-M ELSE DROP 0 E.M ! NEXT-N THEN THEN ;
 : OVERFLOW-STEP ( -- ) \ the fault of the chip: after a miss it goes to the next byte of the next sprite
  E.BYTE @ INSIDE? IF P.STATUS @ 32 OR P.STATUS ! SEARCHED E.PHASE ! ELSE E.M @ 1+ 3 AND E.M ! NEXT-N THEN ;
 : SEARCH-DOT ( dot -- ) \ odd dots read, even dots write
@@ -147,12 +148,20 @@ CREATE ON-LINE 240 ALLOT CREATE LISTS 240 8 * ALLOT VARIABLE LISTS-OLD
  OAM 252 + C@ DUP INSIDE? IF DROP ELSE n 4 * SECOND + C! THEN \ the last one that it looked at in vain
  31 n 3 * - DUP 4 * OAM + C@ E.BYTE !              \ it goes on reading from sprite 0 until dot 255
  1+ E.N ! 0 E.M ! 0 E.COPIED ! SEARCHED E.PHASE ! ; \ the next line may go on from here if its dot 65 is left out
+\ Most register writes inside a line do not touch the search. So it waits until dot 257, or until something needs it.
+VARIABLE SEARCH-FROM VARIABLE SEARCH-TO \ the dots of this line that wait; SEARCH-FROM 0 for none
+: FEW? ( -- flag ) \ less than eight on this line, from the first sprite on: no overflow
+ P.OAMADDR @ IF FALSE EXIT THEN LISTS-OLD @ IF LISTS-UPDATE THEN LINE @ ON-LINE + C@ 8 < ;
+: SEARCH-NOW ( -- ) \ before a change of OAM, OAMADDR, the height or rendering, and before its results are used
+ SEARCH-FROM @ 0= IF EXIT THEN
+ SEARCH-FROM @ 65 = SEARCH-TO @ 257 = AND IF FEW? ELSE FALSE THEN
+ IF SEARCH-LINE ELSE SEARCH-TO @ SEARCH-FROM @ DO I SEARCH-DOT LOOP THEN 0 SEARCH-FROM ! ;
+: SEARCH-FLAG ( -- ) \ before the overflow flag is used
+ SEARCH-FROM @ 65 = IF FEW? IF EXIT THEN THEN SEARCH-NOW ;
 : SEARCH-PART ( from end -- ) \ dots of a visible line
  OVER 2 < OVER 1 > AND IF SECOND 32 255 FILL THEN
- 257 MIN SWAP 65 MAX { end from -- } end from > 0= IF EXIT THEN
- from 65 = end 257 = AND P.OAMADDR @ 0= AND IF
-  LISTS-OLD @ IF LISTS-UPDATE THEN LINE @ ON-LINE + C@ 8 < IF SEARCH-LINE EXIT THEN
- THEN end from DO I SEARCH-DOT LOOP ;
+ 257 MIN SWAP 65 MAX 2DUP > 0= IF 2DROP EXIT THEN
+ SEARCH-FROM @ IF DROP ELSE SEARCH-FROM ! THEN DUP SEARCH-TO ! 257 = IF SEARCH-NOW THEN ;
 
 \ The sprites being shown: X, attributes, and eight bytes 0-3.
 CREATE U.X 8 CELLS ALLOT CREATE U.ATTR 8 CELLS ALLOT CREATE U.CELL 8 CELLS ALLOT
@@ -174,10 +183,12 @@ VARIABLE LAYER-OLD
  slot FOUND @ < step 5 = step 7 = OR AND 0= IF EXIT THEN
  slot UNIT-START slot SPRITE-ROW @ ONES step 7 = IF 2* THEN AND slot CELLS U.CELL + +! ;
 : SPRITES-PART ( from end -- ) \ dots 257-320
- 321 MIN SWAP 257 MAX { end from -- } end from > 0= IF EXIT THEN
- 0 P.OAMADDR !
- from 257 = end 321 = AND IF FOUND @ 0 ?DO I UNIT-START I SPRITE-ROW @ I CELLS U.CELL + ! LOOP
- ELSE end from DO I SPRITE-DOT LOOP THEN ;
+ 321 MIN SWAP 257 MAX 2DUP > 0= IF 2DROP EXIT THEN
+ 0 P.OAMADDR ! SWAP FOUND @ 8 * 257 + MIN SWAP { end at -- } \ nothing is read for empty slots
+ BEGIN at end < WHILE
+  at 7 AND 1 = end at - 7 > AND IF at 257 - 3 RSHIFT DUP UNIT-START DUP SPRITE-ROW @ SWAP CELLS U.CELL + ! at 8 + TO at
+  ELSE at SPRITE-DOT at 1+ TO at THEN
+ REPEAT ;
 : UNITS-CLEAR ( -- ) 0 U.COUNT ! 0 U.ZERO ! TRUE LAYER-OLD ! ;
 
 \ LAYER: the sprites of this line as bytes. 0 is nothing; else the palette entry 16-31, +32 behind the background, +64 sprite 0.
@@ -295,10 +306,10 @@ VARIABLE LINE-TIME \ the time of dot 0 of this line
 : NMI-DROP ( -- ) NMI-TIME @ 0< 0= NOW @ NMI-TIME @ - 3 < AND IF -1 NMI-TIME ! THEN ; \ too short for the CPU
 
 : CTRL! ( byte -- )
- DUP P.CTRL @ XOR 32 AND IF TRUE LISTS-OLD ! THEN
+ DUP P.CTRL @ XOR 32 AND IF SEARCH-NOW TRUE LISTS-OLD ! THEN
  P.CTRL @ 128 AND OVER P.CTRL ! SWAP DUP 3 AND 10 LSHIFT P.T @ $73FF AND OR P.T ! 128 AND ( before after )
- 2DUP SWAP 0= AND P.STATUS @ AND 128 AND IF NOW @ NMI-TIME ! THEN 0= AND IF NMI-DROP THEN ;
-: MASK! ( byte -- ) DUP P.MASK @ XOR 1 AND IF TRUE COLORS-OLD ! THEN P.MASK ! ;
+ 2DUP SWAP 0= AND P.STATUS @ AND 128 AND LINE @ 261 = DOT @ 1 = AND 0= AND IF NOW @ NMI-TIME ! THEN 0= AND IF NMI-DROP THEN ;
+: MASK! ( byte -- ) DUP 24 AND 0= IF SEARCH-NOW THEN DUP P.MASK @ XOR 1 AND IF TRUE COLORS-OLD ! THEN P.MASK ! ;
 : SCROLL! ( byte -- )
  P.W @ IF DUP 7 AND 12 LSHIFT SWAP $F8 AND 2 LSHIFT OR P.T @ $0C1F AND OR P.T ! 0
  ELSE DUP 7 AND P.X ! 3 RSHIFT P.T @ 31 INVERT AND OR P.T ! 1 THEN P.W ! ;
@@ -307,6 +318,7 @@ VARIABLE LINE-TIME \ the time of dot 0 of this line
 : DATA! ( byte -- ) P.V @ PPU-WRITE NEXT-ADDRESS ;
 : STATUS ( time -- byte ) P.STATUS @ SWAP HIT-TIME @ > IF 64 OR THEN ;
 : STATUS@ ( -- byte )
+ SEARCH-FLAG
  NOW @ STATUS P.BUS @ 31 AND OR P.STATUS @ 127 AND P.STATUS ! 0 P.W !
  LINE @ 241 = DOT @ 1 = AND IF TRUE NO-VBLANK ! THEN NMI-DROP ;
 
@@ -315,9 +327,10 @@ VARIABLE LINE-TIME \ the time of dot 0 of this line
 VARIABLE AHEAD-LINE \ the time of dot 0 of the line that was searched, with the registers as they are
 VARIABLE AHEAD-HIT  \ its hit, or NEVER
 CREATE SAVED 7 CELLS ALLOT
+: HIT-OPEN? ( -- flag ) U.ZERO @ HIT-TIME @ NEVER = AND P.MASK @ 24 AND 24 = AND ; \ sprite 0 may hit in this line
 : HIT-AHEAD ( -- ) \ draws nothing and leaves no trace; at dot 0 of a visible line
  NOW @ AHEAD-LINE ! NEVER AHEAD-HIT !
- U.ZERO @ HIT-TIME @ NEVER = AND P.MASK @ 24 AND 24 = AND 0= IF EXIT THEN
+ HIT-OPEN? 0= IF EXIT THEN
  P.V @ AT @ L.PLACE @ L.TILE @ SAVED 4 CELLS + 2! SAVED 2 CELLS + 2! L.ATTR @ L.LOW @ SAVED 2! L.HIGH @ SAVED 6 CELLS + !
  AT @ P.X @ + SHIFTER + 32 FETCH-TILES U.CELL @ SOLID-ONES U.X @ { from dots x -- }
  SAVED 6 CELLS + @ L.HIGH ! SAVED 2@ L.LOW ! L.ATTR ! SAVED 2 CELLS + 2@ SAVED 4 CELLS + 2@ L.TILE ! L.PLACE ! AT ! P.V !
@@ -325,23 +338,25 @@ CREATE SAVED 7 CELLS ALLOT
   x I + 255 < dots I 8 * RSHIFT 1 AND AND IF
    from x + I + C@ 3 AND x I + 7 > P.MASK @ 6 AND 6 = OR AND IF NOW @ x + I + 2 + AHEAD-HIT ! UNLOOP EXIT THEN THEN
  LOOP ;
+: NO-FLAGS? ( -- flag ) \ inside a line: neither a hit nor an overflow before its end
+ HIT-OPEN? IF FALSE EXIT THEN DOT @ 65 > DOT @ 257 < AND SEARCH-FROM @ 65 <> AND IF FALSE EXIT THEN FEW? ;
 : STATUS-READ ( time -- byte ) \ the same as PPU-RUN and STATUS@
  DUP NOW @ - DOT @ + 341 /MOD { time rest lines -- } \ where that time is, counted from this line
  LINE @ lines + 240 < 0= IF time PPU-RUN STATUS@ EXIT THEN
  lines IF time rest - PPU-RUN THEN
- LISTS-OLD @ IF LISTS-UPDATE THEN
- DOT @ P.OAMADDR @ OR LINE @ ON-LINE + C@ 7 > OR IF time PPU-RUN STATUS@ EXIT THEN
- NOW @ AHEAD-LINE @ <> IF HIT-AHEAD THEN
- time STATUS time AHEAD-HIT @ > IF 64 OR THEN P.BUS @ 31 AND OR P.STATUS @ 127 AND P.STATUS ! 0 P.W ! ;
+ DOT @ IF NO-FLAGS? ELSE FEW? THEN 0= IF time PPU-RUN STATUS@ EXIT THEN
+ time STATUS DOT @ 0= IF NOW @ AHEAD-LINE @ <> IF HIT-AHEAD THEN time AHEAD-HIT @ > IF 64 OR THEN THEN P.BUS @ 31 AND OR P.STATUS @ 127 AND P.STATUS ! 0 P.W ! ;
 
 : OAM@ ( -- byte )
+ SEARCH-NOW
  RENDERING? LINE @ 240 < AND IF
   DOT @ 1 65 WITHIN IF 255 EXIT THEN DOT @ 65 257 WITHIN IF E.BYTE @ EXIT THEN
   DOT @ 257 321 WITHIN IF DOT @ 257 - DUP 3 RSHIFT 4 * SWAP 7 AND 3 MIN + SECOND + C@ EXIT THEN
   SECOND C@ EXIT THEN
  P.OAMADDR @ OAM + C@ ;
 : OAM! ( byte -- )
- RENDERING? IF DROP P.OAMADDR @ 4 + 255 AND P.OAMADDR ! EXIT THEN
+ SEARCH-NOW
+ RENDERING? IF DROP P.OAMADDR @ 4 + 252 AND P.OAMADDR ! EXIT THEN
  P.OAMADDR @ 3 AND 2 = IF 227 AND THEN P.OAMADDR @ OAM + C! P.OAMADDR @ 1+ 255 AND P.OAMADDR ! TRUE LISTS-OLD ! ;
 : DATA@ ( -- byte )
  P.V @ $3FFF AND DUP $3EFF > IF
@@ -349,7 +364,7 @@ CREATE SAVED 7 CELLS ALLOT
  ELSE P.BUFFER @ SWAP PPU-READ P.BUFFER ! THEN NEXT-ADDRESS ;
 : REGISTER! ( byte register -- ) \ register 0-7
  OVER P.BUS ! -1 AHEAD-LINE !
- CASE 0 OF CTRL! ENDOF 1 OF MASK! ENDOF 3 OF P.OAMADDR ! ENDOF 4 OF OAM! ENDOF
+ CASE 0 OF CTRL! ENDOF 1 OF MASK! ENDOF 3 OF SEARCH-NOW P.OAMADDR ! ENDOF 4 OF OAM! ENDOF
  5 OF SCROLL! ENDOF 6 OF ADDRESS! ENDOF 7 OF DATA! ENDOF NIP ENDCASE ;
 : REGISTER@ ( register -- byte )
  CASE 2 OF STATUS@ ENDOF 4 OF OAM@ ENDOF 7 OF DATA@ -1 AHEAD-LINE ! ENDOF P.BUS @ SWAP ENDCASE DUP P.BUS ! ;
@@ -361,7 +376,7 @@ CREATE SAVED 7 CELLS ALLOT
  0 P.CTRL ! 0 P.MASK ! 0 P.STATUS ! 0 P.OAMADDR ! 0 P.BUFFER ! 0 P.BUS ! 0 P.V ! 0 P.T ! 0 P.X ! 0 P.W !
  0 LINE ! 0 DOT ! 0 NOW ! 0 ODD ! 0 NO-VBLANK ! -1 NMI-TIME !
  NEVER HIT-TIME ! -1 AHEAD-LINE ! OAM 256 ERASE SECOND 32 255 FILL 0 FOUND ! 0 ZERO-FOUND ! COPYING E.PHASE ! 0 E.N ! 0 E.M ! 0 E.COPIED ! 255 E.BYTE !
- TRUE LISTS-OLD ! UNITS-CLEAR SHIFTER 400 ERASE 0 AT ! 0 L.TILE ! 0 L.ATTR ! 0 L.LOW ! 0 L.HIGH ! PICTURE-START ;
+ 0 SEARCH-FROM ! TRUE LISTS-OLD ! UNITS-CLEAR SHIFTER 400 ERASE 0 AT ! 0 L.TILE ! 0 L.ATTR ! 0 L.LOW ! 0 L.HIGH ! PICTURE-START ;
 0 FRAME-XT ! PATTERNS-UPDATE VRAM-UPDATE PPU-RESET
 PREVIOUS DEFINITIONS
 BASE !

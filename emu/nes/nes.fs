@@ -8,7 +8,7 @@ ALSO NES-PPU ALSO M6502 ALSO NES DEFINITIONS
 
 \ ---- Time. A CPU cycle is three dots. An access in cycle c is at dot time 3c, after all dots before that.
 : CYCLE>TIME ( cycle -- time ) 3 * ;
-: TIME>CYCLE ( time -- cycle ) 3 / 1+ ; \ the first cycle whose end sees what happened in this dot
+: TIME>CYCLE ( time -- cycle ) 2 + 3 / ; \ the first cycle that sees an NMI of this dot: the CPU looks one dot after its access
 VARIABLE VBLANK-TIME \ dot 1 of line 241 in this picture, or in the last one as long as the length of this one is open
 VARIABLE NMI-PLANNED \ the cycle given to the CPU, or NEVER
 

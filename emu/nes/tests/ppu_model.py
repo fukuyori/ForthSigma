@@ -53,12 +53,12 @@ class PPU:
         self.bus = b
         if reg == 0:
             before = self.ctrl & 128; self.ctrl = b; self.t = self.t & 0x73FF | (b & 3) << 10
-            if b & 128 and not before and self.status & 128: self.nmi()
+            if b & 128 and not before and self.status & 128 and (self.line, self.dot) != (261, 1): self.nmi()   # the flag goes in this very dot: too short
             if before and not b & 128: self.drop_nmi()
         elif reg == 1: self.mask = b
         elif reg == 3: self.oamaddr = b
         elif reg == 4:
-            if self.rendering: self.oamaddr = self.oamaddr + 4 & 255
+            if self.rendering: self.oamaddr = self.oamaddr + 4 & 0xFC
             else: self.oam[self.oamaddr] = b & 0xE3 if self.oamaddr & 3 == 2 else b; self.oamaddr = self.oamaddr + 1 & 255
         elif reg == 5:
             if not self.w: self.t = self.t & ~31 | b >> 3; self.x = b & 7
@@ -142,9 +142,10 @@ class PPU:
                 if inside:
                     if self.dot == 66: self.zero_next = True
                     self.first = False; self.copied = 1; self.step_m()
-                else: self.step_n()
+                else: self.m = 0; self.step_n()
             else:
                 self.copied += 1; self.step_m()
+                if self.copied == 4 and not inside: self.m = 0                   # X is compared with the line like Y
                 if self.copied == 4: self.first = True; self.found += 1; self.phase = 'overflow' if self.found == 8 and self.phase == 'copy' else self.phase
         elif self.phase == 'overflow':
             if inside:

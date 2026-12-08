@@ -60,12 +60,12 @@ class NES:
         return 0
 
     def edge(self, cycle):
-        """The time of an NMI edge that is not served and seen at the end of this cycle, or None."""
-        return next((t for t in self.p.nmi_times[-3:] if t > self.served and t // 3 + 1 <= cycle), None)
+        """The time of an NMI edge that is not served and seen in this cycle, or None. The CPU looks one dot after the access of the cycle."""
+        return next((t for t in self.p.nmi_times[-3:] if t > self.served and t <= 3 * cycle), None)
 
     def vector(self, start):
         """After the pushes of BRK or an interrupt: an NMI in the first four cycles takes the vector."""
-        self.p.run(3 * (start + 3)); at = 0xFFFE; t = self.edge(start + 3)
+        self.p.run(3 * (start + 3) + 1); at = 0xFFFE; t = self.edge(start + 3)
         if t is not None: at = 0xFFFA; self.served = t
         return self.m[at] + 256 * self.m[at + 1]
 
@@ -86,5 +86,5 @@ class NES:
         for at, v in writes.items(): m[at] = v
         self.regs = list(after[:6]); self.now += length
         if name == 'BRK': self.regs[0] = self.vector(start)
-        else: self.p.run(3 * looks[-1]); self.take = any(self.edge(c) is not None for c in looks)
+        else: self.p.run(3 * looks[-1] + 1); self.take = any(self.edge(c) is not None for c in looks)
         self.now += stall

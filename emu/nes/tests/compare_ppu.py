@@ -11,7 +11,7 @@ FRAME = 341 * 262
 
 def accesses(rnd, s, start, end):
     """(time, register, byte or None for a read). Three kinds of cases: quiet, changes by line, and wild."""
-    out = []; kind = rnd.choice(('quiet', 'lines', 'wild', 'wild', 'toggle', 'poll', 'poll'))
+    out = []; kind = rnd.choice(('quiet', 'lines', 'wild', 'wild', 'toggle', 'poll', 'poll', 'offset'))
     on = lambda: rnd.choice((0x1E, 0x1E, 0x18, 0x1A, 0x1C, 0x0A, 0x14, 0x1F, 0x00))
     def one(t):
         r = rnd.random()
@@ -38,11 +38,19 @@ def accesses(rnd, s, start, end):
     elif kind == 'toggle':        # the picture off and on inside tiles
         for _ in range(300): t = rnd.randrange(start, end); out.extend([(t, 1, 0), (t + rnd.randrange(1, 40), 1, on() | 8)])
         for _ in range(60): one(rnd.randrange(start, end))
+    elif kind == 'offset':        # the sprite search starts between sprites and finds many; OAMADDR is 0 again before it ends
+        top = rnd.randrange(200); s['oam'] = bytes(rnd.choice((240, 250)) if i % 4 == 0 else top + rnd.randrange(8) & (0xE3 if i % 4 == 2 else 255) for i in range(256))
+        for line in range(start // 341, end // 341):
+            t = line * 341
+            if rnd.random() < .5: out += [(t + rnd.randrange(30, 66), 3, rnd.choice((1, 2, 3, rnd.randrange(256)))), (t + rnd.randrange(66, 120), 3, 0), (t + rnd.randrange(120, 340), 2, None)]
     edges = (0, 1, 2, 8, 9, 255, 256, 257, 258, 279, 280, 281, 303, 304, 305, 306, 320, 321, 322, 328, 329, 336, 337, 339, 340)
     if kind != 'quiet':           # where something starts or ends
         for _ in range(30): one(FRAME * rnd.randrange(1, 4) + 341 * rnd.choice((-1, -1, 0, rnd.randrange(240))) + rnd.choice(edges))
         out[:] = [a for a in out if start <= a[0] < end]
-    for _ in range(10): out.append((241 * 341 + FRAME * rnd.randrange(1, 3) + rnd.randrange(-3, 6), 2, None))
+    if rnd.random() < .6:         # status reads around the start of vblank
+        for _ in range(10): out.append((241 * 341 + FRAME * rnd.randrange(1, 3) + rnd.randrange(-3, 6), 2, None))
+    else:                         # no read clears the flag, and the NMI is switched on just when it goes
+        t = 261 * 341 + FRAME * 2; out = [a for a in out if not t - 7000 < a[0] < t + 30] + [(t - 30, 0, 0), (t + rnd.randrange(-2, 4), 0, 128)]
     return kind, sorted(out, key=lambda a: a[0])
 
 
@@ -51,7 +59,7 @@ def case(job):
     p = PPU(s['chr'], s['mirror'], ram); p.vram[:] = s['vram']; p.oam[:] = s['oam']; start = 245 * 341; end = start + 2 * FRAME + 250 * 341
     setup = [(start, 2, None), (start, 6, 0x3F), (start, 6, 0)] + [(start, 7, b) for b in s['palette']]
     setup += [(start, 0, s['ctrl'] | rnd.choice((0, 128))), (start, 5, s['sx']), (start, 5, s['sy']), (start, 1, s['mask'])]
-    kind, list_ = accesses(rnd, s, start + 1, end); lines, reads = [], []
+    kind, list_ = accesses(rnd, s, start + 1, end); p.oam[:] = s['oam']; lines, reads = [], []
     for t, reg, b in setup + list_:
         p.run(t)
         if b is None: reads.append(p.cpu_read(reg)); lines.append(f'{t} {reg} R')
