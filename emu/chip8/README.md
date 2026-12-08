@@ -192,9 +192,11 @@ termination, standalone steps, both fonts and all six profile settings.
 
 With a nonexistent ROM, default, `ViP` and `ChIp48` each failed at OPEN-FILE
 before the window loop (status 1); an invalid profile printed usage (status 0).
-Interactive input/window, real-time pacing, audible PCM, UTIME seeding during
-CH8-RUN, and Ctrl+C cleanup were not exercised. The audio-free build was not
-available for testing; its branch uses conditional definitions.
+On Linux (2026-12-08, a virtual X11 display with real key events, sound captured
+to a file) these were checked, with a normal build and one made with
+`-Daudio=false`: the window, all 16 keys, F5, Esc, the close button, Ctrl+C
+(the terminal is restored), 60 Hz timers in every profile, half a second of
+440 Hz for ST=30, a new random seed at each start, and the paddle of PONG.
 
 ## References
 
@@ -279,7 +281,8 @@ Sources: `docs/WORD_REFERENCE.ja.md`, entries `GAMEPAD-HAT`, `GAMEPAD-HATS`,
 The six shipped ROM direction meanings require gameplay confirmation.
 Tests cover host-free state conversion, parsing, accumulation/precedence,
 aliases, edges, axis startup and fixed-value diagnostic formatting.
-Physical pad operation and the diagnostic wait loop have not been exercised.
+The diagnostic loop ends by a key and after 30 seconds (Linux, no pad connected).
+Operation with a physical pad is not checked, by the owner's decision.
 
 Diagnostic examples: `mapped=0 directions=- buttons=-` and
 `mapped=0 directions=up,left buttons=0,9`. Empty fields use `-`; multiple inputs use commas.

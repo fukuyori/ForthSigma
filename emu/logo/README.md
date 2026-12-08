@@ -188,5 +188,22 @@ with status 1 if any assertion fails. The LOGO tests also check emitted-text
 replay, diagnostics, repeated cleanup, file/image capacity, and all six examples.
 The frozen 7.4 translation and its differences from the illustrative text are
 documented in [the implementation report](docs/IMPLEMENTATION-1477.md).
-Window interaction, fonts other than the initial ASCII font, and rendered
-Japanese glyphs have not been visually verified.
+The window was checked by the owner on Windows, and on Linux on a virtual X11
+display with real key events (2026-12-08), from source and as a saved executable:
+all six examples show the same pixels as the canvas, also after resizing; Esc,
+the close button and Ctrl+C end the program while drawing and while waiting;
+`SETSPEED`; `--emit-forth`, also to a full disk and to places that cannot be written.
+A recursive function that is not a tail call returned the right sum at a depth of
+2000; at 5000 the program stopped with error -5 (return stack overflow).
+
+## Labels in Japanese
+
+The built-in font has only ASCII characters: others are drawn as `?`. Choose a font
+before the LOGO program starts. On Linux, for example:
+
+```sh
+zig-out/bin/sigma -e 'REQUIRE-GRAPHICS ALSO GRAPHICS S" Noto Sans CJK JP" 32 SYSTEM-FONT PREVIOUS' emu/logo/logo.fs program.lg
+```
+
+`LOAD-FONT` with a BDF file works the same way. A saved executable starts with the
+built-in font.

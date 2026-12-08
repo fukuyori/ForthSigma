@@ -154,7 +154,14 @@ class OwnedXvfb:
         try:
             if not select.select([reading], [], [], 5)[0]:
                 raise TimeoutError('private Xvfb startup')
-            value = os.read(reading, 128).strip()
+            # Xvfb writes the newline separately, and ends if the pipe is closed before that.
+            value = os.read(reading, 128)
+            while value and not value.endswith(b'\n') and select.select([reading], [], [], 5)[0]:
+                more = os.read(reading, 128)
+                if not more:
+                    break
+                value += more
+            value = value.strip()
             assert value.isdigit() and self.process.poll() is None, 'private Xvfb failed before ready'
             actual = int(value)
             if self.number is None:

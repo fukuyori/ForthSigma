@@ -179,4 +179,20 @@ zig-out/bin/sigma.exe emu/logo/test-logo.fs
 LOGO の検査では、生成コードの再評価、診断、反復実行後の回収、ファイル・画像の
 使用可能枠数、6例の正常終了も確認します。7.4節の生成結果と例示コードとの差は
 [実装報告](docs/IMPLEMENTATION-1477.md) に記録しています。
-実際の窓操作、初期 ASCII フォント以外の表示、日本語の字形は目視確認していません。
+窓は、Windows では利用者が、Linux では仮想の X11 画面に本物のキーイベントを送って
+確かめました（2026-12-08、ソースからの起動と保存した実行ファイル）。6例とも窓の画素が
+キャンバスと同じで、大きさを変えても残ります。描画中と待ち受け中の Esc・閉じるボタン・
+Ctrl+C、`SETSPEED`、`--emit-forth`（ディスク満杯、書けない場所も）も確かめました。
+末尾でない再帰は、深さ2000で正しい値を返し、5000では -5（戻りスタックあふれ）で止まります。
+
+## 日本語の LABEL
+
+組み込みのフォントは ASCII だけなので、日本語は `?` になります。LOGO のプログラムを
+始める前にフォントを選んでください。Linux の例：
+
+```sh
+zig-out/bin/sigma -e 'REQUIRE-GRAPHICS ALSO GRAPHICS S" Noto Sans CJK JP" 32 SYSTEM-FONT PREVIOUS' emu/logo/logo.fs program.lg
+```
+
+BDF ファイルを読む `LOAD-FONT` も同じように使えます。保存した実行ファイルは、組み込みの
+フォントで始まります。
