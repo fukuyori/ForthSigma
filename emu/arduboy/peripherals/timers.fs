@@ -47,7 +47,9 @@ VARIABLE AB@TIMER-GPIO-XT
 : AB@TIMER-COM { t ch -- com }
  t 3 = IF ch 2 = IF 194 AB@TIMER-V 2 RSHIFT 3 AND EXIT THEN
  ch 0= IF AB@TIMER-COMPLEMENT? IF 2 EXIT THEN THEN THEN
- t 0 AB@TIMER-C AB@TIMER-V 6 ch 2 * - RSHIFT 3 AND ;
+ t 0 AB@TIMER-C AB@TIMER-V 6 ch 2 * - RSHIFT 3 AND
+ \ Timer1/3 PWM with COM=01 (Tables 14-2, 14-3): B and C are disconnected, and A too in the modes below 8 (1738).
+ DUP 1 = t 1 = t 2 = OR AND IF t AB@TIMER-PWM? ch 0<> t AB@TIMER-MODE 8 < OR AND IF DROP 0 THEN THEN ;
 : AB@TIMER-INVERT? { t ch -- flag }
  \ PWM4X (datasheet 15.12.2) inverts both outputs of a Timer4 PWM channel.
  t 3 = IF 193 AB@TIMER-V 128 AND 0<> t ch AB@TIMER-CHANNEL-PWM? AND ELSE FALSE THEN ;
