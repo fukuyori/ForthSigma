@@ -54,6 +54,8 @@ Saves are written beside the game, under its name. For `game.hex`,
   the game changed something. F5 does not write them.
 - If the emulator stops with an error, the latest data is not saved and a
   warning says so. The older save stays.
+- Some games save only at certain places or moments. If a game starts anew, see
+  how that game saves.
 - When you rename or move a game, do the same with its saves.
 - Games of the same name in one folder, such as `game.hex` and `game.zip`,
   share their saves.
@@ -126,10 +128,12 @@ zig-out/bin/sigma emu/arduboy/arduboy.fs -e 'ALSO ARDUBOY 6 AB-SCALE ! TRUE AB-M
   message beginning with `ARDUBOY error`. This does not mean that the game file
   is broken.
 
-Ordinary games have been played on Linux and Windows. FX games and opening
-`.arduboy` and ZIP files have been checked only on Linux, and real FX games and
-`.arduboy` packages only without a window and sound. Not checked yet: a real FX
-game writing its save, and the window, keys, and sound on a Mac.
+Ordinary games have been played on Linux and Windows. Five FX games and two
+other `.arduboy` packages ran for 30 seconds of game time without a window, with
+the same results on both. One of them, an FX game in an `.arduboy` package, was
+also played with the window, keys, and sound on Windows. What it saved
+was read again at the next start. Not checked yet: the window, keys, and sound
+on a Mac.
 
 ## More
 
