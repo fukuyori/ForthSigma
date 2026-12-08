@@ -1,0 +1,25 @@
+\ Speed of the ARM7 prototype with load.c, compiled to ARM and to Thumb; code and data without wait states.
+\ sigma experiments/cpu/arm7-load.fs -e "10 ARM7-TIMES BYE"      ten seconds at 16.78 MHz
+INCLUDE experiments/cpu/arm7.fs
+ALSO ARM7 DEFINITIONS DECIMAL
+INCLUDE experiments/cpu/load-code.fs
+CREATE FAST-RAM 32768 ALLOT CREATE WORK-RAM 262144 ALLOT
+32 20 * CONSTANT THINGS# THINGS# 4096 + 1280 + CONSTANT RANDOM-AT RANDOM-AT 12 + 256 + CONSTANT STATE#
+: ARM-INIT ( code u thumb -- )
+ DUP THUMB ! >R FAST-RAM 32768 ERASE WORK-RAM 262144 ERASE FAST-RAM SWAP MOVE
+ FAST-RAM 32767 1 3 PLACE! WORK-RAM 262143 1 2 PLACE! REGS 16 CELLS ERASE $02000000 REGS ! $03007F00 REGS 13 CELLS + !
+ 2048 0 DO I 7919 * 4 RSHIFT 5 MOD 0= 1 AND WORK-RAM THINGS# + I 2* + W! LOOP 12345 WORK-RAM RANDOM-AT + L!
+ 32 0 DO WORK-RAM I 20 * + I 3000 * OVER L! I 1500 * OVER 4 + L! I 17 * 200 - OVER 8 + L! I 3 AND OVER 16 + C! I 5 * OVER 17 + C! I SWAP 18 + W! LOOP
+ 0 F.C ! 0 F.NZ ! 0 F.VD ! $03000000 JUMP R> DROP 0 CYCLES ! ;
+: ROUNDS@ ( -- n ) WORK-RAM RANDOM-AT + 4 + L@ ;
+: STATE-HASH ( -- u ) 2166136261 STATE# 0 DO WORK-RAM I + C@ XOR 16777619 * M32 LOOP ;
+: TO-ROUND ( n -- ) BEGIN ROUNDS@ OVER < WHILE CYCLES @ 1+ RUN REPEAT DROP ; \ one instruction at a time
+VARIABLE COUNTED
+: COUNT-TO ( cycle -- ) 0 COUNTED ! BEGIN CYCLES @ OVER < WHILE CYCLES @ 1+ RUN 1 COUNTED +! REPEAT DROP ;
+: LOAD-TIME ( seconds code u thumb name u2 -- )
+ 2>R 2 PICK 2 PICK 2 PICK ARM-INIT 3 PICK 16777216 * COUNT-TO COUNTED @ >R ARM-INIT R> 2R> TYPE ( seconds instructions )
+ ."  instructions " DUP . SWAP
+ DUP 16777216 * UTIME 2>R RUN UTIME 2R> D- D>S ( instructions seconds us )
+ ." us " DUP . ." million instructions/s " ROT 10 * OVER / 0 <# # [CHAR] . HOLD #S #> TYPE ."  share of real time " SWAP 10000 * / . ." % rounds " ROUNDS@ . ." hash " STATE-HASH . CR ;
+: ARM7-TIMES ( seconds -- ) DUP ARM-CODE ARM-CODE# 0 S" ARM" LOAD-TIME THUMB-CODE THUMB-CODE# 1 S" Thumb" LOAD-TIME ;
+PREVIOUS DEFINITIONS ALSO ARM7
