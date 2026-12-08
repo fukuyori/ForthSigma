@@ -38,16 +38,16 @@ Pages 0 and 1 (zero page and stack) are always the first 512 bytes of `RAM`.
 
 ## Speed
 
-2026-12-08, a build with the settings of the 0.14.0 release, i7-8700K. The time for 20 seconds of the NES CPU (1.789773 MHz) as a share of 20 seconds, median of five runs. All but `mix` include 60 NMIs a second. **Picture and sound are not included.**
+2026-12-08, a build with the settings of the 0.14.0 release (on the Ryzen the released 0.14.0; CPU use just before and after was about 20%). The time for 20 seconds of the NES CPU (1.789773 MHz) as a share of 20 seconds, median of five runs. All but `mix` include 60 NMIs a second. **Picture and sound are not included.**
 
-| Load | Share of real time |
-|---|---:|
-| arithmetic, subroutine, branches (`mix`) | 5.5% |
-| memory copy (`copy`) | 5.2% |
-| random branches (`branch`) | 6.1% |
-| waiting on an I/O register (`wait`) | 7.6% |
+| Load | i7-8700K (Linux) | Ryzen 7 7700 (Windows 11) |
+|---|---:|---:|
+| arithmetic, subroutine, branches (`mix`) | 5.5% | 4.1% |
+| memory copy (`copy`) | 5.2% | 3.9% |
+| random branches (`branch`) | 6.1% | 4.8% |
+| waiting on an I/O register (`wait`) | 7.6% | 6.2% |
 
-The goal was one third. `mix` runs about 9 million instructions a second. The CPU uses about 7,900 of the 65,535 operations of Sigma's code area.
+The goal was one third. On the i7 `mix` runs about 9 million instructions a second. The CPU uses about 7,900 of the 65,535 operations of Sigma's code area.
 
 ## Tests
 
