@@ -13,7 +13,7 @@
   - 組込み語が増えたので、以前に `SAVE` した画像は作り直す。
 - **`.arduboy` と ZIP（1696）**：`emu/arduboy/archive.fs`。FX のデータも ZIP から読む。記録は `IMPLEMENTATION-1489.md`。手元の536本で、広げて読んだ結果と同じ。本物の `.arduboy` は `emu/roms/Arduboy/`（利用者が用意、Git 管理外）。完了（利用者の確認、2026-12-08）。
 - **LED（1697）**：表示しない（利用者の決定、2026-12-08）。完了。
-- **説明書（1698）とまとめ（1699）**：`emu/arduboy/README.md`・`README.ja.md`、`IMPLEMENTATION-1489.md` の終わり。完了。
+- **説明書（1698）とまとめ（1699）**：`docs/emu/arduboy/README.md`・`README.ja.md`、`IMPLEMENTATION-1489.md` の終わり。完了。
 - **速い実行体は `.work/arduboy/sigma-fast/bin/sigma`**（`zig build -Doptimize=ReleaseFast -Dcpu=native --prefix .work/arduboy/sigma-fast`）。下の節の `sigma-u8-native` は古く、ZIP の語がないので使わない。
 - **FX（1695）**：1700〜1703 は Linux で済み（`5c1c9bd`）。手元の4本が動く。速さは実機の12〜21%（窓なし）。Windows、窓と音、実際のゲームが FX のセーブを書いて読むことも 1710 で確かめた。Windows の確認を 1710 に分け、1700〜1703・1695・1489 は完了にした（2026-12-08）。
 - Windows の試験は、2026-12-08 の利用者の指示で始めてよい（1710）。下の節の「指示があるまで頼まない」は終わった。
@@ -29,7 +29,7 @@
 2. **1745 高速化の本番は完了**：`emu/arduboy/fast.fs`、仕様は SPECIFICATION.md 4.4、記録は `IMPLEMENTATION-1488.md` の終わり。1943 は Windows（Ryzen 7 7700）で 54→129%、Linux（i7-8700K）で 31→67%。試験は `run-fast.fs` が加わって4つ。
 3. **機械語（1559・1564・1576・1577・1599）は、行わずに閉じた**（利用者の決定、2026-12-08）。理由と再開の条件は DECISIONS.md の終わり。下の古い節にある「次は 1573」などは無効。
 4. **1561（CPU エミュレーターの共通の仕組みの設計）は削除した**（利用者の決定、2026-12-08。計画はあらためて作る。指示があるまで登録しない）。前の備考の控えは `.work/1561/note-before-removal.txt`。ForthSigma の開いている子タスクはない。
-5. **0.14.0 のリリースの準備（1752）**（利用者の指示、2026-12-08）：版番号 0.14.0 は利用者の指定。説明書の更新は済み（`check-docs.py` は findings: 0）。**全部入りの ZIP と Windows のインストーラーに、エミュレーター3つを `include/emu` として入れる**（利用者の決定）。中身の一覧は `scripts/emu-files.txt`、インストーラーは同じものを `installer/sigma.iss` に書く。Linux の ZIP は、別のフォルダーから3つとも窓で動くことを確かめた（`.work/1752/zip-play.py`）。macOS の PKG には、前から `include` が入っていない。大きさと速さの測定は `SIZE_SPEED_MEASUREMENT.md` と README。`a2a2b66` の CI（手動起動 48022672182）は4つの OS の試験に合格。**配布物は利用者が Windows で `-Sign` 付きで作る。Claude は署名なしの試作も作らない**（Windows 機の CLAUDE.md の決まり）。残り：README を直した後の ZIP とインストーラーを利用者が作り、確かめる（1757）、公開（1758、タグの push の直前に利用者に伺う）。EXECUTE は Linux で v0.13.0 より2〜3割遅い（原因は未調査）。
+5. **0.14.0 のリリースの準備（1752）**（利用者の指示、2026-12-08）：版番号 0.14.0 は利用者の指定。説明書の更新は済み（`check-docs.py` は findings: 0）。**全部入りの ZIP と Windows のインストーラーに、エミュレーター3つを `include/emu` として入れる**（利用者の決定）。中身の一覧は `scripts/emu-files.txt`、インストーラーは同じものを `installer/sigma.iss` に書く。Linux の ZIP は、別のフォルダーから3つとも窓で動くことを確かめた（`.work/1752/zip-play.py`）。macOS の PKG には、前から `include` が入っていない。大きさと速さの測定は `SIZE_SPEED_MEASUREMENT.md` と README。`a2a2b66` の CI（手動起動 48022672182）は4つの OS の試験に合格。**配布物は利用者が Windows で `-Sign` 付きで作る。Claude は署名なしの試作も作らない**（Windows 機の CLAUDE.md の決まり）。**エミュレーターの文書を `docs/emu/` に移した。`docs/` は梱包しない**（利用者の指示）ので、配布物の文書はルートの `README.md` だけ。`USER_MANUAL.md` もインストーラーと PKG から外した。タグ `v0.14.0`（`354dc26`）はその前のもので、公開用の CI 48028885470 は公開前に止めた（リリースは未公開）。残り：タグの付け直し（利用者に伺う）、8つの配布物を利用者が作り直し、確かめる（1757）、公開（1758、タグの push の直前に利用者に伺う）。EXECUTE は Linux で v0.13.0 より2〜3割遅い（原因は未調査）。
 
 ### 進め方（利用者の指示）
 
@@ -49,7 +49,7 @@
 - 1487（互換性）、1488（セーブ・窓・音・起動・速さ・Windows の確認）、1490（Rust 版との比較）は完了。
 - 利用者が Windows で画面・キー・音・セーブを確かめた：すべて動いた。1943 は遅い。
 - 速さ（窓なし、実機 = 100%）：i7-8700K で 11〜67%、Ryzen 7 7700 で 22〜120%（3本が 100% 以上）、Apple M5 は 1943 だけで 81%。低速を受け入れるのは 2026-11-28 の決定。
-- 記録：`emu/arduboy/docs/` の `IMPLEMENTATION-1487.md`・`IMPLEMENTATION-1488.md`・`IMPLEMENTATION-1490.md`。
+- 記録：`docs/emu/arduboy/` の `IMPLEMENTATION-1487.md`・`IMPLEMENTATION-1488.md`・`IMPLEMENTATION-1490.md`。
 - 試験は3つとも流す（先に `run.fs`）：`tests/run.fs` passed 75764086、`tests/run-devices.fs` passed 5050900、`tests/run-host.fs` passed 133280、どれも failed 0。普通の build では `--no-native-code` を付けても同じ VM なので、1回でよい。
 - 窓の通し確認（Linux、Xvfb）：`tools/check-play.py`。速さ：`tools/run-play-bench.py`。arduboy-long の中央値は約1.29秒、基準の行は `BENCH-STATE 4729 583833198 189038 1023269999`。
 
@@ -77,7 +77,7 @@
 - main の最新は 1487 の Timer4 の対応の `f2ac93b`（この引き継ぎの commit を除く）。作業ツリーは .work 以外きれい。
 - 1614 と親の 1491（本体の実行の速さの見直し）は完了にした。今は 1487（実際のゲーム ROM での互換性の確認と、足りない部分の実装、親 1480）を進めている。進み具合40%。何も実行中ではない。
 - ROM は `emu/roms/`（Git 管理外）にあり、この Linux の機械にもある。ROM はコミットしない。ライセンス不明の ROM は記録にゲーム名と出典だけを書く。
-- 詳しい記録は `emu/arduboy/docs/IMPLEMENTATION-1487.md` の「2026-12-05 Linux での全件調査と Timer4 の対応」。
+- 詳しい記録は `docs/emu/arduboy/IMPLEMENTATION-1487.md` の「2026-12-05 Linux での全件調査と Timer4 の対応」。
 
 ### 1487 でわかったこと・したこと（2026-12-05）
 

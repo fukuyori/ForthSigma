@@ -151,5 +151,5 @@ The window, keys, and sound on a Mac have not been checked.
 
 ## More
 
-- [Specification](https://github.com/fukuyori/ForthSigma/blob/main/emu/arduboy/docs/SPECIFICATION.md) and the records in `docs/` (in Japanese)
-- [Sources and notices](CREDITS.md) (in Japanese), [license of the Rust emulator used as a reference](LICENSE-MIT-RUST.txt)
+- [Specification](https://github.com/fukuyori/ForthSigma/blob/main/docs/emu/arduboy/SPECIFICATION.md) and the records in `docs/emu/arduboy/` (in Japanese)
+- [Sources and notices](CREDITS.md) (in Japanese), [license of the Rust emulator used as a reference](../../../emu/arduboy/LICENSE-MIT-RUST.txt)

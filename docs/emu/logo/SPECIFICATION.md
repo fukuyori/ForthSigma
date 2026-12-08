@@ -25,8 +25,8 @@ UCBLogo の動作を確認したという意味ではない。
 | `emu/logo/test-turtle.fs` | 窓なしの状態・画素検査 |
 | `emu/logo/test-logo.fs` | 窓なしの翻訳・実行・エラー・後始末の検査 |
 | `emu/logo/examples/*.lg` | 自作の LOGO プログラム |
-| `emu/logo/README.md`、`emu/logo/README.ja.md` | 英語と日本語の利用説明、保存実行体の作り方 |
-| `emu/logo/docs/SPECIFICATION.md` | この仕様 |
+| `docs/emu/logo/README.md`、`docs/emu/logo/README.ja.md` | 英語と日本語の利用説明、保存実行体の作り方 |
+| `docs/emu/logo/SPECIFICATION.md` | この仕様 |
 
 このタスクで作成する成果物は本仕様だけである。
 上表の実装・検査・README は後続タスクで作成する。
@@ -575,7 +575,7 @@ BOX 3
 環境保存とマーカー作成を済ませた後、次の本体を生成する。
 次は、同じ行の位置設定、定数回数の検査、重複する中断検査を省いた代表的な形である。
 実際の出力には、8章の位置設定と9章の中断検査が同じ意味のまま追加され、この例とバイト単位では一致しない。
-実際の出力は `emu/logo/docs/IMPLEMENTATION-1477.md` の7.4節の項に示し、検査はその出力と照合する。
+実際の出力は `docs/emu/logo/IMPLEMENTATION-1477.md` の7.4節の項に示し、検査はその出力と照合する。
 前方宣言の1行だけは7.3節の検索順で評価する。
 
 ```forth
@@ -824,7 +824,7 @@ Forth 専用の検査・保存 API は LOGO の言語機能には加えない。
 - ForthSigma, `src/graphics/graphics.fs`, `LINE`、`TEXT`、画像・コピー・窓・入力・`FRAME` の定義とスタック効果.
 - ForthSigma, `src/graphics/graphics_float.fs`, `X-RANGE`、`Y-RANGE`、`MLINE` と画素への変換.
 - ForthSigma, `emu/chip8/chip8.fs`, 窓のループ、引数消費、入力、中断、`CATCH` による後始末の実装例.
-- ForthSigma, `emu/chip8/docs/SPECIFICATION.md`, 文書の構成と記述形式の参考.
+- ForthSigma, `docs/emu/chip8/SPECIFICATION.md`, 文書の構成と記述形式の参考.
 - Brian Harvey, *UCBLogo User Manual*, https://people.eecs.berkeley.edu/~bh/usermanual . 本タスクではアクセスせず、検討文書2.4節の記録だけを使用した。GPL version 3以降の通知がある。
 - UCBLogo, *Program Logic Manual*, https://github.com/jrincayc/ucblogo-code/blob/master/plm . 本タスクではアクセスせず、検討文書に記録された末尾呼出しの説明だけを使用した。
 

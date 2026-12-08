@@ -144,5 +144,5 @@ Mac での画面・キー・音は、確かめていません。
 
 ## 詳しい資料
 
-- [仕様書](https://github.com/fukuyori/ForthSigma/blob/main/emu/arduboy/docs/SPECIFICATION.md)と、`docs/` の記録
-- [参照元と通知](CREDITS.md)、[参照した Rust 版のライセンス](LICENSE-MIT-RUST.txt)
+- [仕様書](https://github.com/fukuyori/ForthSigma/blob/main/docs/emu/arduboy/SPECIFICATION.md)と、`docs/emu/arduboy/` の記録
+- [参照元と通知](CREDITS.md)、[参照した Rust 版のライセンス](../../../emu/arduboy/LICENSE-MIT-RUST.txt)

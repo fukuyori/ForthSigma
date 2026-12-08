@@ -24,9 +24,9 @@ CHIP-8 は、1978年の COSMAC VIP 用のインタープリターと、1990年�
 | --- | --- |
 | `emu/chip8/chip8.fs` | インタープリター本体 |
 | `emu/chip8/test-chip8.fs` | 自動検査。窓を開かず、音を出さない |
-| `emu/chip8/README.md`、`README.ja.md` | 使い方 |
+| `docs/emu/chip8/README.md`、`README.ja.md` | 使い方 |
 | `emu/roms/c8games/` | 利用者が用意した ROM 23本。拡張子はない |
-| `emu/chip8/docs/SPECIFICATION.md` | この文書 |
+| `docs/emu/chip8/SPECIFICATION.md` | この文書 |
 
 リポジトリの直下から起動する。
 
@@ -422,7 +422,7 @@ zig-out/bin/sigma.exe emu/chip8/test-chip8.fs
 
 - RCA Corporation, *RCA COSMAC VIP CDP18S711 Instruction Manual*, VIP-311, RCA Solid State Division, 1978. 第III章 "CHIP-8 Language Programming"、付録C "CHIP-8 Interpreter".
 - Cowgod, "Cowgod's Chip-8 Technical Reference v1.0". http://devernay.free.fr/hacks/chip8/C8TECH10.HTM
-- Matthew Mikolay, "CHIP‐8 Technical Reference," mattmikolay/chip-8 wiki. https://github.com/mattmikolay/chip-8/wiki/CHIP%E2%80%908-Technical-Reference (ライセンスは CC BY-SA 4.0。写しが `emu/chip8/docs/CHIP‐8 Technical Reference.md` にある)
+- Matthew Mikolay, "CHIP‐8 Technical Reference," mattmikolay/chip-8 wiki. https://github.com/mattmikolay/chip-8/wiki/CHIP%E2%80%908-Technical-Reference (ライセンスは CC BY-SA 4.0。写しが `docs/emu/chip8/CHIP‐8 Technical Reference.md` にある)
 - Matthew Mikolay, "Mastering CHIP-8," mattmikolay/chip-8 wiki. https://github.com/mattmikolay/chip-8/wiki/Mastering-CHIP%E2%80%908 (ライセンスは CC BY-NC-ND 3.0)
 - Laurence Muller, "How to write an emulator (CHIP-8 interpreter)," Multigesture.net, 2011-03-25. http://www.multigesture.net/articles/how-to-write-an-emulator-chip-8-interpreter/ (ライセンスの記載なし)
 - Erik Bryntse, "SUPER-CHIP v1.1 (now with scrolling)", comp.sys.handhelds, 1991-05-28. (CHIP-48 の命令表を転載している。CHIP-48 の著作権表示は Andreas Gustafsson, 1990)

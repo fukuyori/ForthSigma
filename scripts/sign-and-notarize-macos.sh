@@ -235,7 +235,7 @@ for this_variant in $VARIANTS; do
     PKG_ROOT=$(mktemp -d "${TMPDIR:-/tmp}/sigma-pkgroot.XXXXXX")
     mkdir -p "$PKG_ROOT/usr/local/bin" "$PKG_ROOT/usr/local/share/doc/$COMMAND"
     cp -X "$BINARY" "$PKG_ROOT/usr/local/bin/$COMMAND"
-    cp -X LICENSE THIRD_PARTY_NOTICES.md README.md docs/USER_MANUAL.md \
+    cp -X LICENSE THIRD_PARTY_NOTICES.md README.md \
         "$PKG_ROOT/usr/local/share/doc/$COMMAND/"
     chmod 755 "$PKG_ROOT/usr/local/bin/$COMMAND"
     chmod 644 "$PKG_ROOT/usr/local/share/doc/$COMMAND/"*

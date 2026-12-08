@@ -9,7 +9,7 @@
 - 作成: `emu/logo/logo.fs`、`emu/logo/test-logo.fs`。
 - 作成: `emu/logo/examples/` の `square.lg`、`spiral.lg`、`branches.lg`、
   `colours.lg`、`edges.lg`、`values.lg`。すべて本タスクで作成した例。
-- 作成: `emu/logo/README.md`、`emu/logo/README.ja.md`、本報告。
+- 作成: `docs/emu/logo/README.md`、`docs/emu/logo/README.ja.md`、本報告。
 - 変更: `emu/logo/turtle.fs` の `TT@RUN-BODY` から `DISPLAY-WINDOW` を除去。
   `SHOW` に表示先の選択を任せる。改行は LF にそろえた。
 - `test-turtle.fs` は変更していない。

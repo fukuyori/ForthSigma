@@ -10,12 +10,13 @@ This release also holds the changes of 0.13.1, which was not released by itself.
 
 - An Arduboy emulator written in Forth (`emu/arduboy`): Arduboy and Arduboy FX games from `.hex`, `.arduboy`, and `.zip` files, with a window, keys, sound, and saves. `emu/arduboy/build-app.fs` makes a stand-alone player. Often executed instruction sequences are turned into Forth words while a game runs. Many games still run slower than on the device; see its README for speeds and limits.
 - A CHIP-8 interpreter (`emu/chip8`) and a LOGO with turtle graphics (`emu/logo`), written in Forth.
-- The full ZIPs and the full Windows installer hold these three programs in `include/emu`, so `sigma emu/arduboy/arduboy.fs game.hex` works from any directory. No games are included.
+- The full ZIPs and the full Windows installer hold these three programs in `include/emu`, so `sigma emu/arduboy/arduboy.fs game.hex` works from any directory. No games are included. Their manuals are in `docs/emu` on GitHub.
 - Words in EXTENSION that read and make ZIP files: `ZIP-OPEN`, `ZIP-COUNT`, `ZIP-NAME`, `ZIP-SIZE`, `ZIP-FIND`, `ZIP-READ`, `ZIP-CREATE`, `ZIP-ADD`, and `ZIP-CLOSE`, with the errors `ZIP-E-FORMAT`, `ZIP-E-UNSUPPORTED`, `ZIP-E-DATA`, `ZIP-E-LIMIT`, and `ZIP-E-NAME` (-320 to -324). ZIP64 and encryption are not supported. Builds without files leave the nine words out.
 - `CRC32`, `INFLATE`, and `DEFLATE` in EXTENSION, for data in memory. The added built-in words change the dictionary ABI; recreate older saved images.
 
 ### Changed
 
+- README.md is the only manual in the packages: the Windows installers and the macOS packages no longer hold USER_MANUAL.md, which is read on GitHub like the other manuals.
 - Programs run in the fast operation loop by default (`-Dfast-loop` now defaults to on); `--no-fast-loop` runs the existing loop.
 - Reading and writing variables, `VALUE`s, and local variables, `CASE`, float and character locals, and calls take fewer operations or less time each. The 18 small kernels of `scripts/benchmark-runtime.py` run 2.1 times (Windows) and 1.8 times (Linux under WSL2) as fast as with 0.13.0 on average on a Ryzen 7 7700, and 1.7 times on a Core i7-8700K (Linux). `EXECUTE` is slower on Linux, by 23% and 27%.
 

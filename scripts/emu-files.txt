@@ -1,15 +1,8 @@
 emu/arduboy/*.fs
 emu/arduboy/peripherals/*.fs
-emu/arduboy/README.md
-emu/arduboy/README.ja.md
-emu/arduboy/CREDITS.md
 emu/arduboy/LICENSE-MIT-RUST.txt
 emu/chip8/chip8.fs
 emu/chip8/pads.txt
-emu/chip8/README.md
-emu/chip8/README.ja.md
 emu/logo/logo.fs
 emu/logo/turtle.fs
 emu/logo/examples/*.lg
-emu/logo/README.md
-emu/logo/README.ja.md

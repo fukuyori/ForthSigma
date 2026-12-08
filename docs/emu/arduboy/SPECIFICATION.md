@@ -9,7 +9,7 @@ ForthSigma の全機能版上で動く外部 Forth スクリプトを `emu/ardub
 
 エミュレータは外部の Forth スクリプトだけで作り、Sigma 本体へ CPU コアなどを追加しない（2026-11-19の決定、2026-11-28に利用者が再確認）。実時間に届かない場合は、仮想時間を保ったまま実機より遅く動くことを受け入れる。実時間到達・全ゲーム互換・電気的挙動の再現を保証する文書ではない。
 
-構成・公開入口・診断・仕様選択の書き方は `emu/logo/docs/SPECIFICATION.md`、状態・窓なし検査・入力・PCM の分離は `emu/chip8/docs/SPECIFICATION.md` と両実装に合わせる。CHIP-8 の `CH8-` 接頭辞と LOGO の専用語彙・予約接頭辞を参考にする。
+構成・公開入口・診断・仕様選択の書き方は `docs/emu/logo/SPECIFICATION.md`、状態・窓なし検査・入力・PCM の分離は `docs/emu/chip8/SPECIFICATION.md` と両実装に合わせる。CHIP-8 の `CH8-` 接頭辞と LOGO の専用語彙・予約接頭辞を参考にする。
 
 読取り専用の参考実装は `D:/home/source/rust/arduboy-emu` の `crates/core/src/{opcodes,cpu,memory,lib,hex,display}.rs` と `peripherals/*.rs` である。本タスクでは実行していない。Rust 版の多機種対応、未対応アクセスの無視、端子別stereoを要件にはしない。Sigma 語の根拠は `docs/WORD_REFERENCE.md` と `docs/USER_MANUAL.md` である。実装の成功と設計上の規則を区別する。
 
@@ -38,7 +38,7 @@ ForthSigma の全機能版上で動く外部 Forth スクリプトを `emu/ardub
 | `arduboy.fs` | 全体読込み、公開API、引数、AB-MAIN | `AB@MAIN-` |
 | `tests/run.fs`、`tests/test-*.fs` | 窓なし検査 | `AB@TEST-` |
 | `tests/roms/` | 自作ROMの手組みデータ・期待値・AVRソース | — |
-| `bench/`、`docs/` | 有界測定、仕様・根拠・結果 | — |
+| `bench/`、リポジトリの `docs/emu/arduboy/` | 有界測定、仕様・根拠・結果 | — |
 | `README.md`、`README.ja.md` | 利用手順、後段の保存アプリ作成方法 | — |
 | `CREDITS.md`、`LICENSE-MIT-RUST.txt` | 移植元・変更箇所とMIT全文 | — |
 

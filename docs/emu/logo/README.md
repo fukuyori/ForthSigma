@@ -2,7 +2,7 @@
 
 A LOGO subset translated to Forth and executed by ForthSigma. Run commands from
 the repository root, using the existing full Sigma executable. The language and
-pixel rules are in [SPECIFICATION.md](https://github.com/fukuyori/ForthSigma/blob/main/emu/logo/docs/SPECIFICATION.md).
+pixel rules are in [SPECIFICATION.md](https://github.com/fukuyori/ForthSigma/blob/main/docs/emu/logo/SPECIFICATION.md).
 
 ## Running
 
@@ -192,7 +192,7 @@ sound, compare complete small canvases with explicit expected pixels, and fail
 with status 1 if any assertion fails. The LOGO tests also check emitted-text
 replay, diagnostics, repeated cleanup, file/image capacity, and all six examples.
 The frozen 7.4 translation and its differences from the illustrative text are
-documented in [the implementation report](https://github.com/fukuyori/ForthSigma/blob/main/emu/logo/docs/IMPLEMENTATION-1477.md).
+documented in [the implementation report](https://github.com/fukuyori/ForthSigma/blob/main/docs/emu/logo/IMPLEMENTATION-1477.md).
 The window was checked by the owner on Windows, and on Linux on a virtual X11
 display with real key events (2026-12-08), from source and as a saved executable:
 all six examples show the same pixels as the canvas, also after resizing; Esc,

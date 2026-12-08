@@ -1,4 +1,4 @@
-\ Version 2 comparison image; field order/width fixed in docs/STATE_FORMAT.md.
+\ Version 2 comparison image; field order/width fixed in docs/emu/arduboy/STATE_FORMAT.md.
 VARIABLE AB@SNAP-POS
 : AB@SNAP-N { value width -- }
  width 0 ?DO value 255 AND AB@SNAP-POS @ C! 1 AB@SNAP-POS +!

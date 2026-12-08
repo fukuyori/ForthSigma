@@ -4,13 +4,13 @@
 
 ## Rust版
 
-参照プロジェクトは利用者の arduboy-emu、読取り元は `D:/home/source/rust/arduboy-emu` である。MIT/Apache-2.0の選択から、本ディレクトリでの翻訳・移植にはMITを選ぶ。
+参照プロジェクトは利用者の arduboy-emu、読取り元は `D:/home/source/rust/arduboy-emu` である。MIT/Apache-2.0の選択から、`emu/arduboy` での翻訳・移植にはMITを選ぶ。
 
 Copyright (c) 2025 arduboy-emu contributors
 
-許諾全文は [LICENSE-MIT-RUST.txt](LICENSE-MIT-RUST.txt) に保存した。
+許諾全文は [LICENSE-MIT-RUST.txt](../../../emu/arduboy/LICENSE-MIT-RUST.txt) に保存した。
 
-今回の成果物は `docs/SPECIFICATION.md` である。opcode分類・mask、CPU状態・演算、busと周辺register、ボタン配線、HEXの対応typeの確認に下表のソースを参照した。Rustのコード本文・依存crate・ゲームROMを取り込んだ実装は今回作成していない。仕様は非対応での停止、厳格なHEX、時刻付きSPI/EEPROM、mono音声、OLEDの表示変換、保存規則を別途定めた。RustのTimer4 vectorと通常実機のスピーカー配線には差があり、一次資料を優先した。
+今回の成果物は `docs/emu/arduboy/SPECIFICATION.md` である。opcode分類・mask、CPU状態・演算、busと周辺register、ボタン配線、HEXの対応typeの確認に下表のソースを参照した。Rustのコード本文・依存crate・ゲームROMを取り込んだ実装は今回作成していない。仕様は非対応での停止、厳格なHEX、時刻付きSPI/EEPROM、mono音声、OLEDの表示変換、保存規則を別途定めた。RustのTimer4 vectorと通常実機のスピーカー配線には差があり、一次資料を優先した。
 
 後続実装がコード・テストを翻訳/移植する場合は、移植先ファイル先頭にも元パス、MIT選択、変更の旨を記し、ここに元→移植先の対応と変更内容を追記する。依存物やROMは個別に権利を確認する。
 

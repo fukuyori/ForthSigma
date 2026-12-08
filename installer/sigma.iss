@@ -62,7 +62,6 @@ Source: "{#PayloadExe}"; DestDir: "{app}"; DestName: "{#ProductExe}"; Flags: ign
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\THIRD_PARTY_NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\docs\USER_MANUAL.md"; DestDir: "{app}\docs"; Flags: ignoreversion
 ; The libraries of include need the graphics, sound and extension words, which the
 ; FORTH 2012 profile leaves out (its ZIP leaves them out too).
 #ifndef Forth2012
@@ -70,19 +69,12 @@ Source: "..\include\*.fs"; DestDir: "{app}\include"; Flags: ignoreversion
 ; The emulators: the same files as scripts\emu-files.txt.
 Source: "..\emu\arduboy\*.fs"; DestDir: "{app}\include\emu\arduboy"; Flags: ignoreversion
 Source: "..\emu\arduboy\peripherals\*.fs"; DestDir: "{app}\include\emu\arduboy\peripherals"; Flags: ignoreversion
-Source: "..\emu\arduboy\README.md"; DestDir: "{app}\include\emu\arduboy"; Flags: ignoreversion
-Source: "..\emu\arduboy\README.ja.md"; DestDir: "{app}\include\emu\arduboy"; Flags: ignoreversion
-Source: "..\emu\arduboy\CREDITS.md"; DestDir: "{app}\include\emu\arduboy"; Flags: ignoreversion
 Source: "..\emu\arduboy\LICENSE-MIT-RUST.txt"; DestDir: "{app}\include\emu\arduboy"; Flags: ignoreversion
 Source: "..\emu\chip8\chip8.fs"; DestDir: "{app}\include\emu\chip8"; Flags: ignoreversion
 Source: "..\emu\chip8\pads.txt"; DestDir: "{app}\include\emu\chip8"; Flags: ignoreversion
-Source: "..\emu\chip8\README.md"; DestDir: "{app}\include\emu\chip8"; Flags: ignoreversion
-Source: "..\emu\chip8\README.ja.md"; DestDir: "{app}\include\emu\chip8"; Flags: ignoreversion
 Source: "..\emu\logo\logo.fs"; DestDir: "{app}\include\emu\logo"; Flags: ignoreversion
 Source: "..\emu\logo\turtle.fs"; DestDir: "{app}\include\emu\logo"; Flags: ignoreversion
 Source: "..\emu\logo\examples\*.lg"; DestDir: "{app}\include\emu\logo\examples"; Flags: ignoreversion
-Source: "..\emu\logo\README.md"; DestDir: "{app}\include\emu\logo"; Flags: ignoreversion
-Source: "..\emu\logo\README.ja.md"; DestDir: "{app}\include\emu\logo"; Flags: ignoreversion
 #endif
 
 [Registry]
