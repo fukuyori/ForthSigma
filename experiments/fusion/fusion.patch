@@ -1,0 +1,516 @@
+diff --color -ruN -x .zig-cache -x zig-out -x zig-pkg src/src/core/decompiler.zig strict/src/core/decompiler.zig
+--- a/src/core/decompiler.zig
++++ b/src/core/decompiler.zig
+@@ -316,7 +316,7 @@
+         },
+         .does => out.text(&.{"DOES>"}),
+         .exit => out.text(&.{"EXIT"}),
+-        .local_frame_cells, .local_cell_store, .local_cell_fetch => unreachable,
++        .local_frame_cells, .local_cell_store, .local_cell_fetch, .literal_add, .literal_sub, .literal_mul, .literal_bit_and, .literal_bit_or, .literal_bit_xor, .literal_lshift, .literal_rshift, .literal_equal, .literal_less, .variable_add, .variable_add_fetch, .variable_add_cfetch, .cells_variable_add, .cells_variable_add_fetch, .add_fetch, .add_cfetch, .dup_branch, .less_branch, .greater_branch, .equal_branch, .not_equal_branch, .zero_equal_branch, .zero_less_branch, .bit_and_branch => unreachable,
+         .local_frame => {},
+         .local_store, .local_fetch, .local_address, .local_execute => {
+             const slot = std.fmt.bufPrint(&offset_text, "L#{d}", .{@divTrunc(op.value & 0xffff_ffff, cell_size)}) catch unreachable;
+diff --color -ruN -x .zig-cache -x zig-out -x zig-pkg src/src/core/defs.zig strict/src/core/defs.zig
+--- a/src/core/defs.zig
++++ b/src/core/defs.zig
+@@ -1483,6 +1483,31 @@
+     local_cell_store,
+     local_cell_fetch,
+     local_frame_cells,
++    literal_add,
++    literal_sub,
++    literal_mul,
++    literal_bit_and,
++    literal_bit_or,
++    literal_bit_xor,
++    literal_lshift,
++    literal_rshift,
++    literal_equal,
++    literal_less,
++    variable_add,
++    variable_add_fetch,
++    variable_add_cfetch,
++    cells_variable_add,
++    cells_variable_add_fetch,
++    add_fetch,
++    add_cfetch,
++    dup_branch,
++    less_branch,
++    greater_branch,
++    equal_branch,
++    not_equal_branch,
++    zero_equal_branch,
++    zero_less_branch,
++    bit_and_branch,
+ };
+ 
+ pub fn isPrimitiveOp(kind: OpKind) bool {
+@@ -1525,12 +1550,73 @@
+ 
+ pub const Op = struct { kind: OpKind, value: Cell = 0 };
+ 
++pub const Fused = struct { first: OpKind, length: usize };
++pub fn fused(kind: OpKind) ?Fused {
++    return switch (kind) {
++        .literal_add, .literal_sub, .literal_mul, .literal_bit_and, .literal_bit_or, .literal_bit_xor, .literal_lshift, .literal_rshift, .literal_equal, .literal_less => .{ .first = .literal, .length = 2 },
++        .variable_add => .{ .first = .variable_address, .length = 2 },
++        .variable_add_fetch => .{ .first = .variable_address, .length = 3 },
++        .variable_add_cfetch => .{ .first = .variable_address, .length = 3 },
++        .cells_variable_add => .{ .first = .cells, .length = 3 },
++        .cells_variable_add_fetch => .{ .first = .cells, .length = 4 },
++        .add_fetch => .{ .first = .add, .length = 2 },
++        .add_cfetch => .{ .first = .add, .length = 2 },
++        .dup_branch => .{ .first = .dup, .length = 2 },
++        .less_branch => .{ .first = .less, .length = 2 },
++        .greater_branch => .{ .first = .greater, .length = 2 },
++        .equal_branch => .{ .first = .equal, .length = 2 },
++        .not_equal_branch => .{ .first = .not_equal, .length = 2 },
++        .zero_equal_branch => .{ .first = .zero_equal, .length = 2 },
++        .zero_less_branch => .{ .first = .zero_less, .length = 2 },
++        .bit_and_branch => .{ .first = .bit_and, .length = 2 },
++        else => null,
++    };
++}
++pub inline fn isFused(kind: OpKind) bool {
++    return @backingInt(kind) > @backingInt(OpKind.local_frame_cells);
++}
++pub fn unfused(op: Op) Op {
++    return if (fused(op.kind)) |f| .{ .kind = f.first, .value = op.value } else op;
++}
++/// The fused tag for the operations at the start of `code`; `inner` says which of them are jump targets.
++pub fn fuse(code: []const Op, inner: []const bool) ?OpKind {
++    if (code.len < 2 or inner[1]) return null;
++    const a = code[0].kind;
++    const b = code[1].kind;
++    const c: OpKind = if (code.len > 2 and !inner[2]) code[2].kind else .exit;
++    const d: OpKind = if (code.len > 3 and !inner[2] and !inner[3]) code[3].kind else .exit;
++    if (cand_b) {
++        if (a == .cells and b == .variable_address and c == .add) return if (d == .fetch) .cells_variable_add_fetch else .cells_variable_add;
++        if (a == .variable_address and b == .add) return switch (c) {
++            .fetch => .variable_add_fetch,
++            .cfetch => .variable_add_cfetch,
++            else => .variable_add,
++        };
++        if (a == .add and b == .fetch) return .add_fetch;
++        if (a == .add and b == .cfetch) return .add_cfetch;
++    }
++    if (cand_a and a == .literal) switch (b) {
++        .lshift, .rshift => if (code[0].value >= 0 and code[0].value < 64) return if (b == .lshift) .literal_lshift else .literal_rshift,
++        inline .add, .sub, .mul, .bit_and, .bit_or, .bit_xor, .equal, .less => |k| return @field(OpKind, "literal_" ++ @tagName(k)),
++        else => {},
++    };
++    if (cand_c and b == .branch_zero) switch (a) {
++        inline .dup, .less, .greater, .equal, .not_equal, .zero_equal, .zero_less, .bit_and => |k| return @field(OpKind, @tagName(k) ++ "_branch"),
++        else => {},
++    };
++    return null;
++}
++pub const cand_a = true;
++pub const cand_b = true;
++pub const cand_c = true;
++
+ pub fn isSpecializedLocal(kind: OpKind) bool {
+-    return kind == .local_cell_store or kind == .local_cell_fetch or kind == .local_frame_cells;
++    return isFused(kind) or kind == .local_cell_store or kind == .local_cell_fetch or kind == .local_frame_cells;
+ }
+ 
+ /// Runtime local operands retain byte offsets; frame metadata is derived from code.
+ pub fn canonicalLocal(op: Op) Op {
++    if (isFused(op.kind)) return unfused(op);
+     return switch (op.kind) {
+         .local_cell_store => .{ .kind = .local_store, .value = op.value },
+         .local_cell_fetch => .{ .kind = .local_fetch, .value = op.value },
+diff --color -ruN -x .zig-cache -x zig-out -x zig-pkg src/src/core/dictionary_image.zig strict/src/core/dictionary_image.zig
+--- a/src/core/dictionary_image.zig
++++ b/src/core/dictionary_image.zig
+@@ -212,7 +212,7 @@
+             .print_string, .string_literal, .counted_string, .abort_string => {
+                 op.value += data_delta;
+             },
+-            .local_frame_cells, .local_cell_store, .local_cell_fetch => unreachable,
++            .local_frame_cells, .local_cell_store, .local_cell_fetch, .literal_add, .literal_sub, .literal_mul, .literal_bit_and, .literal_bit_or, .literal_bit_xor, .literal_lshift, .literal_rshift, .literal_equal, .literal_less, .variable_add, .variable_add_fetch, .variable_add_cfetch, .cells_variable_add, .cells_variable_add_fetch, .add_fetch, .add_cfetch, .dup_branch, .less_branch, .greater_branch, .equal_branch, .not_equal_branch, .zero_equal_branch, .zero_less_branch, .bit_and_branch => unreachable,
+             .builtin, .call_builtin, .literal, .float_literal, .leave, .does, .exit, .local_store, .local_fetch, .local_address, .local_execute => {},
+             inline else => |kind| {
+                 _ = comptime defs.primitiveBuiltin(kind);
+diff --color -ruN -x .zig-cache -x zig-out -x zig-pkg src/src/core/fast_loop.zig strict/src/core/fast_loop.zig
+--- a/src/core/fast_loop.zig
++++ b/src/core/fast_loop.zig
+@@ -163,7 +163,7 @@
+ pub const Class = enum { direct, slow, control, handoff };
+ pub fn classify(kind: defs.OpKind) Class {
+     return switch (kind) {
+-        .branch, .branch_zero, .dup, .drop, .swap, .over, .rot, .nip, .tuck, .two_dup, .two_drop, .sub, .equal, .not_equal, .less, .greater, .zero_equal, .zero_less, .bit_or, .bit_xor, .bit_complement, .negate, .one_plus, .one_minus, .cells, .cell_plus, .two_star, .two_slash, .lshift, .rshift, .q_do_loop, .plus_loop, .leave, .index_2, .local_frame_cells, .local_cell_store, .local_cell_fetch, .local_frame, .local_store, .local_fetch, .local_address, .literal, .index, .do_loop, .loop, .fetch, .add, .mul, .bit_and, .store, .add_store, .call, .call_colon, .variable_address, .value_fetch, .variable_fetch, .variable_store, .variable_add_store, .exit => .direct,
++        .branch, .branch_zero, .dup, .drop, .swap, .over, .rot, .nip, .tuck, .two_dup, .two_drop, .sub, .equal, .not_equal, .less, .greater, .zero_equal, .zero_less, .bit_or, .bit_xor, .bit_complement, .negate, .one_plus, .one_minus, .cells, .cell_plus, .two_star, .two_slash, .lshift, .rshift, .q_do_loop, .plus_loop, .leave, .index_2, .local_frame_cells, .local_cell_store, .local_cell_fetch, .local_frame, .local_store, .local_fetch, .local_address, .literal, .index, .do_loop, .loop, .fetch, .add, .mul, .bit_and, .store, .add_store, .call, .call_colon, .variable_address, .value_fetch, .variable_fetch, .variable_store, .variable_add_store, .exit, .literal_add, .literal_sub, .literal_mul, .literal_bit_and, .literal_bit_or, .literal_bit_xor, .literal_lshift, .literal_rshift, .literal_equal, .literal_less, .variable_add, .variable_add_fetch, .variable_add_cfetch, .cells_variable_add, .cells_variable_add_fetch, .add_fetch, .add_cfetch, .dup_branch, .less_branch, .greater_branch, .equal_branch, .not_equal_branch, .zero_equal_branch, .zero_less_branch, .bit_and_branch => .direct,
+         .compile_call, .builtin, .float_literal, .execution_token, .store_value, .add_value, .call_builtin, .print_string, .counted_string, .abort_string, .string_literal, .to_r, .from_r, .r_fetch, .cfetch, .cstore, .f_add, .f_sub, .f_mul, .f_div, .f_dup, .f_drop, .f_swap, .f_over => .slow,
+         .does, .local_execute, .positive_do, .unsigned_positive_do, .negative_do, .unsigned_negative_do, .inclusive_negative_do, .unsigned_inclusive_negative_do, .for_loop, .memory_up_do, .memory_down_do, .negative_loop, .next_loop, .execute => .control,
+     };
+@@ -215,6 +215,239 @@
+     var depth = self.data_depth;
+     var loop_depth = self.loop_depth;
+     dispatch: switch (next(ip)) {
++        .literal_add => {
++            if (depth == 0 or depth == stack.len) continue :dispatch .literal;
++            const b = operation(ip).*.value;
++            const a = stack[depth - 1];
++            stack[depth - 1] = a +% b;
++            stack[depth] = b;
++            ip += 2 * @sizeOf(defs.Op);
++            continue :dispatch (next(ip));
++        },
++        .literal_sub => {
++            if (depth == 0 or depth == stack.len) continue :dispatch .literal;
++            const b = operation(ip).*.value;
++            const a = stack[depth - 1];
++            stack[depth - 1] = a -% b;
++            stack[depth] = b;
++            ip += 2 * @sizeOf(defs.Op);
++            continue :dispatch (next(ip));
++        },
++        .literal_mul => {
++            if (depth == 0 or depth == stack.len) continue :dispatch .literal;
++            const b = operation(ip).*.value;
++            const a = stack[depth - 1];
++            stack[depth - 1] = a *% b;
++            stack[depth] = b;
++            ip += 2 * @sizeOf(defs.Op);
++            continue :dispatch (next(ip));
++        },
++        .literal_bit_and => {
++            if (depth == 0 or depth == stack.len) continue :dispatch .literal;
++            const b = operation(ip).*.value;
++            const a = stack[depth - 1];
++            stack[depth - 1] = a & b;
++            stack[depth] = b;
++            ip += 2 * @sizeOf(defs.Op);
++            continue :dispatch (next(ip));
++        },
++        .literal_bit_or => {
++            if (depth == 0 or depth == stack.len) continue :dispatch .literal;
++            const b = operation(ip).*.value;
++            const a = stack[depth - 1];
++            stack[depth - 1] = a | b;
++            stack[depth] = b;
++            ip += 2 * @sizeOf(defs.Op);
++            continue :dispatch (next(ip));
++        },
++        .literal_bit_xor => {
++            if (depth == 0 or depth == stack.len) continue :dispatch .literal;
++            const b = operation(ip).*.value;
++            const a = stack[depth - 1];
++            stack[depth - 1] = a ^ b;
++            stack[depth] = b;
++            ip += 2 * @sizeOf(defs.Op);
++            continue :dispatch (next(ip));
++        },
++        .literal_lshift => {
++            if (depth == 0 or depth == stack.len) continue :dispatch .literal;
++            const b = operation(ip).*.value;
++            const a = stack[depth - 1];
++            stack[depth - 1] = a << @intCast(b);
++            stack[depth] = b;
++            ip += 2 * @sizeOf(defs.Op);
++            continue :dispatch (next(ip));
++        },
++        .literal_rshift => {
++            if (depth == 0 or depth == stack.len) continue :dispatch .literal;
++            const b = operation(ip).*.value;
++            const a = stack[depth - 1];
++            stack[depth - 1] = @bitCast(@as(u64, @bitCast(a)) >> @intCast(b));
++            stack[depth] = b;
++            ip += 2 * @sizeOf(defs.Op);
++            continue :dispatch (next(ip));
++        },
++        .literal_equal => {
++            if (depth == 0 or depth == stack.len) continue :dispatch .literal;
++            const b = operation(ip).*.value;
++            const a = stack[depth - 1];
++            stack[depth - 1] = if (a == b) -1 else 0;
++            stack[depth] = b;
++            ip += 2 * @sizeOf(defs.Op);
++            continue :dispatch (next(ip));
++        },
++        .literal_less => {
++            if (depth == 0 or depth == stack.len) continue :dispatch .literal;
++            const b = operation(ip).*.value;
++            const a = stack[depth - 1];
++            stack[depth - 1] = if (a < b) -1 else 0;
++            stack[depth] = b;
++            ip += 2 * @sizeOf(defs.Op);
++            continue :dispatch (next(ip));
++        },
++        .variable_add => {
++            if (depth == 0 or depth == stack.len) continue :dispatch .variable_address;
++            const base = self.words[@intCast(operation(ip).*.value)].value;
++            const address = base +% stack[depth - 1];
++            stack[depth - 1] = address;
++            stack[depth] = base;
++            ip += 2 * @sizeOf(defs.Op);
++            continue :dispatch (next(ip));
++        },
++        .variable_add_fetch => {
++            if (depth == 0 or depth == stack.len) continue :dispatch .variable_address;
++            const base = self.words[@intCast(operation(ip).*.value)].value;
++            const address = base +% stack[depth - 1];
++            stack[depth - 1] = self.readCell(address) catch continue :dispatch .variable_address;
++            stack[depth] = base;
++            ip += 3 * @sizeOf(defs.Op);
++            continue :dispatch (next(ip));
++        },
++        .variable_add_cfetch => {
++            if (depth == 0 or depth == stack.len) continue :dispatch .variable_address;
++            const base = self.words[@intCast(operation(ip).*.value)].value;
++            const address = base +% stack[depth - 1];
++            const at = self.memoryAddress(address, 1) catch continue :dispatch .variable_address;
++            stack[depth - 1] = self.memory[at];
++            stack[depth] = base;
++            ip += 3 * @sizeOf(defs.Op);
++            continue :dispatch (next(ip));
++        },
++        .cells_variable_add => {
++            if (depth == 0 or depth == stack.len) continue :dispatch .cells;
++            const base = self.words[@intCast(operation(ip + @sizeOf(defs.Op)).*.value)].value;
++            const address = base +% stack[depth - 1] *% map.cell_size;
++            stack[depth - 1] = address;
++            stack[depth] = base;
++            ip += 3 * @sizeOf(defs.Op);
++            continue :dispatch (next(ip));
++        },
++        .cells_variable_add_fetch => {
++            if (depth == 0 or depth == stack.len) continue :dispatch .cells;
++            const base = self.words[@intCast(operation(ip + @sizeOf(defs.Op)).*.value)].value;
++            const address = base +% stack[depth - 1] *% map.cell_size;
++            stack[depth - 1] = self.readCell(address) catch continue :dispatch .cells;
++            stack[depth] = base;
++            ip += 4 * @sizeOf(defs.Op);
++            continue :dispatch (next(ip));
++        },
++        .add_fetch => {
++            if (depth < 2) continue :dispatch .add;
++            const address = stack[depth - 1] +% stack[depth - 2];
++            stack[depth - 2] = self.readCell(address) catch continue :dispatch .add;
++            depth -= 1;
++            ip += 2 * @sizeOf(defs.Op);
++            continue :dispatch (next(ip));
++        },
++        .add_cfetch => {
++            if (depth < 2) continue :dispatch .add;
++            const address = stack[depth - 1] +% stack[depth - 2];
++            const at = self.memoryAddress(address, 1) catch continue :dispatch .add;
++            stack[depth - 2] = self.memory[at];
++            depth -= 1;
++            ip += 2 * @sizeOf(defs.Op);
++            continue :dispatch (next(ip));
++        },
++        .dup_branch => {
++            if (depth < 1 or depth == stack.len) continue :dispatch .dup;
++            const a = stack[depth - 1];
++            const take = a == 0;
++            stack[depth] = a;
++            
++            ip = if (take) codeAddress(self, @as(u16, @intCast(operation(ip + @sizeOf(defs.Op)).*.value))) else ip + 2 * @sizeOf(defs.Op);
++            if (ip -% range_start >= range_len) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, hotHandoff(self));
++            continue :dispatch (next(ip));
++        },
++        .less_branch => {
++            if (depth < 2) continue :dispatch .less;
++            const a = stack[depth - 1];
++            const take = stack[depth - 2] >= a;
++            stack[depth - 2] = if (take) 0 else -1;
++            depth -= 2;
++            ip = if (take) codeAddress(self, @as(u16, @intCast(operation(ip + @sizeOf(defs.Op)).*.value))) else ip + 2 * @sizeOf(defs.Op);
++            if (ip -% range_start >= range_len) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, hotHandoff(self));
++            continue :dispatch (next(ip));
++        },
++        .greater_branch => {
++            if (depth < 2) continue :dispatch .greater;
++            const a = stack[depth - 1];
++            const take = stack[depth - 2] <= a;
++            stack[depth - 2] = if (take) 0 else -1;
++            depth -= 2;
++            ip = if (take) codeAddress(self, @as(u16, @intCast(operation(ip + @sizeOf(defs.Op)).*.value))) else ip + 2 * @sizeOf(defs.Op);
++            if (ip -% range_start >= range_len) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, hotHandoff(self));
++            continue :dispatch (next(ip));
++        },
++        .equal_branch => {
++            if (depth < 2) continue :dispatch .equal;
++            const a = stack[depth - 1];
++            const take = stack[depth - 2] != a;
++            stack[depth - 2] = if (take) 0 else -1;
++            depth -= 2;
++            ip = if (take) codeAddress(self, @as(u16, @intCast(operation(ip + @sizeOf(defs.Op)).*.value))) else ip + 2 * @sizeOf(defs.Op);
++            if (ip -% range_start >= range_len) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, hotHandoff(self));
++            continue :dispatch (next(ip));
++        },
++        .not_equal_branch => {
++            if (depth < 2) continue :dispatch .not_equal;
++            const a = stack[depth - 1];
++            const take = stack[depth - 2] == a;
++            stack[depth - 2] = if (take) 0 else -1;
++            depth -= 2;
++            ip = if (take) codeAddress(self, @as(u16, @intCast(operation(ip + @sizeOf(defs.Op)).*.value))) else ip + 2 * @sizeOf(defs.Op);
++            if (ip -% range_start >= range_len) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, hotHandoff(self));
++            continue :dispatch (next(ip));
++        },
++        .zero_equal_branch => {
++            if (depth < 1) continue :dispatch .zero_equal;
++            const a = stack[depth - 1];
++            const take = a != 0;
++            stack[depth - 1] = if (take) 0 else -1;
++            depth -= 1;
++            ip = if (take) codeAddress(self, @as(u16, @intCast(operation(ip + @sizeOf(defs.Op)).*.value))) else ip + 2 * @sizeOf(defs.Op);
++            if (ip -% range_start >= range_len) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, hotHandoff(self));
++            continue :dispatch (next(ip));
++        },
++        .zero_less_branch => {
++            if (depth < 1) continue :dispatch .zero_less;
++            const a = stack[depth - 1];
++            const take = a >= 0;
++            stack[depth - 1] = if (take) 0 else -1;
++            depth -= 1;
++            ip = if (take) codeAddress(self, @as(u16, @intCast(operation(ip + @sizeOf(defs.Op)).*.value))) else ip + 2 * @sizeOf(defs.Op);
++            if (ip -% range_start >= range_len) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, hotHandoff(self));
++            continue :dispatch (next(ip));
++        },
++        .bit_and_branch => {
++            if (depth < 2) continue :dispatch .bit_and;
++            const a = stack[depth - 1];
++            const take = stack[depth - 2] & a == 0;
++            stack[depth - 2] &= a;
++            depth -= 2;
++            ip = if (take) codeAddress(self, @as(u16, @intCast(operation(ip + @sizeOf(defs.Op)).*.value))) else ip + 2 * @sizeOf(defs.Op);
++            if (ip -% range_start >= range_len) return finish(self, boundary, codeIndex(self, ip), depth, loop_depth, hotHandoff(self));
++            continue :dispatch (next(ip));
++        },
+         .variable_address => {
+             const address = self.words[@intCast(operation(ip).*.value)].value;
+             ip += @sizeOf(defs.Op);
+diff --color -ruN -x .zig-cache -x zig-out -x zig-pkg src/src/core/inline_calls.zig strict/src/core/inline_calls.zig
+--- a/src/core/inline_calls.zig
++++ b/src/core/inline_calls.zig
+@@ -31,7 +31,8 @@
+     if (self.code[word.code_end - 1].kind != .exit) return null;
+     const ops = self.code[word.code_start .. word.code_end - 1];
+     if (ops.len > max_body) return null;
+-    for (ops) |op| {
++    for (ops) |raw| {
++        const op = defs.unfused(raw);
+         // EXECUTE runs any word; a definition with it stays a call.
+         if (op.kind == .execute) return null;
+         if (defs.isPrimitiveOp(op.kind)) continue;
+@@ -53,7 +54,7 @@
+     if (@as(usize, self.code_count) + ops.len + 1 >= limits.max_code) return false;
+     _ = try self.emit(.{ .kind = .call_colon, .value = operand(id, @intCast(ops.len + 1), 1) });
+     for (ops) |original| {
+-        var op = original;
++        var op = defs.unfused(original);
+         if (isInline(op)) op.value = operand(wordId(op.value), span(op.value), depth(op.value) + 1);
+         _ = try self.emit(op);
+     }
+@@ -105,7 +106,7 @@
+         if (!valid) continue;
+         self.code[pc] = .{ .kind = .call_colon, .value = operand(id, @intCast(ops.len + 1), 1) };
+         for (ops, pc + 1..) |original, index| {
+-            var op = original;
++            var op = defs.unfused(original);
+             if (isInline(op)) op.value = operand(wordId(op.value), span(op.value), depth(op.value) + 1);
+             self.code[index] = op;
+         }
+diff --color -ruN -x .zig-cache -x zig-out -x zig-pkg src/src/core/lint.zig strict/src/core/lint.zig
+--- a/src/core/lint.zig
++++ b/src/core/lint.zig
+@@ -362,7 +362,7 @@
+                     else => fixed(1, 0),
+                 };
+             },
+-            .local_frame_cells, .local_cell_store, .local_cell_fetch => unreachable,
++            .local_frame_cells, .local_cell_store, .local_cell_fetch, .literal_add, .literal_sub, .literal_mul, .literal_bit_and, .literal_bit_or, .literal_bit_xor, .literal_lshift, .literal_rshift, .literal_equal, .literal_less, .variable_add, .variable_add_fetch, .variable_add_cfetch, .cells_variable_add, .cells_variable_add_fetch, .add_fetch, .add_cfetch, .dup_branch, .less_branch, .greater_branch, .equal_branch, .not_equal_branch, .zero_equal_branch, .zero_less_branch, .bit_and_branch => unreachable,
+             .local_store, .local_fetch => {
+                 const kind: defs.LocalKind = @fromBackingInt(@intCast(op.value >> 32));
+                 const store = op.kind == .local_store;
+diff --color -ruN -x .zig-cache -x zig-out -x zig-pkg src/src/core/task_permissions.zig strict/src/core/task_permissions.zig
+--- a/src/core/task_permissions.zig
++++ b/src/core/task_permissions.zig
+@@ -346,7 +346,8 @@
+     fn code(self: *Inspector, start: usize, end: usize) Error!void {
+         if (start > end or end > self.vm.code_count) return error.InvalidCode;
+         // Conservative whole-body scan, including both branch arms and dead slots.
+-        for (self.vm.code[start..end], start..) |op, pc| {
++        for (self.vm.code[start..end], start..) |raw, pc| {
++            const op = defs.unfused(raw);
+             switch (op.kind) {
+                 .call, .variable_address, .value_fetch, .variable_fetch, .variable_store, .variable_add_store => try self.enqueue(try self.id(op.value)),
+                 .call_colon => {
+diff --color -ruN -x .zig-cache -x zig-out -x zig-pkg src/src/forth.zig strict/src/forth.zig
+--- a/src/forth.zig
++++ b/src/forth.zig
+@@ -1629,6 +1629,7 @@
+         targets[start] = true;
+         for (self.code[start..end], start..) |*op, pc| {
+             // Makes rebuilding after restore/inline copies idempotent.
++            op.* = defs.unfused(op.*);
+             switch (op.kind) {
+                 .variable_fetch, .variable_store, .variable_add_store => op.kind = .variable_address,
+                 else => {},
+@@ -1651,6 +1652,14 @@
+                 else => .variable_address,
+             };
+         }
++        pc = start;
++        // From the left; a slot inside a fused group keeps its own operation.
++        while (pc + 1 < end) {
++            if (defs.fuse(self.code[pc..end], targets[pc..end])) |kind| {
++                self.code[pc].kind = kind;
++                pc += defs.fused(kind).?.length;
++            } else pc += 1;
++        }
+     }
+ 
+     /// Image ranges can contain independent and overlapping entry points.
+@@ -1669,6 +1678,12 @@
+ 
+     pub fn unfuseTarget(self: *State, target: u16) void {
+         if (target == 0 or target > self.code_count) return;
++        for (1..4) |back| if (back <= target) {
++            const op = &self.code[target - back];
++            if (defs.fused(op.kind)) |f| {
++                if (f.length > back) op.kind = f.first;
++            }
++        };
+         switch (self.code[target - 1].kind) {
+             .variable_fetch, .variable_store, .variable_add_store => self.code[target - 1].kind = .variable_address,
+             else => {},
+@@ -2549,7 +2564,11 @@
+                     self.words[created_id].has_does = true;
+                     // CREATE may be referenced before a later DOES> runs.
+                     // The retained memory op makes restoring CALL sufficient.
+-                    if (self.direct_variable_references[created_id]) for (self.code[0..self.code_count]) |*reference| {
++                    if (self.direct_variable_references[created_id]) for (self.code[0..self.code_count], 0..) |*reference, at| {
++                        if (reference.value == created_id and defs.isDirectVariableOp(defs.unfused(reference.*).kind)) {
++                            reference.* = defs.unfused(reference.*);
++                            if (at > 0) self.code[at - 1] = defs.unfused(self.code[at - 1]);
++                        }
+                         if (defs.isDirectVariableOp(reference.kind) and reference.value == created_id)
+                             reference.kind = .call;
+                     };
+@@ -2578,7 +2597,7 @@
+                         if (!try self.returnToCaller(&boundary_running, entry_frames)) return;
+                     }
+                 },
+-                .local_frame_cells, .local_cell_store, .local_cell_fetch => unreachable,
++                .local_frame_cells, .local_cell_store, .local_cell_fetch, .literal_add, .literal_sub, .literal_mul, .literal_bit_and, .literal_bit_or, .literal_bit_xor, .literal_lshift, .literal_rshift, .literal_equal, .literal_less, .variable_add, .variable_add_fetch, .variable_add_cfetch, .cells_variable_add, .cells_variable_add_fetch, .add_fetch, .add_cfetch, .dup_branch, .less_branch, .greater_branch, .equal_branch, .not_equal_branch, .zero_equal_branch, .zero_less_branch, .bit_and_branch => unreachable,
+                 .local_frame => if (running.locals_frame == 0) {
+                     const size = self.words[try self.wordId(op.value)].locals_size;
+                     if (self.sizes.localsEnd() - self.locals_top < size) return error.ReturnStackOverflow;
+diff --color -ruN -x .zig-cache -x zig-out -x zig-pkg src/src/tests/dictionary_test.zig strict/src/tests/dictionary_test.zig
+--- a/src/tests/dictionary_test.zig
++++ b/src/tests/dictionary_test.zig
+@@ -151,7 +151,8 @@
+     const Op = @TypeOf(source.code[0]);
+     const code_at = 112 + @as(usize, source.word_count) * @sizeOf(Word);
+     var inline_end: usize = 0;
+-    for (source.code[0..source.code_count], 0..) |op, index| {
++    for (source.code[0..source.code_count], 0..) |raw, index| {
++        const op = defs.unfused(raw);
+         const at = code_at + index * @sizeOf(Op);
+         const tag = image[at + @offsetOf(Op, "kind")];
+         const expected = if (index < inline_end) defs.OpKind.branch else if (op.kind == .call_colon) defs.OpKind.call else if (defs.isPrimitiveOp(op.kind)) defs.OpKind.call_builtin else op.kind;
