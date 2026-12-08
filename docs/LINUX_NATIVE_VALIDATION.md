@@ -265,7 +265,7 @@ Claude Code Sonnetの最終レビューは、上記制限を明示した受け�
 | ウィンドウマネージャー側の解除 | 外部から `_NET_WM_STATE` のremoveを送ると640×400へ戻り、`FULLSCREEN?` は0。続く `TRUE FULLSCREEN` で再びフルスクリーン |
 | `MOUSE-CURSOR` | ポインターをウィンドウ内へ移し、XFixesの `GetCursorImage` で確認。表示時24×24（不透明260画素）、`FALSE MOUSE-CURSOR` で1×1（不透明0画素）、`TRUE` で24×24に戻る |
 
-物理キーボードでのAlt+Return、EWMHに対応しないウィンドウマネージャー、WSLg以外の環境は未確認（#1019）。
+この時点では、物理キーボードでのAlt+Return、EWMHに対応しないウィンドウマネージャー、WSLg以外の環境は未確認だった。Alt+ReturnとUbuntuの実機は、後の節で確認した（#1019）。EWMHに対応しないウィンドウマネージャーは、利用者の決定で確かめない（2026-12-08）。
 
 ### 物理キーボードでの確認手順（#1019、Linuxの実機で行う）
 

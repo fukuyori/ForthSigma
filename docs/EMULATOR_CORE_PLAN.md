@@ -327,11 +327,11 @@ Forthが作った波形を途切れなく流す語がない。ZX SpectrumとAppl
 | --- | --- | --- | --- |
 | CHIP-8 | BEEP/PCMの共通基盤 | 機種固有用途を既存機能で満たすか未判定 | 1139 |
 | ZX Spectrum | PSG/PCMの共通基盤 | 対象モデルと音源用途の充足・不足を照合 | 1139 |
-| NES | NTSC 5声のForthモデル1132/1135完了、定義した範囲はForthで維持 | DMA/CPU/PPU・bus競合・実機/ROM互換は範囲外、Mac実行・実聴は1144で確認、Windows/Linux実聴は未確認 | 1132 / 1135 / 1144 |
-| Commodore 64 | 決定的3声レジスタモデルと独自Q16フィルターをForthで検証・測定、1136完了 | 合成波形・実機6581/8580アナログ特性・ROM互換は範囲外。Mac例/実聴は1143で確認、Windows/Linux実聴は未確認。重い混在のWindows約1.03倍は音源単独 | 1136 / 1141 / 1142 / 1143 |
+| NES | NTSC 5声のForthモデル1132/1135完了、定義した範囲はForthで維持 | DMA/CPU/PPU・bus競合・実機/ROM互換は範囲外、Mac実行・実聴は1144、Windows/Linuxの実聴は1150/1151で確認 | 1132 / 1135 / 1144 |
+| Commodore 64 | 決定的3声レジスタモデルと独自Q16フィルターをForthで検証・測定、1136完了 | 合成波形・実機6581/8580アナログ特性・ROM互換は範囲外。Mac例/実聴は1143、Windows/Linuxの実聴は1157/1158で確認。重い混在のWindows約1.03倍は音源単独 | 1136 / 1141 / 1142 / 1143 |
 | SNES | PCMの共通基盤 | DSPレジスタ用途の充足・不足を照合 | 1139 |
 | Apple II | PCMの共通基盤 | 機種固有用途を既存機能で満たすか未判定 | 1139 |
-| Amiga | 4声stereoレジスタ/DMA/手動DAT/IRQ/attachの実装1145と検証/測定1146完了、Mac受け入れ1147も合格。1137はWindows/Linuxの実聴1155/1156が残り未完了 | Windows/Linuxの実聴は未確認。Agnus bus/実機pipeline・analog/ROM互換は範囲外 | 1137 / 1145 / 1146 / 1147 |
+| Amiga | 4声stereoレジスタ/DMA/手動DAT/IRQ/attachの実装1145と検証/測定1146完了、Mac受け入れ1147も合格。Windows/Linuxの実聴1155/1156も完了 | Agnus bus/実機pipeline・analog/ROM互換は範囲外 | 1137 / 1145 / 1146 / 1147 |
 | Atari ST | ST-SOUNDがYM2149を選択し、SOUNDで0〜13を書き込む既存経路 | 書込み時刻・読取り・I/Oポート・副作用の充足、不足分の実装/実測・採否を確認 | 1138 |
 
 Atari STの根拠はsrc/core/sound_engine.zigのchip reset時のPsg.init(.ym2149)、同じengineのwrite command、src/core/words_audio.zigのSOUND 0..13検査、src/core/sound_psg.zigのレジスタ処理。既存経路があることを、機種全体の互換性が完了した意味にはしない。未検証の不足を推測で実装する前に、1138でソースと資料を照合する。

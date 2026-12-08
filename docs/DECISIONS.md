@@ -951,7 +951,7 @@ F>R/FR>/FR@は64ビットの論理戻りセルへビット単位で転送し、R
 
 ### P09 review: hidden exception storage and diagnostic callbacks
 
-Negative ALLOT must reject a rewind through a live EXCEPTION(S) message record with-259 before changing HERE or address metadata; FORGET/MARKER remove the record together with its dictionary entry. Message formatters run above the original failure's data/float entries and preserve its active backtrace for the same image generation. They remain best-effort callbacks, with existing depth-only CATCH semantics and numeric fallback when argument capacity is exhausted. Windows quoted EDITOR executable prefixes require native confirmation under702; no unverified shell rewrite is introduced here.
+Negative ALLOT must reject a rewind through a live EXCEPTION(S) message record with-259 before changing HERE or address metadata; FORGET/MARKER remove the record together with its dictionary entry. Message formatters run above the original failure's data/float entries and preserve its active backtrace for the same image generation. They remain best-effort callbacks, with existing depth-only CATCH semantics and numeric fallback when argument capacity is exhausted. Windows quoted EDITOR executable prefixes were confirmed natively on 2026-11-17 (see EDIT in USER_MANUAL.md); no shell rewrite was needed.
 
 ## P10の検証範囲とパイプエラー（2026-11-14）
 

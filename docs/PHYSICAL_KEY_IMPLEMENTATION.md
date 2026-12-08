@@ -253,9 +253,9 @@ Claude Codeの修正レビューはブロッカーなし。Host.hasによる除�
 | IME併用 | 半角/全角でオンにして`a`→Enterで`あ`（E3 81 82）が確定。物理番号はIMEの状態で変わらない |
 | フォーカス喪失 | Alt+Tabで、押されたままのキーがまとめて解放された |
 | 左右Windowsキー(227/231) | 押下は届くが、解放は届かない。xevでもKeyPressのみで、KeyReleaseは0件。GNOME（overlay-key=Super）がXへ届く前に解放を横取りしているため。**利用者の決定でWindowsキーは使わない**ことにし、XKBのLWIN/RWINを未対応（supported=false、edgeなし）に変更した。修正後に同じ実機で、LGUI/RGUI=false、左Alt・ろ=trueを確認した。Windows版とMacのCommandは変更していない |
-| CapsLock/Pause/PrintScreen | X11では1/0/1。PrintScreenの実押下（GNOMEのスクリーンショットに取られる可能性）は未確認 |
+| CapsLock/Pause/PrintScreen | X11では1/0/1。PrintScreenの実押下（GNOMEのスクリーンショットに取られる可能性）は、利用者の決定で確かめない（2026-12-08） |
 
-未確認：テンキーEnter（キーなし）。IMEをオフにする経路は、IMEの状態変化を明示的に観測していない（確定3の`a`）。
+テンキーEnterは、この機械にはキーがない（Windowsの実機では確認済み、上の第2段階）。IMEをオフにする経路は、IMEの状態変化を明示的に観測していない（確定3の`a`）。利用者の決定で確かめない（2026-12-08）。
 
 ネイティブglibcビルドの`zig build test`では、997と関係のない`host_resize`のSIGWINCH試験が1件失敗する（sigactionのmask 128バイト全体を比べるため、glibcが書かない末尾の部分で食い違う）。`-Dtarget=x86_64-linux-musl`では全工程が成功する。別タスクで直す。
 

@@ -5,7 +5,7 @@ import subprocess
 import sys
 import time
 
-exe = sys.argv[1] if len(sys.argv) > 1 else "zig-out/bin/sigma"
+exe = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "zig-out/bin/sigma")  # Windows does not find a relative path with /
 # An open empty pipe must not hold EKEY? until the writer closes it.
 p = subprocess.Popen([exe, "-e", "EKEY? . BYE"], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
 try:
