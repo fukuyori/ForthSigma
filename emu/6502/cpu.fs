@@ -95,7 +95,7 @@ TEXT: PULL-PC ( -- address ) PULL PULL 8 LSHIFT OR
 \ Interrupts. The CPU looks at the lines in the cycle before the last one of an instruction, so a line
 \ that becomes active in cycle t is served after the first instruction that ends at t+2 or later.
 \ NMI-DUE and IRQ-DUE hold that end. RUN compares CYCLES with one number only, STOP-AT.
-\ Devices say the cycle in advance, or from their I/O word with IO-CYCLE.
+\ Devices set an interrupt in advance, or from their I/O word with IO-CYCLE. IRQ-CLEAR works at once.
 1 62 LSHIFT CONSTANT NEVER
 VARIABLE RUN-LIMIT VARIABLE STOP-AT
 VARIABLE NMI-AT    \ cycle of the edge that is not served yet, or NEVER

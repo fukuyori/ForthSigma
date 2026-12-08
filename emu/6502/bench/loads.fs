@@ -3,11 +3,11 @@
 INCLUDE emu/6502/bench/mix.fs
 ALSO M6502 DEFINITIONS HEX
 \ Each program starts at 8000. The NMI handler at 9000 counts in 30: INC 30, RTI.
-CREATE COPY-CODE \ 4 KiB from 0800 to 1800 through pointers, without end
+CREATE COPY-CODE \ 2 KiB from 0800 to 1800 through pointers, without end
  A9 C, 00 C, 85 C, 20 C, 85 C, 22 C, \ LDA #0 STA 20 STA 22
  A9 C, 08 C, 85 C, 21 C,             \ LDA #8 STA 21
  A9 C, 18 C, 85 C, 23 C,             \ LDA #18 STA 23
- A2 C, 10 C, A0 C, 00 C,             \ LDX #10 LDY #0
+ A2 C, 08 C, A0 C, 00 C,             \ LDX #8 LDY #0
  B1 C, 20 C, 91 C, 22 C,             \ 8012 LDA (20),Y STA (22),Y
  C8 C, D0 C, F9 C,                   \ INY BNE 8012
  E6 C, 21 C, E6 C, 23 C,             \ INC 21 INC 23
