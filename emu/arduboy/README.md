@@ -102,6 +102,7 @@ game.
 | Core i7-8700K, Linux | 1943 and Bangi, with window and sound | 66%, 83% |
 | Core i7-8700K, Linux | Two FX games, without a window | 20%, 24% |
 | Ryzen 7 7700, Windows | 1943 and Bangi, without a window | 129%, 145% |
+| Apple M5, macOS | 1943, without a window | 176% |
 
 While you play, instruction sequences that run often are turned into Forth words
 to make the game faster. There is nothing to set.
