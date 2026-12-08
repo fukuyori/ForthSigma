@@ -66,8 +66,8 @@ Logs are in `.work/ac28-*.log` (the final matrix run is
 `.work/ac28-matrix-final.log`); configuration logs, commands and results are in
 `.work/task-public-matrix/`. Japanese word-reference source fingerprints were
 refreshed after confirming that only tests changed and no word descriptions
-required translation changes. Linux and macOS execution of these new checks is
-delegated to Claude and remains unperformed here.
+required translation changes. On 2026-12-08 C06 and
+C17 passed on Linux with these checks (tque 1735). macOS is tque 1731.
 
 `tque show 1400` was attempted but could not open its storage lock (Access denied).
 No tque files were accessed directly and no completion flag was set.

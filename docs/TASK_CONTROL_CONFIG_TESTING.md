@@ -35,7 +35,7 @@ python3 tests/scripts/verify-task-public-matrix.py --configs C08 C11 C12 C16
 
 Each native configuration runs `zig build test`, builds the executable, stages and directly runs the runtime tests, and checks all 58 TASK- words. EXTENSION builds also run Forth lifecycle/cancellation checks and capability rejection checks where files or graphics are disabled, plus paint rejection without a native window even when graphics is enabled. Existing controlled runtime tests must pass for enabled kind=2 and supported kind=5; these use injected I/O and synthetic paint publication, not real devices. Debug vocabulary checks distinguish DBG (`debug`) from EXEC-LIMITED (`debug` and `extension`). Enabled EXEC-LIMITED budgets are checked separately. Each JSON row records OS/platform, architecture, Zig/Python versions, DISPLAY/WAYLAND_DISPLAY/TERM, process TTY flags, cache paths, and runtime passed/skipped/failed counts. Runtime logs expose passed/skipped tests even when Zig's build execution cache would otherwise suppress output.
 
-E=0 word checks use only `[DEFINED]` in the default search order. Hidden or unreachable builtins, TASK-specific HELP entries, and saved-image builtin/direct-Op exclusion are not verified by this matrix.
+E=0 word checks use only `[DEFINED]` in the default search order. Hidden or unreachable builtins, TASK-specific HELP entries, and saved-image builtin/direct-Op exclusion are checked by the AC-28 tests added later ([1400](TASK_CONTROL_IMPL_1400.md)).
 
 The matrix does not open real windows or sound devices as an acceptance test. On Linux, record desktop/TTY/backend availability separately. C16 disables X11; passing the matrix does not establish a working framebuffer or other display backend. Do not treat optional skipped tests as hardware passes. Real terminal input, audio, graphics and shutdown integration remain separate acceptance work. Deadline and latency targets are not measured by this script.
 
@@ -49,7 +49,7 @@ python tests/scripts/verify-task-public-matrix.py --build-only --target aarch64-
 
 This builds the executable, core/host/runtime test binaries and the existing freestanding boundary check. Output is under `.work/task-public-matrix/aarch64-macos/`. It does not establish macOS runtime behavior; that belongs to 1383. `--target` requires `--build-only`, preventing accidental execution through an emulator or another OS.
 
-E=0 checks use only `[DEFINED]` in the default search order. Hidden/unreachable builtins, TASK-specific HELP entries, and saved-image builtin/direct-Op exclusion are unverified. Enabled kind=2 and supported kind=5 acceptance is checked through existing controlled runtime tests with injected I/O and synthetic paint publication. Paint without a native window must return NO-CAPABILITY, including Linux C16. Real device acceptance remains separate.
+E=0 checks use only `[DEFINED]` in the default search order. Hidden/unreachable builtins, TASK-specific HELP entries, and saved-image builtin/direct-Op exclusion are checked by the AC-28 tests added later ([1400](TASK_CONTROL_IMPL_1400.md)). Enabled kind=2 and supported kind=5 acceptance is checked through existing controlled runtime tests with injected I/O and synthetic paint publication. Paint without a native window must return NO-CAPABILITY, including Linux C16. Real device acceptance remains separate.
 
 Each JSON row records platform/OS, arch, Zig/Python versions, DISPLAY/WAYLAND_DISPLAY/TERM, process TTY flags, cache paths, and runtime passed/skipped/failed counts.
 

@@ -47,7 +47,7 @@ python tests/scripts/verify-task-public-matrix.py --build-only --target aarch64-
 
 実行体、core/host/runtime試験実行体と既存のfreestanding境界をコンパイルする。出力先は`.work/task-public-matrix/aarch64-macos/`である。対象OSの実行体は起動しない。macOS実機確認は1383の範囲である。`--target`には`--build-only`が必須である。
 
-E=0の検査は既定検索順の`[DEFINED]`だけである。隠れたbuiltinや検索順から届かないbuiltin、TASK固有HELP項目、保存イメージのbuiltin・直接Op除外は未確認である。有効なkind=2と対応backendのkind=5の受理は、I/O注入・合成描画状態を使う既存の制御されたruntime試験で確認する。ネイティブ窓なしの描画待機には、Linux C16を含めNO-CAPABILITYを要求する。実機受け入れは別である。
+E=0の検査は既定検索順の`[DEFINED]`だけである。隠れたbuiltinや検索順から届かないbuiltin、TASK固有HELP項目、保存イメージのbuiltin・直接Op除外は、後から足したAC-28の試験（[1400](TASK_CONTROL_IMPL_1400.md)）で確かめる。有効なkind=2と対応backendのkind=5の受理は、I/O注入・合成描画状態を使う既存の制御されたruntime試験で確認する。ネイティブ窓なしの描画待機には、Linux C16を含めNO-CAPABILITYを要求する。実機受け入れは別である。
 
 各JSON行にはplatform/OS、arch、Zig/Pythonの版、DISPLAY/WAYLAND_DISPLAY/TERM、プロセスのTTY状態、キャッシュパス、runtime成功・skip・失敗件数を記録する。
 

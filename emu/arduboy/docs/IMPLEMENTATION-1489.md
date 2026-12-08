@@ -114,3 +114,4 @@ Ryzen 7 7700、Windows 11 Pro 10.0.26300、`0b1f612` を `-Doptimize=fast` で�
 - 対象外の機能：Launcher（flash の自己書換え）、Arduboy Visual Novel Demo（watchdog で bootloader へ移る）。
 - FX のデータなしで動かしたもの：ArduGolf (FX Only)、Shadows and Eternity。データ付きの実行は上の記録にある。
 - 1739 の codex のレビュー：ゲームの実行に関わる不具合なし。ホストからの SREG の書込みの違いは SPECIFICATION に書いた。
+- Linux の窓（`.work/arduboy/1718/window.py`・`golf.py`、仮想の X11 の画面、本物のキー、音はファイルへ）：読み込み方の種類ごとに1本。`.arduboy` の Omega Monsters（FX）と、HEX と FX のデータが別のファイルの ArduGolf。2本とも、画面、キー、音、Esc の終了が動き、元のファイルは変わらない。ArduGolf は球を打つところまで動かした。`.eep` もできる。この2回の実行では、ゲームが FX へ書かなかったので `.fxs` はできない（`.fxs` の読み書きは 1710・1716 の記録）。

@@ -124,9 +124,9 @@ zig-out/bin/sigma emu/arduboy/arduboy.fs -e 'ALSO ARDUBOY 6 AB-SCALE ! TRUE AB-M
 
 普通のゲームは Linux と Windows で動かしました。FX のゲーム5本と、そのほかの
 `.arduboy` 2本は、窓なしでゲームの中の30秒を動かし、結果が Linux と Windows で
-同じでした。そのうち `.arduboy` の FX のゲーム1本は、Windows で画面・キー・音も
-確かめました。セーブした内容は、次の起動で読まれました。
-Mac での画面・キー・音は、まだ確かめていません。
+同じでした。そのうち `.arduboy` の FX のゲーム1本は Windows と Linux で、
+HEX の FX のゲーム1本は Linux で、画面・キー・音も確かめました。セーブした内容は、次の起動で読まれました。
+Mac での画面・キー・音は、確かめていません。
 
 ## 詳しい資料
 

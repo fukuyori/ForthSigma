@@ -131,9 +131,9 @@ zig-out/bin/sigma emu/arduboy/arduboy.fs -e 'ALSO ARDUBOY 6 AB-SCALE ! TRUE AB-M
 Ordinary games have been played on Linux and Windows. Five FX games and two
 other `.arduboy` packages ran for 30 seconds of game time without a window, with
 the same results on both. One of them, an FX game in an `.arduboy` package, was
-also played with the window, keys, and sound on Windows. What it saved
-was read again at the next start. Not checked yet: the window, keys, and sound
-on a Mac.
+also played with the window, keys, and sound on Windows and Linux, and one FX
+game in a HEX file on Linux. What was saved was read again at the next start.
+The window, keys, and sound on a Mac have not been checked.
 
 ## More
 

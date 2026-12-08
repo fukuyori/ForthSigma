@@ -108,8 +108,8 @@ Runtime欄の「接続」はタスク機能からClock/WakeOps/Cancellation/Reso
 | 判断 D06等 | 語名・ハンドル表現・エラー値と未対応待機の返し方。現行REQUIREのエラー値を新しいTASK語へ流用すると決めない |
 | 確認済み（2026-11-25） | タスク実装後の全代表構成C00〜C16の成否。Windows・Linuxは1381（[実装報告](TASK_CONTROL_IMPL_1381.md)）、Macは実機で `verify-task-public-matrix.py --fresh-cache` を実行し17構成すべて合格（main `adcc38b`、[1383報告](TASK_CONTROL_IMPL_1383.md)）。各OSのネイティブ画面backendとの結合はtque 1394・1397〜1399で確かめる |
 | 確認済み（2026-11-25） | image=falseでの内部Snapshot成立。C11（image=false、extensionあり）は3 OSで合格し、その検査 `tests/scripts/check-task-public.fs` はTASK-SNAPSHOTを実際に取得・解放する |
-| 確認済み（1400・Windows、2026-11-25） | 下記AC-28試験を含むC00〜C17の18構成が合格。検索順に依存しない辞書表・HELP表、保存イメージ、拒否後の辞書保持を確認した。追加検査のLinux・macOS実行はClaude担当で未実施。結果・境界は[1400記録](TASK_CONTROL_IMPL_1400.md)を参照 |
-| 未確認（確認方法：tque 1390） | 実行体に残るTaskManager等の範囲と通常ループの生成コードへの影響は、辞書表・保存イメージの検査だけでは証明しない。A/A′/Bの逆アセンブル比較（1390）で確かめる |
+| 確認済み（1400・Windows、2026-11-25） | 下記AC-28試験を含むC00〜C17の18構成が合格。検索順に依存しない辞書表・HELP表、保存イメージ、拒否後の辞書保持を確認した。Linuxは2026-12-08に、変わる点を代表するC06（EXTENSIONなし、画面と音あり）とC17の2構成を実行し合格（C00〜C16の元の検査は上の行のとおり合格済み、tque 1735）。macOSはtque 1731で行う。結果・境界は[1400記録](TASK_CONTROL_IMPL_1400.md)を参照 |
+| 確認済み（2026-11-26） | 通常ループの生成コードへの影響は、A/A′/Bの逆アセンブル比較で確かめた。3 OSとも、通常ループの機械語はBとA′で同一（[1391](TASK_CONTROL_IMPL_1391.ja.md)）。実行体の増加は内訳を調べ、利用者が承認した（[受け入れのまとめ](TASK_CONTROL_ACCEPTANCE_SUMMARY.ja.md)） |
 
 ### AC-28：構成別の検査（1400）
 
