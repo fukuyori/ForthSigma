@@ -16,6 +16,12 @@ ALSO M6502 DEFINITIONS DECIMAL
 : LOG-WRITE ( byte address -- ) 2DUP RAM + C! [CHAR] w LOG ;
 : IO-MODE ( -- ) 2 254 MAP-IO ['] LOG-READ IO-READ-XT ! ['] LOG-WRITE IO-WRITE-XT ! ;
 
+\ For public.py: bytes to set, then one instruction; CASE-RAM prints bytes afterwards.
+: CASE-RUN ( byte address ... count pc a x y s p -- )
+ P! R.S ! R.Y ! R.X ! R.A ! R.PC ! 0 ?DO RAM + C! LOOP
+ 0 CYCLES ! 0 IRQ-FROM ! 0 NMI-FROM ! 1 RUN PC@ . R.A @ . R.X @ . R.Y @ . R.S @ . P@ . CYCLES @ . ;
+: CASE-RAM ( address ... count -- ) 0 ?DO RAM + C@ . LOOP DEPTH . CR ;
+
 \ Programs with interrupts: all RAM, but a write to pages $40-$4F also clears the IRQ line,
 \ to $50-$5F stops the CPU for 20 cycles, and to $60-$7F makes an NMI.
 : LINE-WRITE ( byte address -- )
