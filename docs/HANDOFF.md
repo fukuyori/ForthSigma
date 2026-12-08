@@ -1,26 +1,27 @@
 # ForthSigma 作業引き継ぎ
 
-## 再開時の要点（2026-12-08、`.arduboy` を直接開けるように、次は 1697）
+## 再開時の要点（2026-12-08、エミュレーターの説明書とまとめまで済み、次は 1694）
 
 ### 状態
 
-- main の最新の実装は `6822110`。その後は ZIP の説明書（1709）と、エミュレーターの 1696。未コミットの変更と、実行中の作業はない。Arduboy 全体（1480）の様子は、すぐ下の節を見る。
+- main の最新の実装は `6822110`。その後は ZIP の説明書（1709）と、エミュレーターの 1696〜1699。未コミットの変更と、実行中の作業はない。Arduboy 全体（1480）の様子は、すぐ下の節を見る。
 - **ZIP を読み書きするワード（1704）**：利用者の決定（2026-12-07）で、読むのと作るのと両方を Sigma の EXTENSION 語群に足した。1705〜1708 は完了。1709（説明書）も 1704 も完了（利用者の確認、2026-12-08）。
   - 本体の3語 `CRC32`・`INFLATE`・`DEFLATE`：`src/core/words_compress.zig`、試験は `src/tests/compress_test.zig`。
   - ZIP の9語 `ZIP-OPEN`・`ZIP-COUNT`・`ZIP-NAME`・`ZIP-SIZE`・`ZIP-FIND`・`ZIP-READ`・`ZIP-CREATE`・`ZIP-ADD`・`ZIP-CLOSE`：`src/extension/zip.fs`。`-Dfiles=false` では除く。エラーの定数 `ZIP-E-*`（-320〜-324）は `src/extension/extension.fs`。
   - 設計と決めごと：`docs/ZIP_DESIGN.md`。英語の HELP は書いた。
   - 確認（Linux）：`zig build test` 合格。`python3 tests/scripts/verify-zip.py` 合格（Python の zipfile、`zip`、`unzip` との相互、壊した ZIP 約4,900個、26,012か所での中断、満杯のディスク）。2026-12-08 に `-Dfiles=false`・`-Dextension=false`・全機能の `zig build test` が合格（`help_test.zig` の `HERE` の揃いの条件を、`-Dfiles=false` では「動かない」に直した）。
   - 組込み語が増えたので、以前に `SAVE` した画像は作り直す。
-- **`.arduboy` と ZIP（1696）**：`emu/arduboy/archive.fs`。FX のデータも ZIP から読む。記録は `IMPLEMENTATION-1489.md`。手元の536本で、広げて読んだ結果と同じ。本物の `.arduboy` は `emu/roms/Arduboy/`（利用者が用意、Git 管理外）。tque の完了は利用者に伺う。
+- **`.arduboy` と ZIP（1696）**：`emu/arduboy/archive.fs`。FX のデータも ZIP から読む。記録は `IMPLEMENTATION-1489.md`。手元の536本で、広げて読んだ結果と同じ。本物の `.arduboy` は `emu/roms/Arduboy/`（利用者が用意、Git 管理外）。完了（利用者の確認、2026-12-08）。
+- **LED（1697）**：表示しない（利用者の決定、2026-12-08）。完了。
+- **説明書（1698）とまとめ（1699）**：`emu/arduboy/README.md`・`README.ja.md`、`IMPLEMENTATION-1489.md` の終わり。tque の完了は利用者に伺う。
 - **速い実行体は `.work/arduboy/sigma-fast/bin/sigma`**（`zig build -Doptimize=ReleaseFast -Dcpu=native --prefix .work/arduboy/sigma-fast`）。下の節の `sigma-u8-native` は古く、ZIP の語がないので使わない。
 - **FX（1695）**：1700〜1703 は Linux で済み（`5c1c9bd`）。手元の4本が動く。速さは実機の12〜21%（窓なし）。残りは Windows の確認と、窓と音を付けた確認、実際のゲームが FX にセーブする場面。1700〜1703 はまだ完了にしていない（Windows の確認の時に、まとめて利用者に伺う）。
 - **Windows の試験は、利用者の指示（2026-12-07）があるまで頼まない。**
 
 ### 次にやること（順番）
 
-1. **1697 LED を表示するか**：利用者に、案とおすすめを添えて1つだけ伺う。
-2. **1698 エミュレーターの README（日英）**：HEX・`.arduboy`・ZIP をそのまま渡せること、広げて使う時の FX のファイル名（`fxdata.bin` など）、セーブの `.eep` と `.fxs` を書く。
-3. **1699 まとめ**。その後に高速化の試作（1694）。
+1. **1694 高速化の試作**：命令の並びを Forth の語へまとめて変換する。まず小さな試作で効果を確かめ、続けるかは利用者が決める。Forth だけで作る。根拠は `IMPLEMENTATION-1488.md` の 1693。tque では 1489 の後ろにあるが、1489 は 1700〜1703（Windows の確認待ち）が終わるまで完了にならない。
+2. Windows の確認は、利用者の指示が出てから。残っている確認の一覧は `IMPLEMENTATION-1489.md` の 1699。
 
 ### 進め方（利用者の指示）
 
