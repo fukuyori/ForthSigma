@@ -197,7 +197,7 @@ PUSHはdata[SP]へ書いてSPを減らし、POPは増やして読む。return PC
 
 skip命令は不成立1、16bit skip2、32bit skip3cycle。次命令を実行せず、先頭wordがJMP/CALL/LDS/STSのmaskなら2word、それ以外は1wordを飛ばす。第2wordをdecodeしない。末端で必要wordが不足すれば範囲エラー。
 
-IRQは命令完了・周辺イベント反映後、I=1かつflag AND maskが非0ならvectorの小さい順に1個受け付ける。flagは回数queueでなく1bitで、無効中も立て、重複発生は合流する。受付時に選んだflagをclearし、次PCを2byte PUSH、I=0、vectorへ移り4cycle追加する。その間も周辺を進める。SREGは自動保存しない。SEI直後とRETI復帰先では1命令完了まで次IRQを遅らせる。CLIは直ちに禁止する。
+IRQは命令完了・周辺イベント反映後、I=1かつflag AND maskが非0ならvectorの小さい順に1個受け付ける。flagは回数queueでなく1bitで、無効中も立て、重複発生は合流する。受付時に選んだflagをclearし、次PCを2byte PUSH、I=0、vectorへ移り4cycle追加する。その間も周辺を進める。SREGは自動保存しない。SEI直後とRETI復帰先では1命令完了まで次IRQを遅らせる。SREGへの書込みでIが0から1になる時も同じにする（1739。GCCの関数の終わりはOUT SPH、OUT SREG、OUT SPLの順で、SPLの前に割り込むとSPが壊れる。Micro Tower Defense）。ホストからAB-DATA!で95へ書いてIを立てた時は、書込み命令の完了がないので、次の2命令の後になる（調べるための書込みだけの違い）。CLIは直ちに禁止する。
 
 | source | vector（word） |
 | --- | --- |

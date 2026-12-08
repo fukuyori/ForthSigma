@@ -75,7 +75,12 @@ VARIABLE AB@BUS-TICK-XT
  check AB@BUS-CHECK address CELLS + ! ;
 : AB@BUS-PLAIN ( address -- ) >R ['] AB@BUS-RAW@ ['] AB@BUS-RAW! ['] AB@BUS-PLAIN-CHECK R> AB@BUS-INSTALL ;
 \ CPU-owned aliases, SMCR, and only explicitly state-only USB registers.
-93 AB@BUS-PLAIN 94 AB@BUS-PLAIN 95 AB@BUS-PLAIN
+93 AB@BUS-PLAIN 94 AB@BUS-PLAIN
+\ A write to SREG that sets I lets the next instruction run before an interrupt, as SEI does. GCC ends
+\ functions with OUT SPH, OUT SREG, OUT SPL: an interrupt before the last would use a half-written SP (1739).
+: AB@BUS-SREG-WRITE ( byte address -- )
+ OVER 128 AND IF DUP AB@BUS-RAW@ 128 AND 0= IF 1 AB@STATE-DELAY ! THEN ELSE 0 AB@STATE-DELAY ! THEN AB@BUS-RAW! ;
+' AB@BUS-RAW@ ' AB@BUS-SREG-WRITE ' AB@BUS-PLAIN-CHECK 95 AB@BUS-INSTALL
 ' AB@BUS-RAW@ ' AB@BUS-SMCR-WRITE ' AB@BUS-SMCR-CHECK 83 AB@BUS-INSTALL
 215 AB@BUS-PLAIN 218 AB@BUS-PLAIN 224 AB@BUS-PLAIN
 225 AB@BUS-PLAIN 226 AB@BUS-PLAIN 234 AB@BUS-PLAIN
