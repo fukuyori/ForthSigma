@@ -1,0 +1,2 @@
+: RUN10 ( a n -- ) AB-LOAD UTIME 10 0 DO 16000000 AB-RUN-CYCLES DROP LOOP UTIME 2SWAP D- D>S
+ ." cycles " AB-CYCLES@ . ." pc " AB-PC@ . ." screen " 0 AB-FRAMEBUFFER CRC32 . ." memory " 0 AB@STATE-DATA 2816 CRC32 . ." speed% " 1000000000 SWAP / . CR ;

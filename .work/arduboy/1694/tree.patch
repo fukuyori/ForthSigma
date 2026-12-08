@@ -1,0 +1,35 @@
+diff --color -ru -x roms emu/arduboy/cpu.fs .work/arduboy/1694/tree/emu/arduboy/cpu.fs
+--- emu/arduboy/cpu.fs	2026-12-06 09:43:02.557781524 +0900
++++ .work/arduboy/1694/tree/emu/arduboy/cpu.fs	2026-12-08 15:33:31.295889357 +0900
+@@ -342,8 +342,19 @@
+ : AB@CPU-STEP ( -- cycles ) ['] AB@CPU-ONE CATCH AB@CPU-ERROR ;
+ : AB-STEP ( -- cycles ) AB@CPU-STEP AB@BUS-SYNC ;
+ VARIABLE AB@CPU-LIMIT VARIABLE AB@CPU-RUN-START
++\ 1694 prototype: two cells for each word address, xt and the most cycles it can take.
++VARIABLE AB@IRQ-DEADLINE CREATE AB@BLK 16384 2 * CELLS ALLOT AB@BLK 16384 2 * CELLS ERASE
++\ Runs blocks while no event, limit, pending delay or sleep can fall inside one.
++: AB@BLK-RUN ( -- )
++ AB@STATE-DELAY @ AB@STATE-SLEEP @ OR AB@STATE-STOP @ OR AB@BUS-TRACE-ENABLED @ OR
++ AB@STATE-DATA 63 + C@ 8 AND OR IF EXIT THEN
++ \ After RETI, SEI or OUT SREG a pending interrupt comes after one instruction.
++ AB@STATE-PENDING @ IF AB@STATE-DATA 95 + C@ 128 AND IF EXIT THEN THEN
++ AB@CPU-LIMIT @ 1+ AB@IRQ-DEADLINE @ DUP 0< IF DROP ELSE MIN THEN { h }
++ BEGIN AB@STATE-PC @ 16383 AND 4 LSHIFT AB@BLK + DUP @ DUP WHILE
++  SWAP CELL+ @ AB@STATE-CYCLE @ + h < WHILE EXECUTE REPEAT DROP EXIT THEN 2DROP ;
+ : AB@CPU-RUN-AWAKE ( -- )
+- BEGIN AB@STATE-CYCLE @ AB@CPU-LIMIT @ < AB@STATE-SLEEP @ 0= AND WHILE
++ BEGIN AB@BLK-RUN AB@STATE-CYCLE @ AB@CPU-LIMIT @ < AB@STATE-SLEEP @ 0= AND WHILE
+   AB@STATE-STOP @ ?DUP IF THROW THEN
+  0 AB@BUS-PHASE ! 0 AB@LOAD-LINE !   AB@STATE-PC @ DUP AB@STATE-START ! DUP 16384 U< 0= IF -4303 AB@BUS-FAIL THEN
+  DUP 11 * CELLS AB@CPU-CACHE +
+diff --color -ru -x roms emu/arduboy/peripherals/irq.fs .work/arduboy/1694/tree/emu/arduboy/peripherals/irq.fs
+--- emu/arduboy/peripherals/irq.fs	2026-12-08 13:10:42.203211331 +0900
++++ .work/arduboy/1694/tree/emu/arduboy/peripherals/irq.fs	2026-12-08 15:29:19.766491500 +0900
+@@ -4,7 +4,6 @@
+ ' AB@STATE-NOTHING AB@IRQ-DEFER-OUTPUT-XT !
+ VARIABLE AB@IRQ-OUTPUT-XT
+ ' AB@STATE-NOTHING AB@IRQ-OUTPUT-XT !
+-VARIABLE AB@IRQ-DEADLINE
+ VARIABLE AB@IRQ-LAST
+ VARIABLE AB@IRQ-CLK-WINDOW VARIABLE AB@IRQ-WDT-WINDOW
+ : AB@IRQ-MIN ( candidate current -- earliest )
