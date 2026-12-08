@@ -1,0 +1,9 @@
+\ For compare_rom.py: one picture after the other, with the CPU state.
+INCLUDE emu/nes/nes.fs
+ALSO NES-PPU ALSO M6502 ALSO NES DEFINITIONS DECIMAL
+VARIABLE OUT CREATE PLAIN 61440 ALLOT
+: OUT-OPEN ( c-addr u -- ) W/O BIN CREATE-FILE THROW OUT ! ;
+: OUT-CLOSE ( -- ) OUT @ CLOSE-FILE THROW ;
+: SAVE-PICTURE ( -- ) 61440 0 DO PICTURE I + C@ COLORS + C@ PLAIN I + C! LOOP PLAIN 61440 OUT @ WRITE-FILE THROW ;
+: ONE-PICTURE ( buttons -- )
+ BUTTONS ! RUN-PICTURE SAVE-PICTURE PC@ . R.A @ . R.X @ . R.Y @ . R.S @ . P@ . CYCLES @ . CR ;

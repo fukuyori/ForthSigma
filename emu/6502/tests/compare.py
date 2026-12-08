@@ -120,7 +120,7 @@ def accesses(m, pc, a, x, y, s, p, cycles):
         else:
             rd(c, final)
             if writes:
-                after = bytearray(m); step(after, pc, a, x, y, s, p); out += [(c + 1, 'w', final, m[final]), (c + 2, 'w', final, after[final])]; c += 2
+                after = m.copy(); step(after, pc, a, x, y, s, p); out += [(c + 1, 'w', final, m[final]), (c + 2, 'w', final, after[final])]; c += 2
         assert c == cycles - 1, (name, mode, c, cycles)
     return [e for e in out if e[2] >= 512]
 

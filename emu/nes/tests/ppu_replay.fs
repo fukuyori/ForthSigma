@@ -8,7 +8,7 @@ CREATE PLAIN 61440 ALLOT
 ' SAVE-PICTURE FRAME-XT !
 : LOAD-BYTES ( to count c-addr u -- ) R/O BIN OPEN-FILE THROW >R TUCK R@ READ-FILE THROW <> IF -4699 THROW THEN R> CLOSE-FILE THROW ;
 : MIRROR! ( a b c d -- ) 4 0 DO MIRROR 3 I - CELLS + ! LOOP ;
-: W ( time register byte -- ) ROT PPU-RUN SWAP REGISTER! ;
-: R ( time register -- ) SWAP PPU-RUN REGISTER@ . ;
-: SHOW-STATE ( time -- ) PPU-RUN CR P.V @ . P.T @ . P.X @ . P.W @ . P.STATUS @ . LINE @ . DOT @ . NOW @ . NMI-TIME @ . DEPTH . CR ;
+: W ( time register byte -- ) SWAP ROT WRITE-AT ;
+: R ( time register -- ) SWAP READ-AT . ;
+: SHOW-STATE ( time -- ) PPU-RUN CR P.V @ . P.T @ . P.X @ . P.W @ . NOW @ STATUS . LINE @ . DOT @ . NOW @ . NMI-TIME @ . P.OAMADDR @ . FOUND @ . 0 256 0 DO I 1+ OAM I + C@ * + LOOP . DEPTH . CR ;
 : OUT-CLOSE ( -- ) OUT @ CLOSE-FILE THROW ;

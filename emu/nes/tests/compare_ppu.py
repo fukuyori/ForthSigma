@@ -11,8 +11,8 @@ FRAME = 341 * 262
 
 def accesses(rnd, s, start, end):
     """(time, register, byte or None for a read). Three kinds of cases: quiet, changes by line, and wild."""
-    out = []; kind = rnd.choice(('quiet', 'lines', 'wild', 'wild', 'toggle'))
-    on = lambda: rnd.choice((0x0A, 0x08, 0x0A, 0x0B, 0x00, 0x0E))
+    out = []; kind = rnd.choice(('quiet', 'lines', 'wild', 'wild', 'toggle', 'poll', 'poll'))
+    on = lambda: rnd.choice((0x1E, 0x1E, 0x18, 0x1A, 0x1C, 0x0A, 0x14, 0x1F, 0x00))
     def one(t):
         r = rnd.random()
         if r < .25: out.extend([(t, 5, rnd.randrange(256)), (t + 12, 5, rnd.randrange(256))])
@@ -20,8 +20,10 @@ def accesses(rnd, s, start, end):
         elif r < .52: out.append((t, 0, rnd.randrange(256) & 0xBF))
         elif r < .64: out.append((t, 1, on()))
         elif r < .72: out.append((t, 2, None))
-        elif r < .80: out.append((t, 7, None))
-        elif r < .88: out.append((t, 7, rnd.randrange(256)))
+        elif r < .77: out.append((t, 7, None))
+        elif r < .80: out.append((t, rnd.choice((4, 4, 0)), None))
+        elif r < .85: out.append((t, 7, rnd.randrange(256)))
+        elif r < .88: out.append((t, rnd.choice((3, 4, 4)), rnd.choice((0, rnd.randrange(256)))))
         elif r < .94: out.extend([(t, 2, None), (t + 3, 6, 0x3F), (t + 6, 6, rnd.randrange(32)), (t + 9, 7, rnd.randrange(64))])
         else: out.extend([(t, 5, rnd.randrange(256))])
     if kind == 'lines':
@@ -29,6 +31,10 @@ def accesses(rnd, s, start, end):
             if rnd.random() < .3: one(line * 341 + rnd.randrange(250, 330))
     elif kind == 'wild':
         for _ in range(rnd.choice((20, 200, 1500))): one(rnd.randrange(start, end))
+    elif kind == 'poll':          # waits for sprite 0 with a status read every few cycles, then changes something
+        t = start
+        while t < end: t += 3 * rnd.choice((7, 9, 9, 10, 12, 400 if rnd.random() < .02 else 9)); out.append((t, 2, None))
+        for _ in range(rnd.choice((0, 3, 60))): one(rnd.randrange(start, end))
     elif kind == 'toggle':        # the picture off and on inside tiles
         for _ in range(300): t = rnd.randrange(start, end); out.extend([(t, 1, 0), (t + rnd.randrange(1, 40), 1, on() | 8)])
         for _ in range(60): one(rnd.randrange(start, end))
@@ -41,8 +47,8 @@ def accesses(rnd, s, start, end):
 
 
 def case(job):
-    sigma, seed = job; rnd = random.Random(seed); s = scene(rnd); s['mask'] &= 0x0F; s['mask'] |= 8; ram = rnd.random() < .3
-    p = PPU(s['chr'], s['mirror'], ram); p.vram[:] = s['vram']; p.oam[:] = bytes([255] * 256); start = 245 * 341; end = start + 2 * FRAME + 250 * 341
+    sigma, seed = job; rnd = random.Random(seed); s = scene(rnd); ram = rnd.random() < .3
+    p = PPU(s['chr'], s['mirror'], ram); p.vram[:] = s['vram']; p.oam[:] = s['oam']; start = 245 * 341; end = start + 2 * FRAME + 250 * 341
     setup = [(start, 2, None), (start, 6, 0x3F), (start, 6, 0)] + [(start, 7, b) for b in s['palette']]
     setup += [(start, 0, s['ctrl'] | rnd.choice((0, 128))), (start, 5, s['sx']), (start, 5, s['sy']), (start, 1, s['mask'])]
     kind, list_ = accesses(rnd, s, start + 1, end); lines, reads = [], []
@@ -51,10 +57,10 @@ def case(job):
         if b is None: reads.append(p.cpu_read(reg)); lines.append(f'{t} {reg} R')
         else: p.cpu_write(reg, b); lines.append(f'{t} {reg} {b} W')
     stop = end + 2000; p.run(stop)
-    state = [p.v, p.t, p.x, p.w, p.status, p.line, p.dot, p.time, p.last_nmi, 0]
+    state = [p.v, p.t, p.x, p.w, p.status, p.line, p.dot, p.time, p.last_nmi, p.oamaddr, p.found, sum((i + 1) * b for i, b in enumerate(p.oam)), 0]
     with tempfile.TemporaryDirectory() as d:
-        Path(d, 'chr').write_bytes(s['chr']); Path(d, 'vram').write_bytes(s['vram']); Path(d, 'cases.fs').write_text('\n'.join(lines) + '\n')
-        e = [f'CHR 8192 S" {d}/chr" LOAD-BYTES VRAM 2048 S" {d}/vram" LOAD-BYTES', f"{' '.join(map(str, s['mirror']))} MIRROR! {int(ram)} CHR-RAM? !",
+        Path(d, 'chr').write_bytes(s['chr']); Path(d, 'vram').write_bytes(s['vram']); Path(d, 'oam').write_bytes(s['oam']); Path(d, 'cases.fs').write_text('\n'.join(lines) + '\n')
+        e = [f'CHR 8192 S" {d}/chr" LOAD-BYTES VRAM 2048 S" {d}/vram" LOAD-BYTES', f'OAM 256 S" {d}/oam" LOAD-BYTES', f"{' '.join(map(str, s['mirror']))} MIRROR! {int(ram)} CHR-RAM? !",
              f'PATTERNS-UPDATE VRAM-UPDATE S" {d}/out" OUT-OPEN', f'INCLUDE {d}/cases.fs', f'{stop} SHOW-STATE OUT-CLOSE BYE']
         r = subprocess.run([sigma, 'emu/nes/tests/ppu_replay.fs'] + [x for l in e for x in ('-e', l)], capture_output=True, text=True)
         out = Path(d, 'out').read_bytes() if Path(d, 'out').exists() else b''
@@ -66,9 +72,9 @@ def case(job):
         bad = [i for i in range(61440) if a[i] != b[i]] if a != b else []
         if bad: errors.append(f'picture {n}: {len(bad)} dots differ, first line {bad[0] >> 8} x {bad[0] & 255}')
     numbers = ' '.join(text).split()
-    if numbers[:-10] != [str(v) for v in reads]:
+    if numbers[:-13] != [str(v) for v in reads]:
         k = next((i for i, (a, b) in enumerate(zip(numbers, map(str, reads))) if a != b), -1); errors.append(f'read {k} of {len(reads)} differs')
-    if numbers[-10:] != [str(v) for v in state]: errors.append(f'state {numbers[-10:]}, expected {state}')
+    if numbers[-13:] != [str(v) for v in state]: errors.append(f'state {numbers[-13:]}, expected {state}')
     return seed, kind, len(lines), errors
 
 

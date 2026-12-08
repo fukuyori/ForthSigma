@@ -1,4 +1,4 @@
-\ The picture unit of the NES (NTSC 2C02): background, scrolling and registers. Sprites follow in task 1767.
+\ The picture unit of the NES (NTSC 2C02): background, sprites, scrolling and registers.
 \ Nothing happens by itself: PPU-RUN catches up to a time, and the register words are called right after it.
 \ Time is a number of dots since power-on, as in tests/ppu_model.py: an access at time T comes after all dots before T.
 \ Whole tiles are drawn eight dots at once. Single dots are used only before and after an access inside a tile.
@@ -26,12 +26,14 @@ CREATE MIRROR 0 , 0 , 1 , 1 , \ the 1 KiB page of each name table
 
 \ One cell for a row of a tile: eight bytes 0-3, the left dot in the lowest byte.
 CREATE PATTERNS 512 8 * CELLS ALLOT
+CREATE FLIPPED 512 8 * CELLS ALLOT \ the same from right to left, for sprites
 CREATE SPREAD 256 CELLS ALLOT \ the bits of a byte as eight bytes 0 or 1
 : SPREAD-INIT ( -- ) 256 0 DO 0 8 0 DO J 7 I - RSHIFT 1 AND I 8 * LSHIFT OR LOOP I CELLS SPREAD + ! LOOP ;
 SPREAD-INIT
 : PATTERN-UPDATE ( chr-address -- ) \ the row that this byte belongs to
  8 INVERT AND DUP CHR + DUP C@ CELLS SPREAD + @ SWAP 8 + C@ CELLS SPREAD + @ 2* OR
- SWAP DUP 4 RSHIFT 8 * SWAP 7 AND + CELLS PATTERNS + ! ;
+ SWAP DUP 4 RSHIFT 8 * SWAP 7 AND + CELLS ( row offset )
+ 2DUP PATTERNS + ! SWAP 0 8 0 DO 8 LSHIFT OVER 255 AND OR SWAP 8 RSHIFT SWAP LOOP NIP SWAP FLIPPED + ! ;
 : PATTERNS-UPDATE ( -- ) 512 0 DO 8 0 DO J 16 * I + PATTERN-UPDATE LOOP LOOP ;
 
 \ Two cells for each byte of the two 1 KiB pages: the offset of its tile in PATTERNS, and the attribute times 4 in eight bytes.
@@ -106,11 +108,121 @@ $0F0F0F0F0F0F0F0F CONSTANT FIFTEENS
  count 0 ?DO from @ DUP SOLID AND bank OR OVER ! CELL+ from 8 + TO from LOOP DROP
  x 0= P.MASK @ 2 AND 0= AND IF bank LINE @ 8 LSHIFT PICTURE + ! THEN ;
 
+\ ---- Sprites. OAM has 64 of them: line - 1, tile, attributes, X. For each line the chip looks for the first eight
+\ in dots 65-256 and puts them into SECOND, and reads their patterns in dots 257-320 for the next line.
+CREATE OAM 256 ALLOT CREATE SECOND 32 ALLOT
+VARIABLE FOUND VARIABLE ZERO-FOUND \ number in SECOND; whether the first is sprite 0
+VARIABLE E.PHASE VARIABLE E.N VARIABLE E.M VARIABLE E.COPIED VARIABLE E.BYTE \ the search, dot by dot
+0 CONSTANT COPYING 1 CONSTANT OVERFLOWING 2 CONSTANT SEARCHED
+: HEIGHT ( -- 8|16 ) P.CTRL @ 32 AND IF 16 ELSE 8 THEN ;
+: INSIDE? ( y -- flag ) LINE @ SWAP - DUP 0< 0= SWAP HEIGHT < AND ;
+
+\ The sprites of every line are listed when OAM or the height has changed. This serves lines with less than eight.
+CREATE ON-LINE 240 ALLOT CREATE LISTS 240 8 * ALLOT VARIABLE LISTS-OLD
+: LIST-ADD ( sprite line -- )
+ DUP ON-LINE + C@ DUP 8 < IF 2DUP SWAP 8 * + LISTS + >R 1+ SWAP ON-LINE + C! R> C! ELSE 2DROP DROP THEN ;
+: LISTS-UPDATE ( -- )
+ ON-LINE 240 ERASE HEIGHT { h -- }
+ 64 0 DO I 4 * OAM + C@ DUP 240 < IF DUP h + 240 MIN SWAP DO J I LIST-ADD LOOP ELSE DROP THEN LOOP 0 LISTS-OLD ! ;
+
+: NEXT-N ( -- ) E.N @ 1+ 63 AND DUP E.N ! 0= IF SEARCHED E.PHASE ! THEN ;
+: NEXT-M ( -- ) E.M @ 1+ 3 AND DUP E.M ! 0= IF NEXT-N THEN ;
+: COPY-STEP ( dot -- )
+ E.BYTE @ FOUND @ 4 * E.COPIED @ + SECOND + C!
+ E.COPIED @ IF
+  DROP 1 E.COPIED +! NEXT-M
+  E.COPIED @ 4 = IF 0 E.COPIED ! 1 FOUND +! FOUND @ 8 = E.PHASE @ COPYING = AND IF OVERFLOWING E.PHASE ! THEN THEN
+ ELSE E.BYTE @ INSIDE? IF 66 = IF TRUE ZERO-FOUND ! THEN 1 E.COPIED ! NEXT-M ELSE DROP NEXT-N THEN THEN ;
+: OVERFLOW-STEP ( -- ) \ the fault of the chip: after a miss it goes to the next byte of the next sprite
+ E.BYTE @ INSIDE? IF P.STATUS @ 32 OR P.STATUS ! SEARCHED E.PHASE ! ELSE E.M @ 1+ 3 AND E.M ! NEXT-N THEN ;
+: SEARCH-DOT ( dot -- ) \ odd dots read, even dots write
+ DUP 65 = IF COPYING E.PHASE ! 0 E.COPIED ! 0 FOUND ! 0 ZERO-FOUND ! P.OAMADDR @ DUP 2 RSHIFT E.N ! 3 AND E.M ! THEN
+ DUP 1 AND IF DROP E.N @ 4 * E.M @ + OAM + C@ E.BYTE ! EXIT THEN
+ E.PHASE @ COPYING = IF COPY-STEP EXIT THEN DROP
+ E.PHASE @ OVERFLOWING = IF OVERFLOW-STEP ELSE E.N @ 1+ 63 AND E.N ! THEN ;
+: SEARCH-LINE ( -- ) \ dots 65-256 at once, with less than eight sprites and OAMADDR 0
+ LINE @ DUP ON-LINE + C@ DUP FOUND ! SWAP 8 * LISTS + { n list -- }
+ n 0<> list C@ 0= AND ZERO-FOUND !
+ n 0 ?DO list I + C@ 4 * OAM + L@ I 4 * SECOND + L! LOOP
+ OAM 252 + C@ DUP INSIDE? IF DROP ELSE n 4 * SECOND + C! THEN \ the last one that it looked at in vain
+ 31 n 3 * - DUP 4 * OAM + C@ E.BYTE !              \ it goes on reading from sprite 0 until dot 255
+ 1+ E.N ! 0 E.M ! 0 E.COPIED ! SEARCHED E.PHASE ! ; \ the next line may go on from here if its dot 65 is left out
+: SEARCH-PART ( from end -- ) \ dots of a visible line
+ OVER 2 < OVER 1 > AND IF SECOND 32 255 FILL THEN
+ 257 MIN SWAP 65 MAX { end from -- } end from > 0= IF EXIT THEN
+ from 65 = end 257 = AND P.OAMADDR @ 0= AND IF
+  LISTS-OLD @ IF LISTS-UPDATE THEN LINE @ ON-LINE + C@ 8 < IF SEARCH-LINE EXIT THEN
+ THEN end from DO I SEARCH-DOT LOOP ;
+
+\ The sprites being shown: X, attributes, and eight bytes 0-3.
+CREATE U.X 8 CELLS ALLOT CREATE U.ATTR 8 CELLS ALLOT CREATE U.CELL 8 CELLS ALLOT
+VARIABLE U.COUNT VARIABLE U.ZERO \ how many; whether the first is sprite 0
+VARIABLE LAYER-OLD
+: SPRITE-ROW ( slot -- address ) \ of its pattern for the next line
+ 4 * SECOND + DUP C@ OVER 1+ C@ ROT 2 + C@ { y tile attr -- }
+ LINE @ y - HEIGHT 1- AND attr 128 AND IF HEIGHT 1- SWAP - THEN
+ P.CTRL @ 32 AND IF DUP 7 AND SWAP 8 AND 3 RSHIFT tile 254 AND + tile 1 AND 8 LSHIFT +
+ ELSE tile P.CTRL @ 8 AND 5 LSHIFT + THEN 8 * + CELLS attr 64 AND IF FLIPPED ELSE PATTERNS THEN + ;
+: UNIT-START ( slot -- ) \ slots that were left out stay empty
+ BEGIN U.COUNT @ OVER > 0= WHILE
+  U.COUNT @ 0= IF ZERO-FOUND @ U.ZERO ! THEN
+  DUP 4 * SECOND + DUP 3 + C@ U.COUNT @ CELLS U.X + ! 2 + C@ U.COUNT @ CELLS U.ATTR + !
+  0 U.COUNT @ CELLS U.CELL + ! 1 U.COUNT +!
+ REPEAT DROP ;
+: SPRITE-DOT ( dot -- ) \ one bit plane in the sixth dot of eight, the other in the eighth
+ 257 - DUP 3 RSHIFT SWAP 7 AND { slot step -- }
+ slot FOUND @ < step 5 = step 7 = OR AND 0= IF EXIT THEN
+ slot UNIT-START slot SPRITE-ROW @ ONES step 7 = IF 2* THEN AND slot CELLS U.CELL + +! ;
+: SPRITES-PART ( from end -- ) \ dots 257-320
+ 321 MIN SWAP 257 MAX { end from -- } end from > 0= IF EXIT THEN
+ 0 P.OAMADDR !
+ from 257 = end 321 = AND IF FOUND @ 0 ?DO I UNIT-START I SPRITE-ROW @ I CELLS U.CELL + ! LOOP
+ ELSE end from DO I SPRITE-DOT LOOP THEN ;
+: UNITS-CLEAR ( -- ) 0 U.COUNT ! 0 U.ZERO ! TRUE LAYER-OLD ! ;
+
+\ LAYER: the sprites of this line as bytes. 0 is nothing; else the palette entry 16-31, +32 behind the background, +64 sprite 0.
+CREATE LAYER 264 ALLOT
+VARIABLE HIT-TIME 1 62 LSHIFT CONSTANT NEVER \ the dot that sets the sprite 0 flag
+VARIABLE LINE-TIME \ the time of dot 0 of this line
+: LAYER-UNIT ( unit -- )
+ CELLS DUP U.CELL + @ DUP DUP 1 RSHIFT OR ONES AND 255 * { offset cell mask -- }
+ offset U.ATTR + @ DUP 3 AND 4 * SWAP 32 AND OR 16 OR offset 0= U.ZERO @ AND 64 AND OR ONES * cell OR mask AND
+ offset U.X + @ LAYER + DUP @ mask INVERT AND ROT OR SWAP ! ;
+: LAYER-UPDATE ( -- ) LAYER 264 ERASE U.COUNT @ 0 ?DO U.COUNT @ 1- I - LAYER-UNIT LOOP 0 LAYER-OLD ! ;
+: HIT ( x -- ) HIT-TIME @ NEVER = IF LINE-TIME @ + 2 + HIT-TIME ! ELSE DROP THEN ; \ one dot after the dot itself
+: SOLID-ONES ( cell -- ones ) DUP 1 RSHIFT OR ONES AND ;
+: SPRITE-HIT ( x background layer -- ) \ eight dots from x on; never at x 255
+ 6 RSHIFT SWAP SOLID-ONES AND OVER 248 = IF 8 LSHIFT 8 RSHIFT THEN
+ ?DUP IF CTZ 3 RSHIFT + HIT ELSE DROP THEN ;
+: SPRITE-MIX ( background layer -- cell )
+ 2DUP 5 RSHIFT SWAP SOLID-ONES AND INVERT OVER 4 RSHIFT AND ONES AND 255 * { mask -- }
+ [ 31 ONES * ] LITERAL AND mask AND SWAP mask INVERT AND OR ;
+: SPRITES? ( -- n ) P.MASK @ 16 AND IF U.COUNT @ ELSE 0 THEN ;
+: DRAW-SPRITES ( x count -- ) \ over the background that is in PICTURE
+ LAYER-OLD @ IF LAYER-UPDATE THEN
+ LINE @ 8 LSHIFT PICTURE + { row -- }
+ 8 * OVER + SWAP ?DO
+  LAYER I + @ I 0= P.MASK @ 4 AND 0= AND IF DROP 0 THEN
+  ?DUP IF
+   row I + @ BANK-CELL @ XOR SWAP
+   U.ZERO @ IF I -ROT 2DUP 2>R SPRITE-HIT 2R> THEN
+   SPRITE-MIX BANK-CELL @ OR row I + !
+  THEN
+ 8 +LOOP ;
+: DRAW-SPRITE-DOT ( address -- ) \ of this dot in PICTURE
+ LAYER-OLD @ IF LAYER-UPDATE THEN
+ DOT @ 9 < P.MASK @ 4 AND 0= AND IF DROP EXIT THEN
+ DOT @ 1- LAYER + C@ DUP 0= IF 2DROP EXIT THEN
+ OVER C@ BANK @ XOR SWAP ( address background layer )
+ 2DUP 64 AND 0<> SWAP 0<> AND DOT @ 256 <> AND IF DOT @ 1- HIT THEN
+ 2DUP 32 AND 0<> SWAP 0<> AND IF 2DROP DROP ELSE NIP 31 AND BANK @ OR SWAP C! THEN ;
+
 \ One dot
 : PICTURE-ADDRESS ( -- address ) LINE @ 8 LSHIFT DOT @ 1- + PICTURE + ;
 : DRAW-DOT ( -- )
  P.MASK @ 8 AND 0<> DOT @ 8 > P.MASK @ 2 AND OR 0<> AND
- IF AT @ P.X @ + SHIFTER + C@ DUP 3 AND 0= IF DROP 0 THEN ELSE 0 THEN BANK @ + PICTURE-ADDRESS C! ;
+ IF AT @ P.X @ + SHIFTER + C@ DUP 3 AND 0= IF DROP 0 THEN ELSE 0 THEN BANK @ + PICTURE-ADDRESS C!
+ SPRITES? IF PICTURE-ADDRESS DRAW-SPRITE-DOT THEN ;
 : FETCH-DOT ( -- )
  DOT @ 1- 7 AND
  DUP 1 = IF P.V @ NAME-INDEX NAME-CELLS @ L.TILE ! THEN
@@ -126,17 +238,19 @@ $0F0F0F0F0F0F0F0F CONSTANT FIFTEENS
  { end draw? -- }
  BEGIN DOT @ end < WHILE
   DOT @ 7 AND 1 = end DOT @ - 8 / AND ?DUP IF
-   DUP FETCH-TILES draw? IF DOT @ 1- OVER DRAW-TILES THEN 8 * DOT +!
+   DUP FETCH-TILES draw? IF DOT @ 1- OVER 2DUP DRAW-TILES SPRITES? IF DRAW-SPRITES ELSE 2DROP THEN THEN 8 * DOT +!
   ELSE draw? IF DRAW-DOT THEN FETCH-DOT SHIFT-DOT 1 DOT +! THEN
  REPEAT ;
 : LINE-ON ( end -- ) \ a line with the picture on
- { end -- }
+ DOT @ { end from -- }
+ LINE @ 240 < IF from end SEARCH-PART ELSE from 2 < end 1 > AND IF 0 FOUND ! 0 ZERO-FOUND ! THEN THEN
  DOT @ 0= IF 1 DOT ! THEN
  DOT @ 257 < IF
   end 257 MIN LINE @ 240 < TILE-PART
   DOT @ 257 = IF NEXT-ROW THEN
  THEN
- DOT @ 257 = end 257 > AND IF COPY-X THEN
+ from 258 < end 257 > AND IF UNITS-CLEAR COPY-X THEN
+ from end SPRITES-PART
  LINE @ 261 = DOT @ 305 < AND end 280 > AND IF COPY-Y THEN
  DOT @ 321 < IF end 321 MIN DOT @ MAX DOT ! THEN
  DOT @ 321 < 0= DOT @ 337 < AND IF
@@ -146,18 +260,19 @@ $0F0F0F0F0F0F0F0F CONSTANT FIFTEENS
 : LINE-OFF ( end -- )
  LINE @ 240 < IF
   DUP 257 MIN DOT @ 1 MAX 2DUP > IF TUCK - SWAP 1- LINE @ 8 LSHIFT + PICTURE + SWAP OFF-COLOR FILL ELSE 2DROP THEN
- THEN DOT ! ;
+ THEN DOT @ 258 < OVER 257 > AND IF UNITS-CLEAR THEN DOT ! ;
 : FLAGS ( end -- end ) \ dot 1 of the lines 241 and 261
  DOT @ 2 < OVER 1 > AND 0= IF EXIT THEN
  LINE @ 241 = IF
   NO-VBLANK @ 0= IF P.STATUS @ 128 OR P.STATUS ! P.CTRL @ 128 AND IF NOW @ 1+ DOT @ - NMI-TIME ! THEN THEN 0 NO-VBLANK !
- THEN LINE @ 261 = IF 0 P.STATUS ! THEN ;
+ THEN LINE @ 261 = IF 0 P.STATUS ! NEVER HIT-TIME ! THEN ;
 : LINE-PART ( end -- ) \ from DOT to end, inside the line
+ NOW @ DOT @ - LINE-TIME !
  LINE @ 240 < IF
   COLORS-OLD @ IF COLORS-UPDATE THEN TRUE BANK-USED !
   P.MASK @ 24 AND IF LINE-ON ELSE LINE-OFF THEN EXIT THEN
  LINE @ 240 > IF FLAGS THEN
- LINE @ 261 = P.MASK @ 24 AND 0<> AND IF LINE-ON ELSE DOT ! THEN ;
+ LINE @ 261 = P.MASK @ 24 AND 0<> AND IF LINE-ON ELSE LINE-OFF THEN ;
 : LINE-NEXT ( -- )
  0 DOT ! 1 LINE +! AT @ 16 > IF SHIFTER-START THEN
  LINE @ 240 = IF FRAME-XT @ ?DUP IF EXECUTE THEN THEN
@@ -180,6 +295,7 @@ $0F0F0F0F0F0F0F0F CONSTANT FIFTEENS
 : NMI-DROP ( -- ) NMI-TIME @ 0< 0= NOW @ NMI-TIME @ - 3 < AND IF -1 NMI-TIME ! THEN ; \ too short for the CPU
 
 : CTRL! ( byte -- )
+ DUP P.CTRL @ XOR 32 AND IF TRUE LISTS-OLD ! THEN
  P.CTRL @ 128 AND OVER P.CTRL ! SWAP DUP 3 AND 10 LSHIFT P.T @ $73FF AND OR P.T ! 128 AND ( before after )
  2DUP SWAP 0= AND P.STATUS @ AND 128 AND IF NOW @ NMI-TIME ! THEN 0= AND IF NMI-DROP THEN ;
 : MASK! ( byte -- ) DUP P.MASK @ XOR 1 AND IF TRUE COLORS-OLD ! THEN P.MASK ! ;
@@ -189,24 +305,63 @@ $0F0F0F0F0F0F0F0F CONSTANT FIFTEENS
 : ADDRESS! ( byte -- )
  P.W @ IF P.T @ $7F00 AND OR DUP P.T ! P.V ! 0 ELSE 63 AND 8 LSHIFT P.T @ 255 AND OR P.T ! 1 THEN P.W ! ;
 : DATA! ( byte -- ) P.V @ PPU-WRITE NEXT-ADDRESS ;
+: STATUS ( time -- byte ) P.STATUS @ SWAP HIT-TIME @ > IF 64 OR THEN ;
 : STATUS@ ( -- byte )
- P.STATUS @ P.BUS @ 31 AND OR P.STATUS @ 127 AND P.STATUS ! 0 P.W !
+ NOW @ STATUS P.BUS @ 31 AND OR P.STATUS @ 127 AND P.STATUS ! 0 P.W !
  LINE @ 241 = DOT @ 1 = AND IF TRUE NO-VBLANK ! THEN NMI-DROP ;
+
+\ Programs read the status again and again to wait for sprite 0. Drawing up to each read would cost many single dots.
+\ So the read draws whole lines only, and looks ahead for a hit in the line that has begun.
+VARIABLE AHEAD-LINE \ the time of dot 0 of the line that was searched, with the registers as they are
+VARIABLE AHEAD-HIT  \ its hit, or NEVER
+CREATE SAVED 7 CELLS ALLOT
+: HIT-AHEAD ( -- ) \ draws nothing and leaves no trace; at dot 0 of a visible line
+ NOW @ AHEAD-LINE ! NEVER AHEAD-HIT !
+ U.ZERO @ HIT-TIME @ NEVER = AND P.MASK @ 24 AND 24 = AND 0= IF EXIT THEN
+ P.V @ AT @ L.PLACE @ L.TILE @ SAVED 4 CELLS + 2! SAVED 2 CELLS + 2! L.ATTR @ L.LOW @ SAVED 2! L.HIGH @ SAVED 6 CELLS + !
+ AT @ P.X @ + SHIFTER + 32 FETCH-TILES U.CELL @ SOLID-ONES U.X @ { from dots x -- }
+ SAVED 6 CELLS + @ L.HIGH ! SAVED 2@ L.LOW ! L.ATTR ! SAVED 2 CELLS + 2@ SAVED 4 CELLS + 2@ L.TILE ! L.PLACE ! AT ! P.V !
+ 8 0 DO
+  x I + 255 < dots I 8 * RSHIFT 1 AND AND IF
+   from x + I + C@ 3 AND x I + 7 > P.MASK @ 6 AND 6 = OR AND IF NOW @ x + I + 2 + AHEAD-HIT ! UNLOOP EXIT THEN THEN
+ LOOP ;
+: STATUS-READ ( time -- byte ) \ the same as PPU-RUN and STATUS@
+ DUP NOW @ - DOT @ + 341 /MOD { time rest lines -- } \ where that time is, counted from this line
+ LINE @ lines + 240 < 0= IF time PPU-RUN STATUS@ EXIT THEN
+ lines IF time rest - PPU-RUN THEN
+ LISTS-OLD @ IF LISTS-UPDATE THEN
+ DOT @ P.OAMADDR @ OR LINE @ ON-LINE + C@ 7 > OR IF time PPU-RUN STATUS@ EXIT THEN
+ NOW @ AHEAD-LINE @ <> IF HIT-AHEAD THEN
+ time STATUS time AHEAD-HIT @ > IF 64 OR THEN P.BUS @ 31 AND OR P.STATUS @ 127 AND P.STATUS ! 0 P.W ! ;
+
+: OAM@ ( -- byte )
+ RENDERING? LINE @ 240 < AND IF
+  DOT @ 1 65 WITHIN IF 255 EXIT THEN DOT @ 65 257 WITHIN IF E.BYTE @ EXIT THEN
+  DOT @ 257 321 WITHIN IF DOT @ 257 - DUP 3 RSHIFT 4 * SWAP 7 AND 3 MIN + SECOND + C@ EXIT THEN
+  SECOND C@ EXIT THEN
+ P.OAMADDR @ OAM + C@ ;
+: OAM! ( byte -- )
+ RENDERING? IF DROP P.OAMADDR @ 4 + 255 AND P.OAMADDR ! EXIT THEN
+ P.OAMADDR @ 3 AND 2 = IF 227 AND THEN P.OAMADDR @ OAM + C! P.OAMADDR @ 1+ 255 AND P.OAMADDR ! TRUE LISTS-OLD ! ;
 : DATA@ ( -- byte )
  P.V @ $3FFF AND DUP $3EFF > IF
   DUP PALETTE-INDEX PALETTE + C@ P.MASK @ 1 AND IF 48 AND THEN P.BUS @ 192 AND OR SWAP $1000 - PPU-READ P.BUFFER !
  ELSE P.BUFFER @ SWAP PPU-READ P.BUFFER ! THEN NEXT-ADDRESS ;
 : REGISTER! ( byte register -- ) \ register 0-7
- OVER P.BUS !
- CASE 0 OF CTRL! ENDOF 1 OF MASK! ENDOF 3 OF P.OAMADDR ! ENDOF
+ OVER P.BUS ! -1 AHEAD-LINE !
+ CASE 0 OF CTRL! ENDOF 1 OF MASK! ENDOF 3 OF P.OAMADDR ! ENDOF 4 OF OAM! ENDOF
  5 OF SCROLL! ENDOF 6 OF ADDRESS! ENDOF 7 OF DATA! ENDOF NIP ENDCASE ;
 : REGISTER@ ( register -- byte )
- CASE 2 OF STATUS@ ENDOF 7 OF DATA@ ENDOF P.BUS @ SWAP ENDCASE DUP P.BUS ! ;
+ CASE 2 OF STATUS@ ENDOF 4 OF OAM@ ENDOF 7 OF DATA@ -1 AHEAD-LINE ! ENDOF P.BUS @ SWAP ENDCASE DUP P.BUS ! ;
+\ For the CPU: access at a time
+: WRITE-AT ( byte register time -- ) PPU-RUN REGISTER! ;
+: READ-AT ( register time -- byte ) OVER 2 = IF NIP STATUS-READ DUP P.BUS ! ELSE PPU-RUN REGISTER@ THEN ;
 
 : PPU-RESET ( -- ) \ as after power-on
  0 P.CTRL ! 0 P.MASK ! 0 P.STATUS ! 0 P.OAMADDR ! 0 P.BUFFER ! 0 P.BUS ! 0 P.V ! 0 P.T ! 0 P.X ! 0 P.W !
  0 LINE ! 0 DOT ! 0 NOW ! 0 ODD ! 0 NO-VBLANK ! -1 NMI-TIME !
- SHIFTER 400 ERASE 0 AT ! 0 L.TILE ! 0 L.ATTR ! 0 L.LOW ! 0 L.HIGH ! PICTURE-START ;
+ NEVER HIT-TIME ! -1 AHEAD-LINE ! OAM 256 ERASE SECOND 32 255 FILL 0 FOUND ! 0 ZERO-FOUND ! COPYING E.PHASE ! 0 E.N ! 0 E.M ! 0 E.COPIED ! 255 E.BYTE !
+ TRUE LISTS-OLD ! UNITS-CLEAR SHIFTER 400 ERASE 0 AT ! 0 L.TILE ! 0 L.ATTR ! 0 L.LOW ! 0 L.HIGH ! PICTURE-START ;
 0 FRAME-XT ! PATTERNS-UPDATE VRAM-UPDATE PPU-RESET
 PREVIOUS DEFINITIONS
 BASE !
