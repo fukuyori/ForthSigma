@@ -1534,7 +1534,7 @@ P08レビュー補足：REQUIRE-*の内部読込みは成功・失敗ともNEXTN
 
 非公開枠・Rootの複製・キー定数を含む組込み数より小さい辞書容量は、必要最小値を示してビルド時に拒否する。起動後の容量不足にはしない。
 
-エディタの起動は、2026-11-17にWindows、Linux（WSL）、macOSで確かめた。WindowsとLinuxでは、`EDIT` と `G` が、記録するだけの代わりのエディタに `+行番号` とファイル名を渡すことを、EDITORの3つの形（PATH上のコマンド、空白を含む引用符付きの実行パス、その後ろにオプションを付けた形）で確かめた。実際のエディタも、引用符付きの実行パスで端末なしで起動し、開いた行を報告させて確かめた（Windowsは `C:\Program Files` 配下のNeovimとGitのvim、Linuxは `/usr/bin/vim`）。したがってWindowsでも、EDITORの先頭を引用符付きの実行パス（Program Files配下など）にできる。対話のプロンプトから `EDIT` を実行してエディタの画面で編集する操作は、macOS（vim）でだけ確かめており、WindowsとLinuxでは未確認。
+エディタの起動は、2026-11-17にWindows、Linux（WSL）、macOSで確かめた。WindowsとLinuxでは、`EDIT` と `G` が、記録するだけの代わりのエディタに `+行番号` とファイル名を渡すことを、EDITORの3つの形（PATH上のコマンド、空白を含む引用符付きの実行パス、その後ろにオプションを付けた形）で確かめた。実際のエディタも、引用符付きの実行パスで端末なしで起動し、開いた行を報告させて確かめた（Windowsは `C:\Program Files` 配下のNeovimとGitのvim、Linuxは `/usr/bin/vim`）。したがってWindowsでも、EDITORの先頭を引用符付きの実行パス（Program Files配下など）にできる。対話のプロンプトから `EDIT` を実行してエディタの画面で編集する操作は、macOS（vim）とLinux（vimとnano、2026-12-08に疑似端末で）で確かめた。Windowsでは未確認。
 
 ## 端末表示の拡張
 

@@ -106,4 +106,4 @@
 - 読む：Python の zipfile と `zip` で作ったもの（方式0と8、空の ZIP、注釈、日本語名、data descriptor）。切り詰め、各欄の書換え、ZIP64、暗号化、未対応の方式。
 - 作る：Python の `zipfile.testzip` と `unzip -t`、自分の `ZIP-OPEN` で読む。書込み・close の失敗、名前、上限。
 - 機能を除いたビルド（extension、files）、画像の保存と復元、HELP と全語リファレンスの照合。
-- Linux で行う。Windows の試験は利用者の指示があるまで頼まない。
+- Linux と Windows（2026-12-08、`f627987`、tque 1728）：`verify-zip.py` は両方で合格。Windows の `zig build test` は、指定なし（1768 合格・99 skip）、`-Dfiles=false`（1536・329）、`-Dextension=false`（1716・151）とも失敗0。`/dev/full` を使うディスク満杯の検査は Windows では流れない（tque 1736 で扱いを伺う）。Mac は tque 1731。
