@@ -29,7 +29,7 @@
 2. **1745 高速化の本番は完了**：`emu/arduboy/fast.fs`、仕様は SPECIFICATION.md 4.4、記録は `IMPLEMENTATION-1488.md` の終わり。1943 は Windows（Ryzen 7 7700）で 54→129%、Linux（i7-8700K）で 31→67%。試験は `run-fast.fs` が加わって4つ。
 3. **機械語（1559・1564・1576・1577・1599）は、行わずに閉じた**（利用者の決定、2026-12-08）。理由と再開の条件は DECISIONS.md の終わり。下の古い節にある「次は 1573」などは無効。
 4. **1561（CPU エミュレーターの共通の仕組みの設計）は削除した**（利用者の決定、2026-12-08。計画はあらためて作る。指示があるまで登録しない）。前の備考の控えは `.work/1561/note-before-removal.txt`。ForthSigma の開いている子タスクはない。
-5. **0.14.0 のリリースの準備（1752）**（利用者の指示、2026-12-08）：版番号 0.14.0 は利用者の指定。説明書の更新は済み（`check-docs.py` は findings: 0）。**全部入りの ZIP と Windows のインストーラーに、エミュレーター3つを `include/emu` として入れる**（利用者の決定）。中身の一覧は `scripts/emu-files.txt`、インストーラーは同じものを `installer/sigma.iss` に書く。Linux の ZIP は、別のフォルダーから3つとも窓で動くことを確かめた（`.work/1752/zip-play.py`）。macOS の PKG には、前から `include` が入っていない。残り：CI、Windows と Mac の ZIP（1757）、公開（1758、タグの push の直前に利用者に伺う）。
+5. **0.14.0 のリリースの準備（1752）**（利用者の指示、2026-12-08）：版番号 0.14.0 は利用者の指定。説明書の更新は済み（`check-docs.py` は findings: 0）。**全部入りの ZIP と Windows のインストーラーに、エミュレーター3つを `include/emu` として入れる**（利用者の決定）。中身の一覧は `scripts/emu-files.txt`、インストーラーは同じものを `installer/sigma.iss` に書く。Linux の ZIP は、別のフォルダーから3つとも窓で動くことを確かめた（`.work/1752/zip-play.py`）。macOS の PKG には、前から `include` が入っていない。大きさと速さの測定は `SIZE_SPEED_MEASUREMENT.md` と README。`a2a2b66` の CI（手動起動 48022672182）は4つの OS の試験に合格。**配布物は利用者が Windows で `-Sign` 付きで作る。Claude は署名なしの試作も作らない**（Windows 機の CLAUDE.md の決まり）。残り：README を直した後の ZIP とインストーラーを利用者が作り、確かめる（1757）、公開（1758、タグの push の直前に利用者に伺う）。EXECUTE は Linux で v0.13.0 より2〜3割遅い（原因は未調査）。
 
 ### 進め方（利用者の指示）
 

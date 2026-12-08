@@ -17,7 +17,7 @@ This release also holds the changes of 0.13.1, which was not released by itself.
 ### Changed
 
 - Programs run in the fast operation loop by default (`-Dfast-loop` now defaults to on); `--no-fast-loop` runs the existing loop.
-- Reading and writing variables, `VALUE`s, and local variables, `CASE`, float and character locals, and calls take fewer operations or less time each. On an i7-8700K (Linux), the 18 small kernels of `scripts/benchmark-runtime.py` run 1.8 times as fast as with 0.13.0 on average (geometric mean; 0.9 to 2.8 times).
+- Reading and writing variables, `VALUE`s, and local variables, `CASE`, float and character locals, and calls take fewer operations or less time each. The 18 small kernels of `scripts/benchmark-runtime.py` run 2.1 times (Windows) and 1.8 times (Linux under WSL2) as fast as with 0.13.0 on average on a Ryzen 7 7700, and 1.7 times on a Core i7-8700K (Linux). `EXECUTE` is slower on Linux, by 23% and 27%.
 
 ### Development
 

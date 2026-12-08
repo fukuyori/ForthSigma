@@ -4,6 +4,14 @@ Japanese version: [README.ja.md](https://github.com/fukuyori/ForthSigma/blob/mai
 
 This project implements the language core of FORTH/Σ (FORTH/Sigma) as a native port that runs on Zig. It uses the description of FORTH/Σ and the Z80 source listing published in the monthly magazine ASCII in 1982 as material for studying the specification. It does not execute or emulate Z80 instructions or machine code.
 
+## Videos
+
+Demonstrations of earlier versions on YouTube:
+
+| Demo of version 0.6.0 | Demo of version 0.8.0 |
+|---|---|
+| [![Demo of version 0.6.0](https://img.youtube.com/vi/OV8f_-lOa5M/hqdefault.jpg)](https://youtu.be/OV8f_-lOa5M) | [![Demo of version 0.8.0](https://img.youtube.com/vi/BYCBd64MWUQ/hqdefault.jpg)](https://youtu.be/BYCBd64MWUQ) |
+
 ## Current implementation
 
 - It uses 64-bit cells and a logical memory of 64 MiB by default: 32 MiB for the dictionary (120 KiB of it reserved for the system, input, and block buffers, the rest for the data area), an `ALLOCATE` heap of the same size, and 64 KiB for local variables. Each stack holds 4096 entries. The sizes can be chosen when Sigma starts, with the options of gforth (`-m`, `-d`, `-r`, `-f`, `-l`). The true value is -1, and division is floored.
@@ -167,7 +175,35 @@ Build options leave out groups of words, for a smaller program or for a host tha
 | All nine options | Every group | 1,008,128 bytes | 1,559,552 bytes |
 | FORTH 2012 profile: `-Dgraphics=false -Daudio=false -Dextension=false` | Graphics, sound, and EXTENSION (the second ZIP of a release) | 1,778,688 bytes | 788,992 bytes |
 
-The sizes are those of version 0.14.0 built with `-Doptimize=fast -Dcpu=baseline -Dstrip=true`, the same as the release, for Windows x86_64 (measured 2026-12-08). The full build of 0.13.0 was 2,465,792 bytes under the same conditions. On Linux (x86_64 musl) the full build is 2,793,864 bytes, and `-Dx11=false`, which leaves out the X11 window, makes it 2,578,888 bytes; its FORTH 2012 profile is 1,772,792 bytes. The options can be combined, for example `zig build -Doptimize=fast -Dfloat=false -Dhelp=false`. The sizes of other combinations and the speed of eight small kernels for 0.13.0, compared with 0.12.0 and gforth, are in the [size and speed measurement](docs/SIZE_SPEED_MEASUREMENT.md).
+The sizes are those of version 0.14.0 built with `-Doptimize=fast -Dcpu=baseline -Dstrip=true`, the same as the release, for Windows x86_64 (measured 2026-12-08). The full build of 0.13.0 was 2,478,080 bytes under the same conditions. On Linux (x86_64 musl) the full build is 2,793,864 bytes, and `-Dx11=false`, which leaves out the X11 window, makes it 2,578,888 bytes; its FORTH 2012 profile is 1,772,792 bytes. The options can be combined, for example `zig build -Doptimize=fast -Dfloat=false -Dhelp=false`. The sizes of other combinations are in the [size and speed measurement](docs/SIZE_SPEED_MEASUREMENT.md).
+
+### Speed
+
+CPU time of 18 small kernels in milliseconds, 100 million iterations each (`scripts/benchmark-runtime.py`), median of seven runs on a Ryzen 7 7700 (measured 2026-12-08). "Faster" is the time of 0.13.0 divided by that of 0.14.0. The last two columns say how many times as long Sigma 0.14.0 takes as Gforth 1.0.2 and its `gforth-fast`; Gforth is the faster one.
+
+| Kernel | Windows 0.13.0 | Windows 0.14.0 | Faster | Linux (WSL2) 0.13.0 | Linux (WSL2) 0.14.0 | Faster | Gforth | Sigma / Gforth | Sigma / gforth-fast |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Integer arithmetic | 1,312 | 453 | 2.9 | 721 | 351 | 2.1 | 233 | 1.5 | 3.6 |
+| Stack operations | 1,703 | 875 | 1.9 | 1,184 | 887 | 1.3 | 358 | 2.5 | 10.7 |
+| Nested calls | 1,953 | 1,391 | 1.4 | 1,467 | 1,307 | 1.1 | 757 | 1.7 | 3.0 |
+| Constants and variables | 922 | 469 | 2.0 | 779 | 412 | 1.9 | 176 | 2.3 | 7.5 |
+| `LOOP` | 812 | 281 | 2.9 | 547 | 274 | 2.0 | 198 | 1.4 | 6.2 |
+| `+LOOP` | 453 | 219 | 2.1 | 330 | 178 | 1.9 | 128 | 1.4 | 6.9 |
+| Shifts and bit operations | 1,672 | 531 | 3.1 | 935 | 431 | 2.2 | 349 | 1.2 | 4.5 |
+| Floating point | 781 | 453 | 1.7 | 701 | 473 | 1.5 | 467 | 1.0 | 1.0 |
+| Empty loop | 156 | 125 | 1.2 | 117 | 121 | 1.0 | 118 | 1.0 | 4.1 |
+| `EXECUTE` | 953 | 953 | 1.0 | 722 | 884 | 0.8 | 233 | 3.8 | 4.2 |
+| Reading a `VALUE` | 828 | 266 | 3.1 | 689 | 226 | 3.1 | 182 | 1.2 | 5.1 |
+| `TO` | 750 | 391 | 1.9 | 625 | 356 | 1.8 | 178 | 2.0 | 7.2 |
+| `+TO` | 734 | 344 | 2.1 | 733 | 338 | 2.2 | 177 | 1.9 | 6.2 |
+| Locals | 3,344 | 1,625 | 2.1 | 3,414 | 1,511 | 2.3 | 423 | 3.6 | 11.7 |
+| Locals without initial values | 4,125 | 2,016 | 2.0 | 3,818 | 1,785 | 2.1 | 590 | 3.0 | 10.0 |
+| Repeated `@` and `!` | 2,016 | 703 | 2.9 | 1,677 | 636 | 2.6 | 353 | 1.8 | 7.1 |
+| `CONSTANT` | 875 | 406 | 2.2 | 580 | 365 | 1.6 | 136 | 2.7 | 9.8 |
+| Emulator-like work | 14,859 | 6,094 | 2.4 | 12,383 | 5,575 | 2.2 | 3,378 | 1.7 | 9.0 |
+| **Geometric mean** | | | 2.1 | | | 1.8 | | 1.8 | 5.7 |
+
+`EXECUTE` takes about 23% longer than in 0.13.0 on Linux there, and is unchanged on Windows. On another computer (Core i7-8700K, Linux) 0.14.0 is 1.7 times as fast as 0.13.0 on average, with `EXECUTE` 27% and the empty loop 29% slower, and takes 2.5 times as long as Gforth. These are small diagnostic kernels, not whole programs; Windows counts CPU time in steps of about 16 ms.
 
 
 The EXTENSION vocabulary is in by default. `REQUIRE-EXTENSION ALSO EXTENSION HOST-OS TYPE PREVIOUS` shows the OS family Sigma runs on (`windows`, `linux` including WSL and Android, `macos`, or `unknown`). The vocabulary also has terminal modes and size (`TERM-MODE!`, `TERM-MODE@`, `COLS`, `ROWS`), waiting for key, mouse, and paste events (`EKEY-WAIT`, `EKEY-MOUSE`), computation tasks, file and path utilities, and words for ZIP files and compressed data. The [extension manual](docs/EXTENSION.md) describes every word, and the [task API guide](docs/README.md#computation-tasks) has examples of tasks. With `-Dextension=false`, `REQUIRE-EXTENSION` is an unknown word (-13); the clocks and waits that audio and graphics use inside stay in.
