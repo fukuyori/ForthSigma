@@ -1,0 +1,61 @@
+# NES picture and CPU (a prototype written in Forth)
+
+A prototype of the NTSC NES picture unit, connected to the [6502](../6502/README.md). It is written in Forth only; Sigma itself is unchanged. **It is not for playing:** there is no window and no sound, and it runs only cartridges without bank switching (mapper 0). The plan is [EMULATOR_CPU_PLAN.md](../../EMULATOR_CPU_PLAN.md) (in Japanese).
+
+## Use
+
+Load it from the repository root.
+
+```forth
+INCLUDE emu/nes/nes.fs
+ALSO NES-PPU ALSO M6502 ALSO NES
+S" game.nes" LOAD-NES
+RUN-PICTURE                         \ one picture
+PICTURE 1000 + C@ COLORS + C@ .     \ color (0-63) of dot 1000, counted from 0
+```
+
+| Word | Action |
+|---|---|
+| `LOAD-NES ( c-addr u -- )` | Reads an `.nes` file and switches on. It throws `-4601` for another format, `-4602` for another mapper or size, `-4603` for a short file |
+| `NES-POWER` | Switches on again |
+| `RUN-PICTURE` | Runs to the end of the next picture |
+| `PICTURE` `COLORS` | 256×240 bytes of color numbers, and the table from these numbers to the colors 0-63 |
+| `BUTTONS` | Two cells, the first for controller 1. From bit 0: A, B, Select, Start, up, down, left, right |
+
+## How it works
+
+It computes in groups what a dot-by-dot computation would give. The picture stands still until the CPU touches a register; then it catches up to that dot. A tile of eight dots is drawn at once, and only the ends of a part are drawn dot by dot. The times of the NMI and of the sprite 0 hit are found in advance.
+
+## Limits
+
+- There is no sound (APU) with its IRQs and DMC transfers, no mapper other than 0, no PAL, and no unofficial opcodes. An unofficial opcode throws `-4500`.
+- Small effects of the picture unit that are left out are listed at the top of `emu/nes/tests/ppu_model.py`, such as the delay of a few dots after writes to `$2001` and `$2006`, the decay of the bus value, and color emphasis.
+- An address where nothing answers gives its high byte, not the value that is really left on the CPU bus.
+
+## Speed
+
+2026-12-09, 0.14.0 (on the i7 a build with the release settings): the time of one picture for the CPU and the picture together, over 600 pictures (about ten seconds of an NES), median of five runs. In brackets: the share of the 16.64 ms that a picture lasts. **Sound and a window are not included.**
+
+| Program | i7-8700K (Linux) | Ryzen 7 7700 (Windows 11) | Apple M5 (macOS) |
+|---|---:|---:|---:|
+| Ordinary: computing, 64 sprites, scrolling (`plain`) | 3.2 ms (19%) | 2.0 ms (12%) | 1.2 ms (8%) |
+| Waits for sprite 0 and splits the picture (`split`) | 3.7 ms (22%) | 2.3 ms (14%) | 1.4 ms (8%) |
+| A scroll change in each line (`lines`) | 6.3 ms (38%) | 3.1 ms (19%) | 2.0 ms (12%) |
+| More than seven changes in each line (`heavy`) | 11.6 ms (70%) | 5.5 ms (33%) | 3.8 ms (23%) |
+
+`heavy` changes a register many times in each line, so more dots at the ends of parts are computed one by one.
+
+## Tests
+
+```sh
+python3 emu/nes/tests/test_model.py
+python3 emu/nes/tests/compare_ppu.py SIGMA 1000 1
+python3 emu/nes/tests/compare_rom.py SIGMA random 100 1
+python3 emu/nes/tests/compare_rom.py SIGMA FILE.nes 300 1
+python3 emu/nes/tests/accuracy.py SIGMA FOLDER
+sigma emu/nes/bench/games.fs -e "600 ALL-GAMES BYE"
+```
+
+- `compare_ppu.py` compares all dots, the bytes read and the state with a dot-by-dot model in Python, for random pictures and register accesses.
+- `compare_rom.py` runs programs made at random, or an `.nes` file, in both and compares every picture and the CPU state.
+- `accuracy.py` runs the public test ROM [AccuracyCoin](https://github.com/100thCoin/AccuracyCoin) (MIT License, `a4807f1`, not in this repository). Without the pages of unofficial opcodes it has 81 tests with a verdict: 34 pass, 30 fail, and 17 stop at an unofficial opcode, so they say nothing here. All seven tests of NMI and vblank times pass. The failing ones need sound hardware, the value left on the CPU bus, the decay of the bus value, or a controller strobe of a single cycle.

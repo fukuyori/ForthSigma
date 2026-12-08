@@ -1,6 +1,6 @@
 # 6502 (a CPU written in Forth)
 
-An NMOS 6502 without decimal mode, as in the NES. It is written in Forth only; Sigma itself is unchanged. This is the CPU and its memory: there is no picture, sound or game loading yet. The plan is [EMULATOR_CPU_PLAN.md](../../EMULATOR_CPU_PLAN.md) (in Japanese).
+An NMOS 6502 without decimal mode, as in the NES. It is written in Forth only; Sigma itself is unchanged. This is the CPU and its memory: the picture is in [emu/nes](../nes/README.md). The plan is [EMULATOR_CPU_PLAN.md](../../EMULATOR_CPU_PLAN.md) (in Japanese).
 
 ## Use
 
@@ -38,14 +38,14 @@ Pages 0 and 1 (zero page and stack) are always the first 512 bytes of `RAM`.
 
 ## Speed
 
-2026-12-08, a build with the settings of the 0.14.0 release (on the Ryzen the released 0.14.0; CPU use just before and after was about 20%). The time for 20 seconds of the NES CPU (1.789773 MHz) as a share of 20 seconds, median of five runs. All but `mix` include 60 NMIs a second. **Picture and sound are not included.**
+2026-12-08, a build with the settings of the 0.14.0 release (on the Ryzen the released 0.14.0; CPU use just before and after was about 20%; the M5 was measured on 2026-12-09). The time for 20 seconds of the NES CPU (1.789773 MHz) as a share of 20 seconds, median of five runs. All but `mix` include 60 NMIs a second. **Picture and sound are not included.**
 
-| Load | i7-8700K (Linux) | Ryzen 7 7700 (Windows 11) |
-|---|---:|---:|
-| arithmetic, subroutine, branches (`mix`) | 5.5% | 4.1% |
-| memory copy (`copy`) | 5.2% | 3.9% |
-| random branches (`branch`) | 6.1% | 4.8% |
-| waiting on an I/O register (`wait`) | 7.6% | 6.2% |
+| Load | i7-8700K (Linux) | Ryzen 7 7700 (Windows 11) | Apple M5 (macOS) |
+|---|---:|---:|---:|
+| arithmetic, subroutine, branches (`mix`) | 5.5% | 4.1% | 2.6% |
+| memory copy (`copy`) | 5.2% | 3.9% | 2.1% |
+| random branches (`branch`) | 6.1% | 4.8% | 2.9% |
+| waiting on an I/O register (`wait`) | 7.6% | 6.2% | 3.1% |
 
 The goal was one third. On the i7 `mix` runs about 9 million instructions a second. The CPU uses about 7,900 of the 65,535 operations of Sigma's code area.
 

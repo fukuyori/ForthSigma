@@ -88,7 +88,8 @@
 - [CHIP-8とXO-CHIPのForth音源](CHIP8_AUDIO_FORTH.md)：60Hz timer、移植用ブザー、128bitコピーと整数pitch/phaseモデル。CPUとOS別受け入れは別工程。
 - [Arduboyエミュレーター](emu/arduboy/README.ja.md)：ArduboyとArduboy FXのゲーム（`.hex`・`.arduboy`・`.zip`）の遊び方、キー、セーブ、速さ、設定。
 - [CHIP-8インタープリター](emu/chip8/README.ja.md)と[LOGOとタートルグラフィックス](emu/logo/README.ja.md)：動かし方、キー、制限。
-- [6502](emu/6502/README.ja.md)：Forthで書いたファミコンのCPU（画面と音はまだない）。語、制限、速さ、試験。
+- [6502](emu/6502/README.ja.md)：Forthで書いたファミコンのCPU。語、制限、速さ、試験。
+- [ファミコンの画面とCPU](emu/nes/README.ja.md)：Forthで書いた試作（音と窓はない）。語、制限、速さ、試験。
 - [Forthの書き方（Sigma）](FORTH_STYLE.md)：速い書き方と測定値。
 
 - [S-DSP native frame kernel](SNES_DSP_NATIVE_DESIGN.md): 測定不足を受けた同期・借用buffer処理の設計とレビュー判断。

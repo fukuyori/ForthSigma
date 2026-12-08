@@ -29,6 +29,7 @@
 - `docs/measurements/2026-12-08-size-speed.json`: 0.14.0のサイズ・速度の測定。過去の測定記録なので、将来の版へ書き換えない。READMEの速さの表も、測り直した時だけ直す。
 - `docs/FORTH_STYLE.md`: 速さの表を測った版番号。測り直した時だけ直す。
 - `docs/emu/6502/README.md`、`docs/emu/6502/README.ja.md`: 速さを測った版番号。測り直した時だけ直す。
+- `docs/emu/nes/README.md`、`docs/emu/nes/README.ja.md`: 速さを測った版番号。測り直した時だけ直す。
 - `docs/EMULATOR_CPU_PLAN.md`: 試作を測った版番号と、`EXECUTE`を比べた版番号。過去の記録なので、将来の版へ書き換えない。
 
 ## リリース時

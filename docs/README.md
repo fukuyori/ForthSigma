@@ -88,7 +88,8 @@ For the project overview, how to build, the current features, the differences fr
 - [CHIP-8 and XO-CHIP Forth audio](CHIP8_AUDIO_FORTH.md): declared60Hz timer, portable buzzer, copied128-bit pattern and integer pitch/phase model; CPU and OS acceptance are separate.
 - [Arduboy emulator](emu/arduboy/README.md): playing Arduboy and Arduboy FX games (`.hex`, `.arduboy`, `.zip`), keys, saves, speed, and settings.
 - [CHIP-8 interpreter](emu/chip8/README.md) and [LOGO with turtle graphics](emu/logo/README.md): running them, keys, and limits.
-- [6502](emu/6502/README.md): the CPU of the NES written in Forth, without picture and sound: words, limits, speed and tests.
+- [6502](emu/6502/README.md): the CPU of the NES written in Forth: words, limits, speed and tests.
+- [NES picture and CPU](emu/nes/README.md): a prototype in Forth without sound and window: words, limits, speed and tests.
 - [Writing Forth for Sigma](FORTH_STYLE.md): which ways of writing are fast, with measurements (in Japanese).
 
 - [S-DSP native frame kernel](SNES_DSP_NATIVE_DESIGN.md): Design and review decisions for synchronous borrowed buffers after measured Forth shortfall.
