@@ -34,6 +34,7 @@
 - [本体の機能拡張：共通の取り決め](ASYNC_COMMON_RULES.md): 段階0（tque 900）の契約案と内部最小基盤の実装範囲。時計、待機・期限・中断、キュー、実行制御、資源、辞書イメージ、語群。具体的な未決事項は実装時に確認する
 - [TUI・非同期実行基盤の対応方法](ASYNC_CORE_PLAN.md): 拡張モジュールの7項目（tque 1002）について、SigmaとGforthの現状、項目ごとの対応方法、2026-11-17の決定事項
 - [レトロPCエミュレータ向け拡張の対応方法](EMULATOR_CORE_PLAN.md): サウンドとグラフィックスに足す5項目（tque 1003）について、現状、対応方法、Codexのレビューの反映、2026-11-18の決定事項
+- [CPUエミュレーターの計画](EMULATOR_CPU_PLAN.md): 6502とファミコンの画面をForthで試作する計画（2026-12-08承認）と、ほかのCPUへの広げ方
 - [VM実行速度の改善計画](VM_PERFORMANCE_PLAN.md): CATCHの安全性を維持して通常実行の負担を減らす実験案。改善実装は未実施
 - [VM改善計画のレビュー結果](VM_PERFORMANCE_REVIEW.md): Claude CodeとAntigravity（agy）のレビュー、指摘の採否と具体的な判定基準
 - [GforthのVM実装参照](GFORTH_VM_REFERENCE.md): 固定版ソースから参照する設計原理と、Sigmaへ移植しない方式の区別
