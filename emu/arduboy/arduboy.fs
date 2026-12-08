@@ -26,6 +26,7 @@ INCLUDE emu/arduboy/peripherals/pll-adc.fs
 INCLUDE emu/arduboy/peripherals/spi.fs
 INCLUDE emu/arduboy/peripherals/eeprom.fs
 INCLUDE emu/arduboy/peripherals/irq.fs
+INCLUDE emu/arduboy/fast.fs
 INCLUDE emu/arduboy/ssd1306.fs
 INCLUDE emu/arduboy/sound.fs
 INCLUDE emu/arduboy/peripherals/fx.fs

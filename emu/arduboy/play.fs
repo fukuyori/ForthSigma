@@ -15,7 +15,7 @@
 : AB@PLAY-SAVE ( -- ) ['] AB@SAVE-FINISH CATCH ['] AB@FXS-FINISH CATCH OVER IF DROP ELSE NIP THEN THROW ;
 : AB-PLAY { a n | error second -- }
  FALSE AB@BUS-DIAGNOSED ! a n AB@PLAY-LOAD FALSE AB@HOST-ENDED !
- ['] AB-RUN CATCH TO error error IF error AB@PLAY-DIAG THEN \ before a second error can follow
+ AB-FAST-ON ['] AB-RUN CATCH TO error AB-FAST-OFF error IF error AB@PLAY-DIAG THEN \ before a second error can follow
  AB@HOST-ENDED @ IF ['] AB@PLAY-SAVE CATCH TO second error 0= IF second TO error THEN
  ELSE AB@PLAY-UNSAVED THEN error THROW ;
 VARIABLE AB@PLAY-APP \ true in the stand-alone player (build-app.fs)

@@ -1,0 +1,4 @@
+#!/bin/zsh
+# five games alone: speed, traces, flushes
+for g in Arcade/1943/1943 Action/Bangi/Bangi Arcade/1944/Nineteen44 ; do p=emu/roms/ArduboyCollection/$g.hex; echo "${g:t} $(.work/arduboy/sigma-fast/bin/sigma -e "INCLUDE emu/arduboy/arduboy.fs ALSO ARDUBOY REQUIRE-EXTENSION ALSO EXTENSION INCLUDE .work/arduboy/1694/run.fs $M S\" $p\" RUN10 AB@FAST-COUNT ? AB@FAST-FLUSHES ? BYE" 2>&1 | tr '\n' ' ' | sed 's/.*screen/screen/')" & done
+for t in Galaxion 'Night Raid'; do p=$(python3 -c "import json,sys; print([g['path'] for g in json.load(open('emu/arduboy/tools/core-set.json')) if sys.argv[1] in g['path']][0])" "$t"); echo "$t $(.work/arduboy/sigma-fast/bin/sigma -e "INCLUDE emu/arduboy/arduboy.fs ALSO ARDUBOY REQUIRE-EXTENSION ALSO EXTENSION INCLUDE .work/arduboy/1694/run.fs $M S\" $p\" RUN10 AB@FAST-COUNT ? AB@FAST-FLUSHES ? BYE" 2>&1 | tr '\n' ' ' | sed 's/.*screen/screen/')" & done; wait

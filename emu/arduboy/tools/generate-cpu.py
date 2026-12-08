@@ -353,5 +353,9 @@ def specialize(text, *, pc=True, fold=True, next_row=True, irq=True):
  return text
 
 s=specialize(s)
+# Hot traces (fast.fs, 1745) run before each interpreted instruction; 0 when off.
+a=': AB@CPU-RUN-AWAKE ( -- )\n BEGIN '
+assert s.count(a)==1
+s=s.replace(a,'VARIABLE AB@CPU-FAST-XT\n: AB@CPU-RUN-AWAKE ( -- )\n BEGIN AB@CPU-FAST-XT @ ?DUP IF EXECUTE THEN ')
 
 put('cpu.fs',wrappers(s))
