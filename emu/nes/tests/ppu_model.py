@@ -19,7 +19,7 @@ class PPU:
         self.vram = bytearray(2048); self.palette = bytearray(32); self.oam = bytearray(256)
         self.ctrl = self.mask = self.status = self.oamaddr = self.v = self.t = self.x = self.w = self.buffer = self.bus = 0
         self.line = self.dot = self.time = self.odd = 0
-        self.nmi_times, self.hits, self.overflows = [], [], []    # when the NMI line becomes active, when the flags are set
+        self.last_nmi = -1; self.nmi_times, self.hits, self.overflows = [], [], []    # when the NMI line becomes active, when the flags are set
         self.no_vblank = False                                    # a status read one dot before the flag suppresses it
         self.nt = self.at = self.lo = self.hi = self.bg_lo = self.bg_hi = self.at_lo = self.at_hi = 0
         self.second = bytearray([255] * 32); self.found = 0; self.zero_next = self.zero_now = self.hit_next = False
@@ -53,7 +53,7 @@ class PPU:
         self.bus = b
         if reg == 0:
             before = self.ctrl & 128; self.ctrl = b; self.t = self.t & 0x73FF | (b & 3) << 10
-            if b & 128 and not before and self.status & 128: self.nmi_times.append(self.time)
+            if b & 128 and not before and self.status & 128: self.nmi()
             if before and not b & 128: self.drop_nmi()
         elif reg == 1: self.mask = b
         elif reg == 3: self.oamaddr = b
@@ -85,7 +85,9 @@ class PPU:
 
     def drop_nmi(self):
         """The line goes back within two dots: too short for the CPU to see."""
-        if self.nmi_times and self.time - self.nmi_times[-1] <= 2: self.nmi_times.pop()
+        if self.last_nmi >= 0 and self.time - self.last_nmi <= 2: self.nmi_times.pop(); self.last_nmi = -1
+
+    def nmi(self): self.nmi_times.append(self.time); self.last_nmi = self.time
 
     def oam_read(self):
         if self.rendering and self.line < 240:
@@ -203,7 +205,7 @@ class PPU:
         if line == 241 and dot == 1:
             if not self.no_vblank:
                 self.status |= 128
-                if self.ctrl & 128: self.nmi_times.append(self.time)
+                if self.ctrl & 128: self.nmi()
             self.no_vblank = False
         if line == 261 and dot == 1: self.status = 0
         if line < 240 and 1 <= dot <= 256: self.pixel()
