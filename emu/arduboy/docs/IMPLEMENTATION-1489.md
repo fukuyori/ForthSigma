@@ -105,7 +105,9 @@ Ryzen 7 7700、Windows 11 Pro 10.0.26300、`0b1f612` を `-Doptimize=fast` で�
 
 ## 1718 ボタンを押して見つかった停止（2026-12-08）
 
-1670 の410本と BitWars、crates を、ボタンを押しながら10仮想秒動かした（`.work/arduboy/1718/play.py`）。399本は止まらず、13本が止まった。1739 の修正前の版の結果で、修正後の版で流し直し中。
+1670 の410本と BitWars、crates を、ボタンを押しながら10仮想秒動かした（`.work/arduboy/1718/play.py`）。399本は止まらず、13本が止まった。1739 の修正前の版の結果。
+
+1739 の修正後の版では、ArduboyCollection の残り297本（1737、`.work/arduboy/1737/play.py`）を同じ条件で動かした。止まったのは Catacombs of the Damned、Farkle、Arduminer、Ardynia の4本で、場所は下と同じ。412本の方は、186本と、止まったゲームのうち FX 専用の2本を除く全部を流し直した。Lion Tamer と Micro Tower Defense は止まらず、ほかは前と同じ所で止まる。残りの約220本は流し直していない（試験を選んで最小限にする、利用者の指示）。
 
 - エミュレーターの誤り：Lion Tamer（1738、Timer1/3 の PWM の COM=1）、Micro Tower Defense（1739、`OUT SREG` の直後の割り込み）。どちらも直し、試験を足した。直す前の版では、足した試験が失敗する。
 - ゲームの範囲外アクセス（決定 1668 により -4303）：Catacombs of the Dead、Farkle（1740）、Dungeons 2（2つの版）、Arduminer（2つの版）、Ardynia。Farkle は名前の先頭の1文字を書込み先の番地として渡し、r0〜r9 を壊す。
