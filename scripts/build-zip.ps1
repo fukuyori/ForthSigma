@@ -103,6 +103,18 @@ foreach ($package in $packages) {
         foreach ($library in $includeFiles) {
             Copy-Item -LiteralPath $library.FullName -Destination $packageInclude
         }
+        # The emulators go there too: FPATH finds emu/... from any directory.
+        foreach ($pattern in (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'emu-files.txt'))) {
+            $emulatorFiles = @(Get-ChildItem -Path (Join-Path $repositoryRoot $pattern) -File)
+            if ($emulatorFiles.Count -eq 0) {
+                throw "No files for $pattern"
+            }
+            $packageEmulator = Join-Path $packageInclude (Split-Path -Parent $pattern)
+            New-Item -ItemType Directory -Path $packageEmulator -Force | Out-Null
+            foreach ($emulatorFile in $emulatorFiles) {
+                Copy-Item -LiteralPath $emulatorFile.FullName -Destination $packageEmulator
+            }
+        }
     }
 
     $zipPath = Join-Path $outputPath "$packageName.zip"

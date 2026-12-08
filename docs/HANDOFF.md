@@ -28,7 +28,8 @@
    - skip 115件は名前で確かめた。本体の72件は Linux と同じ。残りは別の OS 専用、Mac を意図して除いたもの、条件の要るもの。Mac でも動かせる2件は条件をそろえて合格：POSIX acceptance input（`-Dtask-acceptance=true`）、仮想ゲームパッド（`SIGMA_SDL3`）。この構成で出る「failed command」の10行は、stderr に出力した step に付く表示で、Linux でも出る。失敗ではない。
 2. **1745 高速化の本番は完了**：`emu/arduboy/fast.fs`、仕様は SPECIFICATION.md 4.4、記録は `IMPLEMENTATION-1488.md` の終わり。1943 は Windows（Ryzen 7 7700）で 54→129%、Linux（i7-8700K）で 31→67%。試験は `run-fast.fs` が加わって4つ。
 3. **機械語（1559・1564・1576・1577・1599）は、行わずに閉じた**（利用者の決定、2026-12-08）。理由と再開の条件は DECISIONS.md の終わり。下の古い節にある「次は 1573」などは無効。
-4. **1561（CPU エミュレーターの共通の仕組みの設計）は削除した**（利用者の決定、2026-12-08。計画はあらためて作る。指示があるまで登録しない）。前の備考の控えは `.work/1561/note-before-removal.txt`。ForthSigma の開いている子タスクはない。リリースの準備は提案済みで、利用者の返事はまだ。リリースの前に `scripts/check-docs.py` の指摘31件を直す。
+4. **1561（CPU エミュレーターの共通の仕組みの設計）は削除した**（利用者の決定、2026-12-08。計画はあらためて作る。指示があるまで登録しない）。前の備考の控えは `.work/1561/note-before-removal.txt`。ForthSigma の開いている子タスクはない。
+5. **0.14.0 のリリースの準備（1752）**（利用者の指示、2026-12-08）：版番号 0.14.0 は利用者の指定。説明書の更新は済み（`check-docs.py` は findings: 0）。**全部入りの ZIP と Windows のインストーラーに、エミュレーター3つを `include/emu` として入れる**（利用者の決定）。中身の一覧は `scripts/emu-files.txt`、インストーラーは同じものを `installer/sigma.iss` に書く。Linux の ZIP は、別のフォルダーから3つとも窓で動くことを確かめた（`.work/1752/zip-play.py`）。macOS の PKG には、前から `include` が入っていない。残り：CI、Windows と Mac の ZIP（1757）、公開（1758、タグの push の直前に利用者に伺う）。
 
 ### 進め方（利用者の指示）
 
@@ -317,7 +318,7 @@
 - Arduboy の高速化（固定の負荷 1943、VM）：6.78 s → 0.161 s（約42倍）。
   - 1500 スタックの書き方 `de6affa`（0.571 s）、1603 割り込みをビットで持つ `3b3dc8b`（0.533 s）、1604 期限まで同期を省く `abb09d6`（0.315 s）、1605 EEPROM の読み出しだけ限定同期・最小の期限のキャッシュ・解読の一括コピーほか `42c38dd`（0.161 s）。
   - 確かめ方：参照のコピーと変更後を同じ実行ファイル・`--no-native-code` でバイト比較（25 ROM、密な間隔・半端な間隔、割り込み・入出力の記録）。Claude は `.work/arduboy/<task>/claude/multi.py`（別の8 ROM）と 13 サイクル間隔。時間は ABBA（`.work/arduboy/<task>/timing.py`）。
-- 1505（変数の新しい仕組み）は案1〜4を使わないと決めた（`docs/VARIABLE_MECHANISMS_STUDY.ja.md`、DECISIONS.md）。Forth の書き方の文書 `docs/FORTH_STYLE.ja.md`（`b86a089`）。
+- 1505（変数の新しい仕組み）は案1〜4を使わないと決めた（`docs/VARIABLE_MECHANISMS_STUDY.md`、DECISIONS.md）。Forth の書き方の文書 `docs/FORTH_STYLE.md`（`b86a089`）。
 - 機械語：1601 を測り直すと、Arduboy の語を機械語にした版（`.work/1564/s1601-wip/`）は VM の 5.5倍遅い（`.work/1601-remeasure/measure.json`）。1601・1602 と、1573〜1575（保留中だった D14・D16・D17）を削除した。1576 は依存を外して残した。
 - VM の計画 1493・1503・1513・1495 は保留を解いた（どれを行うかは下の整列の結果で決める）。
 

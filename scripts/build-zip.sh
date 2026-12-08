@@ -7,7 +7,8 @@
 # sigma-VERSION-PLATFORM.zip and sigma-VERSION-PLATFORM-forth2012.zip. Each holds
 # one folder with the executable, LICENSE, THIRD_PARTY_NOTICES.md and README.md;
 # the full ZIP also holds the example programs (examples/*.fs), some of which
-# use graphics or audio.
+# use graphics or audio, the libraries (include/*.fs), and the emulators
+# (include/emu, the files of scripts/emu-files.txt).
 #
 # Usage:
 #   ./scripts/build-zip.sh [options]
@@ -44,7 +45,7 @@ while [[ $# -gt 0 ]]; do
                 --variant)  VARIANT="$2" ;;
             esac
             shift 2 ;;
-        -h|--help) sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,28p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "Error: unknown option: $1" >&2; exit 1 ;;
     esac
 done
@@ -152,6 +153,14 @@ for platform in $PLATFORMS; do
         if [[ "$variant" == full ]]; then
             mkdir "$STAGING/$name/include"
             cp include/*.fs "$STAGING/$name/include/"
+            # The emulators go there too: FPATH finds emu/... from any directory.
+            # The lines of emu-files.txt are patterns, so $file is not quoted.
+            tr -d '\r' < scripts/emu-files.txt | while read -r pattern; do
+                for file in $pattern; do
+                    mkdir -p "$STAGING/$name/include/$(dirname "$file")"
+                    cp "$file" "$STAGING/$name/include/$file"
+                done
+            done
         fi
 
         rm -f "$OUTPUT/$name.zip"

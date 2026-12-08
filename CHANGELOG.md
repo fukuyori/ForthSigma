@@ -2,14 +2,26 @@
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-08
+
+This release also holds the changes of 0.13.1, which was not released by itself.
+
 ### Added
 
+- An Arduboy emulator written in Forth (`emu/arduboy`): Arduboy and Arduboy FX games from `.hex`, `.arduboy`, and `.zip` files, with a window, keys, sound, and saves. `emu/arduboy/build-app.fs` makes a stand-alone player. Often executed instruction sequences are turned into Forth words while a game runs. Many games still run slower than on the device; see its README for speeds and limits.
+- A CHIP-8 interpreter (`emu/chip8`) and a LOGO with turtle graphics (`emu/logo`), written in Forth.
+- The full ZIPs and the full Windows installer hold these three programs in `include/emu`, so `sigma emu/arduboy/arduboy.fs game.hex` works from any directory. No games are included.
 - Words in EXTENSION that read and make ZIP files: `ZIP-OPEN`, `ZIP-COUNT`, `ZIP-NAME`, `ZIP-SIZE`, `ZIP-FIND`, `ZIP-READ`, `ZIP-CREATE`, `ZIP-ADD`, and `ZIP-CLOSE`, with the errors `ZIP-E-FORMAT`, `ZIP-E-UNSUPPORTED`, `ZIP-E-DATA`, `ZIP-E-LIMIT`, and `ZIP-E-NAME` (-320 to -324). ZIP64 and encryption are not supported. Builds without files leave the nine words out.
 - `CRC32`, `INFLATE`, and `DEFLATE` in EXTENSION, for data in memory. The added built-in words change the dictionary ABI; recreate older saved images.
 
 ### Changed
 
 - Programs run in the fast operation loop by default (`-Dfast-loop` now defaults to on); `--no-fast-loop` runs the existing loop.
+- Reading and writing variables, `VALUE`s, and local variables, `CASE`, float and character locals, and calls take fewer operations or less time each. On an i7-8700K (Linux), the 18 small kernels of `scripts/benchmark-runtime.py` run 1.8 times as fast as with 0.13.0 on average (geometric mean; 0.9 to 2.8 times).
+
+### Development
+
+- A prototype that compiles words to machine code on x86_64 Windows and Linux (`-Dnative-code`, off by default). Released executables do not contain it; they accept its options `--no-native-code` and `--native-code-proof-report`, which then change nothing. Work on it has stopped.
 
 ## [0.13.1] - 2026-11-28
 
@@ -325,7 +337,8 @@
 - Updated the product version and startup examples to 0.6.1.
 - Added an optional SDL3 host backend. Builds can still run when SDL3 is unavailable; gamepad polling then reports that the backend is unavailable.
 
-[0.13.1]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.13.1
+[0.13.1]: https://github.com/fukuyori/ForthSigma/commit/5623f47
+[0.14.0]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.14.0
 [0.13.0]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.13.0
 [0.12.0]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.12.0
 [0.11.2]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.11.2

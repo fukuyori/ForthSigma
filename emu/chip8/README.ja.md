@@ -4,7 +4,12 @@
 CHIP-48とCOSMAC VIPの動作をプロファイルで選べます。
 SUPER-CHIP、XO-CHIPには対応しません。
 
-リポジトリのルートから、既存の実行ファイルで起動します。
+リリースの全部入りのSigmaには、このインタープリターが入っています（`include/emu`）。
+`sigma`に`PATH`が通っていれば、どのフォルダーからでも`sigma emu/chip8/chip8.fs ROM`で動きます。
+ゲームパッドの設定`pads.txt`は、今のフォルダーの`emu/chip8/pads.txt`から読みます。使う時は、
+Sigmaの`include`フォルダーで起動してください。ROMは入っていません。試験はリポジトリにだけあります。
+
+リポジトリのルートから、既存の実行ファイルで起動する時：
 
 ```powershell
 zig-out/bin/sigma.exe emu/chip8/chip8.fs emu/roms/c8games/PONG

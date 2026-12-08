@@ -20,7 +20,7 @@ Building with `zig build -Dfloat=false` gives a smaller version without floating
 Before the interactive prompt, it prints the following two lines (only the first in a build with `-Dhelp=false`). The version number is the value of the `VERSION` file at the root.
 
 ```text
-FORTH/Sigma 0.13.1  MIT License
+FORTH/Sigma 0.14.0  MIT License
 Type `help' for basic help
 ```
 
@@ -106,6 +106,8 @@ The lines after `BACKTRACE:` are the definitions that were running, the innermos
 - A build without the debugging features (`zig build -Ddebug=false`) shows only the message, as versions before this did.
 
 The fast operation loop, within the same executable, runs commonly used operations faster and is used by default without changing the results. The startup option `--no-fast-loop` runs the existing operation loop for troubleshooting or comparison.
+
+`--no-native-code` and `--native-code-proof-report` belong to a prototype that compiles words to machine code. Released executables do not contain it (`-Dnative-code` is off by default): they accept both options, which then change nothing.
 
 `--max-steps N` (or `--max-steps=N`), among the options at the start of the command line, ends a program that does not end by itself: compiled code may run `N` operations (a word of a definition, a number, or a jump of a control structure each count as one) for each argument and for each line typed. After that the error `STEP LIMIT !` (THROW code -280) ends it with its backtrace, which shows where the program was. `CATCH` does not catch this error. `0` is no limit, which is the default; with a limit the program runs somewhat slower. A build without the debugging features (`-Ddebug=false`) does not have the option.
 
@@ -241,7 +243,7 @@ The keys are read as `KEY` reads them, so they can also come from a pipe or a fi
 ```
 
 ```text
-{"event":"start","version":"0.13.1"}
+{"event":"start","version":"0.14.0"}
 {"event":"enter","word":"SUMSQ","depth":0,"stack_depth":2,"stack":[3,4]}
 {"event":"exit","word":"SUMSQ","depth":0,"stack_depth":1,"stack":[25]}
 {"event":"error","message":"top.fs:3: DIVISION BY ZERO !","code":-10,"file":"top.fs","line":3,"backtrace":[{"word":"AVERAGE","file":"bt.fs","line":3},{"word":"REPORT","file":"bt.fs","line":6}],"more":0,"stack_depth":2,"stack":[10,20],"float_stack_depth":0,"float_stack":[]}

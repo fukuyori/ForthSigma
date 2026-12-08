@@ -12,8 +12,8 @@ checks:
      docs/USER_MANUAL.ja.md, and CHANGELOG.md.
   3. Each document with a Japanese version (*.ja.md) has the same headings,
      the same number of table rows, and the same number of code fences in both.
-  4. Each file with the version of VERSION is named in
-     docs/version-update-checklist.md, and no start-up line or start event of
+  4. Each file with the version of VERSION, but for the kept measurement files in
+     .work, is named in docs/version-update-checklist.md, and no start-up line or start event of
      the log in a document shows another version.
   5. Each built-in word, whenever it was added, is in docs/USER_MANUAL.md and
      docs/USER_MANUAL.ja.md, and in the table of registered words of each;
@@ -105,7 +105,7 @@ for path in japanese:
 version = read('VERSION').strip()
 checklist = read('docs/version-update-checklist.md')
 print('version: %s' % version)
-with_version = [path for path in git('grep', '-l', '-F', version, '--', '.').split('\n') if path]
+with_version = [path for path in git('grep', '-l', '-F', version, '--', '.', ':!.work').split('\n') if path]
 for path in with_version:
     if path == 'docs/version-update-checklist.md':
         continue

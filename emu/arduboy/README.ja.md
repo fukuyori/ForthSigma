@@ -9,9 +9,17 @@ Arduboy FX のゲームを、窓と音を付けて遊べます。セーブもで
 
 ## 遊び方
 
-先に、このソースから速い Sigma を作ります。Zig 0.17.1 が要ります
-（[全体の README](../../README.ja.md) を見てください）。0.13.1 以前の Sigma では動きません
-（新しい ZIP のワードを使うため）。ただの `zig build` で作ると、ずっと遅くなります。
+リリースの全部入りの Sigma には、このエミュレーターが入っています（`include/emu`）。
+`sigma` に `PATH` が通っていれば、どのフォルダーからでも遊べます。
+
+```sh
+sigma emu/arduboy/arduboy.fs path/to/game.hex
+```
+
+ソースから使う時は、先に速い Sigma を作ります。Zig 0.17.1 が要ります
+（[全体の README](https://github.com/fukuyori/ForthSigma/blob/main/README.ja.md) を見てください）。
+ただの `zig build` で作ると、ずっと遅くなります。この後の命令はこの形で書いてあります。
+リリースの Sigma では、`zig-out/bin/sigma` を `sigma` に読み替えてください。
 
 ```sh
 zig build -Doptimize=fast
@@ -19,6 +27,7 @@ zig-out/bin/sigma emu/arduboy/arduboy.fs path/to/game.hex
 ```
 
 リポジトリの一番上のフォルダーで実行します。Windows では `zig-out\bin\sigma.exe` です。
+0.13.1 以前の Sigma では動きません（新しい ZIP のワードを使うため）。
 ゲームのファイルを1つ渡します。`.hex`、`.arduboy`、`.zip` を使えます。
 `.arduboy` と ZIP は、広げずにそのまま渡せます。
 
@@ -36,7 +45,7 @@ zig-out/bin/sigma emu/arduboy/arduboy.fs path/to/game.hex
 zig-out/bin/sigma emu/arduboy/build-app.fs
 ```
 
-`.work/arduboy/app/arduboy`（Windows では `arduboy.exe`）ができます。この1つの
+今のフォルダーの下に `.work/arduboy/app/arduboy`（Windows では `arduboy.exe`）ができます。この1つの
 ファイルだけをどこへでも写せます。Sigma もソースも要りません。
 `arduboy game.arduboy` のように使います。
 
@@ -134,5 +143,5 @@ Mac での画面・キー・音は、確かめていません。
 
 ## 詳しい資料
 
-- [仕様書](docs/SPECIFICATION.md)と、`docs/` の記録
+- [仕様書](https://github.com/fukuyori/ForthSigma/blob/main/emu/arduboy/docs/SPECIFICATION.md)と、`docs/` の記録
 - [参照元と通知](CREDITS.md)、[参照した Rust 版のライセンス](LICENSE-MIT-RUST.txt)

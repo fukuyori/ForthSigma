@@ -90,6 +90,12 @@ jobs:
           if [ "${{ matrix.variant.examples }}" = "true" ]; then
             mkdir "$dir/include"
             cp include/*.fs "$dir/include/"
+            # The emulators; each line of the list is a pattern.
+            while read -r pattern; do
+              for file in $pattern; do
+                install -D -m 644 "$file" "$dir/include/$file"
+              done
+            done < scripts/emu-files.txt
           fi
           zip -r "$dir.zip" "$dir"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

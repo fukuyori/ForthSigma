@@ -18,6 +18,7 @@ FORTH/Σ（フォース・シグマ）の言語コアを、Zigで動くネイテ
 - この移植版の拡張として、グラフィックス（`REQUIRE-GRAPHICS`）を使えます。メモリ上の画像に線、図形、塗りつぶし、グラフ、文字（組み込みのASCIIフォント、BDFフォント、Windowsではシステムのフォント）を描き、端末（半角ブロックかSixel）、Sigma自身のウィンドウ（Windows、macOS、X11またはXWaylandのLinux）、Tkのウィンドウに表示します。ほかにも画像を作って描いたり写し合ったりでき、PNG、BMP、PPM のファイルから読み込めます。キーとマウス（`INKEY`、`MOUSE`、`MOUSE-EVENT`）、毎フレーム描く GUI（`REQUIRE-GUI`）、ゲーム用のスプライト、タイルマップ、パレット（`REQUIRE-GAME`）と、Sigmaが起動する `wish` でのTcl/Tkのスクリプト（`TCL`、`TCL-EVAL`、`TCL-EVENT`）も使えます。Tcl/TkはSigmaにリンクしないので、TCL の語を使うにはTcl/Tkを入れておく必要があります。
 - この移植版の拡張として、サウンド（`REQUIRE-AUDIO`）を使えます。MSX BASIC の `PLAY`、`BEEP` と MML を、音のスレッドがプログラムと並行して鳴らします。音は、16声の標準の音と音色（エンベロープ、フィルター、変調、リバーブ）で作ります。`include/` のライブラリで、MSX（`SOUND` を含む）、Atari ST、NES、C64、コナミの SCC、Amiga の機種らしさを、1つずつ、またはいくつか同時に加えられます。WAV ファイルの録音した音と効果音、ProTracker のモジュール（MOD ファイル）も鳴らせます。[サウンド](https://github.com/fukuyori/ForthSigma/blob/main/docs/GRAPHICS_AND_SOUND.ja.md#サウンド)と `examples/music.fs` を参照してください。
 - この移植版の拡張として、EXTENSIONの語彙（`REQUIRE-EXTENSION`）を使えます。ホストのOS、端末のモードと大きさ、キー・マウス・貼り付けのイベントの待ち、プログラムと並行して動き取り消せる計算タスク、ファイルとパスの道具、ZIPファイルの読み書き、書記素クラスター、実行の制限を扱います。[拡張機能のマニュアル](https://github.com/fukuyori/ForthSigma/blob/main/docs/EXTENSION.ja.md)を参照してください。
+- この移植版のためにForthで書いたプログラムが、リポジトリの `emu/` と、全部入りのZIP・Windowsの全部入りインストーラー（`include/emu`）にあり、どのフォルダーからでも `sigma emu/arduboy/arduboy.fs game.hex` のように起動できます。窓・音・セーブのある[Arduboyエミュレーター](https://github.com/fukuyori/ForthSigma/blob/main/emu/arduboy/README.ja.md)、[CHIP-8インタープリター](https://github.com/fukuyori/ForthSigma/blob/main/emu/chip8/README.ja.md)、[LOGOとタートルグラフィックス](https://github.com/fukuyori/ForthSigma/blob/main/emu/logo/README.ja.md)です。ゲームは含みません。
 - 辞書、コンパイル済み定義、メモリ、入出力をホスト環境から分離し、他のOS・CPUへ移植しやすい構成にしています。
 
 対応ワードと移植上の判断は[実装ノート](https://github.com/fukuyori/ForthSigma/blob/main/docs/IMPLEMENTATION.md)、資料から整理した言語仕様は[FORTH/Σ仕様書](https://github.com/fukuyori/ForthSigma/blob/main/docs/SPEC.ja.md)を参照してください。実装は開発中であり、誌面の全ワードや機種固有機能には対応していません。
@@ -100,7 +101,7 @@ Linuxにはインストーラーがないので、実行ファイルを `PATH` �
 
     sudo install -m 755 dist/release/bin/sigma /usr/local/bin/sigma
 
-GitHub Actions（`.github/workflows/release.yml`）は手動起動（Actions > Release > Run workflow）に加え、`v0.13.1`のように`VERSION`と一致する`v`付きタグのpushでも動きます。Windows x86_64、Linux x86_64・arm64、macOS arm64で2つのプロファイルをテスト・ビルドし、各ZIPを実行の成果物（artifact）に残します。すべてのZIPに実行ファイル、LICENSE、THIRD_PARTY_NOTICES.md、README.mdが入ります。全部入りZIPにはSigma固有の`include`ライブラリと`examples`のサンプルも入ります。FORTH 2012プロファイルのZIPにはどちらも入りません。VERSIONと一致するタグの全ジョブ成功後、Linux x86_64向けのZIP（`sigma-版番号-linux-x86_64.zip`と`sigma-版番号-linux-x86_64-forth2012.zip`）とSHA256をGitHub Releaseに公開します。他の対象のZIPはActionsのartifactに残します。各対象には全部入り版（`sigma-版番号-対象.zip`）とFORTH 2012プロファイル（`sigma-版番号-対象-forth2012.zip`）があります。テストはWindows x86_64、Linux x86_64・arm64、macOS arm64で実行します。Windows向けのZIPは、次のスクリプトで同じ名前に作ります（`dist\zip\sigma-版番号-windows-x86_64.zip`と`sigma-版番号-windows-x86_64-forth2012.zip`）。`-Variant Full`または`-Variant Forth2012`で片方を選べます。
+GitHub Actions（`.github/workflows/release.yml`）は手動起動（Actions > Release > Run workflow）に加え、`v0.14.0`のように`VERSION`と一致する`v`付きタグのpushでも動きます。Windows x86_64、Linux x86_64・arm64、macOS arm64で2つのプロファイルをテスト・ビルドし、各ZIPを実行の成果物（artifact）に残します。すべてのZIPに実行ファイル、LICENSE、THIRD_PARTY_NOTICES.md、README.mdが入ります。全部入りZIPにはSigma固有の`include`ライブラリ、`include/emu`のエミュレーター、`examples`のサンプルも入ります。FORTH 2012プロファイルのZIPにはどれも入りません。VERSIONと一致するタグの全ジョブ成功後、Linux x86_64向けのZIP（`sigma-版番号-linux-x86_64.zip`と`sigma-版番号-linux-x86_64-forth2012.zip`）とSHA256をGitHub Releaseに公開します。他の対象のZIPはActionsのartifactに残します。各対象には全部入り版（`sigma-版番号-対象.zip`）とFORTH 2012プロファイル（`sigma-版番号-対象-forth2012.zip`）があります。テストはWindows x86_64、Linux x86_64・arm64、macOS arm64で実行します。Windows向けのZIPは、次のスクリプトで同じ名前に作ります（`dist\zip\sigma-版番号-windows-x86_64.zip`と`sigma-版番号-windows-x86_64-forth2012.zip`）。`-Variant Full`または`-Variant Forth2012`で片方を選べます。
 
     .\scripts\build-zip.ps1
 
@@ -109,7 +110,7 @@ LinuxとmacOSのZIPは、次のスクリプトでGitHub Actionsと同じ名前�
     ./scripts/build-zip.sh
     ./scripts/build-zip.sh --platform all
 
-対話プロンプトの前に、版番号とライセンスの2行（`FORTH/Sigma 0.13.1  MIT License`、`` Type `help' for basic help ``）を表示します。`HELP` で基本的な使い方、`HELP DUP` のように語名を付けるとその語の説明、`LICENSE` でライセンスの全文を表示します。
+対話プロンプトの前に、版番号とライセンスの2行（`FORTH/Sigma 0.14.0  MIT License`、`` Type `help' for basic help ``）を表示します。`HELP` で基本的な使い方、`HELP DUP` のように語名を付けるとその語の説明、`LICENSE` でライセンスの全文を表示します。
 
 例:
 
@@ -151,22 +152,22 @@ HFR版は1280×800の窓で開き、リサイズできます。目標値はモ�
 
 | オプション | 除くもの | 大きさ | （なし）からの減少 |
 |---|---|---|---|
-| （なし） | — | 2,465,792バイト | — |
-| `-Dfloat=false` | 浮動小数点の語、浮動小数点数のリテラル（`1e` など）、`F:` `F^` のローカル変数、`ENVIRONMENT?` の `FLOATING-STACK` `MAX-FLOAT`、CORE-MATH、グラフを描くグラフィックスの語（`PLOT` など） | 2,010,624バイト | 455,168バイト |
-| `-Dfiles=false` | `INCLUDE`、`REQUIRE`、`OPEN-FILE`、`STDIN`、`SLURP-FILE`、`$...SLURP` の語、EXTENSIONの `ZIP-...` の語など、ファイルを開く・読む・書く・取り込む語 | 2,381,824バイト | 83,968バイト |
-| `-Dhelp=false` | `HELP`、`LICENSE` とその文章（起動時の表示も `help` を案内しなくなります） | 2,174,464バイト | 291,328バイト |
-| `-Dtools=false` | `SEE`、`LOCATE`、`WHERE` | 2,416,640バイト | 49,152バイト |
-| `-Dimage=false` | `SAVE`、`LOAD-DICTIONARY`、`SAVESYS` | 2,461,696バイト | 4,096バイト |
-| `-Dgraphics=false` | `REQUIRE-GRAPHICS`、`GFX-` の語、グラフィックスのライブラリとそのフォント、Tcl/Tkの語 | 2,063,360バイト | 402,432バイト |
-| `-Daudio=false` | `REQUIRE-AUDIO`、`SND-` の語、音のライブラリ、音のスレッド | 2,323,968バイト | 141,824バイト |
-| `-Dextension=false` | `REQUIRE-EXTENSION`とEXTENSION語彙（`HOST-OS`を含む） | 2,290,688バイト | 175,104バイト |
-| `-Ddebug=false` | デバッグ機能（エラーの後のバックトレース、`--max-steps`、`--trace`、`--profile`、`--debug-log`、`--lint`、`--format`、`--coverage`、語 `WATCH` `UNWATCH` `.COVER-RAW` `COV%` `.COVERAGE` `DBG` `BREAK:` `BREAK"` `~~BT` `~~1BT` `ONCE` `~~VALUE` `~~VARIABLE` `+LTRACE` `-LTRACE`） | 2,345,984バイト | 119,808バイト |
-| `-Dfloat=false` から `-Daudio=false` までの7つ | その7つのすべて | 1,184,256バイト | 1,281,536バイト |
-| その7つと `-Ddebug=false` | その7つとデバッグ機能 | 1,098,240バイト | 1,367,552バイト |
-| 9つのオプションすべて | すべてのグループ | 969,216バイト | 1,496,576バイト |
-| FORTH 2012プロファイル：`-Dgraphics=false -Daudio=false -Dextension=false` | グラフィックス、サウンド、EXTENSION（リリースの2つ目のZIP） | 1,722,368バイト | 743,424バイト |
+| （なし） | — | 2,567,680バイト | — |
+| `-Dfloat=false` | 浮動小数点の語、浮動小数点数のリテラル（`1e` など）、`F:` `F^` のローカル変数、`ENVIRONMENT?` の `FLOATING-STACK` `MAX-FLOAT`、CORE-MATH、グラフを描くグラフィックスの語（`PLOT` など） | 2,106,880バイト | 460,800バイト |
+| `-Dfiles=false` | `INCLUDE`、`REQUIRE`、`OPEN-FILE`、`STDIN`、`SLURP-FILE`、`$...SLURP` の語、EXTENSIONの `ZIP-...` の語など、ファイルを開く・読む・書く・取り込む語 | 2,469,888バイト | 97,792バイト |
+| `-Dhelp=false` | `HELP`、`LICENSE` とその文章（起動時の表示も `help` を案内しなくなります） | 2,271,232バイト | 296,448バイト |
+| `-Dtools=false` | `SEE`、`LOCATE`、`WHERE` | 2,518,528バイト | 49,152バイト |
+| `-Dimage=false` | `SAVE`、`LOAD-DICTIONARY`、`SAVESYS` | 2,564,096バイト | 3,584バイト |
+| `-Dgraphics=false` | `REQUIRE-GRAPHICS`、`GFX-` の語、グラフィックスのライブラリとそのフォント、Tcl/Tkの語 | 2,182,144バイト | 385,536バイト |
+| `-Daudio=false` | `REQUIRE-AUDIO`、`SND-` の語、音のライブラリ、音のスレッド | 2,427,392バイト | 140,288バイト |
+| `-Dextension=false` | `REQUIRE-EXTENSION`とEXTENSION語彙（`HOST-OS`を含む） | 2,347,008バイト | 220,672バイト |
+| `-Ddebug=false` | デバッグ機能（エラーの後のバックトレース、`--max-steps`、`--trace`、`--profile`、`--debug-log`、`--lint`、`--format`、`--coverage`、語 `WATCH` `UNWATCH` `.COVER-RAW` `COV%` `.COVERAGE` `DBG` `BREAK:` `BREAK"` `~~BT` `~~1BT` `ONCE` `~~VALUE` `~~VARIABLE` `+LTRACE` `-LTRACE`） | 2,437,120バイト | 130,560バイト |
+| `-Dfloat=false` から `-Daudio=false` までの7つ | その7つのすべて | 1,278,464バイト | 1,289,216バイト |
+| その7つと `-Ddebug=false` | その7つとデバッグ機能 | 1,183,232バイト | 1,384,448バイト |
+| 9つのオプションすべて | すべてのグループ | 1,008,128バイト | 1,559,552バイト |
+| FORTH 2012プロファイル：`-Dgraphics=false -Daudio=false -Dextension=false` | グラフィックス、サウンド、EXTENSION（リリースの2つ目のZIP） | 1,778,688バイト | 788,992バイト |
 
-大きさは、版0.13.0（コミット `f8fd8f0`）をリリースと同じ `-Doptimize=fast -Dcpu=baseline -Dstrip=true` でWindows x86_64向けにビルドしたものです（2026-11-28に測定）。同じ条件で、0.12.0の全部入りは1,837,568バイトでした。Linux（x86_64 musl）の全部入りは2,701,928バイトで、X11のウィンドウを除く `-Dx11=false` では2,486,984バイト、FORTH 2012プロファイルは1,727,432バイトです。オプションは組み合わせられます（例: `zig build -Doptimize=fast -Dfloat=false -Dhelp=false`）。ほかの組み合わせの大きさと、8つの小さなカーネルの速度（0.12.0・Gforthとの比較）は[サイズ測定・速度比較](docs/SIZE_SPEED_MEASUREMENT.md)にあります。
+大きさは、版0.14.0をリリースと同じ `-Doptimize=fast -Dcpu=baseline -Dstrip=true` でWindows x86_64向けにビルドしたものです（2026-12-08に測定）。同じ条件で、0.13.0の全部入りは2,465,792バイトでした。Linux（x86_64 musl）の全部入りは2,793,864バイトで、X11のウィンドウを除く `-Dx11=false` では2,578,888バイト、FORTH 2012プロファイルは1,772,792バイトです。オプションは組み合わせられます（例: `zig build -Doptimize=fast -Dfloat=false -Dhelp=false`）。ほかの組み合わせの大きさと、0.13.0の8つの小さなカーネルの速度（0.12.0・Gforthとの比較）は[サイズ測定・速度比較](docs/SIZE_SPEED_MEASUREMENT.md)にあります。
 
 
 EXTENSIONの語彙は既定で含まれます。`REQUIRE-EXTENSION ALSO EXTENSION HOST-OS TYPE PREVIOUS` で、Sigmaが動いているOSの系列（`windows`、WSLとAndroidを含む`linux`、`macos`、`unknown`）を表示します。この語彙には、端末のモードと大きさ（`TERM-MODE!`、`TERM-MODE@`、`COLS`、`ROWS`）、キー・マウス・貼り付けのイベントの待ち（`EKEY-WAIT`、`EKEY-MOUSE`）、計算タスク、ファイルとパスの道具、ZIPファイルと圧縮データの語もあります。すべての語は[拡張機能のマニュアル](docs/EXTENSION.ja.md)に、タスクの使用例は[タスクAPIの説明](docs/README.ja.md#計算タスク)にあります。`-Dextension=false` では `REQUIRE-EXTENSION` は未定義の語（-13）になります。音と描画が内部で使う時計と待ちは残ります。

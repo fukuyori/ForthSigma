@@ -1,5 +1,7 @@
 Approved by the user on 2026-11-30 (D1–D22).
 
+**Stopped as a prototype on 2026-12-08 (user decision).** The product does not use it: `-Dnative-code` is off by default. See the last section of [DECISIONS.md](DECISIONS.md).
+
 # Native compilation of Forth words — tque 1560
 
 English primary design; [Japanese version](NATIVE_CODE_DESIGN.ja.md). D1–D22 are user decisions approved on 2026-11-30. Implementation proposals and unverified evidence remain distinct from those decisions.
@@ -12,15 +14,20 @@ Only repository files and the installed Zig standard library were inspected. The
 
 ## 2. Current execution model
 
+### Operations and execution state
+
+Representation — `src/core/defs.zig:1383–1506`: `Op { kind: OpKind, value: Cell = 0 }`; a compile-time assertion keeps the tag one byte. This is not a claim that the whole Op is packed or one byte. `Word` holds u16 code bounds, DOES bounds and locals size (`1351–1375`).
+
+Operation families — `defs.zig:1383–1473`: call/compile_call/builtin/call_builtin/call_colon; literal/float_literal/execution_token; store_value/add_value; branch/branch_zero; DO/?DO/LOOP/+LOOP/LEAVE and signed, unsigned, inclusive, FOR/NEXT and memory loop variants; print/string/counted/abort strings; DOES/EXIT; local_frame/store/fetch/address/execute. Primitive tags cover stack manipulation, integer arithmetic/comparisons/bit operations, return stack, cell/byte memory, I/J, address arithmetic/shifts, float arithmetic/stack and EXECUTE. `1484–1488` maps hot builtins to tags, others to call_builtin.
+
 | Area | Observed implementation and evidence |
 | --- | --- |
-| Representation | `src/core/defs.zig:1383–1506`: `Op { kind: OpKind, value: Cell = 0 }`; a compile-time assertion keeps the tag one byte. This is not a claim that the whole Op is packed or one byte. `Word` holds u16 code bounds, DOES bounds and locals size (`1351–1375`). |
-| Operation families | `defs.zig:1383–1473`: call/compile_call/builtin/call_builtin/call_colon; literal/float_literal/execution_token; store_value/add_value; branch/branch_zero; DO/?DO/LOOP/+LOOP/LEAVE and signed, unsigned, inclusive, FOR/NEXT and memory loop variants; print/string/counted/abort strings; DOES/EXIT; local_frame/store/fetch/address/execute. Primitive tags cover stack manipulation, integer arithmetic/comparisons/bit operations, return stack, cell/byte memory, I/J, address arithmetic/shifts, float arithmetic/stack and EXECUTE. `1484–1488` maps hot builtins to tags, others to call_builtin. |
 | Colon calls | `src/forth.zig:1681–1685`, `1716–1733`, `2141–2264`: bounded call depth, explicit VM CallFrame/Running with continuation PC, end, defining word and locals frame; ordinary and specialized calls enter code ranges. The Forth return stack is separate from these VM frames. |
 | Return | `forth.zig:1897–1912`, `2409–2418`: returnToCaller frees the current local frame, restores the saved caller and decrements call depth. CATCH success consumes its continuation and pushes zero; that push can itself fail after caller restoration. Range-end return also uses this path (`2118–2130`). |
 | Loops | `forth.zig:2324–2367`: DO consumes start then limit and checks loop capacity; ?DO handles equal bounds and keep-frame flag. LOOP wraps its index, +LOOP uses loopCrossed; extended modes delegate to `src/core/words_loops.zig`. LEAVE uses the frame exit PC and keep rule. These are separate loop frames, not native call frames. |
 | Locals | `forth.zig:2421–2453`, `defs.zig:1378–1379,1495–1503`: zeroed frame in logical memory, capacity check, low 32-bit offset plus LocalKind, typed load/store, address-taking and local xt execution. Native register caching must respect exposed local addresses. |
-| EXECUTE and DEFER | `forth.zig:1711–1713,1789–1884,2448`; `src/core/words_defining.zig:44–66,181–185`: xt is a validated dictionary ID, not a host pointer. DEFER actions are cells in logical memory; calls resolve them dynamically and preserve depth accounting. DEFER! writes that cell; DEFERS compiles the current action. EXECUTE enters word dispatch, including dynamic/non-colon kinds. |
+| EXECUTE | `forth.zig:1711–1713,1789–1884,2448`: xt is a validated dictionary ID, not a host pointer. EXECUTE enters word dispatch, including dynamic/non-colon kinds. |
+| DEFER | `forth.zig:1644–1657,1789–1884`; `src/core/words_defining.zig:44–66,181–185`: actions are cells in logical memory; calls resolve them dynamically and preserve depth accounting. DEFER! writes that cell; DEFERS compiles the current action. |
 | DOES> | `forth.zig:1633–1641,2390–2406`: a created/variable word pushes its data address and runs its DOES range. Executing DOES replaces last_created_word's DOES bounds and flag, then returns. This runtime action changes Word metadata; it is not an arbitrary rewrite of every Op. Compilation also produces the `.does` operation. |
 | CATCH/THROW | `forth.zig:1735–1842,1887–1894,1990–2072`; `src/core/words_system.zig:89–139`: continuations retain frame depth, call depth, locals_top and CatchContext. CatchFrame (`defs.zig:1330–1347`) records data/float/return/loop/control/interpret-loop depths, pending/compile/definition/local/name/quotation state. Context adds trace/profile depth and backtrace suppression. handleError restores and pushes a throw code, but Quit, StepLimit and TaskCancelled escape. THROW is therefore not equivalent to a native return. |
 

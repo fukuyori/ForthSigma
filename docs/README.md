@@ -86,6 +86,8 @@ For the project overview, how to build, the current features, the differences fr
 - [Apple II/II+ speaker and Mockingboard audio model](APPLE2_AUDIO_FORTH.md): Forth speaker toggle and two AY-3-8910 through 6522 ports, independent bus/PCM validation and declared limits.
 - [CHIP-8 and XO-CHIP Forth audio](CHIP8_AUDIO_FORTH.md): declared60Hz timer, portable buzzer, copied128-bit pattern and integer pitch/phase model; CPU and OS acceptance are separate.
 - [Arduboy emulator](../emu/arduboy/README.md): playing Arduboy and Arduboy FX games (`.hex`, `.arduboy`, `.zip`), keys, saves, speed, and settings.
+- [CHIP-8 interpreter](../emu/chip8/README.md) and [LOGO with turtle graphics](../emu/logo/README.md): running them, keys, and limits.
+- [Writing Forth for Sigma](FORTH_STYLE.md): which ways of writing are fast, with measurements (in Japanese).
 
 - [S-DSP native frame kernel](SNES_DSP_NATIVE_DESIGN.md): Design and review decisions for synchronous borrowed buffers after measured Forth shortfall.
 

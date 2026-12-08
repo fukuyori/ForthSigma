@@ -8,18 +8,26 @@ while they do. See [Speed](#speed).
 
 ## Playing
 
-Build a fast Sigma from this source tree first; it needs Zig 0.17.1 (see the
-[main README](../../README.md)). Sigma 0.13.1 and older cannot
-run the emulator, because it uses the newer ZIP words. A plain `zig build` is
-much slower.
+The released full version of Sigma holds the emulator (in `include/emu`). With
+`sigma` on the `PATH`, this works in any folder:
+
+```sh
+sigma emu/arduboy/arduboy.fs path/to/game.hex
+```
+
+From the source tree, build a fast Sigma first; it needs Zig 0.17.1 (see the
+[main README](https://github.com/fukuyori/ForthSigma/blob/main/README.md)).
+A plain `zig build` is much slower. Then run it from the root of the repository.
+The commands below are written this way; with a released Sigma, write `sigma`
+for `zig-out/bin/sigma`.
 
 ```sh
 zig build -Doptimize=fast
 zig-out/bin/sigma emu/arduboy/arduboy.fs path/to/game.hex
 ```
 
-Run it from the root of the repository. On Windows the program is
-`zig-out\bin\sigma.exe`. Give one game file: `.hex`, `.arduboy`, or `.zip`.
+On Windows the program is `zig-out\bin\sigma.exe`. Sigma 0.13.1 and older cannot
+run the emulator, because it uses the newer ZIP words. Give one game file: `.hex`, `.arduboy`, or `.zip`.
 Packages and ZIP files need not be unpacked.
 
 | Key | Action |
@@ -36,7 +44,7 @@ Packages and ZIP files need not be unpacked.
 zig-out/bin/sigma emu/arduboy/build-app.fs
 ```
 
-makes `.work/arduboy/app/arduboy` (`arduboy.exe` on Windows). This one file can
+makes `.work/arduboy/app/arduboy` (`arduboy.exe` on Windows) in the current folder. This one file can
 be copied anywhere and needs neither Sigma nor the source tree:
 `arduboy game.arduboy`.
 
@@ -142,5 +150,5 @@ The window, keys, and sound on a Mac have not been checked.
 
 ## More
 
-- [Specification](docs/SPECIFICATION.md) and the records in `docs/` (in Japanese)
+- [Specification](https://github.com/fukuyori/ForthSigma/blob/main/emu/arduboy/docs/SPECIFICATION.md) and the records in `docs/` (in Japanese)
 - [Sources and notices](CREDITS.md) (in Japanese), [license of the Rust emulator used as a reference](LICENSE-MIT-RUST.txt)

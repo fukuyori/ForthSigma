@@ -1,5 +1,7 @@
 2026-11-30 利用者が D1〜D22 を承認。
 
+**2026-12-08 の利用者の決定で、試作までで止めた。**製品では使わない（`-Dnative-code` は既定で off）。[DECISIONS.md](DECISIONS.md) の終わりの節を参照。
+
 # Forth の語を機械語にコンパイルする設計案 — tque 1560
 
 主文書は [NATIVE_CODE_DESIGN.md](NATIVE_CODE_DESIGN.md)。本書は日本語版。D1〜D22 は利用者の決定。実装の詳細案と未確認事項は決定と区別する。

@@ -2,9 +2,13 @@
 
 LOGO の一部を Forth に変換し、ForthSigma 上で実行します。以下のコマンドは
 リポジトリ直下で、既存の全機能版 Sigma を使って実行してください。
-言語と画素の規則は [仕様書](docs/SPECIFICATION.md) に定めています。
+言語と画素の規則は [仕様書](https://github.com/fukuyori/ForthSigma/blob/main/emu/logo/docs/SPECIFICATION.md) に定めています。
 
 ## 実行方法
+
+リリースの全部入りの Sigma には LOGO が入っています（`include/emu`）。`sigma` に `PATH` が通っていれば、
+どのフォルダーからでも `sigma emu/logo/logo.fs program.lg` で動きます。例は
+`include/emu/logo/examples` にあります。試験はリポジトリにだけあります。
 
 ```powershell
 zig-out/bin/sigma.exe emu/logo/logo.fs emu/logo/examples/square.lg
@@ -178,7 +182,7 @@ zig-out/bin/sigma.exe emu/logo/test-logo.fs
 小画像の全画素を明示した期待値と比較し、検査失敗があれば終了状態1になります。
 LOGO の検査では、生成コードの再評価、診断、反復実行後の回収、ファイル・画像の
 使用可能枠数、6例の正常終了も確認します。7.4節の生成結果と例示コードとの差は
-[実装報告](docs/IMPLEMENTATION-1477.md) に記録しています。
+[実装報告](https://github.com/fukuyori/ForthSigma/blob/main/emu/logo/docs/IMPLEMENTATION-1477.md) に記録しています。
 窓は、Windows では利用者が、Linux では仮想の X11 画面に本物のキーイベントを送って
 確かめました（2026-12-08、ソースからの起動と保存した実行ファイル）。6例とも窓の画素が
 キャンバスと同じで、大きさを変えても残ります。描画中と待ち受け中の Esc・閉じるボタン・

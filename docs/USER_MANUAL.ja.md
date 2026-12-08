@@ -20,7 +20,7 @@ zig build
 対話プロンプトの前に、次の2行（`-Dhelp=false` の版では1行目だけ）を表示します。版番号はルートの `VERSION` ファイルの値です。
 
 ```text
-FORTH/Sigma 0.13.1  MIT License
+FORTH/Sigma 0.14.0  MIT License
 Type `help' for basic help
 ```
 
@@ -97,6 +97,8 @@ STACK: <2> 10 20
 - デバッグ機能を除いた版（`zig build -Ddebug=false`）では、これまでの版と同じく、メッセージだけを表示します。
 
 高速ループは、同じ実行ファイルの中でよく使う命令を速く実行するループで、既定で使われ、実行結果は変わりません。起動時のオプション `--no-fast-loop` を指定すると既存の命令のループで実行し、問題の切り分けや比較に使えます。
+
+`--no-native-code` と `--native-code-proof-report` は、語を機械語にコンパイルする試作のためのオプションです。リリースの実行ファイルに試作は入っていないので（`-Dnative-code` は既定で off）、どちらも受け付けますが、何も変わりません。
 
 コマンドラインの先頭のオプション `--max-steps N`（または `--max-steps=N`）は、自分では終わらないプログラムを終わらせます。コンパイルしたコードが実行できる命令の数を、引数1つごと、入力した1行ごとに `N` 個までにします（定義の中の語1つ、数1つ、制御構造の分岐1つを、それぞれ1個と数えます）。それを超えると、エラー `STEP LIMIT !`（THROW の番号 -280）で終わり、バックトレースでプログラムがどこを実行していたかが分かります。このエラーは `CATCH` では捕まえられません。`0` は制限なしで、これが既定です。制限を付けると、プログラムは少し遅くなります。デバッグ機能を除いた版（`-Ddebug=false`）には、このオプションはありません。
 
@@ -232,7 +234,7 @@ LOOP           -> [ 0 ]
 ```
 
 ```text
-{"event":"start","version":"0.13.1"}
+{"event":"start","version":"0.14.0"}
 {"event":"enter","word":"SUMSQ","depth":0,"stack_depth":2,"stack":[3,4]}
 {"event":"exit","word":"SUMSQ","depth":0,"stack_depth":1,"stack":[25]}
 {"event":"error","message":"top.fs:3: DIVISION BY ZERO !","code":-10,"file":"top.fs","line":3,"backtrace":[{"word":"AVERAGE","file":"bt.fs","line":3},{"word":"REPORT","file":"bt.fs","line":6}],"more":0,"stack_depth":2,"stack":[10,20],"float_stack_depth":0,"float_stack":[]}
