@@ -26,7 +26,8 @@
 - 配置は開発用の書込みと同じ：データ（256 byte 単位）、セーブ（4 KiB 単位）、16 MiB の終わり。Manic Miner（FFB5）、Prince of Arabia（v1.0 F15C、v1.1・v1.2 F5B3）、Shadows and Eternity（FF9F）は、プログラムの中のデータの page と一致する。
 - flash cart の作成道具と同じく、予約の割込み vector 0x14（データ）と 0x18（セーブファイルがある時）に RETI と page（上位 byte が先）を書く。ArduGolf は組み込みの page（FFB2）がセーブなしの配置で、セーブの組み込みの page は 0 なので、これが要る。
 - 大きすぎるファイル、空のファイル、読めないファイルは `phase=fx` で止まり、窓を開かない。
-- codex のレビュー：重要な不具合なし。open・read・close の失敗の注入、長いパスの試験はない。
+- codex のレビュー：重要な不具合なし。open・read・close の失敗の注入、長いパスの試験がなかったので、1719 で確かめた。
+- 1719（2026-12-08、Linux、`strace` で OS の失敗を起こす）：4つの名前で、探す・開く・大きさを調べる・読む・閉じるのどこで失敗しても、`phase=fx` とファイル名を出して止まる。chip と開いたファイルは残らず、続けて別のゲームを読める。途中で読めなくなると `short read`。パスは 4087 byte まで動き、4088〜4095 は `path too long`、4096 以上は -4300 で止まる（`arduboy.fs` の表示は `window, sound or system error`）。
 
 ### 1702 FX のセーブ（`fxsave.fs`）
 
