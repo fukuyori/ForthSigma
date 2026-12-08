@@ -8,7 +8,8 @@ while they do. See [Speed](#speed).
 
 ## Playing
 
-The released full version of Sigma holds the emulator (in `include/emu`). With
+The full ZIPs and the full Windows installer of Sigma hold the emulator (in
+`include/emu`); the macOS package (`.pkg`) does not. With
 `sigma` on the `PATH`, this works in any folder:
 
 ```sh

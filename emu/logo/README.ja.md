@@ -6,7 +6,8 @@ LOGO の一部を Forth に変換し、ForthSigma 上で実行します。以下
 
 ## 実行方法
 
-リリースの全部入りの Sigma には LOGO が入っています（`include/emu`）。`sigma` に `PATH` が通っていれば、
+全部入りの ZIP と Windows の全部入りインストーラーには LOGO が入っています（`include/emu`）。
+macOS のパッケージ（`.pkg`）には入っていません。`sigma` に `PATH` が通っていれば、
 どのフォルダーからでも `sigma emu/logo/logo.fs program.lg` で動きます。例は
 `include/emu/logo/examples` にあります。試験はリポジトリにだけあります。
 

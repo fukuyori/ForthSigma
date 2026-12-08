@@ -4,7 +4,8 @@
 CHIP-48とCOSMAC VIPの動作をプロファイルで選べます。
 SUPER-CHIP、XO-CHIPには対応しません。
 
-リリースの全部入りのSigmaには、このインタープリターが入っています（`include/emu`）。
+全部入りのZIPとWindowsの全部入りインストーラーには、このインタープリターが入っています
+（`include/emu`）。macOSのパッケージ（`.pkg`）には入っていません。
 `sigma`に`PATH`が通っていれば、どのフォルダーからでも`sigma emu/chip8/chip8.fs ROM`で動きます。
 ゲームパッドの設定`pads.txt`は、今のフォルダーの`emu/chip8/pads.txt`から読みます。使う時は、
 Sigmaの`include`フォルダーで起動してください。ROMは入っていません。試験はリポジトリにだけあります。

@@ -3,7 +3,8 @@
 An original interpreter for the 64x32 CHIP-8 instruction set with selectable
 CHIP-48 and COSMAC VIP behaviour. SUPER-CHIP and XO-CHIP are not supported.
 
-The released full version of Sigma holds the interpreter (in `include/emu`): with
+The full ZIPs and the full Windows installer of Sigma hold the interpreter (in
+`include/emu`); the macOS package (`.pkg`) does not. With
 `sigma` on the `PATH`, `sigma emu/chip8/chip8.fs ROM` works in any folder. The
 gamepad settings of `pads.txt` are read from `emu/chip8/pads.txt` in the current
 folder, so start it from Sigma's `include` folder to use them. No ROMs are

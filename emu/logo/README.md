@@ -6,7 +6,8 @@ pixel rules are in [SPECIFICATION.md](https://github.com/fukuyori/ForthSigma/blo
 
 ## Running
 
-The released full version of Sigma holds LOGO (in `include/emu`): with `sigma` on the
+The full ZIPs and the full Windows installer of Sigma hold LOGO (in `include/emu`);
+the macOS package (`.pkg`) does not. With `sigma` on the
 `PATH`, `sigma emu/logo/logo.fs program.lg` works in any folder. The examples are in
 `include/emu/logo/examples` there; the tests are only in the repository.
 
