@@ -3,6 +3,7 @@
 \ BENCH-HEADLESS: all devices, the picture expanded and the samples taken 60 times a virtual second.
 \ BENCH-UI: AB-RUN's own frames with window, keys, sound and waiting.
 \ tools/run-play-bench.py runs the core set and rejects runs during which the clock was set.
+\ Hot traces (fast.fs) are used, as AB-PLAY does.
 \ Warm-up 2 virtual seconds, then 10 virtual seconds are timed.
 INCLUDE emu/arduboy/arduboy.fs
 DECIMAL ALSO ARDUBOY DEFINITIONS
@@ -29,9 +30,9 @@ CREATE BN-PCM 4096 ALLOT
  1 AB@HOST-N +! AB@HOST-N @ 16000000 * 60 / AB@HOST-ORIGIN-CYCLE @ + AB-CYCLES@ - AB-RUN-CYCLES DROP
  BEGIN BN-PCM 2048 AB-PCM-READ 0= UNTIL AB-FRAMEBUFFER 2DROP ;
 : BENCH-HEADLESS { | start -- }
- AB-LOAD 0 AB-CYCLES@ AB@HOST-REBASE ['] BN-HEADLESS-FRAME 32000000 BN-FRAMES DROP
+ AB-LOAD AB-FAST-ON 0 AB-CYCLES@ AB@HOST-REBASE ['] BN-HEADLESS-FRAME 32000000 BN-FRAMES DROP
  AB-CYCLES@ TO start ['] BN-HEADLESS-FRAME 160000000 BN-FRAMES
- ." BENCH mode=headless " AB-CYCLES@ start - BN-REPORT CR ;
+ ." BENCH mode=headless " AB-CYCLES@ start - BN-REPORT CR AB-FAST-OFF ;
 VARIABLE BN-UNDER VARIABLE BN-SENT VARIABLE BN-SHOWS
 VARIABLE BN-LENGTH 160000000 BN-LENGTH !
 : BN-UI { | start -- }
@@ -49,7 +50,7 @@ VARIABLE BN-LENGTH 160000000 BN-LENGTH !
  BN-POLL-GAP @ S" pollgapus" BN-FIELD AB@HOST-CLOCK-JUMPS @ S" jumps" BN-FIELD CR ;
 : BN-PLAY AB@HOST-INKEY-XT @ BN-INKEY ! ['] BN-INKEY-HOOK AB@HOST-INKEY-XT !
  FALSE AB@HOST-DONE ! ['] BN-UI CATCH AB-DISPOSE THROW ;
-: BENCH-UI ( addr u -- ) AB-LOAD BN-PLAY ;
+: BENCH-UI ( addr u -- ) AB-LOAD AB-FAST-ON BN-PLAY AB-FAST-OFF ;
 \ Real-time check: a machine that only sleeps, 60 seconds with a black window and a silent
 \ sound stream. Expected: permille=1000 and underruns=0.
 CREATE BN-SLEEP $01 C, $E0 C, $03 C, $BF C, $88 C, $95 C, $FE C, $CF C, \ ldi r16,1 / out SMCR,r16 / sleep / rjmp .-2

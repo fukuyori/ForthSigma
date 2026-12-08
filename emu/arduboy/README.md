@@ -98,9 +98,13 @@ game.
 
 | Computer | Games | Speed |
 |---|---|---|
-| Core i7-8700K, Linux | Ordinary, with window and sound | 10 to 61% |
-| Core i7-8700K, Linux | FX, without a window | 12 to 21% |
-| Ryzen 7 7700, Windows | Ordinary, without a window | 22 to 120% |
+| Core i7-8700K, Linux | 20 ordinary games, without a window | 22 to 106% |
+| Core i7-8700K, Linux | 1943 and Bangi, with window and sound | 66%, 83% |
+| Core i7-8700K, Linux | Two FX games, without a window | 20%, 24% |
+| Ryzen 7 7700, Windows | 1943 and Bangi, without a window | 129%, 145% |
+
+While you play, instruction sequences that run often are turned into Forth words
+to make the game faster. There is nothing to set.
 
 A game that is too slow runs in slow motion; nothing is skipped. A game that is
 fast enough is held to the speed of the real device.
