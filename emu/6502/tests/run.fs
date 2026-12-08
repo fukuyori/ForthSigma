@@ -43,7 +43,9 @@ VARIABLE IO-ADDRESS VARIABLE IO-BYTE VARIABLE IO-CYCLE
  IO-ADDRESS @ $8006 S" ROM write address" CHECK IO-BYTE @ $C3 S" ROM write byte" CHECK
  IO-CYCLE @ 9 S" ROM write cycle" CHECK RAM $8006 + C@ 0 S" ROM unchanged" CHECK
  $5B $8010 POKE $C010 READ $5B S" ROM copy" CHECK $66 $0923 WRITE RAM $123 + C@ $66 S" RAM copy" CHECK
- $2000 R.PC ! STEP-ERROR BAD-OPCODE S" code in I/O" CHECK PC@ $2000 S" code in I/O PC" CHECK ;
+ $1FFF R.PC ! RAM $1F 1 MAP-RAM $A9 $FF POKE 0 R.A ! STEP \ LDA # with its operand in I/O
+ R.A @ $C3 S" operand in I/O" CHECK IO-ADDRESS @ $2000 S" operand in I/O address" CHECK PC@ $2001 S" operand in I/O PC" CHECK
+ STEP-ERROR BAD-OPCODE S" opcode in I/O" CHECK IO-ADDRESS @ $2001 S" opcode in I/O address" CHECK PC@ $2001 S" opcode in I/O PC" CHECK ;
 
 : TEST-ASL ( -- )
  $400 FRESH $0A $400 POKE $81 R.A ! STEP R.A @ 2 S" ASL A" CHECK F.C @ 1 S" ASL carry" CHECK
