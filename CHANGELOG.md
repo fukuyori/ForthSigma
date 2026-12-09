@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-09
+
+### Added
+
+- An NES (Famicom) emulator written in Forth (`emu/nes`, with the 6502 CPU in `emu/6502`): NTSC games from `.nes` files or a `.zip` that holds one, with a window, keys, gamepads, sound, and saves for games with a battery. Cartridges of mappers 0 to 4 (NROM, MMC1, UxROM, CNROM, MMC3). The CPU has the official and the unofficial opcodes, except the 12 that stop it. The full ZIPs and the full Windows installer hold it in `include/emu`: `sigma emu/nes/play.fs game.nes`. No games are included; its manual is in `docs/emu/nes` on GitHub.
+
+### Changed
+
 - The Windows ZIP and installer of the full version hold `SDL3.dll` (SDL 3.4.20) and its license, so that gamepads work without installing it.
 
 ## [0.14.0] - 2026-12-08
@@ -341,6 +349,7 @@ This release also holds the changes of 0.13.1, which was not released by itself.
 - Added an optional SDL3 host backend. Builds can still run when SDL3 is unavailable; gamepad polling then reports that the backend is unavailable.
 
 [0.13.1]: https://github.com/fukuyori/ForthSigma/commit/5623f47
+[0.15.0]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.15.0
 [0.14.0]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.14.0
 [0.13.0]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.13.0
 [0.12.0]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.12.0
