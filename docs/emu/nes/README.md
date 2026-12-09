@@ -1,8 +1,41 @@
-# NES picture and CPU (a prototype written in Forth)
+# NES (an emulator written in Forth)
 
-A prototype of the NTSC NES picture unit, connected to the [6502](../6502/README.md). It is written in Forth only; Sigma itself is unchanged. **It is not for playing:** there is no window and no sound, and it runs only cartridges without bank switching (mapper 0). The plan is [EMULATOR_CPU_PLAN.md](../../EMULATOR_CPU_PLAN.md) (in Japanese).
+It runs games of the NTSC NES in a window. It is written in Forth only; Sigma itself is unchanged. The CPU is the [6502](../6502/README.md). **It is not finished:** there is no sound yet, and it runs only cartridges without bank switching (mapper 0). The plan is [NES_PLAN.md](../../NES_PLAN.md) (in Japanese).
 
-## Use
+## Playing
+
+From the repository root, give an `.nes` file, or a ZIP file that holds exactly one.
+
+```sh
+sigma emu/nes/play.fs game.nes
+```
+
+| NES | Keyboard | Gamepad (standard layout) |
+|---|---|---|
+| Cross | Arrows | Cross, left stick |
+| A | X | Lower or right button |
+| B | Z | Left or upper button |
+| Select | Tab | Back |
+| Start | Enter | Start |
+
+F5 is the reset button. Esc or the close button of the window ends the game. Player 1 has the keyboard and the first gamepad, player 2 the second gamepad. While the window is not in front, no button counts as pressed.
+
+On a gamepad of unknown layout, buttons 1 and 2 (counted from 0) are A, 0 and 3 are B, 8 and 10 Select, 9 and 11 Start.
+
+From Forth you can change the settings.
+
+```forth
+INCLUDE emu/nes/play.fs
+ALSO NES
+2 SCALE !                      \ window size, 1 to 8 times (at first 3)
+CHAR c 0 NES-KEY!              \ key c is A. Numbers: 0 A, 1 B, 2 Select, 3 Start, 4 up, 5 down, 6 left, 7 right
+8 0 FALSE NES-PAD!             \ on a gamepad of unknown layout, button 3 (bit 3) is A
+S" game.nes" NES-PLAY
+```
+
+A slow computer leaves out no time of the game. It only shows fewer pictures, at least every third.
+
+## Without a window
 
 Load it from the repository root.
 
@@ -17,7 +50,9 @@ PICTURE 1000 + C@ COLORS + C@ .     \ color (0-63) of dot 1000, counted from 0
 | Word | Action |
 |---|---|
 | `LOAD-NES ( c-addr u -- )` | Reads an `.nes` file and switches on. It throws `-4601` for another format, `-4602` for another mapper or size, `-4603` for a short file |
+| `CARTRIDGE! ( c-addr u -- )` | Takes the contents of an `.nes` file from memory. `NES-POWER` must follow |
 | `NES-POWER` | Switches on again |
+| `NES-RESET` | The reset button. Use it between two pictures |
 | `RUN-PICTURE` | Runs to the end of the next picture |
 | `PICTURE` `COLORS` | 256×240 bytes of color numbers, and the table from these numbers to the colors 0-63 |
 | `BUTTONS` | Two cells, the first for controller 1. From bit 0: A, B, Select, Start, up, down, left, right |
@@ -34,7 +69,7 @@ It computes in groups what a dot-by-dot computation would give. The picture stan
 
 ## Speed
 
-2026-12-09, 0.14.0 (on the i7 a build with the release settings): the time of one picture for the CPU and the picture together, over 600 pictures (about ten seconds of an NES), median of five runs. In brackets: the share of the 16.64 ms that a picture lasts. **Sound and a window are not included.**
+2026-12-09, 0.14.0 (on the i7 a build with the release settings): the time of one picture for the CPU and the picture together, over 600 pictures (about ten seconds of an NES), median of five runs. In brackets: the share of the 16.64 ms that a picture lasts. **Sound and a window are not included.** Showing a picture in a window took 0.2 ms on the i7 (an Xvfb screen, not bound to one CPU; `bench/window.fs`).
 
 | Program | i7-8700K (Linux) | Ryzen 7 7700 (Windows 11) | Apple M5 (macOS) |
 |---|---:|---:|---:|
@@ -48,6 +83,7 @@ It computes in groups what a dot-by-dot computation would give. The picture stan
 ## Tests
 
 ```sh
+sigma emu/nes/tests/run-play.fs
 python3 emu/nes/tests/test_model.py
 python3 emu/nes/tests/compare_ppu.py SIGMA 1000 1
 python3 emu/nes/tests/compare_rom.py SIGMA random 100 1
@@ -56,6 +92,7 @@ python3 emu/nes/tests/accuracy.py SIGMA FOLDER
 sigma emu/nes/bench/games.fs -e "600 ALL-GAMES BYE"
 ```
 
+- `run-play.fs` tests `play.fs` with a scripted clock, keyboard, window and gamepads. It opens no window.
 - `compare_ppu.py` compares all dots, the bytes read and the state with a dot-by-dot model in Python, for random pictures and register accesses.
 - `compare_rom.py` runs programs made at random, or an `.nes` file, in both and compares every picture and the CPU state.
 - `accuracy.py` runs the public test ROM [AccuracyCoin](https://github.com/100thCoin/AccuracyCoin) (MIT License, `a4807f1`, not in this repository). Without the pages of unofficial opcodes it has 81 tests with a verdict: 34 pass, 30 fail, and 17 stop at an unofficial opcode, so they say nothing here. All seven tests of NMI and vblank times pass. The failing ones need sound hardware, the value left on the CPU bus, the decay of the bus value, or a controller strobe of a single cycle.

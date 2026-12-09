@@ -1,4 +1,5 @@
 \ NES with the CPU of emu/6502 and the picture of ppu.fs. Cartridges without bank switching (NROM, mapper 0) only; no sound.
+\ play.fs shows it in a window.
 \ INCLUDE emu/nes/nes.fs loads the words into the vocabulary NES.
 INCLUDE emu/6502/6502.fs
 INCLUDE emu/nes/ppu.fs
@@ -54,7 +55,6 @@ CREATE BUTTONS 2 CELLS ALLOT CREATE PAD-BITS 2 CELLS ALLOT VARIABLE PAD-STROBE
 \ ---- Cartridge: the iNES file format
 CREATE HEADER 16 ALLOT
 -4601 CONSTANT NOT-INES -4602 CONSTANT OTHER-MAPPER -4603 CONSTANT SHORT-FILE
-: READ-PART ( to count file -- ) OVER >R READ-FILE THROW R> <> IF SHORT-FILE THROW THEN ;
 : MIRROR-SET ( vertical? -- ) IF 0 1 0 1 ELSE 0 0 1 1 THEN 4 0 DO MIRROR 3 I - CELLS + ! LOOP ;
 : HEADER-CHECK ( -- )
  HEADER 4 S" NES" ROT 1- -ROT COMPARE HEADER 3 + C@ 26 <> OR IF NOT-INES THROW THEN
@@ -62,12 +62,12 @@ CREATE HEADER 16 ALLOT
  HEADER 4 + C@ DUP 1 = SWAP 2 = OR 0= OR HEADER 5 + C@ 1 > OR
  HEADER 7 + C@ 12 AND 8 = HEADER 8 + C@ HEADER 9 + C@ OR 0<> AND OR \ NES 2.0: more bits of the mapper and of the sizes
  IF OTHER-MAPPER THROW THEN ;
-: CARTRIDGE-READ ( file -- )
- { file -- } HEADER 16 file READ-PART HEADER-CHECK
- HEADER 6 + C@ 4 AND IF PICTURE 512 file READ-PART THEN \ a trainer is not used
- HEADER 4 + C@ 14 LSHIFT RAM $8000 + SWAP file READ-PART
- HEADER 4 + C@ 1 = IF RAM $8000 + RAM $C000 + $4000 MOVE THEN
- CHR 8192 ERASE HEADER 5 + C@ DUP 0= CHR-RAM? ! IF CHR 8192 file READ-PART THEN
+: CARTRIDGE! ( c-addr u -- ) \ takes the bytes of an .nes file. After an error the old cartridge is still there
+ { a n | prg -- } n 16 < IF SHORT-FILE THROW THEN a HEADER 16 MOVE HEADER-CHECK
+ HEADER 4 + C@ 14 LSHIFT a 16 + HEADER 6 + C@ 4 AND IF 512 + THEN TO prg ( size ) \ a trainer is not used
+ prg OVER + HEADER 5 + C@ 13 LSHIFT + a n + U> IF SHORT-FILE THROW THEN
+ prg RAM $8000 + 2 PICK MOVE HEADER 4 + C@ 1 = IF RAM $8000 + RAM $C000 + $4000 MOVE THEN
+ CHR 8192 ERASE HEADER 5 + C@ DUP 0= CHR-RAM? ! IF prg + CHR 8192 MOVE ELSE DROP THEN
  HEADER 6 + C@ 1 AND MIRROR-SET ;
 : NES-POWER ( -- )
  BUS-RESET RAM 32768 ERASE 4 0 DO RAM I 8 * 8 MAP-RAM LOOP
@@ -75,8 +75,11 @@ CREATE HEADER 16 ALLOT
  ['] NES-READ IO-READ-XT ! ['] NES-WRITE IO-WRITE-XT !
  PPU-RESET VRAM 2048 ERASE PALETTE 32 ERASE PATTERNS-UPDATE VRAM-UPDATE
  0 PAD-STROBE ! 0 0 PAD-BITS 2! POWER-ON 241 341 * 1+ VBLANK-TIME ! NEVER NMI-PLANNED ! NMI-PLAN ;
+: NES-RESET ( -- ) \ the reset button, between two pictures: memory and the colors stay
+ 2 0 DO 0 I CYCLES @ CYCLE>TIME WRITE-AT LOOP 0 P.T ! 0 P.X ! 0 P.W ! 0 P.BUFFER ! 0 PAD-STROBE !
+ RESET NEVER NMI-PLANNED ! NMI-PLAN ;
 : LOAD-NES ( c-addr u -- ) \ reads an .nes file and switches on
- R/O BIN OPEN-FILE THROW >R R@ ['] CARTRIDGE-READ CATCH R> CLOSE-FILE DROP DUP IF NIP THEN THROW NES-POWER ;
+ SLURP-FILE OVER >R ['] CARTRIDGE! CATCH DUP IF NIP NIP THEN R> FREE DROP THROW NES-POWER ;
 
 \ ---- Running. One picture goes from line 242 to line 242.
 : CPU-TO ( time -- ) DUP TIME>CYCLE RUN PPU-RUN ;

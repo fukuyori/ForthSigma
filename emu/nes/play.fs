@@ -1,0 +1,141 @@
+\ Playing NES games in a window (no sound yet). From the command line: sigma emu/nes/play.fs game.nes (or a .zip with one game)
+\ INCLUDE emu/nes/play.fs only loads the words: S" game.nes" NES-PLAY
+[UNDEFINED] NES [IF] INCLUDE emu/nes/nes.fs [THEN]
+REQUIRE-GRAPHICS REQUIRE-EXTENSION
+BASE @ DECIMAL
+ALSO NES-PPU ALSO M6502 ALSO EXTENSION ALSO GRAPHICS ALSO NES DEFINITIONS
+INCLUDE emu/nes/colors.fs
+
+\ ---- Files: an .nes file, or a ZIP file with exactly one. Nothing is unpacked to the disk.
+-4604 CONSTANT NOT-ONE-GAME
+-4605 CONSTANT BAD-SETTING
+$400000 CONSTANT GAME-LIMIT \ bytes of one game in a ZIP file
+: LETTER= ( char char -- flag ) OVER - DUP 0= SWAP ABS 32 = ROT 32 OR [CHAR] a [CHAR] z 1+ WITHIN AND OR ;
+: NES-NAME? { a n | from -- flag } \ ends with .nes, and is not one of the ._ files that macOS adds
+ n 4 < IF FALSE EXIT THEN
+ 4 0 DO a n + 4 - I + C@ S" .nes" DROP I + C@ LETTER= 0= IF FALSE UNLOOP EXIT THEN LOOP
+ n 0 DO a I + C@ [CHAR] / = IF I 1+ TO from THEN LOOP
+ a from + 2 S" ._" COMPARE 0<> ;
+: ZIP-TAKE { bytes size i zip -- } bytes size i zip ZIP-READ THROW bytes SWAP CARTRIDGE! ;
+: ZIP-GAME { zip | found count -- } \ the bytes of the game to CARTRIDGE!
+ zip ZIP-COUNT 0 ?DO I zip ZIP-NAME NES-NAME? IF I TO found count 1+ TO count THEN LOOP
+ count 1 <> IF NOT-ONE-GAME THROW THEN
+ found zip ZIP-SIZE DUP GAME-LIMIT > IF OTHER-MAPPER THROW THEN
+ 1 MAX DUP ALLOCATE THROW { size bytes -- }
+ bytes size found zip ['] ZIP-TAKE CATCH bytes FREE DROP THROW ; \ also after Ctrl+C
+: ZIP-FILE? ( c-addr u -- flag ) \ by its first bytes
+ R/O BIN OPEN-FILE THROW >R PAD 4 R@ READ-FILE R> CLOSE-FILE DROP THROW 4 = PAD 4 S\" PK\x03\x04" COMPARE 0= AND ;
+: LOAD-GAME ( c-addr u -- )
+ 2DUP ZIP-FILE? 0= IF LOAD-NES EXIT THEN
+ ZIP-OPEN THROW >R R@ ['] ZIP-GAME CATCH DUP IF NIP THEN R> ZIP-CLOSE DROP THROW NES-POWER ;
+
+\ ---- The host. The tests replace these words by a scripted clock, keyboard and window.
+DEFER HOST-NOW ( -- us ) DEFER HOST-WAIT ( ms -- ) DEFER HOST-KEY ( -- key | -1 ) DEFER HOST-HELD? ( key -- flag )
+DEFER HOST-FOCUS? ( -- flag ) DEFER HOST-CLOSES ( -- n )
+DEFER HOST-OPEN ( -- ) DEFER HOST-SHOW ( -- ) DEFER HOST-CLOSE ( -- )
+DEFER HOST-PADS ( -- n ) \ reads the gamepads: how many
+DEFER HOST-PAD ( n -- x y hat buttons standard? ) \ x and y -32768..32767
+
+VARIABLE SCALE 3 SCALE ! \ window size
+CREATE TINTS 256 CELLS ALLOT \ the color numbers of PICTURE as red, green and blue
+: TINTS-UPDATE ( -- ) 256 0 DO COLORS I + C@ CELLS NES-RGB + @ TINTS I CELLS + ! LOOP ;
+: DRAW-PICTURE ( -- ) TINTS-UPDATE PICTURE 256 240 TINTS 0 0 -1 GFX-INDEXED ;
+VARIABLE OLD-TARGET VARIABLE WINDOW? \ a picture in a terminal has no focus to lose
+: REAL-NOW ( -- us ) UTIME DROP ;
+: REAL-OPEN ( -- )
+ GFX-TARGET@ OLD-TARGET ! SCREEN DRAW-TO 256 240 GFX-INIT 256 SCALE @ * 240 SCALE @ * WINDOW-SIZE
+ 0 WINDOW-FIT FALSE WINDOW-SMOOTH TRUE WINDOW-KEEP-OPEN ;
+: REAL-SHOW ( -- ) DRAW-PICTURE SHOW WINDOW-OPEN? WINDOW? ! ;
+: REAL-FOCUS? ( -- flag ) WINDOW? @ 0= WINDOW-FOCUSED? OR ;
+: REAL-CLOSE ( -- ) FALSE WINDOW-KEEP-OPEN WINDOW-CLOSE FALSE WINDOW? ! OLD-TARGET @ DRAW-TO ;
+VARIABLE PADS-GONE \ no way to read gamepads here: do not try again
+: REAL-PADS ( -- n ) PADS-GONE @ IF 0 EXIT THEN GAMEPAD-POLL DUP 0< IF DROP 0 TRUE PADS-GONE ! THEN ;
+: REAL-PAD { n -- x y hat buttons standard? }
+ 0 n GAMEPAD-AXIS 1 n GAMEPAD-AXIS 0 n GAMEPAD-HAT n GAMEPAD-BUTTONS n GAMEPAD-MAPPED? ;
+: HOST-REAL ( -- )
+ ['] REAL-NOW IS HOST-NOW ['] MS IS HOST-WAIT ['] INKEY IS HOST-KEY ['] KEY-HELD? IS HOST-HELD?
+ ['] REAL-FOCUS? IS HOST-FOCUS? ['] WINDOW-CLOSES IS HOST-CLOSES
+ ['] REAL-OPEN IS HOST-OPEN ['] REAL-SHOW IS HOST-SHOW ['] REAL-CLOSE IS HOST-CLOSE
+ ['] REAL-PADS IS HOST-PADS ['] REAL-PAD IS HOST-PAD ;
+HOST-REAL
+
+\ ---- Buttons, in the order of the NES: 0 A, 1 B, 2 Select, 3 Start, 4 up, 5 down, 6 left, 7 right
+27 CONSTANT QUIT-KEY K-F5 CONSTANT RESET-KEY
+CREATE KEYS 8 CELLS ALLOT
+: NES-KEY! ( key button -- )
+ DUP 0 8 WITHIN 0= 2 PICK 1 512 WITHIN 0= OR 2 PICK QUIT-KEY = OR 2 PICK RESET-KEY = OR IF BAD-SETTING THROW THEN
+ CELLS KEYS + ! ;
+: KEY-DEFAULTS ( -- )
+ [CHAR] x 0 NES-KEY! [CHAR] z 1 NES-KEY! 9 2 NES-KEY! 13 3 NES-KEY!
+ K-UP 4 NES-KEY! K-DOWN 5 NES-KEY! K-LEFT 6 NES-KEY! K-RIGHT 7 NES-KEY! ;
+KEY-DEFAULTS
+: HELD? ( key -- flag ) \ a letter counts with and without Shift
+ DUP HOST-HELD? IF DROP TRUE EXIT THEN
+ DUP 32 OR [CHAR] a [CHAR] z 1+ WITHIN OVER 128 < AND IF 32 XOR HOST-HELD? ELSE DROP FALSE THEN ;
+: KEY-BUTTONS ( -- mask ) 0 8 0 DO KEYS I CELLS + @ HELD? IF 1 I LSHIFT OR THEN LOOP ;
+
+\ Gamepad buttons that count as A, B, Select and Start: bit masks, first for pads of unknown layout, then for the standard one.
+\ Standard: A is the lower or right button, B the left or upper one. Unknown pads differ; NES-PAD! changes the choice.
+CREATE PAD-MASKS %0110 , %1001 , $500 , $A00 , %0011 , %1100 , $10 , $40 ,
+: NES-PAD! ( mask button standard? -- )
+ OVER 0 4 WITHIN 0= IF BAD-SETTING THROW THEN 0<> 4 AND + CELLS PAD-MASKS + ! ;
+CREATE AXES-SEEN 16 ALLOT \ an unknown pad gives -32768 until it is touched
+: AXIS ( value axis pad standard? -- value )
+ IF 2DROP EXIT THEN 2* + AXES-SEEN + OVER -32768 <> IF 1 OVER C! THEN C@ 0= IF DROP 0 THEN ;
+: PAD-BUTTONS { pad | x y hat bits standard -- mask }
+ pad HOST-PAD TO standard TO bits TO hat TO y TO x
+ x 0 pad standard AXIS TO x y 1 pad standard AXIS TO y
+ 0 4 0 DO standard 0<> 4 AND I + CELLS PAD-MASKS + @ bits AND IF 1 I LSHIFT OR THEN LOOP
+ y -16384 < hat 1 AND OR IF 16 OR THEN y 16384 > hat 4 AND OR IF 32 OR THEN
+ x -16384 < hat 8 AND OR IF 64 OR THEN x 16384 > hat 2 AND OR IF 128 OR THEN
+ standard IF bits 11 RSHIFT 15 AND 4 LSHIFT OR THEN ;
+: NO-OPPOSITES ( mask -- mask ) \ a real cross cannot be pressed on both sides, and some games fail then
+ DUP 48 AND 48 = IF 48 INVERT AND THEN DUP 192 AND 192 = IF 192 INVERT AND THEN ;
+: BUTTONS-READ ( -- ) \ the keyboard and the first gamepad are player 1, the second gamepad is player 2
+ HOST-PADS { pads -- } HOST-FOCUS? 0= IF 0 0 BUTTONS 2! EXIT THEN
+ KEY-BUTTONS pads 0> IF 0 PAD-BUTTONS OR THEN NO-OPPOSITES BUTTONS !
+ pads 1 > IF 1 PAD-BUTTONS NO-OPPOSITES ELSE 0 THEN BUTTONS CELL+ ! ;
+
+\ ---- Time. The CPU makes 39375000 / 22 cycles in a second, so a cycle lasts 176 / 315 us and there are 60.1 pictures a second.
+VARIABLE QUITTING VARIABLE CLOSES-BEFORE VARIABLE START-US VARIABLE START-CYCLE VARIABLE LAST-US VARIABLE SKIPPED
+VARIABLE PICTURES-RUN VARIABLE PICTURES-SHOWN VARIABLE TIMES-LATE VARIABLE CLOCK-JUMPS \ of the last game
+: REBASE ( us -- ) DUP LAST-US ! START-US ! CYCLES @ START-CYCLE ! ;
+: DUE ( -- us ) CYCLES @ START-CYCLE @ - 176 315 */ START-US @ + ;
+: CLOCK ( -- us ) \ the clock of the computer may be set while a game runs
+ HOST-NOW DUP LAST-US @ - 0 1000001 WITHIN IF DUP LAST-US ! EXIT THEN 1 CLOCK-JUMPS +! DUP REBASE ;
+: PACE ( -- late-us ) \ waits for the time of this picture
+ BEGIN CLOCK DUE - DUP -1000 < WHILE DROP 1 HOST-WAIT REPEAT
+ DUP 100000 > IF 1 TIMES-LATE +! LAST-US @ REBASE THEN ; \ too slow: the delay is not made up later
+: SHOW-PICTURE ( late-us -- ) \ a slow computer shows at least every third picture
+ 16000 > SKIPPED @ 2 < AND IF 1 SKIPPED +! EXIT THEN 0 SKIPPED ! HOST-SHOW 1 PICTURES-SHOWN +! ;
+: POLL { | reset -- }
+ BEGIN HOST-KEY DUP -1 <> WHILE DUP QUIT-KEY = IF TRUE QUITTING ! THEN RESET-KEY = IF TRUE TO reset THEN REPEAT DROP
+ HOST-CLOSES CLOSES-BEFORE @ <> IF TRUE QUITTING ! THEN reset IF NES-RESET THEN BUTTONS-READ ;
+: GAME-LOOP ( -- )
+ HOST-OPEN HOST-SHOW HOST-CLOSES CLOSES-BEFORE ! HOST-NOW REBASE
+ BEGIN POLL QUITTING @ 0= WHILE RUN-PICTURE 1 PICTURES-RUN +! PACE SHOW-PICTURE REPEAT ;
+: NES-RUN ( -- ) \ until Esc or the close button; the machine keeps its state
+ SCALE @ 1 9 WITHIN 0= IF BAD-SETTING THROW THEN
+ FALSE QUITTING ! 0 SKIPPED ! 0 PICTURES-RUN ! 0 PICTURES-SHOWN ! 0 TIMES-LATE ! 0 CLOCK-JUMPS ! AXES-SEEN 16 ERASE
+ ['] GAME-LOOP CATCH ['] HOST-CLOSE CATCH OVER IF DROP ELSE NIP THEN THROW ; \ the first error counts
+: NES-PLAY ( c-addr u -- ) LOAD-GAME NES-RUN ;
+
+\ ---- The command line
+: ERROR-TEXT ( n -- )
+ CASE
+ NOT-INES OF ." this is not an .nes file" ENDOF
+ OTHER-MAPPER OF ." this kind of cartridge is not supported yet (only mapper 0)" ENDOF
+ SHORT-FILE OF ." the file is shorter than its header says" ENDOF
+ NOT-ONE-GAME OF ." the ZIP file must hold exactly one .nes file: unpack it and choose one" ENDOF
+ BAD-OPCODE OF ." the game used an unofficial instruction $" R.PC @ READ BASE @ HEX SWAP 0 <# # # #> TYPE ."  at $" PC@ 0 <# # # # # #> TYPE BASE ! ENDOF
+ DUP -1024 -511 WITHIN IF ." cannot read the file, " THEN DUP ." error " . ENDCASE ;
+: USAGE ( -- ) ." Usage: sigma emu/nes/play.fs game.nes (or a .zip with one game)" CR
+ ." Keys: arrows, X = A, Z = B, Enter = Start, Tab = Select, F5 = reset, Esc = quit" CR ;
+: PLAY-ARGUMENT ( -- )
+ NEXT-ARG DUP 0= IF 2DROP USAGE QUIT THEN OVER C@ [CHAR] - = NEXT-ARG NIP OR IF 2DROP USAGE QUIT THEN
+ 2DUP 2>R ['] NES-PLAY CATCH ?DUP IF NIP NIP ." NES: " 2R> TYPE ." : " ERROR-TEXT CR QUIT THEN 2R> 2DROP ;
+\ As a library: no argument, or -e first.
+: PLAY-START ( -- ) 1 ARG DUP 0= IF 2DROP EXIT THEN S" -e" COMPARE 0= IF EXIT THEN PLAY-ARGUMENT BYE ;
+PREVIOUS PREVIOUS PREVIOUS PREVIOUS PREVIOUS DEFINITIONS
+BASE !
+ALSO NES ' PLAY-START PREVIOUS EXECUTE

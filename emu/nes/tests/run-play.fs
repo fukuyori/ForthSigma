@@ -1,0 +1,125 @@
+\ The player (play.fs) with a scripted clock, keyboard, window and gamepads. Run from the repository root:
+\ sigma emu/nes/tests/run-play.fs   Exit code 1 when a check fails. No window is opened. It writes two files nes-test.* here and deletes them.
+INCLUDE emu/nes/play.fs
+ALSO EXTENSION ALSO NES-PPU ALSO M6502 ALSO NES DEFINITIONS DECIMAL
+VARIABLE CHECKS VARIABLE FAILURES
+: CHECK ( actual expected c-addr u -- )
+ 2SWAP 2DUP = IF 2DROP 2DROP ELSE 2SWAP ." FAIL " TYPE ."  expected " . ." actual " . CR 1 FAILURES +! THEN 1 CHECKS +! ;
+
+\ ---- A cartridge. The NMI handler counts in $20, reads both controllers into $12-$13 and shows $12 as the background color.
+\ The main program counts the starts in $21.
+HEX
+CREATE GAME 10 4000 + 2000 + ALLOT
+GAME 6010 ERASE
+CREATE MAIN E6 C, 21 C, A9 C, 80 C, 8D C, 00 C, 20 C, 4C C, 07 C, 80 C, \ INC 21 LDA #80 STA 2000 8007 JMP 8007
+CREATE HANDLER
+ E6 C, 20 C, A9 C, 01 C, 8D C, 16 C, 40 C, A9 C, 00 C, 8D C, 16 C, 40 C, A2 C, 08 C, \ INC 20, strobe, LDX #8
+ AD C, 16 C, 40 C, 4A C, 66 C, 10 C, AD C, 17 C, 40 C, 4A C, 66 C, 11 C, CA C, D0 C, F1 C, \ LDA 4016 LSR ROR 10 LDA 4017 LSR ROR 11 DEX BNE
+ AD C, 02 C, 20 C, A9 C, 3F C, 8D C, 06 C, 20 C, A9 C, 00 C, 8D C, 06 C, 20 C, A5 C, 10 C, 85 C, 12 C, 8D C, 07 C, 20 C, A5 C, 11 C, 85 C, 13 C, \ $12 = palette entry 0 = $10, $13 = $11
+ A9 C, 00 C, 8D C, 06 C, 20 C, 8D C, 06 C, 20 C, 40 C, \ address 0, RTI
+HERE HANDLER - CONSTANT HANDLER#
+: GAME-MAKE ( -- )
+ S" NES" GAME SWAP MOVE 1A GAME 3 + C! 1 GAME 4 + C! 1 GAME 5 + C!
+ MAIN GAME 10 + 0A MOVE HANDLER GAME 110 + HANDLER# MOVE \ 8000 and 8100
+ 00 GAME 400A + C! 81 GAME 400B + C! 00 GAME 400C + C! 80 GAME 400D + C! 00 GAME 400E + C! 80 GAME 400F + C! ;
+DECIMAL GAME-MAKE 24592 CONSTANT GAME#
+: GAME-ON ( -- ) GAME GAME# CARTRIDGE! NES-POWER ;
+
+\ ---- Files
+: FILE-ERROR ( c-addr u -- n ) ['] LOAD-GAME CATCH DUP IF NIP NIP THEN ;
+: GAME-ERROR ( size -- n ) GAME SWAP ['] CARTRIDGE! CATCH DUP IF NIP NIP THEN ;
+: TEST-CARTRIDGE ( -- )
+ GAME-ON RAM $8000 + C@ $E6 S" cartridge byte" CHECK RAM $C000 + C@ $E6 S" 16 KiB twice" CHECK
+ 15 GAME-ERROR SHORT-FILE S" header short" CHECK GAME# 1- GAME-ERROR SHORT-FILE S" one byte short" CHECK
+ $10 GAME 6 + C! GAME# GAME-ERROR OTHER-MAPPER S" mapper 1" CHECK 0 GAME 6 + C!
+ 4 GAME 6 + C! GAME# GAME-ERROR SHORT-FILE S" trainer missing" CHECK 0 GAME 6 + C!
+ 0 GAME C! GAME# GAME-ERROR NOT-INES S" not iNES" CHECK [CHAR] N GAME C!
+ RAM $8000 + C@ $E6 S" old cartridge stays" CHECK GAME# GAME-ERROR 0 S" good again" CHECK ;
+VARIABLE ZIP
+: ZIP-NEW ( -- ) S" nes-test.zip" ZIP-CREATE THROW ZIP ! ;
+: ZIP+ ( c-addr u -- ) GAME GAME# 2SWAP ZIP @ ZIP-ADD THROW ;
+: ZIP-TRY ( -- n ) ZIP @ ZIP-CLOSE THROW RAM $8000 + 32768 ERASE S" nes-test.zip" FILE-ERROR ;
+: TEST-FILES ( -- )
+ S" nes-test.nes" W/O BIN CREATE-FILE THROW >R GAME GAME# R@ WRITE-FILE THROW R> CLOSE-FILE THROW
+ RAM $8000 + 32768 ERASE S" nes-test.nes" FILE-ERROR 0 S" file" CHECK PC@ $8000 S" file switched on" CHECK
+ S" nes-test.nes" DELETE-FILE THROW S" nes-test.nes" FILE-ERROR 0<> TRUE S" no file" CHECK
+ ZIP-NEW S" a.txt" ZIP+ S" d/Game.NES" ZIP+ S" d/._Game.NES" ZIP+ ZIP-TRY 0 S" zip" CHECK PC@ $8000 S" zip switched on" CHECK
+ ZIP-NEW S" a.txt" ZIP+ S" nes" ZIP+ ZIP-TRY NOT-ONE-GAME S" zip without a game" CHECK
+ ZIP-NEW S" a.nes" ZIP+ S" b.nes" ZIP+ ZIP-TRY NOT-ONE-GAME S" zip with two" CHECK
+ [CHAR] X GAME C! ZIP-NEW S" a.nes" ZIP+ ZIP-TRY NOT-INES S" bad game in a zip" CHECK [CHAR] N GAME C!
+ S" nes-test.zip" DELETE-FILE THROW ;
+
+\ ---- The scripted host
+VARIABLE T-US VARIABLE T-STEP VARIABLE T-POLLS VARIABLE T-END VARIABLE T-KEY VARIABLE T-KEY-AT VARIABLE T-CLOSES
+VARIABLE T-OPENS VARIABLE T-SHUTS VARIABLE T-SHOWS VARIABLE T-FOCUS VARIABLE T-PADS VARIABLE T-ERROR VARIABLE T-JUMP-AT VARIABLE T-JUMP
+VARIABLE T-CLOSE-AT VARIABLE T-GIVEN \ the key of this poll was given
+CREATE T-HELD 512 ALLOT CREATE T-PAD 10 CELLS ALLOT \ x y hat buttons standard? of two pads
+: S-NOW ( -- us ) T-US @ ;
+: S-WAIT ( ms -- ) 1000 * T-US +! ;
+: S-KEY ( -- key | -1 ) \ one poll is one picture; a picture costs T-STEP us
+ T-GIVEN @ IF FALSE T-GIVEN ! -1 EXIT THEN 1 T-POLLS +! T-STEP @ T-US +! T-POLLS @ T-JUMP-AT @ = IF T-JUMP @ T-US +! THEN
+ T-POLLS @ T-END @ = IF TRUE T-GIVEN ! 27 EXIT THEN T-POLLS @ T-KEY-AT @ = IF TRUE T-GIVEN ! T-KEY @ EXIT THEN -1 ;
+: S-HELD? ( key -- flag ) T-HELD + C@ 0<> ;
+: S-SHOW ( -- ) 1 T-SHOWS +! T-ERROR @ T-SHOWS @ 5 = AND THROW ;
+: S-PAD ( n -- x y hat buttons standard? ) 5 CELLS * T-PAD + 5 0 DO DUP I CELLS + @ SWAP LOOP DROP ;
+: S-FOCUS? T-FOCUS @ ; : S-CLOSES T-CLOSE-AT @ DUP IF T-POLLS @ > 0= THEN T-CLOSES @ + ; : S-OPEN 1 T-OPENS +! ; : S-SHUT 1 T-SHUTS +! ; : S-PADS T-PADS @ ;
+' S-NOW IS HOST-NOW ' S-WAIT IS HOST-WAIT ' S-KEY IS HOST-KEY ' S-HELD? IS HOST-HELD? ' S-FOCUS? IS HOST-FOCUS? ' S-CLOSES IS HOST-CLOSES
+' S-OPEN IS HOST-OPEN ' S-SHOW IS HOST-SHOW ' S-SHUT IS HOST-CLOSE ' S-PADS IS HOST-PADS ' S-PAD IS HOST-PAD
+: SCRIPT ( pictures -- ) \ stops after so many
+ 1+ T-END ! 5000000000 T-US ! 1000 T-STEP ! 0 T-POLLS ! 0 T-KEY-AT ! 7 T-CLOSES ! 0 T-OPENS ! 0 T-SHUTS ! 0 T-SHOWS ! TRUE T-FOCUS !
+ 0 T-PADS ! 0 T-ERROR ! 0 T-JUMP-AT ! 0 T-CLOSE-AT ! FALSE T-GIVEN ! T-HELD 512 ERASE T-PAD 10 CELLS ERASE AXES-SEEN 16 ERASE GAME-ON ;
+: BOTH ( -- player1 player2 ) BUTTONS-READ BUTTONS @ BUTTONS CELL+ @ ;
+
+: TEST-KEYS ( -- )
+ 0 SCRIPT 8 0 DO T-HELD 512 ERASE 1 KEYS I CELLS + @ T-HELD + C! BOTH 0 S" keys: player 2" CHECK 1 I LSHIFT S" key" CHECK LOOP
+ T-HELD 512 ERASE 1 T-HELD [CHAR] X + C! 1 T-HELD 13 + C! BOTH DROP 9 S" capital letter and Enter" CHECK
+ FALSE T-FOCUS ! BOTH DROP 0 S" no focus" CHECK TRUE T-FOCUS !
+ T-HELD 512 1 FILL BOTH DROP 15 S" opposite directions" CHECK
+ T-HELD 512 ERASE [CHAR] 1 0 NES-KEY! 1 T-HELD 17 + C! BOTH DROP 0 S" only letters have two forms" CHECK KEY-DEFAULTS
+ 27 0 ['] NES-KEY! CATCH NIP NIP BAD-SETTING S" Esc is taken" CHECK RESET-KEY 0 ['] NES-KEY! CATCH NIP NIP BAD-SETTING S" F5 is taken" CHECK 65 8 ['] NES-KEY! CATCH NIP NIP BAD-SETTING S" button 8" CHECK ;
+: PAD-SET ( x y hat buttons standard? pad -- ) 5 CELLS * T-PAD + 4 CELLS + 5 0 DO TUCK ! 1 CELLS - LOOP DROP ;
+: TEST-PADS ( -- )
+ 0 SCRIPT 2 T-PADS ! TRUE { yes -- }
+ 0 0 0 1 yes 0 PAD-SET 0 0 0 8 yes 1 PAD-SET BOTH 2 S" pad 2 B" CHECK 1 S" pad 1 A" CHECK
+ 0 0 0 $50 yes 0 PAD-SET BOTH DROP 12 S" standard Select and Start" CHECK
+ 4 0 DO 0 0 0 $800 I LSHIFT yes 0 PAD-SET BOTH DROP 16 I LSHIFT S" standard cross" CHECK LOOP
+ -20000 20000 0 0 yes 0 PAD-SET BOTH DROP 96 S" stick left and down" CHECK
+ 20000 -20000 0 0 yes 0 PAD-SET BOTH DROP 144 S" stick right and up" CHECK
+ 16000 -16000 0 0 yes 0 PAD-SET BOTH DROP 0 S" stick near the middle" CHECK
+ -32768 -32768 0 0 FALSE 0 PAD-SET BOTH DROP 0 S" untouched unknown pad" CHECK
+ 100 100 0 0 FALSE 0 PAD-SET BOTH DROP 0 S" touched" CHECK -32768 -32768 0 0 FALSE 0 PAD-SET BOTH DROP 80 S" left and up after that" CHECK
+ 0 0 1 2 FALSE 0 PAD-SET BOTH DROP 17 S" hat up, unknown A" CHECK 0 0 2 1 FALSE 0 PAD-SET BOTH DROP 130 S" hat right, unknown B" CHECK
+ 0 0 4 $100 FALSE 0 PAD-SET BOTH DROP 36 S" hat down, unknown Select" CHECK 0 0 8 $200 FALSE 0 PAD-SET BOTH DROP 72 S" hat left, unknown Start" CHECK
+ 1 T-PADS ! BOTH 0 S" one pad" CHECK DROP 1 T-HELD 13 + C! 0 0 0 1 yes 0 PAD-SET BOTH DROP 9 S" keyboard and pad" CHECK
+ 1 0 yes NES-PAD! 4 0 yes NES-PAD! BOTH DROP 8 S" other choice" CHECK 3 0 yes NES-PAD! 1 4 yes ['] NES-PAD! CATCH BAD-SETTING S" pad button 4" CHECK 2DROP DROP ;
+
+: PICTURE-SUM ( -- n ) 0 61440 0 DO 31 * PICTURE I + C@ COLORS + C@ + $FFFFFFFF AND LOOP ;
+: USED ( -- us ) T-US @ 5000000000 - ;
+: NEAR ( actual expected within c-addr u -- ) 2>R >R 2DUP - ABS R> > IF 2R> CHECK ELSE 2DROP TRUE TRUE 2R> CHECK THEN ;
+: B-AND-LEFT ( -- ) 1 T-HELD [CHAR] z + C! 1 KEYS 6 CELLS + @ T-HELD + C! ;
+: TEST-CLOCK ( -- ) GAME-ON 5000 REBASE 1789772727 CYCLES +! DUE 1000004999 S" 1000 seconds" CHECK ;
+: TEST-RUN ( -- ) \ a fast computer: the time of the NES, every picture shown, the same pictures as without a window
+ 60 SCRIPT B-AND-LEFT NES-RUN PICTURES-RUN @ 60 S" pictures" CHECK T-SHOWS @ 61 S" shown" CHECK PICTURES-SHOWN @ 60 S" shown, counted" CHECK
+ USED 60 16639 * 1500 S" time" NEAR TIMES-LATE @ 0 S" not late" CHECK CLOCK-JUMPS @ 0 S" no jump" CHECK T-OPENS @ 1 S" opened" CHECK T-SHUTS @ 1 S" closed" CHECK
+ RAM $12 + C@ $42 S" the game sees B and left" CHECK RAM $13 + C@ 0 S" player 2 rests" CHECK PICTURE C@ COLORS + C@ 2 S" color" CHECK
+ PICTURE-SUM CYCLES @ RAM $20 + C@ GAME-ON $42 BUTTONS ! 60 0 DO RUN-PICTURE LOOP
+ RAM $20 + C@ S" NMIs as without a window" CHECK CYCLES @ S" cycles as without a window" CHECK PICTURE-SUM S" picture as without a window" CHECK ;
+: TEST-SLOW ( -- )
+ 60 SCRIPT 25000 T-STEP ! NES-RUN PICTURES-RUN @ 60 S" slow: no picture is left out" CHECK USED 61 25000 * 3000 S" slow: no waiting" NEAR
+ T-SHOWS @ 20 40 WITHIN TRUE S" slow: a third or more is shown" CHECK TIMES-LATE @ 4 7 WITHIN TRUE S" slow: delays given up" CHECK
+ \ One long break is not made up by a sprint.
+ 60 SCRIPT 900000 T-JUMP ! 30 T-JUMP-AT ! NES-RUN TIMES-LATE @ 1 S" break" CHECK USED 900000 60 16639 * + 20000 S" time after a break" NEAR ;
+: TEST-JUMP { us c-addr u -- } 60 SCRIPT us T-JUMP ! 30 T-JUMP-AT ! NES-RUN CLOCK-JUMPS @ 1 c-addr u CHECK USED us - 60 16639 * 20000 c-addr u NEAR ;
+: TEST-END ( -- )
+ 60 SCRIPT 10 T-CLOSE-AT ! NES-RUN PICTURES-RUN @ 9 S" close button" CHECK T-SHUTS @ 1 S" close button closes" CHECK
+ 60 SCRIPT -77 T-ERROR ! ['] NES-RUN CATCH -77 S" error" CHECK T-SHUTS @ 1 S" closed after an error" CHECK
+ SCALE @ 0 SCALE ! ['] NES-RUN CATCH BAD-SETTING S" scale 0" CHECK 9 SCALE ! ['] NES-RUN CATCH BAD-SETTING S" scale 9" CHECK SCALE ! ;
+: TEST-RESET ( -- )
+ 60 SCRIPT RESET-KEY T-KEY ! 30 T-KEY-AT ! NES-RUN RAM $21 + C@ 2 S" F5 starts again" CHECK RAM $20 + C@ 61 S" F5 keeps the memory" CHECK \ one more: the vblank flag is still set when the game allows the NMI again
+
+ NES-RESET P.CTRL @ 0 S" reset $2000" CHECK PC@ $8000 S" reset PC" CHECK RUN-PICTURE RAM $20 + C@ 10 0 DO RUN-PICTURE LOOP RAM $20 + C@ SWAP - 10 S" NMI after reset" CHECK ;
+TEST-CARTRIDGE TEST-FILES TEST-KEYS TEST-PADS TEST-CLOCK TEST-RUN TEST-SLOW 10000000 S" clock set forward" TEST-JUMP -10000000 S" clock set back" TEST-JUMP TEST-END TEST-RESET
+DEPTH 0 S" stack" CHECK
+CHECKS @ . .( checks, ) FAILURES @ . .( failures) CR
+:NONAME FAILURES @ IF QUIT THEN ; EXECUTE
+BYE
