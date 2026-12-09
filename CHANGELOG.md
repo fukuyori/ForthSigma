@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.15.1] - 2026-12-09
+
+### Fixed
+
+- NES emulator: timing details found with the public test ROMs of blargg and others. The sound unit at power-on and on the reset button is as on a real NES: the frame interrupt is on at power-on, so a program that never switches it off stops, as on a real NES. Halt flags and length loads in a cycle that clocks the length counters, the dot at which MMC3 sees pattern addresses, the dot skipped in odd frames, and the cycles a DMC fetch costs next to and inside a sprite DMA. Its manual gives the results of the test ROM collection nes-test-roms.
+
 ## [0.15.0] - 2026-12-09
 
 ### Added
@@ -349,6 +355,7 @@ This release also holds the changes of 0.13.1, which was not released by itself.
 - Added an optional SDL3 host backend. Builds can still run when SDL3 is unavailable; gamepad polling then reports that the backend is unavailable.
 
 [0.13.1]: https://github.com/fukuyori/ForthSigma/commit/5623f47
+[0.15.1]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.15.1
 [0.15.0]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.15.0
 [0.14.0]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.14.0
 [0.13.0]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.13.0
