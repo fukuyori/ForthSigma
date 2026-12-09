@@ -5,7 +5,6 @@ REQUIRE-GRAPHICS REQUIRE-EXTENSION REQUIRE-AUDIO
 BASE @ DECIMAL
 ALSO AUDIO ALSO NES-APU ALSO NES-PPU ALSO M6502 ALSO EXTENSION ALSO GRAPHICS ALSO NES DEFINITIONS
 INCLUDE emu/nes/colors.fs
-INCLUDE emu/nes/sound.fs
 
 \ ---- Files: an .nes file, or a ZIP file with exactly one. Nothing is unpacked to the disk.
 -4604 CONSTANT NOT-ONE-GAME
@@ -37,6 +36,8 @@ DEFER HOST-FOCUS? ( -- flag ) DEFER HOST-CLOSES ( -- n )
 DEFER HOST-OPEN ( -- ) DEFER HOST-SHOW ( -- ) DEFER HOST-CLOSE ( -- )
 DEFER HOST-PADS ( -- n ) \ reads the gamepads: how many
 DEFER HOST-PAD ( n -- x y hat buttons standard? ) \ x and y -32768..32767
+
+INCLUDE emu/nes/sound.fs
 
 VARIABLE SCALE 3 SCALE ! \ window size
 CREATE TINTS 256 CELLS ALLOT \ the color numbers of PICTURE as red, green and blue

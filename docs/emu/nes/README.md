@@ -79,14 +79,16 @@ Sound works in the same way: it goes on when the CPU touches a sound register, a
 
 ## Speed
 
-2026-12-09, 0.14.0 (on the i7 a build with the release settings): the time of one picture for the CPU and the picture together, over 600 pictures (about ten seconds of an NES), median of five runs. In brackets: the share of the 16.64 ms that a picture lasts. **The sound unit (`apu.fs`) and a window are not included.** With the sound unit the times on the i7 became 2 to 4% longer (none of these programs plays a sound). Showing a picture in a window took 0.2 ms on the i7 (an Xvfb screen), 0.1 ms on the Ryzen and 0.3 ms on the M5 (`bench/window.fs`, not bound to one CPU). No picture took longer than its time on the i7 and the Ryzen; on the M5 one or two did, among the first eight after the window opened.
+2026-12-09, 0.14.0 (on the i7 a build with the release settings): the time of one picture for the CPU, the picture and the sound unit together, over 600 pictures (about ten seconds of an NES), median of five runs. In brackets: the share of the 16.64 ms that a picture lasts. Two things come on top in a game. Mixing the sound takes 0.2 ms on the i7 and 0.1 ms on the Ryzen and the M5. Showing a picture in a window takes 0.2 ms on the i7 (an Xvfb screen), 0.1 ms on the Ryzen and 0.3 ms on the M5 (`bench/window.fs`, not bound to one CPU). No picture took longer than its time on the i7 and the Ryzen; on the M5 one or two did, among the first eight after the window opened.
 
 | Program | i7-8700K (Linux) | Ryzen 7 7700 (Windows 11) | Apple M5 (macOS) |
 |---|---:|---:|---:|
-| Ordinary: computing, 64 sprites, scrolling (`plain`) | 3.2 ms (19%) | 2.0 ms (12%) | 1.2 ms (8%) |
-| Waits for sprite 0 and splits the picture (`split`) | 3.7 ms (22%) | 2.3 ms (14%) | 1.4 ms (8%) |
-| A scroll change in each line (`lines`) | 6.3 ms (38%) | 3.1 ms (19%) | 2.0 ms (12%) |
-| More than seven changes in each line (`heavy`) | 11.6 ms (70%) | 5.5 ms (33%) | 3.8 ms (23%) |
+| Ordinary: computing, 64 sprites, scrolling (`plain`) | 3.2 ms (20%) | 2.1 ms (13%) | 1.3 ms (8%) |
+| Waits for sprite 0 and splits the picture (`split`) | 3.8 ms (23%) | 2.4 ms (15%) | 1.4 ms (9%) |
+| A scroll change in each line (`lines`) | 6.4 ms (39%) | 3.2 ms (19%) | 2.1 ms (13%) |
+| More than seven changes in each line (`heavy`) | 11.8 ms (71%) | 5.7 ms (34%) | 3.9 ms (23%) |
+| `plain` with music on all five channels (`music`) | 3.5 ms (21%) | 2.2 ms (13%) | 1.4 ms (8%) |
+| `plain` with every channel as fast as it goes (`shrill`) | 7.1 ms (42%) | 4.6 ms (28%) | 3.0 ms (18%) |
 
 `heavy` changes a register many times in each line, so more dots at the ends of parts are computed one by one.
 

@@ -29,10 +29,10 @@ TRUE VALUE SOUND-ON           \ FALSE TO SOUND-ON: the next game is silent
 VARIABLE SOUND-OPEN?
 2400 CONSTANT SOUND-GOAL      \ samples in the stream after each picture: 50 ms
 VARIABLE SOUND-MEAN           \ how many there are, over about 16 pictures, times 16
-VARIABLE SOUND-GAPS VARIABLE SOUND-LOST \ of the last game: how often the stream was empty; samples that did not fit
+VARIABLE SOUND-GAPS VARIABLE SOUND-LOST \ of the last game: how often the stream was empty; samples that were left out
 CREATE SILENCE SOUND-GOAL 2* ALLOT SILENCE SOUND-GOAL 2* ERASE
 : SOUND-PUT ( c-addr n -- ) TUCK HOST-SOUND-WRITE - SOUND-LOST +! ;
-: SOUND-FILL ( -- ) SILENCE SOUND-GOAL SAMPLES# @ - 0 MAX SOUND-PUT SOUND-GOAL 16 * SOUND-MEAN ! ;
+: SOUND-FILL ( -- ) SILENCE SOUND-GOAL 800 - SOUND-PUT SOUND-GOAL 16 * SOUND-MEAN ! ; \ a picture has about 800
 \ The clock of the sound device and that of the pictures differ a little. With too few samples in the stream the next
 \ picture gets more of them, with too many fewer: at most one in 200, which nobody hears.
 : SOUND-TUNE ( queued -- )
@@ -40,10 +40,13 @@ CREATE SILENCE SOUND-GOAL 2* ALLOT SILENCE SOUND-GOAL 2* ERASE
  STEP-48K 200 / TUCK MIN SWAP NEGATE MAX STEP-48K + NEXT-STEP ! ;
 : SOUND-SEND ( -- ) \ after each picture
  SOUND-OPEN? @ 0= IF EXIT THEN
- HOST-SOUND-QUEUED 0= IF 1 SOUND-GAPS +! SOUND-FILL THEN
- SAMPLES-MIX SAMPLES SAMPLES# @ SOUND-PUT HOST-SOUND-QUEUED SOUND-TUNE ;
+ HOST-SOUND-QUEUED DUP 0= IF 1 SOUND-GAPS +! SOUND-FILL THEN
+ SAMPLES-MIX SOUND-GOAL 2* > IF SAMPLES# @ SOUND-LOST +! ELSE SAMPLES SAMPLES# @ SOUND-PUT THEN \ the device stood still: do not stay behind the picture
+ HOST-SOUND-QUEUED SOUND-TUNE ;
 : SOUND-STOP ( -- ) SOUND-OPEN? @ IF HOST-SOUND-CLOSE FALSE SOUND-OPEN? ! THEN ; \ after an error the next game tries again
+: DEVICE-WAIT ( -- ) \ A device may need 0.1 s to start, or take much at once: the game starts after some silence was played, at most a second later.
+ SOUND-FILL 1000 0 DO HOST-SOUND-QUEUED 0= IF -1 SOUND-GAPS ! LEAVE THEN 1 HOST-WAIT LOOP ; \ the first picture finds it empty: no gap
 : SOUND-START ( -- )
  SOUND-STOP
- 0 SOUND-LOST ! -1 SOUND-GAPS ! FALSE STILL? ! STEP-48K NEXT-STEP ! \ the stream is empty before the first picture
- SOUND-ON IF HOST-SOUND-OPEN TRUE SOUND-OPEN? ! THEN ;
+ 0 SOUND-LOST ! 0 SOUND-GAPS ! FALSE STILL? ! STEP-48K NEXT-STEP !
+ SOUND-ON IF HOST-SOUND-OPEN TRUE SOUND-OPEN? ! DEVICE-WAIT THEN ;
