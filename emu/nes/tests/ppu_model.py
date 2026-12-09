@@ -199,10 +199,10 @@ class PPU:
         self.picture[self.line][x] = self.color(entry)
 
     def a12(self):
-        """With the picture on: patterns are addressed in the second half of each eight dots, one dot before the access itself."""
+        """With the picture on: patterns are addressed in the dots 8k+5 to 8k+8 of place k (blargg's mmc3_test 4-scanline_timing)."""
         if not self.rendering: return self.v >> 12 & 1
-        place = self.dot >> 3
-        if self.dot & 4 == 0 or place > 41: return 0
+        d = self.dot - 1; place = d >> 3
+        if d < 0 or d & 4 == 0 or place > 41: return 0
         if 32 <= place < 40: return self.second[(place - 32) * 4 + 1] & 1 if self.ctrl & 32 else self.ctrl >> 3 & 1
         return self.ctrl >> 4 & 1
 

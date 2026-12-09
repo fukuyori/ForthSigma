@@ -3,7 +3,7 @@
 \ ---- The line counter. The chip sees only bit 12 of the address that the picture unit puts out (A12): the half of the pattern
 \ memory. It counts when A12 rises after at least 10 dots low. (The chip wants three cycles of the CPU.)
 \ In a line with the picture on there are 42 places of eight dots: 32 tiles, 8 sprites, 2 tiles of the next line. Place k reads
-\ patterns in the dots 8k+4 to 8k+7, and A12 is low in the others. So a line is a number with one bit for each place.
+\ patterns in the dots 8k+5 to 8k+8, and A12 is low in the others (mmc3_test 4-scanline_timing passes with this). So a line is a number with one bit for each place.
 VARIABLE A12-LAST  \ A12 was high until this time
 VARIABLE M4.LATCH VARIABLE M4.COUNT VARIABLE M4.RELOAD VARIABLE M4.ON
 VARIABLE M4.IRQ    \ the time of the interrupt that waits, or NEVER
@@ -14,10 +14,10 @@ VARIABLE M4.IRQ    \ the time of the interrupt that waits, or NEVER
  OVER A12-LAST @ - 9 > IF OVER A12-CLOCK THEN NIP A12-LAST ! ;
 : A12-PLACES ( places from end start -- ) \ dots of the line that began at the time start
  { places from end start | k n -- }
- places -1 from 3 RSHIFT LSHIFT AND 1 end 3 + 3 RSHIFT LSHIFT 1- AND TO places
+ places -1 from 1- 0 MAX 3 RSHIFT LSHIFT AND 1 end 2 + 3 RSHIFT LSHIFT 1- AND TO places
  BEGIN places WHILE
   places CTZ TO k places k RSHIFT INVERT CTZ TO n \ n places running: low for four dots between them, which does not count
-  k 8 * 4 + from MAX start + k n + 8 * end MIN start + A12-HIGH
+  k 8 * 5 + from MAX start + k n + 8 * 1+ end MIN start + A12-HIGH
   places -1 k n + LSHIFT AND TO places
  REPEAT ;
 $300FFFFFFFF CONSTANT TILE-PLACES $FF00000000 CONSTANT SPRITE-PLACES
