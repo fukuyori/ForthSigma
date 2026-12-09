@@ -21,6 +21,8 @@ VARIABLE NMI-PLANNED \ the cycle given to the CPU, or NEVER
  DUP NMI-PLANNED @ = IF DROP EXIT THEN
  DUP NEVER = IF NMI-PLANNED @ NMI-CANCEL ELSE DUP NMI-SET THEN NMI-PLANNED ! ;
 
+DEFER MAPPER-PLAN ( -- ) \ after everything that can change the interrupt of the cartridge
+
 \ ---- The CPU with the DMC, which stops it for some cycles when it reads a byte: in a read cycle, not in a write cycle.
 \ An access to I/O comes after the wait, at the right cycle. Without I/O the wait is added after the instruction.
 VARIABLE CPU-GOAL
@@ -48,7 +50,7 @@ CREATE BUTTONS 2 CELLS ALLOT CREATE PAD-BITS 2 CELLS ALLOT VARIABLE PAD-STROBE
 
 \ ---- Reading the bus
 : DEVICE@ ( address -- byte )
- DUP $4000 < IF 7 AND IO-CYCLE @ CYCLE>TIME READ-AT NMI-PLAN EXIT THEN
+ DUP $4000 < IF 7 AND DUP IO-CYCLE @ CYCLE>TIME READ-AT NMI-PLAN SWAP 7 = IF MAPPER-PLAN THEN EXIT THEN
  DUP $4015 = IF DROP IO-CYCLE @ APU-STATUS SOUND-LIMIT EXIT THEN
  DUP $4016 $4018 WITHIN IF $4016 - PAD@ BUS-BYTE @ 224 AND OR EXIT THEN DROP BUS-BYTE @ ;
 : READ-AGAIN ( address -- ) \ the DMC stops the CPU in this read: the CPU repeats it until the last cycle of the wait. Controllers notice only one
@@ -75,10 +77,11 @@ CREATE BUTTONS 2 CELLS ALLOT CREATE PAD-BITS 2 CELLS ALLOT VARIABLE PAD-STROBE
 
 \ ---- Writing the bus
 INCLUDE emu/nes/cartridge.fs
+:NONAME ( -- ) MAPPER @ 4 = IF IO-CYCLE @ 1+ M4-PLAN THEN ; IS MAPPER-PLAN
 : NES-WRITE ( byte address -- )
  HOLD-WRITE
- DUP $4000 < IF 7 AND IO-CYCLE @ CYCLE>TIME WRITE-AT NMI-PLAN EXIT THEN
- DUP $4014 = IF DROP SPRITE-DMA NMI-PLAN EXIT THEN
+ DUP $4000 < IF 7 AND IO-CYCLE @ CYCLE>TIME WRITE-AT NMI-PLAN MAPPER-PLAN EXIT THEN
+ DUP $4014 = IF DROP SPRITE-DMA NMI-PLAN MAPPER-PLAN EXIT THEN
  DUP $4016 = IF DROP PAD-STROBE! EXIT THEN
  DUP $4018 < IF 31 AND IO-CYCLE @ APU-WRITE SOUND-LIMIT EXIT THEN
  DUP $7FFF > IF MAPPER-WRITE SOUND-LIMIT ELSE 2DROP THEN ;
@@ -92,13 +95,13 @@ VARIABLE SAMPLES# \ in PULSE-SUM and OTHER-SUM, from the last picture
  0 PAD-STROBE ! 0 0 PAD-BITS 2! POWER-ON 241 341 * 1+ VBLANK-TIME ! NEVER NMI-PLANNED ! NMI-PLAN APU-POWER 0 SAMPLES# ! -1 LAST-WRITE ! ;
 : NES-RESET ( -- ) \ the reset button, between two pictures: memory and the colors stay
  2 0 DO 0 I CYCLES @ CYCLE>TIME WRITE-AT LOOP 0 P.T ! 0 P.X ! 0 P.W ! 0 P.BUFFER ! 0 PAD-STROBE !
- RESET NEVER NMI-PLANNED ! NMI-PLAN
+ RESET NEVER NMI-PLANNED ! NMI-PLAN MAPPER @ 4 = IF CYCLES @ M4-PLAN THEN
  SAMPLES# @ SOUND-NEXT 0 SAMPLES# ! 0 21 CYCLES @ APU-WRITE F.MODE @ 7 LSHIFT F.INHIBIT @ 6 LSHIFT OR 23 CYCLES @ APU-WRITE ;
 : LOAD-NES ( c-addr u -- ) \ reads an .nes file and switches on
  SLURP-FILE OVER >R ['] CARTRIDGE! CATCH DUP IF NIP NIP THEN R> FREE DROP THROW NES-POWER ;
 
 \ ---- Running. One picture goes from line 242 to line 242.
-: CPU-TO ( time -- ) DUP TIME>CYCLE CPU-RUN PPU-RUN ;
+: CPU-TO ( time -- ) DUP TIME>CYCLE CPU-RUN PPU-RUN MAPPER @ 4 = IF CYCLES @ M4-PLAN THEN ;
 : LINE-START ( line -- time ) LINE @ - 341 * NOW @ DOT @ - + ; \ of a later line in this picture
 : RUN-PICTURE ( -- ) \ PICTURE and COLORS hold it afterwards, PULSE-SUM and OTHER-SUM its sound
  SAMPLES# @ SOUND-NEXT

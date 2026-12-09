@@ -1,4 +1,4 @@
-\ Cartridges: the iNES file format and bank switching. Mappers 0 (NROM), 1 (MMC1), 2 (UxROM) and 3 (CNROM).
+\ Cartridges: the iNES file format and bank switching. Mappers 0 (NROM), 1 (MMC1), 2 (UxROM), 3 (CNROM) and 4 (MMC3).
 \ It is loaded into the vocabulary NES.
 
 \ ---- Program memory: four slots of 8 KiB from $8000 on
@@ -60,12 +60,14 @@ VARIABLE M1.BITS VARIABLE M1.AT  \ the bits so far from bit 4 down, with a 1 tha
  SWAP 1 AND 4 LSHIFT M1.BITS @ 1 RSHIFT OR M1.BITS @ 1 AND ( address bits full? )
  IF SWAP 13 RSHIFT 3 AND CELLS M1 + ! 16 M1.BITS ! M1-UPDATE ELSE M1.BITS ! DROP THEN ;
 
+INCLUDE emu/nes/mmc3.fs
 : MAPPER-POWER ( -- )
+ 0 A12-XT ! NEVER MAPPER-IRQ !
  WRITE-PAGES 128 CELLS + 128 CELLS ERASE SLOTS 4 CELLS 255 FILL
- MAPPER @ CASE 1 OF MMC1-POWER ENDOF 2 OF UXROM-POWER ENDOF ALL-FIXED ENDCASE ;
+ MAPPER @ CASE 1 OF MMC1-POWER ENDOF 2 OF UXROM-POWER ENDOF 4 OF MMC3-POWER ENDOF ALL-FIXED ENDCASE ;
 : MAPPER-WRITE ( byte address -- )
  MAPPER @ 0= IF 2DROP EXIT THEN IO-CYCLE @ DUP CYCLE>TIME PPU-RUN APU-RUN \ what came before this still sees the old banks
- MAPPER @ CASE 1 OF MMC1-WRITE ENDOF 2 OF UXROM-WRITE ENDOF 3 OF CNROM-WRITE ENDOF >R 2DROP R> ENDCASE ;
+ MAPPER @ CASE 1 OF MMC1-WRITE ENDOF 2 OF UXROM-WRITE ENDOF 3 OF CNROM-WRITE ENDOF 4 OF MMC3-WRITE ENDOF >R 2DROP R> ENDCASE ;
 
 \ ---- Files
 -4601 CONSTANT NOT-INES -4602 CONSTANT OTHER-MAPPER -4603 CONSTANT SHORT-FILE
@@ -75,21 +77,21 @@ VARIABLE CARTRIDGES 0 CARTRIDGES ! \ counts them, so that a save file is not mix
 : NES2? ( -- flag ) 7 H@ 12 AND 8 = ;
 : HEADER-MAPPER ( -- n ) \ old tools wrote their name into bytes 7 to 15
  6 H@ 4 RSHIFT NES2? HEADER 12 + L@ 0= OR IF 7 H@ 240 AND OR THEN ;
-: PRG-MOST ( mapper -- banks ) CASE 1 OF 32 ENDOF 2 OF 255 ENDOF 2 SWAP ENDCASE ; \ of 16 KiB
-: CHR-MOST ( mapper -- banks ) CASE 1 OF 16 ENDOF 3 OF 255 ENDOF 1 SWAP ENDCASE ; \ of 8 KiB
+: PRG-MOST ( mapper -- banks ) CASE 1 OF 32 ENDOF 2 OF 255 ENDOF 4 OF 32 ENDOF 2 SWAP ENDCASE ; \ of 16 KiB
+: CHR-MOST ( mapper -- banks ) CASE 1 OF 16 ENDOF 3 OF 255 ENDOF 4 OF 32 ENDOF 1 SWAP ENDCASE ; \ of 8 KiB
 : NES2-OTHER? ( mapper -- flag ) \ what NES 2.0 can ask for and is not here: more mappers, larger memories, other boards
  NES2? 0= IF DROP FALSE EXIT THEN
- 1 > IF 8 H@ 47 > ELSE 8 H@ 0<> THEN 8 H@ 15 AND OR 9 H@ OR 0<>
+ 2 4 WITHIN IF 8 H@ 47 > ELSE 8 H@ 0<> THEN 8 H@ 15 AND OR 9 H@ OR 0<>
  10 H@ 15 AND 7 > OR 10 H@ 4 RSHIFT 7 > OR 10 H@ 15 AND 0<> 10 H@ 4 RSHIFT 0<> AND OR \ more than 8 KiB at $6000
  5 H@ 0= 11 H@ 0<> AND 11 H@ 7 <> AND OR 7 H@ 3 AND OR 12 H@ 3 AND DUP 1 = SWAP 3 = OR OR 0<> ; \ other CHR RAM, arcade machines, PAL
 : HEADER-CHECK ( -- )
  HEADER 3 S" NES" COMPARE 3 H@ 26 <> OR IF NOT-INES THROW THEN
- HEADER-MAPPER DUP 3 > 6 H@ 8 AND OR OVER NES2-OTHER? OR 4 H@ 0= OR OVER PRG-MOST 4 H@ < OR SWAP CHR-MOST 5 H@ < OR
+ HEADER-MAPPER DUP 4 > 6 H@ 8 AND OR OVER NES2-OTHER? OR 4 H@ 0= OR OVER PRG-MOST 4 H@ < OR SWAP CHR-MOST 5 H@ < OR
  IF OTHER-MAPPER THROW THEN ;
 : STORE-FILL ( tiles -- ) \ all banks, each made ready in window 0; 0 for RAM
  CHR# @ 0 ?DO CHR OVER IF OVER I 1024 * + SWAP 1024 MOVE ELSE 1024 ERASE THEN
  64 0 DO 8 0 DO J 16 * I + PATTERN-UPDATE LOOP LOOP I 0 WINDOW-SAVE LOOP DROP ;
-: STORE-BYTES ( -- n ) HEADER-MAPPER DUP 1 = SWAP 3 = OR IF 5 H@ 1 MAX 8 * STORE-SIZE * ELSE 0 THEN ;
+: STORE-BYTES ( -- n ) HEADER-MAPPER DUP 1 = SWAP 2 > OR IF 5 H@ 1 MAX 8 * STORE-SIZE * ELSE 0 THEN ;
 : FREE-CELL ( variable -- ) DUP @ ?DUP IF FREE DROP THEN 0 SWAP ! ;
 VARIABLE PRG-HELD 0 PRG-HELD ! \ the memory of PRG, unless it is in RAM
 : CARTRIDGE! ( c-addr u -- ) \ takes the bytes of an .nes file; NES-POWER must follow. After an error the old cartridge is still there

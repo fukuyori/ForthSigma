@@ -158,6 +158,7 @@ CREATE STEPS 7457 , 14913 , 22371 , 29828 , 29829 , 29830 , NEVER , 7457 , 14913
  BEGIN NEXT-EVENT 2DUP > WHILE DUP CHANNELS-TO EVENT REPEAT DROP
  DUP A.NOW @ > IF CHANNELS-TO ELSE DROP THEN ;
 
+VARIABLE MAPPER-IRQ NEVER MAPPER-IRQ ! \ the interrupt of the cartridge: active from this cycle, or NEVER
 \ ---- The interrupt line. The CPU gets the time of the frame interrupt in advance.
 VARIABLE LINE-PLANNED \ what the CPU knows: active from this cycle, or NEVER
 : FRAME-IRQ-AT ( -- cycle ) \ active from this cycle, in the past or in the future
@@ -169,7 +170,7 @@ VARIABLE LINE-PLANNED \ what the CPU knows: active from this cycle, or NEVER
 : DMC-IRQ-AT ( -- cycle ) \ also in the past or in the future
  D.IRQ @ NEVER <> D.LEFT @ 1 <> OR D.LOOP @ OR D.IRQ-ON @ 0= OR IF D.IRQ @ ELSE DMC-PLAN 1+ THEN ;
 : LINE-UPDATE ( clear-cycle -- ) \ after an access that can change it; the cycle from which a flag that has gone is inactive
- FRAME-IRQ-AT DMC-IRQ-AT MIN DUP LINE-PLANNED @ = IF 2DROP EXIT THEN
+ FRAME-IRQ-AT DMC-IRQ-AT MIN MAPPER-IRQ @ MIN DUP LINE-PLANNED @ = IF 2DROP EXIT THEN
  DUP LINE-PLANNED @ > IF SWAP IRQ-CLEAR ELSE NIP THEN DUP LINE-PLANNED ! DUP NEVER = IF DROP ELSE IRQ-SET THEN ;
 
 \ ---- Registers, at the cycle of the access

@@ -26,7 +26,7 @@ class PPU:
         self.units = []                                           # sprites of this line: [x, attributes, low, high, is sprite 0]
         self.eval_start()
         self.picture = [bytearray(256) for _ in range(240)]       # palette entries 0-63, after $2001 bit 0
-        self.frames = []
+        self.frames = []; self.watch = None                       # called in each dot with the time and bit 12 of the address on the bus
 
     # Memory of the PPU
     def entry(self, a):
@@ -198,8 +198,17 @@ class PPU:
         if not self.mask & 0x18 and self.v & 0x3F00 == 0x3F00: entry = self.v & 31    # the palette entry that v points to
         self.picture[self.line][x] = self.color(entry)
 
+    def a12(self):
+        """With the picture on: patterns are addressed in the second half of each eight dots, one dot before the access itself."""
+        if not self.rendering: return self.v >> 12 & 1
+        place = self.dot >> 3
+        if self.dot & 4 == 0 or place > 41: return 0
+        if 32 <= place < 40: return self.second[(place - 32) * 4 + 1] & 1 if self.ctrl & 32 else self.ctrl >> 3 & 1
+        return self.ctrl >> 4 & 1
+
     def tick(self):
         line, dot = self.line, self.dot
+        if self.watch: self.watch(self.time, self.a12())
         if self.hit_next:        # the flag comes one dot after the pixel is chosen: dot 2 at the earliest
             if not self.status & 64: self.status |= 64; self.hits.append(self.time)
             self.hit_next = False

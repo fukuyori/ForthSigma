@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run a ROM (mappers 0 to 3) in emu/nes/nes.fs and in nes_model.py; compare every picture, its sound, the RAM (also that of the cartridge) and the state of the CPU after each.
+"""Run a ROM (mappers 0 to 4) in emu/nes/nes.fs and in nes_model.py; compare every picture, its sound, the RAM (also that of the cartridge) and the state of the CPU after each.
 From the repository root: python3 emu/nes/tests/compare_rom.py SIGMA ROM [pictures] [seed for random buttons, 0 for none] [folder for PNG files]
 Without a ROM file: python3 emu/nes/tests/compare_rom.py SIGMA random [programs] [seed]: short programs made at random, 12 pictures each."""
 import random, struct, subprocess, sys, tempfile, zlib
@@ -34,6 +34,9 @@ def program(rnd, mapper=0):
     def part(count, main):
         out = bytearray(); lda = lambda b: bytes((0xA9, b)); sta = lambda a: bytes((0x8D, a & 255, a >> 8)); any_ = lambda: rnd.randrange(256)
         for _ in range(count):
+            if mapper == 4 and rnd.random() < .06:     # the picture off, and bit 12 of the address switched with $2006, as the test ROMs of the MMC3 do
+                out += lda(0) + sta(0x2001) + b''.join(lda(rnd.choice((0, 0x10, 0x0F, 0x1F, 0x3F))) + sta(0x2006) + lda(any_()) + sta(0x2006) for _ in range(rnd.randrange(1, 6))) + (lda(0x1E) + sta(0x2001)) * rnd.randrange(2); continue
+            if mapper == 4 and rnd.random() < .2: out += lda(rnd.choice((8, 16, 0x88, 0x90, 0x28, 0x20, 0xA0, 0x30, 24, 0))) + sta(0x2000) + (lda(0x1E) + sta(0x2001)) * rnd.randrange(2); continue
             if mapper and rnd.random() < .25: out += banks(rnd, mapper); continue
             r = rnd.random()
             if r < .16: out += lda(rnd.choice((0x80, 0x88, 0x90, 0xA0, 0x00, 0x80, any_()))) + sta(0x2000)                  # NMI on and off
@@ -70,14 +73,20 @@ def program(rnd, mapper=0):
     code = bytes((0xA2, 0xFF, 0x9A))
     if mapper and rnd.random() < .5:     # a sample that goes on while the banks change
         for reg, v in ((0x12, rnd.choice((0xC0, 0xE0, rnd.randrange(256)))), (0x13, 255), (0x10, rnd.choice((0x4F, 0x4C))), (0x17, 0x40), (0x15, 16)): code += bytes((0xA9, v, 0x8D, reg, 0x40))
-    top = 0x8000 + len(code); code += part(rnd.choice((8, 40, 200)), True); code += bytes((0x4C, top & 255, top >> 8))
-    nmi = 0x8000 + len(code); code += b'\x48' + part(rnd.choice((0, 2, 8)), False) + b'\x68\x40'; irq = 0x8000 + len(code); code += bytes((0x48, 0xAD, 0x15, 0x40, 0x8D, 0x15, 0x40, 0x68, 0x40))
+    top = 0x8000 + len(code); code += part(rnd.choice((8, 40, 100 if mapper == 4 else 200)), True)
+    if mapper == 4 and rnd.random() < .3: code += (b''.join(bytes((0xEE, 4 * rnd.randrange(64) + 1, 2)) for _ in range(8)) + bytes((0xA9, 2, 0x8D, 0x14, 0x40))) * rnd.randrange(2) + bytes((0xA0, rnd.choice((20, 60, 200)), 0xA2, 0, 0xCA, 0xD0, 0xFD, 0x88, 0xD0, 0xF8))     # a long wait without I/O, perhaps after a sprite DMA with other tiles: the interrupt must be planned at the end of a picture
+    code += bytes((0x4C, top & 255, top >> 8))
+    nmi = 0x8000 + len(code); code += b'\x48' + part(rnd.choice((0, 2, 8)), False) + b'\x68\x40'; irq = 0x8000 + len(code); code += bytes((0x48, 0xAD, 0x15, 0x40, 0x8D, 0x15, 0x40)) + (bytes((0x8D, 0, 0xE0, 0xE6, 0x15)) + rnd.choice((b'', b'\x8D\x01\xE0')) if mapper == 4 else b'') + bytes((0x68, 0x40))
     return image(rnd, code, nmi, irq, mapper)
 
 
 def banks(rnd, mapper):
     """Switch banks, or read what is there now into RAM."""
     lda = lambda b: bytes((0xA9, b)); any_ = lambda: rnd.randrange(256); high = lambda: rnd.choice((0x80, 0x9F, 0xA0, 0xB0, 0xC0, 0xDF, 0xE0, 0xF0)); sta = lambda a: bytes((0x8D, any_(), a)); r = rnd.random()
+    if mapper == 4 and .12 < r < .40: return bytes((0xAD, any_(), rnd.choice((0x98, 0x9F, 0xB8, 0xBE, 0xD8, 0xDF, 0xF8, 0xFE)), 0x9D, any_(), rnd.choice((2, 3)), 0xE8))
+    if mapper == 4 and r > .52:          # the line counter, or a bank
+        even = lambda h, k, v: lda(v) + bytes((0x8D, any_() & 254 | k, h)); line = lambda: even(0xC0, 0, rnd.choice((0, 1, 2, 7, 30, 100, any_())))
+        return rnd.choice((lambda: line() + even(0xC1, 1, 0) + even(0xE0, 1, 0) + b'\x58', line, lambda: even(0xDF, 1, 0), lambda: even(0xE0, 0, 0), lambda: even(0xFF, 1, 0) + b'\x58', lambda: even(0xA0, 0, any_()), lambda: even(0x80, 0, any_()) + even(0x80, 1, any_()), lambda: even(0x80, 0, any_()) + even(0x9F, 1, any_())))()
     if r < .12: return lda(rnd.choice((rnd.randrange(32), 0, 16))) + b'\x8D\x06\x20' + lda(rnd.choice((0, any_()))) + b'\x8D\x06\x20' + rnd.choice((b'\x8D\x07\x20' * 3, b'\xAD\x07\x20' + bytes((0xAD, 7, 0x20, 0x9D, any_(), 3)) * 3))   # patterns
     if r < .40: return bytes((0xAD, any_(), rnd.choice((0xB0, 0xB7, 0xBF, 0xF0, 0xF7, 0xFE)), 0x9D, any_(), rnd.choice((2, 3)), 0xE8))        # LDA bank, STA page,X, INX
     if r < .45: return rnd.choice((b'\x8D', b'\xAD', b'\xEE')) + bytes((any_(), rnd.choice((0x60, 0x7F)))) + b'\x85\x14'                          # the RAM of the cartridge
@@ -89,12 +98,12 @@ def banks(rnd, mapper):
 
 
 def image(rnd, code, nmi, irq, mapper=0):
-    """With a mapper, each bank of 16 KiB holds the same code and vectors, so that it can run in any bank, and its own data from $3000 on."""
+    """With a mapper, each bank of 16 KiB (mapper 4: 8 KiB) holds the same code and vectors, so that it can run in any bank, and its own data after that."""
     trainer = rnd.randrange(4) == 0; vectors = struct.pack('<3H', nmi, 0x8000, irq); tiles = lambda n: bytes(rnd.choice((0, 255, rnd.randrange(256))) for _ in range(n)); flags = rnd.randrange(2) + 4 * trainer
     if not mapper: c = rnd.random() < .7; return b'NES\x1a' + bytes((2, c, flags)) + bytes(9) + rnd.randbytes(512 * trainer) + bytes(code + bytes(32762 - len(code)) + vectors) + tiles(8192 * c)
-    assert len(code) < 0x3000; n = rnd.choice(((), (2, 4, 8, 16, 32, 32), (2, 8, 16, 6), (1, 2))[mapper]); c = rnd.choice(((), (0, 0, 0, 1, 2, 16), (0, 0, 1), (1, 2, 4, 3))[mapper])
-    new = rnd.random() < .5; return b'NES\x1a' + bytes((n, c, flags | mapper << 4, 8 * new, rnd.choice((0, 16, 32)) if new and mapper > 1 else 0)) + bytes(7) + rnd.randbytes(512 * trainer) \
-        + b''.join(bytes(code) + bytes(0x3000 - len(code)) + rnd.randbytes(0xFFA) + vectors for _ in range(n)) + tiles(8192 * c)
+    size = 0x2000 if mapper == 4 else 0x4000; room = size - 0x800 if mapper == 4 else 0x3000; assert len(code) < room; n = rnd.choice(((), (2, 4, 8, 16, 32, 32), (2, 8, 16, 6), (1, 2), (2, 4, 16, 32))[mapper]); c = rnd.choice(((), (0, 0, 0, 1, 2, 16), (0, 0, 1), (1, 2, 4, 3), (0, 1, 4, 16, 32))[mapper])
+    new = rnd.random() < .5; return b'NES\x1a' + bytes((n, c, flags | mapper << 4, 8 * new, rnd.choice((0, 16, 32)) if new and mapper in (2, 3) else 0)) + bytes(7) + rnd.randbytes(512 * trainer) \
+        + b''.join(bytes(code) + bytes(room - len(code)) + rnd.randbytes(size - room - 6) + vectors for _ in range(n * 16384 // size)) + tiles(8192 * c)
 
 
 def one(sigma, seed, mapper):
@@ -122,7 +131,7 @@ def main():
         from concurrent.futures import ThreadPoolExecutor
         from os import cpu_count
         n = int(sys.argv[3]) if len(sys.argv) > 3 else 60; seed = int(sys.argv[4]) if len(sys.argv) > 4 else 1
-        with ThreadPoolExecutor(cpu_count()) as pool: results = list(pool.map(lambda i: one(sys.argv[1], seed * 100000 + i, i % 4), range(n)))
+        with ThreadPoolExecutor(cpu_count()) as pool: results = list(pool.map(lambda i: one(sys.argv[1], seed * 100000 + i, i % 5), range(n)))
         bad = [text for code, text in results if code]; print('\n'.join(bad[:8]))
         total = lambda word: sum(int(text.split(' ' + word)[0].split()[-1]) for code, text in results if not code)
         wrong = headers(sys.argv[1]); print(f'{n} programs, {total("instructions")} instructions, {total("NMIs")} NMIs, {total("IRQs")} IRQs, {total("DMC")} DMC bytes, {len(bad)} different, {wrong} headers wrong'); sys.exit(bool(bad or wrong))
@@ -160,6 +169,7 @@ def main():
             for _ in range(40000): nes.instruction()
         except RuntimeError as e:
             if str(e).startswith('opcode') and int(str(e).split()[-1], 16) == int(place): left = len(states)
+            elif 'not in this model' in str(e): left = len(states)      # it ran through the registers before: the model cannot follow
             else: print(f'{rom.name}: stopped at {int(place):04x}, the model: {e}')
     print(f'{rom.name}: {len(states) if left is None else left} of {n} pictures equal, {instructions} instructions, {nmis} NMIs, {irqs} IRQs, {len(nes.s.fetches)} DMC bytes, {len(colors)} colors' + ('; then it left the model' if left is not None else '' if len(states) == n else f'; stopped: {r.stdout[-250:]!r} {r.stderr[-250:]!r}'))
     sys.exit(left is None and len(states) != n)

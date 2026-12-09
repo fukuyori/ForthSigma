@@ -35,6 +35,16 @@ DECIMAL GAME-MAKE 24592 CONSTANT GAME#
  4 GAME 6 + C! GAME# GAME-ERROR SHORT-FILE S" trainer missing" CHECK 0 GAME 6 + C!
  0 GAME C! GAME# GAME-ERROR NOT-INES S" not iNES" CHECK [CHAR] N GAME C!
  RAM $8000 + C@ $E6 S" old cartridge stays" CHECK GAME# GAME-ERROR 0 S" good again" CHECK ;
+: TEST-MMC3 ( -- ) \ the NMI handler writes $3F00 and 0 to $2006: bit 12 of the address rises once in each picture, after its end
+ $40 GAME 6 + C! GAME-ON A12-XT @ 0<> TRUE S" mapper 4 watches the address" CHECK
+ 5 $C000 MAPPER-WRITE 0 $C001 MAPPER-WRITE 0 $E001 MAPPER-WRITE 6 0 DO RUN-PICTURE LOOP M4.COUNT @ 1 S" reloaded to 5, then 4 counted" CHECK MAPPER-IRQ @ NEVER = TRUE S" no interrupt yet" CHECK
+ RUN-PICTURE MAPPER-IRQ @ NEVER = FALSE S" interrupt at 0" CHECK
+ 0 $E000 MAPPER-WRITE MAPPER-IRQ @ NEVER = TRUE S" $E000 takes it back" CHECK
+ 0 $E001 MAPPER-WRITE 0 $C000 MAPPER-WRITE RUN-PICTURE MAPPER-IRQ @ NEVER = FALSE S" interrupt again" CHECK
+ \ the search of a line done in advance, before dot 1: the slots that it does not fill read tile $FF, not what the last line left
+ OAM 256 255 FILL SECOND 32 ERASE 0 P.OAMADDR ! $20 P.CTRL ! 10 LINE ! 0 DOT ! 0 SEARCH-FROM !
+ SEARCH-AHEAD $FF00000000 S" empty slots, 8x16" CHECK SECOND C@ 0 S" search taken back" CHECK
+ 0 GAME 6 + C! GAME-ON A12-XT @ 0 S" mapper 0 does not watch" CHECK MAPPER-IRQ @ NEVER = TRUE S" no interrupt of the old cartridge" CHECK ;
 VARIABLE ZIP
 : ZIP-NEW ( -- ) S" nes-test.zip" ZIP-CREATE THROW ZIP ! ;
 : ZIP+ ( c-addr u -- ) GAME GAME# 2SWAP ZIP @ ZIP-ADD THROW ;
@@ -177,7 +187,7 @@ VARIABLE D-STUCK \ closing fails so many times
  60 SCRIPT -524 D-ERROR ! ['] NES-RUN CATCH -524 S" sound does not open" CHECK T-SHUTS @ 1 S" the window closes then" CHECK
  60 SCRIPT 1 D-STUCK ! ['] NES-RUN CATCH -528 S" sound does not close" CHECK T-SHUTS @ 1 S" the window closes all the same" CHECK
  60 SCRIPT ['] NES-RUN CATCH 0 S" the next game closes it" CHECK D-OPENS @ 1 S" and opens its own" CHECK D-OPEN @ FALSE S" closed at last" CHECK ;
-TEST-CARTRIDGE TEST-FILES TEST-SAVE TEST-MIX TEST-SOUND TEST-KEYS TEST-PADS TEST-CLOCK TEST-RUN TEST-SLOW 10000000 S" clock set forward" TEST-JUMP -10000000 S" clock set back" TEST-JUMP TEST-END TEST-RESET
+TEST-CARTRIDGE TEST-MMC3 TEST-FILES TEST-SAVE TEST-MIX TEST-SOUND TEST-KEYS TEST-PADS TEST-CLOCK TEST-RUN TEST-SLOW 10000000 S" clock set forward" TEST-JUMP -10000000 S" clock set back" TEST-JUMP TEST-END TEST-RESET
 DEPTH 0 S" stack" CHECK
 CHECKS @ . .( checks, ) FAILURES @ . .( failures) CR
 :NONAME FAILURES @ IF QUIT THEN ; EXECUTE

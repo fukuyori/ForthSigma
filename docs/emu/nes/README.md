@@ -1,6 +1,6 @@
 # NES (an emulator written in Forth)
 
-It runs games of the NTSC NES in a window, with sound. It is written in Forth only; Sigma itself is unchanged. The CPU is the [6502](../6502/README.md). **It is not finished:** it runs only cartridges of the kinds (mappers) 0, 1, 2 and 3. The plan is [NES_PLAN.md](../../NES_PLAN.md) (in Japanese).
+It runs games of the NTSC NES in a window, with sound. It is written in Forth only; Sigma itself is unchanged. The CPU is the [6502](../6502/README.md). **It is not finished:** it runs only cartridges of the kinds (mappers) 0 to 4. The plan is [NES_PLAN.md](../../NES_PLAN.md) (in Japanese).
 
 ## Playing
 
@@ -68,17 +68,19 @@ PICTURE 1000 + C@ COLORS + C@ .     \ color (0-63) of dot 1000, counted from 0
 
 ## How it works
 
-It computes in groups what a dot-by-dot computation would give. The picture stands still until the CPU touches a register; then it catches up to that dot. A tile of eight dots is drawn at once, and only the ends of a part are drawn dot by dot. The times of the NMI and of the sprite 0 hit are found in advance.
+It computes in groups what a dot-by-dot computation would give. The picture stands still until the CPU touches a register; then it catches up to that dot. A tile of eight dots is drawn at once, and only the ends of a part are drawn dot by dot. The times of the NMI and of the sprite 0 hit are found in advance. So is the interrupt of mapper 4 (`mmc3.fs`): from the registers it knows which parts of each line read the upper half of the patterns, and it counts ahead with the same words, then puts its state back.
 
 Sound works in the same way: it goes on when the CPU touches a sound register, and at the end of a picture. Only the times at which the output changes are computed; a sample is the exact mean of the output in its time. The interrupts of the sound unit and the times at which the DMC stops the CPU are found in advance. `sound.fs` mixes the channels with the formulas of the NES and takes away the constant part. About 50 ms of sound wait in the stream. The clock of the sound device differs a little from that of the pictures, so the number of samples is changed by at most one in 200.
 
 ## Limits
 
-- There is no mapper other than 0 to 3, no PAL, and no unofficial opcodes. An unofficial opcode throws `-4500`.
+- There is no mapper other than 0 to 4, no PAL, and no unofficial opcodes. An unofficial opcode throws `-4500`.
 - Small effects of the picture unit that are left out are listed at the top of `emu/nes/tests/ppu_model.py`, such as the delay of a few dots after writes to `$2001` and `$2006`, the decay of the bus value, and color emphasis.
 - The time for which the DMC stops the CPU is at the right cycle in instructions that touch I/O. In others it is added after the instruction. During a sprite DMA it is always 2 cycles.
 - Small effects of the sound unit that are left out are listed at the top of `emu/nes/tests/apu_model.py`. A triangle above 27 kHz stands still.
 - Mapper 1: the memory at `$6000` has 8 KiB at most. With 512 KiB of program, the upper half is chosen by the first CHR register only; games write the same to both.
+- Mapper 4 (MMC3): the line counter counts when bit 12 of the picture address rises after it was low for 10 dots or more. On a real NES the limit is three clocks of the CPU, so 7 to 9 dots count or not by the phase of the CPU clock. While the picture is drawn with settings that stay, low times are 4 dots or 12 and more. A difference can come when a program switches bit 12 with `$2006` with the picture off, or switches the picture on or the pattern halves in the middle of a line.
+- Mapper 4: `$A001` (protection of the memory at `$6000`) is left out, and that memory is always on. MMC6 cartridges (such as StarTropics) have the same mapper number and use the register differently; the nesdev wiki gives the same advice. The interrupt behaves like the newer Sharp chips (MMC3B, MMC3C): with a reload value of 0 it comes in every line.
 - At power-on the frame interrupt of the sound unit is off. On a real NES it is on, but some free programs allow interrupts without switching it off and would hang.
 - An address where nothing answers gives its high byte or the byte that the DMC has just read, not the value that is really left on the CPU bus.
 
@@ -97,6 +99,8 @@ Sound works in the same way: it goes on when the CPU touches a sound register, a
 
 `heavy` changes a register many times in each line, so more dots at the ends of parts are computed one by one.
 
+Mapper 4 (2026-12-09, i7, one game of mapper 4, 600 pictures, without sound mixing and window): 6.0 ms a picture (36%). Of that, watching the address line for the line counter takes about 0.3 ms. The programs above (mapper 0) did not change.
+
 ## Tests
 
 ```sh
@@ -113,5 +117,5 @@ sigma emu/nes/bench/games.fs -e "600 ALL-GAMES BYE"
 - `run-play.fs` tests `play.fs` with a scripted clock, keyboard, window, gamepads and sound device. It opens no window and plays nothing.
 - `compare_ppu.py` compares all dots, the bytes read and the state with a dot-by-dot model in Python, for random pictures and register accesses.
 - `compare_apu.py` uses the sound registers at random times and compares every sample, the status, the interrupts and the DMC fetches with a Python model that computes cycle by cycle.
-- `compare_rom.py` runs programs made at random, or an `.nes` file, in both and compares every picture, the sound samples, the RAM (also that of the cartridge) and the CPU state. The random programs use the four mappers in turn.
+- `compare_rom.py` runs programs made at random, or an `.nes` file, in both and compares every picture, the sound samples, the RAM (also that of the cartridge) and the CPU state. The random programs use the five mappers in turn. For mapper 4 the model sees bit 12 of the address in every dot of the dot-by-dot picture unit, so it counts lines in another way than the Forth code. The public MMC3 test ROMs of blargg were not used: they carry no license.
 - `accuracy.py` runs the public test ROM [AccuracyCoin](https://github.com/100thCoin/AccuracyCoin) (MIT License, `a4807f1`, not in this repository). Without the pages of unofficial opcodes it has 81 tests with a verdict: 48 pass, 15 fail, and 18 stop at an unofficial opcode, so they say nothing here. All seven tests of NMI and vblank times pass, and those of the length counters, the frame counter steps and the DMC. Most of the failing ones need the exact time of a DMC fetch that meets a write cycle or a sprite DMA, the value left on the CPU bus, the decay of the bus value, or a controller strobe of a single cycle.

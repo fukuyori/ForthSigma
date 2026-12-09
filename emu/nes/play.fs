@@ -133,7 +133,7 @@ VARIABLE PICTURES-RUN VARIABLE PICTURES-SHOWN VARIABLE TIMES-LATE VARIABLE CLOCK
 : ERROR-TEXT ( n -- )
  CASE
  NOT-INES OF ." this is not an .nes file" ENDOF
- OTHER-MAPPER OF ." this kind of cartridge is not supported yet (only mappers 0 to 3)" ENDOF
+ OTHER-MAPPER OF ." this kind of cartridge is not supported yet (only mappers 0 to 4)" ENDOF
  SHORT-FILE OF ." the file is shorter than its header says" ENDOF
  NOT-ONE-GAME OF ." the ZIP file must hold exactly one .nes file: unpack it and choose one" ENDOF
  BAD-OPCODE OF ." the game used an unofficial instruction $" R.PC @ READ BASE @ HEX SWAP 0 <# # # #> TYPE ."  at $" PC@ 0 <# # # # # #> TYPE BASE ! ENDOF

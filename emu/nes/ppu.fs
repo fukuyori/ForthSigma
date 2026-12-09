@@ -290,10 +290,11 @@ VARIABLE LINE-TIME \ the time of dot 0 of this line
  0 DOT ! 1 LINE +! AT @ 16 > IF SHIFTER-START THEN
  LINE @ 240 = IF FRAME-XT @ ?DUP IF EXECUTE THEN THEN
  LINE @ 262 = IF 0 LINE ! 1 ODD @ - ODD ! PICTURE-START THEN ;
+VARIABLE A12-XT 0 A12-XT ! \ ( from end -- ) for a cartridge that watches the address lines: these dots of LINE are done; or 0
 : PPU-RUN ( time -- ) \ all dots before this time
  BEGIN DUP NOW @ - DUP 0> WHILE
   DOT @ + LINE @ 261 = DOT @ 340 < AND IF 340 ELSE 341 THEN MIN
-  DOT @ OVER LINE-PART OVER SWAP - NOW +!
+  DOT @ OVER LINE-PART A12-XT @ IF 2DUP SWAP A12-XT @ EXECUTE THEN OVER SWAP - NOW +!
   340 = LINE @ 261 = AND ODD @ AND P.MASK @ 24 AND 0<> AND IF 341 DOT ! THEN \ odd frames are one dot shorter
   DOT @ 341 = IF LINE-NEXT THEN
  REPEAT 2DROP ;

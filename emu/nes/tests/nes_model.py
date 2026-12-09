@@ -8,15 +8,19 @@ from apu_model import APU
 
 
 class Cartridge:
-    """Mappers 0 to 3. Nothing is copied or kept ready: each access finds its byte from the registers."""
+    """Mappers 0 to 4. Nothing is copied or kept ready: each access finds its byte from the registers."""
     def __init__(self, data):
-        new = data[7] & 12 == 8; self.mapper = data[6] >> 4 | (data[7] & 0xF0 if new or not any(data[12:16]) else 0); assert self.mapper < 4, 'mappers 0 to 3 only'
+        new = data[7] & 12 == 8; self.mapper = data[6] >> 4 | (data[7] & 0xF0 if new or not any(data[12:16]) else 0); assert self.mapper < 5, 'mappers 0 to 4 only'
         at = 16 + 128 * (data[6] & 4); n = data[4] * 16384; self.prg = data[at:at + n]; self.chr = bytearray(data[at + n:at + n + data[5] * 8192] or 8192); self.chr_ram = not data[5]
         self.fixed = [0, 1, 0, 1] if data[6] & 1 else [0, 0, 1, 1]; self.bank = 0; self.conflicts = new and data[8] >> 4 == 2
         self.control, self.chr0, self.chr1, self.bank1 = 12, 0, 0, 0; self.serial = []; self.wrote = -9
+        self.select = 0; self.r = [0, 2, 4, 5, 6, 7, 0, 1]; self.latch = self.count = 0; self.reload = self.on = False; self.irq_log = []; self.high = 0    # MMC3
 
     def rom(self, a):
         n = len(self.prg); half = a >> 14 & 1; low = a & 16383
+        if self.mapper == 4:
+            slot = a >> 13 & 3; last = n // 8192 - 1; slot ^= 2 if self.select & 64 and not slot & 1 else 0
+            return self.prg[([self.r[6], self.r[7], last - 1, last][slot] * 8192 + (a & 8191)) % n]
         if self.mapper == 2: k = n // 16384 - 1 if half else self.bank
         elif self.mapper == 1:
             mode = self.control >> 2 & 3; outer = self.chr0 & 16 if n > 262144 else 0; b = self.bank1 & 15
@@ -26,6 +30,9 @@ class Cartridge:
 
     def chr_at(self, a):
         if self.mapper == 3: return (self.bank * 8192 + a) % len(self.chr)
+        if self.mapper == 4:
+            b = a ^ (self.select & 128) << 5; k = self.r[b >> 11] & 254 | b >> 10 & 1 if b < 4096 else self.r[(b >> 10) - 2]
+            return (k * 1024 + (a & 1023)) % len(self.chr)
         if self.mapper == 1:
             if self.control & 16: return ((self.chr1 if a & 4096 else self.chr0) * 4096 + (a & 4095)) % len(self.chr)
             return ((self.chr0 >> 1) * 8192 + a) % len(self.chr)
@@ -35,6 +42,17 @@ class Cartridge:
 
     def __setitem__(self, a, b): self.chr[self.chr_at(a)] = b
 
+    def a12(self, time, level):
+        """Each dot: the counter goes on when the line rises after at least 10 low dots."""
+        if not level: return
+        if time - self.high >= 10:
+            if not self.count or self.reload: self.count = self.latch; self.reload = False
+            else: self.count -= 1
+            if not self.count and self.on and not (self.irq_log and self.irq_log[-1][1]): self.irq_log.append((time, True))
+        self.high = time + 1
+
+    def irq(self, cycle): return next((line for t, line in reversed(self.irq_log) if t <= 3 * cycle), False)
+
     def wram(self): return self.mapper != 1 or not self.bank1 & 16
 
     def mirror(self): return [[0] * 4, [1] * 4, [0, 1, 0, 1], [0, 0, 1, 1]][self.control & 3] if self.mapper == 1 else self.fixed
@@ -42,6 +60,17 @@ class Cartridge:
     def write(self, a, b, cycle):
         if self.conflicts: b &= self.rom(a)
         if self.mapper in (2, 3): self.bank = b
+        if self.mapper == 4:
+            kind = a >> 13 & 3, a & 1
+            if kind == (0, 0): self.select = b
+            elif kind == (0, 1): self.r[self.select & 7] = b
+            elif kind == (1, 0): self.fixed = [0, 0, 1, 1] if b & 1 else [0, 1, 0, 1]
+            elif kind == (2, 0): self.latch = b
+            elif kind == (2, 1): self.count = 0; self.reload = True
+            elif kind == (3, 1): self.on = True
+            elif kind == (3, 0):
+                self.on = False
+                if self.irq_log and self.irq_log[-1][1]: self.irq_log.append((3 * cycle + 1, False))        # the CPU sees it in the next cycle
         if self.mapper != 1: return
         again = cycle == self.wrote + 1; self.wrote = cycle
         if again: return
@@ -80,7 +109,7 @@ class Trial(dict):
 class NES:
     def __init__(self, data):
         assert data[:4] == b'NES\x1a'; self.cart = cart = Cartridge(data); self.m = Memory(cart)
-        self.p = PPU(bytes(8192), cart.mirror(), cart.chr_ram); self.p.chr = cart
+        self.p = PPU(bytes(8192), cart.mirror(), cart.chr_ram); self.p.chr = cart; self.p.watch = cart.a12 if cart.mapper == 4 else None
         self.regs = [self.m[0xFFFC] + 256 * self.m[0xFFFD], 0, 0, 0, 253, 0x24]; self.now = 7
         self.take = False; self.served = -1; self.held = self.strobe = 0; self.pads = [0, 0]
         self.s = APU(lambda a: self.m[a]); self.waited = 0; self.wrote = -1; self.dma = (0, 0)
@@ -118,7 +147,7 @@ class NES:
     def nmi_next(self): return any(self.served < t <= 3 * self.now for t in self.p.nmi_times[-3:])
 
     def irq(self, cycle):
-        self.s.run(cycle); return next((line for t, line in reversed(self.s.irq_log) if t <= cycle), False)
+        self.s.run(cycle); self.p.run(max(self.p.time, 3 * cycle + 1)); return self.cart.irq(cycle) or next((line for t, line in reversed(self.s.irq_log) if t <= cycle), False)
 
     def sound_waits(self):
         """The CPU waits for bytes that the DMC has read: 4 cycles, 3 from a get cycle, 2 inside a sprite DMA; here after the instruction."""
