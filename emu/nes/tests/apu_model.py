@@ -1,8 +1,8 @@
 """The sound unit of the NES (NTSC 2A03), one CPU cycle after the other: the reference for emu/nes/apu.fs.
 An access in cycle c comes before what the unit does in cycle c. Even cycles are "get" cycles, odd ones "put" cycles, as for DMA.
-Left out: the cycles that a DMC fetch needs on the bus (the byte is there at once), a length counter written in the very cycle in which
-it is clocked (the real one ignores a new length then), and that a write to $4017 just after a clock does not clock again.
-The frame interrupt is off at first, see APU-POWER there. A triangle with a period below 2 (above 27 kHz) stands still, as in apu.fs."""
+Left out: the cycles that a DMC fetch needs on the bus (the byte is there at once), and that a write to $4017 just after a clock
+does not clock again. The frame interrupt is on at power-on, as on a real NES and in APU-POWER there. A triangle with a period below 2
+(above 27 kHz) stands still, as in apu.fs."""
 
 LENGTHS = [10, 254, 20, 2, 40, 4, 80, 6, 160, 8, 60, 10, 14, 12, 26, 14, 12, 16, 24, 18, 48, 20, 96, 22, 192, 24, 72, 26, 16, 28, 32, 30]
 DUTIES = ['01000000', '01100000', '01111000', '10011111']
