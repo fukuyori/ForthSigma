@@ -27,6 +27,7 @@
 - `docs/measurements/2026-11-22-apple2-audio-macos-acceptance.json`: Apple II音源のMac受け入れ時の版番号を含む測定記録。過去の測定記録なので、将来の版へ書き換えない。
 - `docs/measurements/2026-11-28-size-speed.json`: 0.13.0のサイズ・速度の測定で記録した測定対象の版番号。過去の測定記録なので、将来の版へ書き換えない。
 - `docs/measurements/2026-12-08-size-speed.json`: 0.14.0のサイズ・速度の測定。過去の測定記録なので、将来の版へ書き換えない。READMEの速さの表も、測り直した時だけ直す。
+- `docs/measurements/2026-12-09-size-speed.json`: 0.15.0のサイズ・速度の測定。過去の測定記録なので、将来の版へ書き換えない。READMEの大きさと速さの表も、測り直した時だけ直す。
 - `docs/FORTH_STYLE.md`: 速さの表を測った版番号。測り直した時だけ直す。
 - `docs/emu/6502/README.md`、`docs/emu/6502/README.ja.md`: 速さを測った版番号。測り直した時だけ直す。
 - `docs/EMULATOR_CPU_RESULTS.md`、`experiments/fusion/README.md`: 測った版番号。過去の記録として保持し、書き換えない。

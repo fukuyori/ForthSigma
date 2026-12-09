@@ -85,6 +85,8 @@ Four programs written in Forth run on the full version of Sigma. No games are in
 
 Esc or closing the window ends each of them. In the NES emulator the arrow keys are the cross, X is A, Z is B, Enter is Start, and the right Shift or Tab is Select. In the Arduboy emulator the arrow keys are the direction buttons, Z is A, and X is B; F5 resets the game in all three.
 
+On a Core i7-8700K (Linux) the NES emulator takes 20 to 39% of the time of the real NES for test programs that compute, scroll, and change the picture in each line, 71% for one that changes it more than seven times in each line, and 36% for a game with mapper 4; window and sound add about 0.4 ms a picture (16.64 ms). On a Ryzen 7 7700 and an Apple M5 it takes less. The figures are in its manual.
+
 The full ZIPs and the full Windows installer hold the programs in `include/emu`, so with `sigma` on the `PATH` these commands work in any folder. The macOS package (`.pkg`) and the FORTH 2012 profile do not hold them. From the source tree, build with `zig build -Doptimize=fast` and run `zig-out/bin/sigma` in place of `sigma` at the root of the repository.
 
 ## Building and running
@@ -177,50 +179,50 @@ Build options leave out groups of words, for a smaller program or for a host tha
 
 | Option | Leaves out | Size | Smaller than (none) by |
 |---|---|---|---|
-| (none) | — | 2,567,680 bytes | — |
-| `-Dfloat=false` | The floating-point words, floating-point literals (such as `1e`), the `F:` and `F^` local variables, `FLOATING-STACK` and `MAX-FLOAT` of `ENVIRONMENT?`, CORE-MATH, and the graphics words that draw graphs (`PLOT` and others) | 2,106,880 bytes | 460,800 bytes |
-| `-Dfiles=false` | The words that open, read, write, or include files, such as `INCLUDE`, `REQUIRE`, `OPEN-FILE`, `STDIN`, `SLURP-FILE`, the `$...SLURP` words, and the `ZIP-...` words of EXTENSION | 2,469,888 bytes | 97,792 bytes |
-| `-Dhelp=false` | `HELP`, `LICENSE`, and their texts (the banner no longer mentions `help`) | 2,271,232 bytes | 296,448 bytes |
-| `-Dtools=false` | `SEE`, `LOCATE`, and `WHERE` | 2,518,528 bytes | 49,152 bytes |
-| `-Dimage=false` | `SAVE`, `LOAD-DICTIONARY`, and `SAVESYS` | 2,564,096 bytes | 3,584 bytes |
-| `-Dgraphics=false` | `REQUIRE-GRAPHICS`, the `GFX-` words, the graphics library, its fonts, and the Tcl/Tk words | 2,182,144 bytes | 385,536 bytes |
-| `-Daudio=false` | `REQUIRE-AUDIO`, the `SND-` words, the audio library, and the audio thread | 2,427,392 bytes | 140,288 bytes |
-| `-Dextension=false` | `REQUIRE-EXTENSION` and the EXTENSION vocabulary, including `HOST-OS` | 2,347,008 bytes | 220,672 bytes |
-| `-Ddebug=false` | The debugging features: the backtrace after an error, `--max-steps`, `--trace`, `--profile`, `--debug-log`, `--lint`, `--format`, `--coverage`, and the words `WATCH`, `UNWATCH`, `.COVER-RAW`, `COV%`, `.COVERAGE`, `DBG`, `BREAK:`, `BREAK"`, `~~BT`, `~~1BT`, `ONCE`, `~~VALUE`, `~~VARIABLE`, `+LTRACE`, and `-LTRACE` | 2,437,120 bytes | 130,560 bytes |
-| The seven from `-Dfloat=false` to `-Daudio=false` together | All of them | 1,278,464 bytes | 1,289,216 bytes |
-| Those seven and `-Ddebug=false` | All of them and the debugging features | 1,183,232 bytes | 1,384,448 bytes |
-| All nine options | Every group | 1,008,128 bytes | 1,559,552 bytes |
-| FORTH 2012 profile: `-Dgraphics=false -Daudio=false -Dextension=false` | Graphics, sound, and EXTENSION (the second ZIP of a release) | 1,778,688 bytes | 788,992 bytes |
+| (none) | — | 2,568,192 bytes | — |
+| `-Dfloat=false` | The floating-point words, floating-point literals (such as `1e`), the `F:` and `F^` local variables, `FLOATING-STACK` and `MAX-FLOAT` of `ENVIRONMENT?`, CORE-MATH, and the graphics words that draw graphs (`PLOT` and others) | 2,106,880 bytes | 461,312 bytes |
+| `-Dfiles=false` | The words that open, read, write, or include files, such as `INCLUDE`, `REQUIRE`, `OPEN-FILE`, `STDIN`, `SLURP-FILE`, the `$...SLURP` words, and the `ZIP-...` words of EXTENSION | 2,469,888 bytes | 98,304 bytes |
+| `-Dhelp=false` | `HELP`, `LICENSE`, and their texts (the banner no longer mentions `help`) | 2,271,232 bytes | 296,960 bytes |
+| `-Dtools=false` | `SEE`, `LOCATE`, and `WHERE` | 2,519,040 bytes | 49,152 bytes |
+| `-Dimage=false` | `SAVE`, `LOAD-DICTIONARY`, and `SAVESYS` | 2,564,608 bytes | 3,584 bytes |
+| `-Dgraphics=false` | `REQUIRE-GRAPHICS`, the `GFX-` words, the graphics library, its fonts, and the Tcl/Tk words | 2,182,656 bytes | 385,536 bytes |
+| `-Daudio=false` | `REQUIRE-AUDIO`, the `SND-` words, the audio library, and the audio thread | 2,427,392 bytes | 140,800 bytes |
+| `-Dextension=false` | `REQUIRE-EXTENSION` and the EXTENSION vocabulary, including `HOST-OS` | 2,347,008 bytes | 221,184 bytes |
+| `-Ddebug=false` | The debugging features: the backtrace after an error, `--max-steps`, `--trace`, `--profile`, `--debug-log`, `--lint`, `--format`, `--coverage`, and the words `WATCH`, `UNWATCH`, `.COVER-RAW`, `COV%`, `.COVERAGE`, `DBG`, `BREAK:`, `BREAK"`, `~~BT`, `~~1BT`, `ONCE`, `~~VALUE`, `~~VARIABLE`, `+LTRACE`, and `-LTRACE` | 2,437,120 bytes | 131,072 bytes |
+| The seven from `-Dfloat=false` to `-Daudio=false` together | All of them | 1,278,464 bytes | 1,289,728 bytes |
+| Those seven and `-Ddebug=false` | All of them and the debugging features | 1,183,232 bytes | 1,384,960 bytes |
+| All nine options | Every group | 1,008,128 bytes | 1,560,064 bytes |
+| FORTH 2012 profile: `-Dgraphics=false -Daudio=false -Dextension=false` | Graphics, sound, and EXTENSION (the second ZIP of a release) | 1,778,688 bytes | 789,504 bytes |
 
-The sizes are those of version 0.14.0 built with `-Doptimize=fast -Dcpu=baseline -Dstrip=true`, the same as the release, for Windows x86_64 (measured 2026-12-08). The full build of 0.13.0 was 2,478,080 bytes under the same conditions. On Linux (x86_64 musl) the full build is 2,793,864 bytes, and `-Dx11=false`, which leaves out the X11 window, makes it 2,578,888 bytes; its FORTH 2012 profile is 1,772,792 bytes. The options can be combined, for example `zig build -Doptimize=fast -Dfloat=false -Dhelp=false`. The sizes of other combinations are in the [size and speed measurement](docs/SIZE_SPEED_MEASUREMENT.md).
+The sizes are those of version 0.15.0 built with `-Doptimize=fast -Dcpu=baseline -Dstrip=true`, the same as the release, for Windows x86_64 (measured 2026-12-09); they are 0 to 512 bytes larger than those of 0.14.0. On Linux (x86_64 musl) the full build is 2,794,120 bytes, and `-Dx11=false`, which leaves out the X11 window, makes it 2,579,144 bytes; its FORTH 2012 profile is 1,773,112 bytes. On macOS (arm64) the full build is 2,385,800 bytes and the FORTH 2012 profile 1,612,120 bytes. The options can be combined, for example `zig build -Doptimize=fast -Dfloat=false -Dhelp=false`. The sizes of other combinations are in the [size and speed measurement](docs/SIZE_SPEED_MEASUREMENT.md).
 
 ### Speed
 
-CPU time of 18 small kernels in milliseconds, 100 million iterations each (`scripts/benchmark-runtime.py`), median of seven runs on a Ryzen 7 7700 (measured 2026-12-08). "Faster" is the time of 0.13.0 divided by that of 0.14.0. The last two columns say how many times as long Sigma 0.14.0 takes as Gforth 1.0.2 and its `gforth-fast`; Gforth is the faster one.
+CPU time of 18 small kernels in milliseconds, 100 million iterations each (`scripts/benchmark-runtime.py`), median of seven runs of version 0.15.0 (measured 2026-12-09): Windows and Linux (WSL2) on a Ryzen 7 7700, macOS on an Apple M5. The last two columns say how many times as long Sigma takes on that Linux as Gforth 1.0.2 and its `gforth-fast`; Gforth is the faster one.
 
-| Kernel | Windows 0.13.0 | Windows 0.14.0 | Faster | Linux (WSL2) 0.13.0 | Linux (WSL2) 0.14.0 | Faster | Gforth | Sigma / Gforth | Sigma / gforth-fast |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Integer arithmetic | 1,312 | 453 | 2.9 | 721 | 351 | 2.1 | 233 | 1.5 | 3.6 |
-| Stack operations | 1,703 | 875 | 1.9 | 1,184 | 887 | 1.3 | 358 | 2.5 | 10.7 |
-| Nested calls | 1,953 | 1,391 | 1.4 | 1,467 | 1,307 | 1.1 | 757 | 1.7 | 3.0 |
-| Constants and variables | 922 | 469 | 2.0 | 779 | 412 | 1.9 | 176 | 2.3 | 7.5 |
-| `LOOP` | 812 | 281 | 2.9 | 547 | 274 | 2.0 | 198 | 1.4 | 6.2 |
-| `+LOOP` | 453 | 219 | 2.1 | 330 | 178 | 1.9 | 128 | 1.4 | 6.9 |
-| Shifts and bit operations | 1,672 | 531 | 3.1 | 935 | 431 | 2.2 | 349 | 1.2 | 4.5 |
-| Floating point | 781 | 453 | 1.7 | 701 | 473 | 1.5 | 467 | 1.0 | 1.0 |
-| Empty loop | 156 | 125 | 1.2 | 117 | 121 | 1.0 | 118 | 1.0 | 4.1 |
-| `EXECUTE` | 953 | 953 | 1.0 | 722 | 884 | 0.8 | 233 | 3.8 | 4.2 |
-| Reading a `VALUE` | 828 | 266 | 3.1 | 689 | 226 | 3.1 | 182 | 1.2 | 5.1 |
-| `TO` | 750 | 391 | 1.9 | 625 | 356 | 1.8 | 178 | 2.0 | 7.2 |
-| `+TO` | 734 | 344 | 2.1 | 733 | 338 | 2.2 | 177 | 1.9 | 6.2 |
-| Locals | 3,344 | 1,625 | 2.1 | 3,414 | 1,511 | 2.3 | 423 | 3.6 | 11.7 |
-| Locals without initial values | 4,125 | 2,016 | 2.0 | 3,818 | 1,785 | 2.1 | 590 | 3.0 | 10.0 |
-| Repeated `@` and `!` | 2,016 | 703 | 2.9 | 1,677 | 636 | 2.6 | 353 | 1.8 | 7.1 |
-| `CONSTANT` | 875 | 406 | 2.2 | 580 | 365 | 1.6 | 136 | 2.7 | 9.8 |
-| Emulator-like work | 14,859 | 6,094 | 2.4 | 12,383 | 5,575 | 2.2 | 3,378 | 1.7 | 9.0 |
-| **Geometric mean** | | | 2.1 | | | 1.8 | | 1.8 | 5.7 |
+| Kernel | Windows | Linux (WSL2) | macOS (M5) | Gforth (WSL2) | Sigma / Gforth | Sigma / gforth-fast |
+|---|---:|---:|---:|---:|---:|---:|
+| Integer arithmetic | 516 | 352 | 288 | 232 | 1.5 | 3.6 |
+| Stack operations | 828 | 882 | 767 | 357 | 2.5 | 10.5 |
+| Nested calls | 1,359 | 1,308 | 917 | 755 | 1.7 | 3.0 |
+| Constants and variables | 453 | 410 | 302 | 177 | 2.3 | 7.6 |
+| `LOOP` | 328 | 275 | 227 | 199 | 1.4 | 6.1 |
+| `+LOOP` | 219 | 178 | 138 | 130 | 1.4 | 6.7 |
+| Shifts and bit operations | 500 | 432 | 346 | 347 | 1.2 | 4.5 |
+| Floating point | 469 | 468 | 266 | 466 | 1.0 | 1.0 |
+| Empty loop | 125 | 120 | 163 | 116 | 1.0 | 4.0 |
+| `EXECUTE` | 844 | 923 | 517 | 232 | 4.0 | 4.4 |
+| Reading a `VALUE` | 281 | 230 | 176 | 182 | 1.3 | 5.2 |
+| `TO` | 391 | 355 | 301 | 178 | 2.0 | 7.3 |
+| `+TO` | 375 | 338 | 281 | 175 | 1.9 | 6.3 |
+| Locals | 1,641 | 1,486 | 1,087 | 422 | 3.5 | 11.6 |
+| Locals without initial values | 1,812 | 1,757 | 1,278 | 580 | 3.0 | 10.1 |
+| Repeated `@` and `!` | 703 | 623 | 511 | 348 | 1.8 | 7.0 |
+| `CONSTANT` | 406 | 350 | 259 | 135 | 2.6 | 9.5 |
+| Emulator-like work | 6,594 | 5,453 | 4,018 | 3,345 | 1.6 | 8.9 |
+| **Geometric mean** | | | | | 1.8 | 5.7 |
 
-`EXECUTE` takes about 23% longer than in 0.13.0 on Linux there, and is unchanged on Windows. On another computer (Core i7-8700K, Linux) 0.14.0 is 1.7 times as fast as 0.13.0 on average, with `EXECUTE` 27% and the empty loop 29% slower, and takes 2.5 times as long as Gforth. These are small diagnostic kernels, not whole programs; Windows counts CPU time in steps of about 16 ms.
+Sigma itself has not changed since 0.14.0, and on all three systems each kernel took the same time as with 0.14.0 within the spread of the runs (the geometric means differ by at most 1.1%). 0.14.0 was 2.1 times (Windows) and 1.8 times (WSL2) as fast as 0.13.0. On another computer (Core i7-8700K, Linux) Sigma takes 2.5 times as long as Gforth on average. There the emulator-like work took 11% less time than with 0.14.0, although the two programs differ only in the version and the text of the notices; on that computer the place of the code alone can change times by 20 to 30%. These are small diagnostic kernels, not whole programs; Windows counts CPU time in steps of about 16 ms.
 
 
 The EXTENSION vocabulary is in by default. `REQUIRE-EXTENSION ALSO EXTENSION HOST-OS TYPE PREVIOUS` shows the OS family Sigma runs on (`windows`, `linux` including WSL and Android, `macos`, or `unknown`). The vocabulary also has terminal modes and size (`TERM-MODE!`, `TERM-MODE@`, `COLS`, `ROWS`), waiting for key, mouse, and paste events (`EKEY-WAIT`, `EKEY-MOUSE`), computation tasks, file and path utilities, and words for ZIP files and compressed data. The [extension manual](docs/EXTENSION.md) describes every word, and the [task API guide](docs/README.md#computation-tasks) has examples of tasks. With `-Dextension=false`, `REQUIRE-EXTENSION` is an unknown word (-13); the clocks and waits that audio and graphics use inside stay in.
