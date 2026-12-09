@@ -1,9 +1,10 @@
-"""CPU (emu/6502/tests/compare.py) and picture (ppu_model.py) together, with nothing planned ahead: the reference for nes.fs."""
+"""CPU (emu/6502/tests/compare.py), picture (ppu_model.py) and sound (apu_model.py) together, with nothing planned ahead: the reference for nes.fs."""
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / '6502' / 'tests'))
 from compare import OPS, accesses, step
 from ppu_model import PPU
+from apu_model import APU
 
 
 class Memory:
@@ -36,14 +37,17 @@ class NES:
         self.m = Memory(prg); self.p = PPU(chr_ or bytes(8192), [0, 1, 0, 1] if data[6] & 1 else [0, 0, 1, 1], not chr_)
         self.regs = [self.m[0xFFFC] + 256 * self.m[0xFFFD], 0, 0, 0, 253, 0x24]; self.now = 7
         self.take = False; self.served = -1; self.held = self.strobe = 0; self.pads = [0, 0]
+        self.s = APU(lambda a: self.m[a]); self.waited = 0; self.wrote = -1; self.dma = (0, 0)
 
-    def read(self, a, c):
+    def read(self, a, c, bus=None):
+        bus = a >> 8 if bus is None else bus
         if a < 0x4000: self.p.run(3 * c); return self.p.cpu_read(a & 7)
         if a in (0x4016, 0x4017):
             n = a - 0x4016
             if self.strobe: self.pads = [self.held, 0]
-            b = self.pads[n] & 1; self.pads[n] = self.pads[n] >> 1 | 128; return b | 0x40
-        return 0 if a == 0x4015 else a >> 8
+            b = self.pads[n] & 1; self.pads[n] = self.pads[n] >> 1 | 128; return b | bus & 0xE0
+        if a == 0x4015: self.s.run(c); return self.s.status()
+        return bus
 
     def write(self, a, b, c, last):
         """Returns the cycles that the CPU has to wait."""
@@ -53,15 +57,49 @@ class NES:
             for i in range(256):
                 at = b << 8 | i; v = self.read(at, first + 2 * i) if 0x2000 <= at < 0x6000 else self.m[at]
                 self.p.run(3 * (first + 2 * i + 1)); self.p.cpu_write(4, v)
-            return 513 + c % 2
+            self.dma = (c + 1, c + 514 + c % 2); return 513 + c % 2
         elif a == 0x4016:
             if self.strobe or b & 1: self.pads = [self.held, 0]
             self.strobe = b & 1
+        elif a <= 0x4013 or a in (0x4015, 0x4017): self.s.run(c); self.s.write(a & 31, b)
         return 0
 
     def edge(self, cycle):
         """The time of an NMI edge that is not served and seen in this cycle, or None. The CPU looks one dot after the access of the cycle."""
         return next((t for t in self.p.nmi_times[-3:] if t > self.served and t <= 3 * cycle), None)
+
+    def nmi_next(self): return any(self.served < t <= 3 * self.now for t in self.p.nmi_times[-3:])
+
+    def irq(self, cycle):
+        self.s.run(cycle); return next((line for t, line in reversed(self.s.irq_log) if t <= cycle), False)
+
+    def sound_waits(self):
+        """The CPU waits for bytes that the DMC has read: 4 cycles, 3 from a get cycle, 2 inside a sprite DMA; here after the instruction."""
+        self.s.run(self.now)
+        while self.waited < len(self.s.fetches):
+            for f in self.s.fetches[self.waited:]: self.now += self.cost(f)
+            self.s.run(self.now)
+
+    def cost(self, f): self.waited += 1; return 2 if self.dma[0] <= f < self.dma[1] else 3 + f % 2
+
+    def hold(self, c, last, write, at=None):
+        """Before an access to I/O in cycle c: the wait for the DMC comes first if its byte is due in an earlier cycle or in this read cycle.
+        It cannot stop the CPU in a write cycle. Returns the wait, by how much the CPU looks later at the interrupts, and the byte on the bus."""
+        s = self.s; waits = later = 0; bus = None
+        while True:
+            while s.now < c and not s.fetches_now(): s.tick()
+            f = s.now
+            if f > c or not s.fetches_now() or write and f in (c, self.wrote): break
+            if f == c: self.read(at, c)                         # the CPU repeats this read while it waits; controllers notice only one
+            s.tick(); w = self.cost(f)
+            if f == c:
+                bus = s.d_buffer
+                if at not in (0x4016, 0x4017):
+                    for k in range(1, w - 1): self.read(at, c + k)
+            if f < last: later += w
+            c += w; last += w; waits += w
+        if write: self.wrote = c
+        return waits, later, bus
 
     def vector(self, start):
         """After the pushes of BRK or an interrupt: an NMI in the first four cycles takes the vector."""
@@ -69,22 +107,26 @@ class NES:
         if t is not None: at = 0xFFFA; self.served = t
         return self.m[at] + 256 * self.m[at + 1]
 
-    def instruction(self):
+    def instruction(self): self.one(); self.sound_waits()
+
+    def one(self):
         m, start = self.m, self.now; pc, a, x, y, s, p = self.regs
         if self.take:
             for v in (pc >> 8, pc & 255, p): m[256 + s] = v; s = (s - 1) % 256
             self.now += 7; self.take = False; self.regs = [self.vector(start), a, x, y, s, p | 4]; return
         if 0x2000 <= pc < 0x4018: raise RuntimeError(f'runs in the registers at {pc:04x}: not in this model')
         if m[pc] not in OPS: raise RuntimeError(f'opcode {m[pc]:02x} at {pc:04x}')
-        name, mode = OPS[m[pc]]; length = step(m.copy(), *self.regs)[6]; stall = 0; done = False
+        name, mode = OPS[m[pc]]; length = step(m.copy(), *self.regs)[6]; stall = waits = shift = 0
         looks = {3: [start], 4: [start, start + 2]}.get(length, [start + length - 2]) if mode == 'r' else [start + length - 2]
         for c, kind, at, v in accesses(m, *self.regs, length):
-            if kind == 'r' and 0x2000 <= at < 0x6000: m.io[at] = self.read(at, start + c)
+            if kind == 'r' and 0x2000 <= at < 0x6000:
+                w, later, bus = self.hold(start + c + waits, start + length - 1 + waits, False, at); waits += w; shift += later; m.io[at] = self.read(at, start + c + waits, bus)
         after = step(writes := m.copy(), *self.regs)                    # now with the bytes that were read
         for c, kind, at, v in accesses(m, *self.regs, length):
-            if kind == 'w' and 0x2000 <= at < 0x6000: stall += self.write(at, v, start + c, c == length - 1)
+            if kind == 'w' and (0x2000 <= at < 0x6000 or at >= 0x8000):
+                w, later, bus = self.hold(start + c + waits, start + length - 1 + waits, True); waits += w; shift += later; stall += self.write(at, v, start + c + waits, c == length - 1) if at < 0x6000 else 0
         for at, v in writes.items(): m[at] = v
-        self.regs = list(after[:6]); self.now += length
+        self.regs = list(after[:6]); self.now += length + waits; looks = [c + shift for c in looks]
         if name == 'BRK': self.regs[0] = self.vector(start)
-        else: self.p.run(3 * looks[-1] + 1); self.take = any(self.edge(c) is not None for c in looks)
+        else: self.p.run(3 * looks[-1] + 1); masked = (p if name in ('CLI', 'SEI', 'PLP') else after[5]) & 4; self.take = any(self.edge(c) is not None or not masked and self.irq(c) for c in looks)
         self.now += stall
