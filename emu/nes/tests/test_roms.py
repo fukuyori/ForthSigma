@@ -35,7 +35,7 @@ def main():
     if (folder / 'test_roms.xml').exists():
         for t in ET.parse(folder / 'test_roms.xml').getroot():
             frames[t.get('filename')] = int(t.get('runframes') or 0)
-    roms = sorted(p for p in folder.rglob('*.nes') if not parts or any(x in str(p) for x in parts))
+    roms = sorted(p for p in folder.rglob('*') if p.is_file() and p.suffix.lower() == '.nes' and (not parts or any(x in str(p) for x in parts)))
 
     def run(rom):
         rel = rom.relative_to(folder).as_posix(); name = re.sub(r'[^\w.-]', '_', rel); raw = out / (name + '.raw')
