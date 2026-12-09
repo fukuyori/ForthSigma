@@ -6,6 +6,8 @@ BASE @ DECIMAL
 ALSO AUDIO ALSO NES-APU ALSO NES-PPU ALSO M6502 ALSO EXTENSION ALSO GRAPHICS ALSO NES DEFINITIONS
 INCLUDE emu/nes/colors.fs
 
+INCLUDE emu/nes/save.fs
+
 \ ---- Files: an .nes file, or a ZIP file with exactly one. Nothing is unpacked to the disk.
 -4604 CONSTANT NOT-ONE-GAME
 -4605 CONSTANT BAD-SETTING
@@ -25,9 +27,9 @@ $400000 CONSTANT GAME-LIMIT \ bytes of one game in a ZIP file
  bytes size found zip ['] ZIP-TAKE CATCH bytes FREE DROP THROW ; \ also after Ctrl+C
 : ZIP-FILE? ( c-addr u -- flag ) \ by its first bytes
  R/O BIN OPEN-FILE THROW >R PAD 4 R@ READ-FILE R> CLOSE-FILE DROP THROW 4 = PAD 4 S\" PK\x03\x04" COMPARE 0= AND ;
-: LOAD-GAME ( c-addr u -- )
- 2DUP ZIP-FILE? 0= IF LOAD-NES EXIT THEN
- ZIP-OPEN THROW >R R@ ['] ZIP-GAME CATCH DUP IF NIP THEN R> ZIP-CLOSE DROP THROW NES-POWER ;
+: LOAD-ZIP ( c-addr u -- ) ZIP-OPEN THROW >R R@ ['] ZIP-GAME CATCH DUP IF NIP THEN R> ZIP-CLOSE DROP THROW NES-POWER ;
+: LOAD-GAME ( c-addr u -- ) \ with its save file, if it has one
+ 2DUP 2DUP ZIP-FILE? IF LOAD-ZIP ELSE LOAD-NES THEN SAVE-LOAD ;
 
 \ ---- The host. The tests replace these words by a scripted clock, keyboard and window.
 DEFER HOST-NOW ( -- us ) DEFER HOST-WAIT ( ms -- ) DEFER HOST-KEY ( -- key | -1 ) DEFER HOST-HELD? ( key -- flag )
@@ -119,23 +121,24 @@ VARIABLE PICTURES-RUN VARIABLE PICTURES-SHOWN VARIABLE TIMES-LATE VARIABLE CLOCK
  HOST-CLOSES CLOSES-BEFORE @ <> IF TRUE QUITTING ! THEN reset IF NES-RESET THEN BUTTONS-READ ;
 : GAME-LOOP ( -- )
  HOST-OPEN HOST-SHOW HOST-CLOSES CLOSES-BEFORE ! SOUND-START HOST-NOW REBASE
- BEGIN POLL QUITTING @ 0= WHILE RUN-PICTURE 1 PICTURES-RUN +! SOUND-SEND PACE SHOW-PICTURE REPEAT ;
+ BEGIN POLL QUITTING @ 0= WHILE RUN-PICTURE 1 PICTURES-RUN +! SOUND-SEND SAVE-SOMETIMES PACE SHOW-PICTURE REPEAT ;
 : AFTER ( error xt -- error ) CATCH OVER IF DROP ELSE NIP THEN ; \ the first error counts
 : NES-RUN ( -- ) \ until Esc or the close button; the machine keeps its state
  SCALE @ 1 9 WITHIN 0= IF BAD-SETTING THROW THEN
  FALSE QUITTING ! 0 SKIPPED ! 0 PICTURES-RUN ! 0 PICTURES-SHOWN ! 0 TIMES-LATE ! 0 CLOCK-JUMPS ! AXES-SEEN 16 ERASE
- ['] GAME-LOOP CATCH ['] SOUND-STOP AFTER ['] HOST-CLOSE AFTER THROW ;
+ ['] GAME-LOOP CATCH ['] SAVE-STORE AFTER ['] SOUND-STOP AFTER ['] HOST-CLOSE AFTER THROW ;
 : NES-PLAY ( c-addr u -- ) LOAD-GAME NES-RUN ;
 
 \ ---- The command line
 : ERROR-TEXT ( n -- )
  CASE
  NOT-INES OF ." this is not an .nes file" ENDOF
- OTHER-MAPPER OF ." this kind of cartridge is not supported yet (only mapper 0)" ENDOF
+ OTHER-MAPPER OF ." this kind of cartridge is not supported yet (only mappers 0 to 3)" ENDOF
  SHORT-FILE OF ." the file is shorter than its header says" ENDOF
  NOT-ONE-GAME OF ." the ZIP file must hold exactly one .nes file: unpack it and choose one" ENDOF
  BAD-OPCODE OF ." the game used an unofficial instruction $" R.PC @ READ BASE @ HEX SWAP 0 <# # # #> TYPE ."  at $" PC@ 0 <# # # # # #> TYPE BASE ! ENDOF
- DUP -1024 -511 WITHIN IF ." cannot read the file, " THEN DUP ." error " . ENDCASE ;
+ BAD-SAVE OF ." the save file (.sav beside the game) cannot be written, or its size is not 8192 bytes" ENDOF
+ DUP -1024 -511 WITHIN IF ." cannot read or write a file, " THEN DUP ." error " . ENDCASE ;
 : USAGE ( -- ) ." Usage: sigma emu/nes/play.fs game.nes (or a .zip with one game)" CR
  ." Keys: arrows, X = A, Z = B, Enter = Start, right Shift or Tab = Select, F5 = reset, Esc = quit" CR ;
 : PLAY-ARGUMENT ( -- )

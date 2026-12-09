@@ -1,5 +1,5 @@
 \ The player (play.fs) with a scripted clock, keyboard, window, gamepads and sound device. Run from the repository root:
-\ sigma emu/nes/tests/run-play.fs   Exit code 1 when a check fails. No window is opened. It writes two files nes-test.* here and deletes them.
+\ sigma emu/nes/tests/run-play.fs   Exit code 1 when a check fails. No window is opened. It writes files nes-test.* here and deletes them.
 INCLUDE emu/nes/play.fs
 ALSO EXTENSION ALSO NES-APU ALSO NES-PPU ALSO M6502 ALSO NES DEFINITIONS DECIMAL
 VARIABLE CHECKS VARIABLE FAILURES
@@ -29,9 +29,9 @@ DECIMAL GAME-MAKE 24592 CONSTANT GAME#
 : FILE-ERROR ( c-addr u -- n ) ['] LOAD-GAME CATCH DUP IF NIP NIP THEN ;
 : GAME-ERROR ( size -- n ) GAME SWAP ['] CARTRIDGE! CATCH DUP IF NIP NIP THEN ;
 : TEST-CARTRIDGE ( -- )
- GAME-ON RAM $8000 + C@ $E6 S" cartridge byte" CHECK RAM $C000 + C@ $E6 S" 16 KiB twice" CHECK
+ GAME-ON RAM $8000 + C@ $E6 S" cartridge byte" CHECK $C000 READ $E6 S" 16 KiB twice" CHECK
  15 GAME-ERROR SHORT-FILE S" header short" CHECK GAME# 1- GAME-ERROR SHORT-FILE S" one byte short" CHECK
- $10 GAME 6 + C! GAME# GAME-ERROR OTHER-MAPPER S" mapper 1" CHECK 0 GAME 6 + C!
+ $50 GAME 6 + C! GAME# GAME-ERROR OTHER-MAPPER S" mapper 5" CHECK 0 GAME 6 + C!
  4 GAME 6 + C! GAME# GAME-ERROR SHORT-FILE S" trainer missing" CHECK 0 GAME 6 + C!
  0 GAME C! GAME# GAME-ERROR NOT-INES S" not iNES" CHECK [CHAR] N GAME C!
  RAM $8000 + C@ $E6 S" old cartridge stays" CHECK GAME# GAME-ERROR 0 S" good again" CHECK ;
@@ -132,6 +132,27 @@ VARIABLE D-STUCK \ closing fails so many times
  60 SCRIPT RESET-KEY T-KEY ! 30 T-KEY-AT ! NES-RUN RAM $21 + C@ 2 S" F5 starts again" CHECK RAM $20 + C@ 61 S" F5 keeps the memory" CHECK \ one more: the vblank flag is still set when the game allows the NMI again
 
  NES-RESET P.CTRL @ 0 S" reset $2000" CHECK PC@ $8000 S" reset PC" CHECK RUN-PICTURE RAM $20 + C@ 10 0 DO RUN-PICTURE LOOP RAM $20 + C@ SWAP - 10 S" NMI after reset" CHECK ;
+: NO-FILE? ( c-addr u -- flag ) FILE-STATUS NIP 0<> ;
+: FILE! ( c-addr u name u2 -- ) W/O BIN CREATE-FILE THROW >R R@ WRITE-FILE THROW R> CLOSE-FILE THROW ;
+: SAV@ ( n -- byte ) S" nes-test.sav" SLURP-FILE DROP DUP ROT + C@ SWAP FREE THROW ;
+: SAV-SIZE ( -- n ) S" nes-test.sav" SLURP-FILE NIP ;
+: GAME-PLAY ( pictures -- error ) SCRIPT S" nes-test.nes" ['] NES-PLAY CATCH DUP IF NIP NIP THEN ;
+: NAME-TEST ( name u expected u2 -- ) 2SWAP SAVE-NAME! SAVE-NAME COMPARE 0 S" name of the save file" CHECK ;
+: TEST-SAVE ( -- )
+ S" a/b.c/game.nes" S" a/b.c/game.sav" NAME-TEST S" a/b.c/game" S" a/b.c/game.sav" NAME-TEST S" b\game.x.zip" S" b\game.x.sav" NAME-TEST S" g" S" g.sav" NAME-TEST
+ GAME GAME# S" nes-test.nes" FILE! 10 GAME-PLAY 0 S" no battery" CHECK $AB RAM $6000 + C! SAVE-STORE S" nes-test.sav" NO-FILE? TRUE S" no battery, no file" CHECK
+ 2 GAME 6 + C! GAME GAME# S" nes-test.nes" FILE! 0 GAME 6 + C!
+ 10 GAME-PLAY 0 S" battery" CHECK RAM $6000 + C@ 0 S" a new cartridge is empty" CHECK S" nes-test.sav" NO-FILE? TRUE S" nothing to save" CHECK
+ $AB RAM $6000 + C! S" nes-test.nes" LOAD-NES RAM $6000 + C@ 0 S" another cartridge is empty, too" CHECK S" nes-test.nes" LOAD-GAME
+ $AB RAM $6000 + C! $CD RAM $7FFF + C! NES-POWER RAM $6000 + C@ $AB S" the battery keeps it" CHECK
+ 10 SCRIPT $77 RAM $6000 + C! NES-RUN S" nes-test.sav" NO-FILE? TRUE S" not for another cartridge" CHECK
+ S" nes-test.nes" LOAD-GAME $AB RAM $6000 + C! $CD RAM $7FFF + C! SAVE-STORE SAV-SIZE 8192 S" size of the file" CHECK 0 SAV@ $AB S" first byte" CHECK 8191 SAV@ $CD S" last byte" CHECK
+ S" nes-test.sav.new" NO-FILE? TRUE S" no second file stays" CHECK
+ S" nes-test.nes" LOAD-GAME RAM $6000 + C@ $AB S" loaded" CHECK RAM $7FFF + C@ $CD S" loaded to the end" CHECK
+ $12 RAM $6000 + C! 0 SAVE-WAIT ! 299 0 DO SAVE-SOMETIMES LOOP 0 SAV@ $AB S" not at once" CHECK 1 0 DO SAVE-SOMETIMES LOOP 0 SAV@ $12 S" after five seconds" CHECK
+ 10 SCRIPT S" nes-test.nes" LOAD-GAME $34 RAM $6000 + C! 0 SAVE-WAIT ! NES-RUN 0 SAV@ $34 S" at the end of the game" CHECK SAVE-WAIT @ 10 S" counted in the game" CHECK
+ S" short" S" nes-test.sav" FILE! 10 GAME-PLAY BAD-SAVE S" a file of another size" CHECK $56 RAM $6000 + C! SAVE-STORE SAV-SIZE 5 S" is not overwritten" CHECK
+ S" nes-test.sav" DELETE-FILE THROW S" nes-test.nes" DELETE-FILE THROW 0 SAVE-FILE# ! ;
 : TEST-MIX ( -- ) \ FULL times the formulas of the wiki
  15 WHOLE * PULSE-MIX 4182 S" one pulse" CHECK 30 WHOLE * PULSE-MIX 7237 S" both pulses" CHECK 0 PULSE-MIX 0 S" no pulse" CHECK
  15 TRIANGLE-WEIGHT * 15 NOISE-WEIGHT * + 127 DMC-WEIGHT * + WHOLE * OTHER-MIX 20762 S" all others" CHECK
@@ -156,7 +177,7 @@ VARIABLE D-STUCK \ closing fails so many times
  60 SCRIPT -524 D-ERROR ! ['] NES-RUN CATCH -524 S" sound does not open" CHECK T-SHUTS @ 1 S" the window closes then" CHECK
  60 SCRIPT 1 D-STUCK ! ['] NES-RUN CATCH -528 S" sound does not close" CHECK T-SHUTS @ 1 S" the window closes all the same" CHECK
  60 SCRIPT ['] NES-RUN CATCH 0 S" the next game closes it" CHECK D-OPENS @ 1 S" and opens its own" CHECK D-OPEN @ FALSE S" closed at last" CHECK ;
-TEST-CARTRIDGE TEST-FILES TEST-MIX TEST-SOUND TEST-KEYS TEST-PADS TEST-CLOCK TEST-RUN TEST-SLOW 10000000 S" clock set forward" TEST-JUMP -10000000 S" clock set back" TEST-JUMP TEST-END TEST-RESET
+TEST-CARTRIDGE TEST-FILES TEST-SAVE TEST-MIX TEST-SOUND TEST-KEYS TEST-PADS TEST-CLOCK TEST-RUN TEST-SLOW 10000000 S" clock set forward" TEST-JUMP -10000000 S" clock set back" TEST-JUMP TEST-END TEST-RESET
 DEPTH 0 S" stack" CHECK
 CHECKS @ . .( checks, ) FAILURES @ . .( failures) CR
 :NONAME FAILURES @ IF QUIT THEN ; EXECUTE

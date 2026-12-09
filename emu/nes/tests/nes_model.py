@@ -7,18 +7,65 @@ from ppu_model import PPU
 from apu_model import APU
 
 
+class Cartridge:
+    """Mappers 0 to 3. Nothing is copied or kept ready: each access finds its byte from the registers."""
+    def __init__(self, data):
+        new = data[7] & 12 == 8; self.mapper = data[6] >> 4 | (data[7] & 0xF0 if new or not any(data[12:16]) else 0); assert self.mapper < 4, 'mappers 0 to 3 only'
+        at = 16 + 128 * (data[6] & 4); n = data[4] * 16384; self.prg = data[at:at + n]; self.chr = bytearray(data[at + n:at + n + data[5] * 8192] or 8192); self.chr_ram = not data[5]
+        self.fixed = [0, 1, 0, 1] if data[6] & 1 else [0, 0, 1, 1]; self.bank = 0; self.conflicts = new and data[8] >> 4 == 2
+        self.control, self.chr0, self.chr1, self.bank1 = 12, 0, 0, 0; self.serial = []; self.wrote = -9
+
+    def rom(self, a):
+        n = len(self.prg); half = a >> 14 & 1; low = a & 16383
+        if self.mapper == 2: k = n // 16384 - 1 if half else self.bank
+        elif self.mapper == 1:
+            mode = self.control >> 2 & 3; outer = self.chr0 & 16 if n > 262144 else 0; b = self.bank1 & 15
+            k = outer + (b & 14 | half if mode < 2 else b if half == (mode == 2) else 0 if mode == 2 else min(n // 16384, 16) - 1)
+        else: k = half
+        return self.prg[(k * 16384 + low) % n]
+
+    def chr_at(self, a):
+        if self.mapper == 3: return (self.bank * 8192 + a) % len(self.chr)
+        if self.mapper == 1:
+            if self.control & 16: return ((self.chr1 if a & 4096 else self.chr0) * 4096 + (a & 4095)) % len(self.chr)
+            return ((self.chr0 >> 1) * 8192 + a) % len(self.chr)
+        return a
+
+    def __getitem__(self, a): return self.chr[self.chr_at(a)]
+
+    def __setitem__(self, a, b): self.chr[self.chr_at(a)] = b
+
+    def wram(self): return self.mapper != 1 or not self.bank1 & 16
+
+    def mirror(self): return [[0] * 4, [1] * 4, [0, 1, 0, 1], [0, 0, 1, 1]][self.control & 3] if self.mapper == 1 else self.fixed
+
+    def write(self, a, b, cycle):
+        if self.conflicts: b &= self.rom(a)
+        if self.mapper in (2, 3): self.bank = b
+        if self.mapper != 1: return
+        again = cycle == self.wrote + 1; self.wrote = cycle
+        if again: return
+        if b & 128: self.serial = []; self.control |= 12; return
+        self.serial.append(b & 1)
+        if len(self.serial) == 5:
+            v = sum(bit << i for i, bit in enumerate(self.serial)); self.serial = []
+            setattr(self, ('control', 'chr0', 'chr1', 'bank1')[a >> 13 & 3], v)
+
+
 class Memory:
     """What step() and accesses() see. Registers show the byte that the bus gave last; writes to them and to ROM do nothing here."""
-    def __init__(self, rom): self.ram = bytearray(2048); self.more = bytearray(8192); self.rom = rom; self.io = {}
+    def __init__(self, cart): self.ram = bytearray(2048); self.more = bytearray(8192); self.cart = cart; self.io = {}
+
+    def is_io(self, a): return 0x2000 <= a < 0x6000 or 0x6000 <= a < 0x8000 and not self.cart.wram()
 
     def __getitem__(self, a):
         if a < 0x2000: return self.ram[a & 2047]
-        if a >= 0x8000: return self.rom[a & len(self.rom) - 1]
-        return self.more[a - 0x6000] if a >= 0x6000 else self.io.get(a, a >> 8)   # nothing answers: the high byte of the address
+        if a >= 0x8000: return self.cart.rom(a)
+        return self.more[a - 0x6000] if a >= 0x6000 and self.cart.wram() else self.io.get(a, a >> 8)   # nothing answers: the high byte of the address
 
     def __setitem__(self, a, b):
         if a < 0x2000: self.ram[a & 2047] = b
-        elif 0x6000 <= a < 0x8000: self.more[a - 0x6000] = b
+        elif 0x6000 <= a < 0x8000 and self.cart.wram(): self.more[a - 0x6000] = b
 
     def copy(self): return Trial(self)
 
@@ -32,9 +79,8 @@ class Trial(dict):
 
 class NES:
     def __init__(self, data):
-        assert data[:4] == b'NES\x1a' and data[6] >> 4 | data[7] & 0xF0 == 0, 'mapper 0 only'
-        at = 16 + 128 * (data[6] & 4); prg = data[at:at + data[4] * 16384]; at += len(prg); chr_ = data[at:at + 8192] if data[5] else None
-        self.m = Memory(prg); self.p = PPU(chr_ or bytes(8192), [0, 1, 0, 1] if data[6] & 1 else [0, 0, 1, 1], not chr_)
+        assert data[:4] == b'NES\x1a'; self.cart = cart = Cartridge(data); self.m = Memory(cart)
+        self.p = PPU(bytes(8192), cart.mirror(), cart.chr_ram); self.p.chr = cart
         self.regs = [self.m[0xFFFC] + 256 * self.m[0xFFFD], 0, 0, 0, 253, 0x24]; self.now = 7
         self.take = False; self.served = -1; self.held = self.strobe = 0; self.pads = [0, 0]
         self.s = APU(lambda a: self.m[a]); self.waited = 0; self.wrote = -1; self.dma = (0, 0)
@@ -55,13 +101,14 @@ class NES:
         elif a == 0x4014 and last:
             first = c + 2 + c % 2
             for i in range(256):
-                at = b << 8 | i; v = self.read(at, first + 2 * i) if 0x2000 <= at < 0x6000 else self.m[at]
+                at = b << 8 | i; v = self.read(at, first + 2 * i) if self.m.is_io(at) else self.m[at]
                 self.p.run(3 * (first + 2 * i + 1)); self.p.cpu_write(4, v)
             self.dma = (c + 1, c + 514 + c % 2); return 513 + c % 2
         elif a == 0x4016:
             if self.strobe or b & 1: self.pads = [self.held, 0]
             self.strobe = b & 1
         elif a <= 0x4013 or a in (0x4015, 0x4017): self.s.run(c); self.s.write(a & 31, b)
+        elif a >= 0x8000: self.p.run(3 * c); self.s.run(c); self.cart.write(a, b, c); self.p.mirror = self.cart.mirror()
         return 0
 
     def edge(self, cycle):
@@ -119,12 +166,12 @@ class NES:
         name, mode = OPS[m[pc]]; length = step(m.copy(), *self.regs)[6]; stall = waits = shift = 0
         looks = {3: [start], 4: [start, start + 2]}.get(length, [start + length - 2]) if mode == 'r' else [start + length - 2]
         for c, kind, at, v in accesses(m, *self.regs, length):
-            if kind == 'r' and 0x2000 <= at < 0x6000:
+            if kind == 'r' and m.is_io(at):
                 w, later, bus = self.hold(start + c + waits, start + length - 1 + waits, False, at); waits += w; shift += later; m.io[at] = self.read(at, start + c + waits, bus)
         after = step(writes := m.copy(), *self.regs)                    # now with the bytes that were read
         for c, kind, at, v in accesses(m, *self.regs, length):
-            if kind == 'w' and (0x2000 <= at < 0x6000 or at >= 0x8000):
-                w, later, bus = self.hold(start + c + waits, start + length - 1 + waits, True); waits += w; shift += later; stall += self.write(at, v, start + c + waits, c == length - 1) if at < 0x6000 else 0
+            if kind == 'w' and (m.is_io(at) or at >= 0x8000):
+                w, later, bus = self.hold(start + c + waits, start + length - 1 + waits, True); waits += w; shift += later; stall += self.write(at, v, start + c + waits, c == length - 1)
         for at, v in writes.items(): m[at] = v
         self.regs = list(after[:6]); self.now += length + waits; looks = [c + shift for c in looks]
         if name == 'BRK': self.regs[0] = self.vector(start)

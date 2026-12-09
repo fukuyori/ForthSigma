@@ -1,6 +1,6 @@
 # NES (an emulator written in Forth)
 
-It runs games of the NTSC NES in a window, with sound. It is written in Forth only; Sigma itself is unchanged. The CPU is the [6502](../6502/README.md). **It is not finished:** it runs only cartridges without bank switching (mapper 0). The plan is [NES_PLAN.md](../../NES_PLAN.md) (in Japanese).
+It runs games of the NTSC NES in a window, with sound. It is written in Forth only; Sigma itself is unchanged. The CPU is the [6502](../6502/README.md). **It is not finished:** it runs only cartridges of the kinds (mappers) 0, 1, 2 and 3. The plan is [NES_PLAN.md](../../NES_PLAN.md) (in Japanese).
 
 ## Playing
 
@@ -39,6 +39,10 @@ SOUND-GAPS @ .                 \ how often the sound was interrupted in the last
 
 A slow computer leaves out no time of the game. It only shows fewer pictures, at least every third, and the sound has gaps.
 
+## Saved games
+
+For a game with a battery, the 8 KiB of its memory are kept in a file beside the game: `game.sav` for `game.nes` or `game.zip`. It is written when the game ends, and every five seconds if something has changed. The file holds just these bytes, as in many other emulators. Two games with the same name in one folder use the same file. A `.sav` file of another size is never overwritten; the game then does not start.
+
 ## Without a window
 
 Load it from the repository root.
@@ -70,10 +74,11 @@ Sound works in the same way: it goes on when the CPU touches a sound register, a
 
 ## Limits
 
-- There is no mapper other than 0, no PAL, and no unofficial opcodes. An unofficial opcode throws `-4500`.
+- There is no mapper other than 0 to 3, no PAL, and no unofficial opcodes. An unofficial opcode throws `-4500`.
 - Small effects of the picture unit that are left out are listed at the top of `emu/nes/tests/ppu_model.py`, such as the delay of a few dots after writes to `$2001` and `$2006`, the decay of the bus value, and color emphasis.
 - The time for which the DMC stops the CPU is at the right cycle in instructions that touch I/O. In others it is added after the instruction. During a sprite DMA it is always 2 cycles.
 - Small effects of the sound unit that are left out are listed at the top of `emu/nes/tests/apu_model.py`. A triangle above 27 kHz stands still.
+- Mapper 1: the memory at `$6000` has 8 KiB at most. With 512 KiB of program, the upper half is chosen by the first CHR register only; games write the same to both.
 - At power-on the frame interrupt of the sound unit is off. On a real NES it is on, but some free programs allow interrupts without switching it off and would hang.
 - An address where nothing answers gives its high byte or the byte that the DMC has just read, not the value that is really left on the CPU bus.
 
@@ -108,5 +113,5 @@ sigma emu/nes/bench/games.fs -e "600 ALL-GAMES BYE"
 - `run-play.fs` tests `play.fs` with a scripted clock, keyboard, window, gamepads and sound device. It opens no window and plays nothing.
 - `compare_ppu.py` compares all dots, the bytes read and the state with a dot-by-dot model in Python, for random pictures and register accesses.
 - `compare_apu.py` uses the sound registers at random times and compares every sample, the status, the interrupts and the DMC fetches with a Python model that computes cycle by cycle.
-- `compare_rom.py` runs programs made at random, or an `.nes` file, in both and compares every picture, the sound samples, the RAM and the CPU state.
+- `compare_rom.py` runs programs made at random, or an `.nes` file, in both and compares every picture, the sound samples, the RAM (also that of the cartridge) and the CPU state. The random programs use the four mappers in turn.
 - `accuracy.py` runs the public test ROM [AccuracyCoin](https://github.com/100thCoin/AccuracyCoin) (MIT License, `a4807f1`, not in this repository). Without the pages of unofficial opcodes it has 81 tests with a verdict: 48 pass, 15 fail, and 18 stop at an unofficial opcode, so they say nothing here. All seven tests of NMI and vblank times pass, and those of the length counters, the frame counter steps and the DMC. Most of the failing ones need the exact time of a DMC fetch that meets a write cycle or a sprite DMA, the value left on the CPU bus, the decay of the bus value, or a controller strobe of a single cycle.

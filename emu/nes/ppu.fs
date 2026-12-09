@@ -20,6 +20,8 @@ VARIABLE FRAME-XT            \ ( -- ) called when the 240 lines are complete
 
 \ ---- Memory. Patterns and name tables are kept twice: as bytes, and in the form that drawing needs.
 CREATE CHR 8192 ALLOT CHR 8192 ERASE VARIABLE CHR-RAM? 0 CHR-RAM? !
+CREATE WINDOWS 8 CELLS ALLOT WINDOWS 8 CELLS 255 FILL  \ the bank of the cartridge in each KiB, -1 for none
+VARIABLE CHR-SHARED? FALSE CHR-SHARED? !               \ RAM, and a bank is in two windows
 CREATE VRAM 2048 ALLOT VRAM 2048 ERASE
 CREATE PALETTE 32 ALLOT PALETTE 32 ERASE
 CREATE MIRROR 0 , 0 , 1 , 1 , \ the 1 KiB page of each name table
@@ -298,10 +300,14 @@ VARIABLE LINE-TIME \ the time of dot 0 of this line
 
 \ ---- Registers as the CPU sees them, after PPU-RUN
 : PPU-READ ( ppu-address -- byte ) $3FFF AND DUP $2000 < IF CHR + C@ ELSE NAME-INDEX VRAM + C@ THEN ;
+: CHR-WRITE ( byte chr-address -- ) TUCK CHR + C! PATTERN-UPDATE ;
+: SHARED-WRITE ( byte chr-address -- ) \ to all windows with this bank
+ DUP 10 RSHIFT CELLS WINDOWS + @ SWAP 1023 AND { b bank at -- }
+ 8 0 DO I CELLS WINDOWS + @ bank = IF b I 10 LSHIFT at + CHR-WRITE THEN LOOP ;
 : PPU-WRITE ( byte ppu-address -- )
  $3FFF AND DUP $3EFF > IF SWAP 63 AND SWAP PALETTE-INDEX PALETTE + C! TRUE COLORS-OLD ! EXIT THEN
  DUP $1FFF > IF NAME-INDEX VRAM! EXIT THEN
- CHR-RAM? @ IF TUCK CHR + C! PATTERN-UPDATE ELSE 2DROP THEN ;
+ CHR-RAM? @ 0= IF 2DROP EXIT THEN CHR-SHARED? @ IF SHARED-WRITE ELSE CHR-WRITE THEN ;
 : NEXT-ADDRESS ( -- ) RENDERING? IF NEXT-TILE NEXT-ROW ELSE P.V @ P.CTRL @ 4 AND IF 32 ELSE 1 THEN + $7FFF AND P.V ! THEN ;
 : NMI-DROP ( -- ) NMI-TIME @ 0< 0= NOW @ NMI-TIME @ - 3 < AND IF -1 NMI-TIME ! THEN ; \ too short for the CPU
 
