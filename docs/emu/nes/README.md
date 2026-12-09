@@ -69,7 +69,7 @@ It computes in groups what a dot-by-dot computation would give. The picture stan
 
 ## Speed
 
-2026-12-09, 0.14.0 (on the i7 a build with the release settings): the time of one picture for the CPU and the picture together, over 600 pictures (about ten seconds of an NES), median of five runs. In brackets: the share of the 16.64 ms that a picture lasts. **Sound and a window are not included.** Showing a picture in a window took 0.2 ms on the i7 (an Xvfb screen, not bound to one CPU; `bench/window.fs`).
+2026-12-09, 0.14.0 (on the i7 a build with the release settings): the time of one picture for the CPU and the picture together, over 600 pictures (about ten seconds of an NES), median of five runs. In brackets: the share of the 16.64 ms that a picture lasts. **Sound and a window are not included.** Showing a picture in a window took 0.2 ms on the i7 (an Xvfb screen), 0.1 ms on the Ryzen and 0.3 ms on the M5 (`bench/window.fs`, not bound to one CPU). No picture took longer than its time on the i7 and the Ryzen; on the M5 one or two did, among the first eight after the window opened.
 
 | Program | i7-8700K (Linux) | Ryzen 7 7700 (Windows 11) | Apple M5 (macOS) |
 |---|---:|---:|---:|
