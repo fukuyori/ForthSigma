@@ -45,11 +45,16 @@ CREATE SILENCE SOUND-GOAL 2* ALLOT SILENCE SOUND-GOAL 2* ERASE
  HOST-SOUND-QUEUED SOUND-TUNE ;
 : SOUND-STOP ( -- ) SOUND-OPEN? @ IF HOST-SOUND-CLOSE FALSE SOUND-OPEN? ! THEN ; \ after an error the next game tries again
 \ A device takes up to 80 ms of sound at once, and may start 0.1 s later. What is sent in that time would keep the sound behind
-\ the picture. So silence is sent until it goes at the speed of sound (1600 samples in 33 ms); the game waits, at most a second.
-: DEVICE-WAIT ( -- )
- SOUND-FILL HOST-NOW 1000 0 DO
- HOST-SOUND-QUEUED 0= IF HOST-NOW OVER - 20000 > IF -1 SOUND-GAPS ! LEAVE THEN DROP SOUND-FILL HOST-NOW THEN \ the first picture finds it empty: no gap
- 1 HOST-WAIT LOOP DROP ;
+\ the picture. So silence is sent until it goes at the speed of sound (1600 samples in 33 ms) twice running: the first time may
+\ be a device that was slow to take its first part. The game waits, at most a second.
+: DEVICE-WAIT { | since steady -- }
+ SOUND-FILL HOST-NOW TO since
+ 1000 0 DO
+ HOST-SOUND-QUEUED 0= IF
+ HOST-NOW since - 20000 > IF steady 1+ ELSE 0 THEN TO steady
+ steady 2 = IF -1 SOUND-GAPS ! LEAVE THEN \ the first picture finds the stream empty: no gap
+ SOUND-FILL HOST-NOW TO since THEN
+ 1 HOST-WAIT LOOP ;
 : SOUND-START ( -- )
  SOUND-STOP
  0 SOUND-LOST ! 0 SOUND-GAPS ! FALSE STILL? ! STEP-48K NEXT-STEP !
