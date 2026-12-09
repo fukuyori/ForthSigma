@@ -290,12 +290,17 @@ VARIABLE LINE-TIME \ the time of dot 0 of this line
  0 DOT ! 1 LINE +! AT @ 16 > IF SHIFTER-START THEN
  LINE @ 240 = IF FRAME-XT @ ?DUP IF EXECUTE THEN THEN
  LINE @ 262 = IF 0 LINE ! 1 ODD @ - ODD ! PICTURE-START THEN ;
+VARIABLE SKIP-NEXT 0 SKIP-NEXT ! \ dot 340 of line 261 is skipped
+: SKIP-AHEAD? ( -- flag ) \ will dot 340 of line 261 of this frame be skipped, as far as is known now?
+ LINE @ 261 = DOT @ 338 > AND IF SKIP-NEXT @ ELSE ODD @ P.MASK @ 24 AND 0<> AND THEN ;
 VARIABLE A12-XT 0 A12-XT ! \ ( from end -- ) for a cartridge that watches the address lines: these dots of LINE are done; or 0
 : PPU-RUN ( time -- ) \ all dots before this time
  BEGIN DUP NOW @ - DUP 0> WHILE
-  DOT @ + LINE @ 261 = DOT @ 340 < AND IF 340 ELSE 341 THEN MIN
+  DOT @ + LINE @ 261 = IF DOT @ 339 < IF 339 ELSE DOT @ 340 < IF 340 ELSE 341 THEN THEN ELSE 341 THEN MIN
   DOT @ OVER LINE-PART A12-XT @ IF 2DUP SWAP A12-XT @ EXECUTE THEN OVER SWAP - NOW +!
-  340 = LINE @ 261 = AND ODD @ AND P.MASK @ 24 AND 0<> AND IF 341 DOT ! THEN \ odd frames are one dot shorter
+  \ odd frames are one dot shorter, when the picture is on as dot 339 begins: a write in dot 339 is too late
+  DUP 339 = LINE @ 261 = AND IF ODD @ P.MASK @ 24 AND 0<> AND SKIP-NEXT ! THEN
+  340 = LINE @ 261 = AND SKIP-NEXT @ AND IF 341 DOT ! THEN
   DOT @ 341 = IF LINE-NEXT THEN
  REPEAT 2DROP ;
 
@@ -381,7 +386,7 @@ CREATE SAVED 7 CELLS ALLOT
 
 : PPU-RESET ( -- ) \ as after power-on
  0 P.CTRL ! 0 P.MASK ! 0 P.STATUS ! 0 P.OAMADDR ! 0 P.BUFFER ! 0 P.BUS ! 0 P.V ! 0 P.T ! 0 P.X ! 0 P.W !
- 0 LINE ! 0 DOT ! 0 NOW ! 0 ODD ! 0 NO-VBLANK ! -1 NMI-TIME !
+ 0 LINE ! 0 DOT ! 0 NOW ! 0 ODD ! 0 SKIP-NEXT ! 0 NO-VBLANK ! -1 NMI-TIME !
  NEVER HIT-TIME ! -1 AHEAD-LINE ! OAM 256 ERASE SECOND 32 255 FILL 0 FOUND ! 0 ZERO-FOUND ! COPYING E.PHASE ! 0 E.N ! 0 E.M ! 0 E.COPIED ! 255 E.BYTE !
  0 SEARCH-FROM ! TRUE LISTS-OLD ! UNITS-CLEAR SHIFTER 400 ERASE 0 AT ! 0 L.TILE ! 0 L.ATTR ! 0 L.LOW ! 0 L.HIGH ! PICTURE-START ;
 0 FRAME-XT ! PATTERNS-UPDATE VRAM-UPDATE PPU-RESET

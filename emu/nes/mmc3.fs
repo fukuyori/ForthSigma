@@ -59,7 +59,7 @@ CREATE SAVED-SECOND 32 ALLOT CREATE SEARCH-STATE 10 CELLS ALLOT
  line 240 261 WITHIN IF 261 line - 341 * start + TO start V-HIGH? IF NOW @ start A12-HIGH THEN 261 TO line 0 TO dot THEN
  BEGIN M4.IRQ @ NEVER = line 240 <> AND WHILE
   line PLACES-AHEAD dot 341 start A12-PLACES 0 TO dot done 1+ TO done
-  line 261 = IF 0 TO line start 341 + ODD @ - TO start ELSE line 1+ TO line start 341 + TO start THEN
+  line 261 = IF 0 TO line start SKIP-AHEAD? IF 340 ELSE 341 THEN + TO start ELSE line 1+ TO line start 341 + TO start THEN
   done 3 = HIGH-SPRITES? 0= AND IF line start LINES-SKIP TO start TO line THEN
  REPEAT
  M4.IRQ @ NEVER = V-HIGH-LATER? AND IF start DUP 1+ A12-HIGH THEN ;

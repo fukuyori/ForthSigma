@@ -26,7 +26,7 @@ class PPU:
         self.units = []                                           # sprites of this line: [x, attributes, low, high, is sprite 0]
         self.eval_start()
         self.picture = [bytearray(256) for _ in range(240)]       # palette entries 0-63, after $2001 bit 0
-        self.frames = []; self.watch = None                       # called in each dot with the time and bit 12 of the address on the bus
+        self.frames = []; self.watch = None; self.skip = False                       # called in each dot with the time and bit 12 of the address on the bus
 
     # Memory of the PPU
     def entry(self, a):
@@ -231,7 +231,8 @@ class PPU:
             elif dot == 1: self.found = 0; self.zero_next = False
             if 257 <= dot <= 320: self.sprite_fetch()
         self.time += 1; self.dot += 1
-        if line == 261 and dot == 339 and self.odd and self.mask & 0x18: self.dot = LINE    # odd frames are one dot shorter
+        if line == 261 and dot == 338: self.skip = self.odd and self.mask & 0x18                 # odd frames are one dot shorter, when the
+        if line == 261 and dot == 339 and self.skip: self.dot = LINE                            # picture is on as dot 339 begins
         if self.dot == LINE:
             self.dot = 0; self.line += 1
             if self.line == 240: self.frames.append([bytes(r) for r in self.picture])
