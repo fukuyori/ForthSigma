@@ -96,7 +96,7 @@ VARIABLE SAMPLES# \ in PULSE-SUM and OTHER-SUM, from the last picture
 : NES-RESET ( -- ) \ the reset button, between two pictures: memory and the colors stay
  2 0 DO 0 I CYCLES @ CYCLE>TIME WRITE-AT LOOP 0 P.T ! 0 P.X ! 0 P.W ! 0 P.BUFFER ! 0 PAD-STROBE !
  RESET NEVER NMI-PLANNED ! NMI-PLAN MAPPER @ 4 = IF CYCLES @ M4-PLAN THEN
- SAMPLES# @ SOUND-NEXT 0 SAMPLES# ! 0 21 CYCLES @ APU-WRITE F.MODE @ 7 LSHIFT F.INHIBIT @ 6 LSHIFT OR 23 CYCLES @ APU-WRITE ;
+ SAMPLES# @ SOUND-NEXT 0 SAMPLES# ! CYCLES @ 7 - APU-RESET ; \ in the first of the 7 cycles of RESET, as at power-on
 : LOAD-NES ( c-addr u -- ) \ reads an .nes file and switches on
  SLURP-FILE OVER >R ['] CARTRIDGE! CATCH DUP IF NIP NIP THEN R> FREE DROP THROW NES-POWER ;
 

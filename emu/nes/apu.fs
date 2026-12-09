@@ -230,13 +230,14 @@ CREATE LENGTHS 10 C, 254 C, 20 C, 2 C, 40 C, 4 C, 80 C, 6 C, 160 C, 8 C, 60 C, 1
  DUP IF DUP PULSE-SUM KEEP-REST DUP OTHER-SUM KEEP-REST THEN DROP
  A.NOW @ POSITION WHOLE 1- AND SOUND-SHARE ! A.NOW @ SOUND-BASE ! NEXT-STEP @ SAMPLE-STEP ! ;
 
+: APU-RESET ( cycle -- ) \ the reset button: $4015 is written with 0, the frame counter starts again in its mode, its flag is clear
+ DUP APU-RUN 0 OVER ENABLES! NEVER F.IRQ ! NEVER F.CLEAR ! DUP F.RESET ! DUP STEP-FIND 1+ LINE-UPDATE ;
 : APU-POWER ( -- ) \ at cycle 0, after POWER-ON of the CPU
- \ A real NES starts with the frame interrupt on. Some free programs use CLI without switching it off, and would hang;
- \ here it starts off, as after the menu of a flash cartridge.
+ \ as if $00 were written to $4017 just before: the frame interrupt is on, as on a real NES
  CHANNELS /CHANNEL 4 * ERASE 1 PULSE1 .FIRST ! 1 PULSE1 .NEXT ! 1 PULSE2 .NEXT ! 4 NOISE .PERIOD ! 1 NOISE .STEP !
  0 D.IRQ-ON ! 0 D.LOOP ! 428 D.PERIOD ! 427 D.NEXT ! 0 D.LEVEL ! 0 D.SHOWN ! $C000 D.ADDRESS ! 1 D.SIZE ! $C000 D.AT ! 0 D.LEFT !
  -1 D.BUFFER ! -1 D.SHIFT ! 8 D.BITS ! NEVER D.START ! NEVER D.IRQ ! 0 DMC-WAIT ! 0 DMA-FROM ! 0 DMA-TO !
- -1 F.BASE ! 0 F.MODE ! 1 F.INHIBIT ! NEVER F.RESET ! NEVER F.IRQ ! NEVER F.CLEAR ! 0 F.STEP ! 0 A.NOW !
+ 0 F.BASE ! 0 F.MODE ! 0 F.INHIBIT ! NEVER F.RESET ! NEVER F.IRQ ! NEVER F.CLEAR ! 0 F.STEP ! 0 A.NOW !
  PULSE-SUM MOST-SAMPLES 2 + CELLS ERASE OTHER-SUM MOST-SAMPLES 2 + CELLS ERASE 0 SOUND-BASE ! 0 SOUND-SHARE ! 0 PULSE-LAST !
  0 TRIANGLE-LEVEL DUP TRIANGLE .LEVEL ! SHARE-BITS LSHIFT OTHER-LAST !
  NEVER LINE-PLANNED ! 0 LINE-UPDATE ;

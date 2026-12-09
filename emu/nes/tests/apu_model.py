@@ -60,7 +60,7 @@ class APU:
         self.n_env = Envelope(); self.n_mode = self.n_length = self.n_enabled = 0; self.n_period = NOISE[0]; self.n_timer = 0; self.n_bits = 1
         self.d_irq_on = self.d_loop = self.d_level = self.d_left = 0; self.d_address = self.d_at = 0xC000; self.d_size = 1; self.d_period = DMC[0]; self.d_timer = DMC[0] - 1
         self.d_buffer = None; self.d_shift = 0; self.d_bits = 8; self.d_silent = True; self.d_start = None; self.d_irq = False; self.fetches = []
-        self.mode = 0; self.inhibit = 1; self.count = 0; self.reset = None; self.f_irq = False; self.f_clear = None
+        self.mode = 0; self.inhibit = 0; self.count = -1; self.reset = None; self.f_irq = False; self.f_clear = None
         self.position = self.given = 0; self.sums = {}; self.irq_log = []; self.group = [0, 0]                  # the two sums of the mixer: pulses, and the rest with weights
 
     # ---- one cycle

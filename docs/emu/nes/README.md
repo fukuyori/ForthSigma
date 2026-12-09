@@ -81,7 +81,7 @@ Sound works in the same way: it goes on when the CPU touches a sound register, a
 - Mapper 1: the memory at `$6000` has 8 KiB at most. With 512 KiB of program, the upper half is chosen by the first CHR register only; games write the same to both.
 - Mapper 4 (MMC3): the line counter counts when bit 12 of the picture address rises after it was low for 10 dots or more. On a real NES the limit is three clocks of the CPU, so 7 to 9 dots count or not by the phase of the CPU clock. While the picture is drawn with settings that stay, low times are 4 dots or 12 and more. A difference can come when a program switches bit 12 with `$2006` with the picture off, or switches the picture on or the pattern halves in the middle of a line.
 - Mapper 4: `$A001` (protection of the memory at `$6000`) is left out, and that memory is always on. MMC6 cartridges (such as StarTropics) have the same mapper number and use the register differently; the nesdev wiki gives the same advice. The interrupt behaves like the newer Sharp chips (MMC3B, MMC3C): with a reload value of 0 it comes in every line.
-- At power-on the frame interrupt of the sound unit is off. On a real NES it is on, but some free programs allow interrupts without switching it off and would hang.
+- At power-on the frame interrupt of the sound unit is on, as on a real NES. A program that allows interrupts without switching it off, and whose interrupt handler does not read $4015, stops there, as on a real NES (the demo `nesmas` is one). The reset button writes $00 to $4015 and the last value to $4017 again, and clears the flag of the frame interrupt.
 - An address where nothing answers gives its high byte or the byte that the DMC has just read, not the value that is really left on the CPU bus.
 
 ## Speed
