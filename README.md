@@ -26,7 +26,7 @@ Demonstrations of earlier versions on YouTube:
 - Graphics, an extension of this port (`REQUIRE-GRAPHICS`): an image in memory with lines, shapes, painting, graphs, and text (a built-in ASCII font, BDF fonts, and on Windows the system's fonts), shown on the terminal (half blocks or Sixel), in Sigma's own window (Windows, macOS, and Linux on X11 or XWayland), or in a Tk window; more images to draw on and copy between, read from PNG, BMP, and PPM files; keys and the mouse (`INKEY`, `MOUSE`, `MOUSE-EVENT`); a GUI drawn each frame (`REQUIRE-GUI`); sprites, tile maps, and palettes for games (`REQUIRE-GAME`); and Tcl/Tk scripts run in a `wish` that Sigma starts (`TCL`, `TCL-EVAL`, `TCL-EVENT`). Tcl/Tk is not linked into Sigma and must be installed to use the TCL words.
 - Sound, an extension of this port (`REQUIRE-AUDIO`): MSX BASIC's `PLAY` and `BEEP` with its music macro language, played by an audio thread while the program goes on, with a standard sound of 16 voices and instruments (envelopes, filters, modulation, reverb); libraries in `include/` that give it the character of the sound chips of the MSX (with `SOUND`), the Atari ST, the NES, the C64, Konami's SCC, and the Amiga, alone or together; recorded sound from WAV files and sound effects; and ProTracker modules (MOD files). See [Sound](https://github.com/fukuyori/ForthSigma/blob/main/docs/GRAPHICS_AND_SOUND.md#sound) and `examples/music.fs`.
 - The EXTENSION vocabulary, an extension of this port (`REQUIRE-EXTENSION`): the host OS, terminal modes and size, waiting for key, mouse, and paste events, computation tasks that run beside the program and can be cancelled, file and path utilities, reading and making ZIP files, grapheme clusters, and limited execution. See the [extension manual](https://github.com/fukuyori/ForthSigma/blob/main/docs/EXTENSION.md).
-- An Arduboy emulator, a CHIP-8 interpreter, and a LOGO with turtle graphics, all written in Forth, come with the full version: see [Emulators and LOGO](#emulators-and-logo).
+- An NES emulator, an Arduboy emulator, a CHIP-8 interpreter, and a LOGO with turtle graphics, all written in Forth, come with the full version: see [Emulators and LOGO](#emulators-and-logo).
 - The dictionary, compiled definitions, memory, and input and output are separated from the host environment, so the program is easy to port to other operating systems and CPUs.
 
 For the supported words and the porting decisions, see the [implementation notes](https://github.com/fukuyori/ForthSigma/blob/main/docs/IMPLEMENTATION.md). For the language specification compiled from the sources, see the [FORTH/Σ specification](https://github.com/fukuyori/ForthSigma/blob/main/docs/SPEC.md). The implementation is under development and does not support every word in the book or machine-specific features.
@@ -74,15 +74,16 @@ For the details, see the [graphics modes manual](https://github.com/fukuyori/For
 
 ## Emulators and LOGO
 
-Three programs written in Forth run on the full version of Sigma. No games are included.
+Four programs written in Forth run on the full version of Sigma. No games are included.
 
 | Program | What it does | Start | Manual on GitHub |
 |---|---|---|---|
+| NES | Plays games of the NTSC NES (`.nes`, or a `.zip` with one of them) with a window, sound, gamepads, and saves. Cartridges of mappers 0 to 4 only. | `sigma emu/nes/play.fs game.nes` | [NES emulator](https://github.com/fukuyori/ForthSigma/blob/main/docs/emu/nes/README.md) |
 | Arduboy | Plays Arduboy and Arduboy FX games (`.hex`, `.arduboy`, `.zip`) with a window, sound, and saves. It can also be made into a stand-alone player. Many games run slower than on the device, and the sound breaks up while they do. | `sigma emu/arduboy/arduboy.fs game.hex` | [Arduboy emulator](https://github.com/fukuyori/ForthSigma/blob/main/docs/emu/arduboy/README.md) |
 | CHIP-8 | Runs 64×32 CHIP-8 programs with the behaviour of CHIP-48 (the default) or of the COSMAC VIP (`vip` after the file). SUPER-CHIP and XO-CHIP are not supported. | `sigma emu/chip8/chip8.fs game.ch8` | [CHIP-8 interpreter](https://github.com/fukuyori/ForthSigma/blob/main/docs/emu/chip8/README.md) |
 | LOGO | Translates a program in a subset of LOGO to Forth and draws with the turtle in a window. Examples are in `emu/logo/examples`. | `sigma emu/logo/logo.fs program.lg` | [LOGO with turtle graphics](https://github.com/fukuyori/ForthSigma/blob/main/docs/emu/logo/README.md) |
 
-Esc or closing the window ends each of them. In the Arduboy emulator the arrow keys are the direction buttons, Z is A, and X is B; F5 resets the game there and in CHIP-8.
+Esc or closing the window ends each of them. In the NES emulator the arrow keys are the cross, X is A, Z is B, Enter is Start, and the right Shift or Tab is Select. In the Arduboy emulator the arrow keys are the direction buttons, Z is A, and X is B; F5 resets the game in all three.
 
 The full ZIPs and the full Windows installer hold the programs in `include/emu`, so with `sigma` on the `PATH` these commands work in any folder. The macOS package (`.pkg`) and the FORTH 2012 profile do not hold them. From the source tree, build with `zig build -Doptimize=fast` and run `zig-out/bin/sigma` in place of `sigma` at the root of the repository.
 

@@ -86,6 +86,8 @@ Source: "..\emu\chip8\pads.txt"; DestDir: "{app}\include\emu\chip8"; Flags: igno
 Source: "..\emu\logo\logo.fs"; DestDir: "{app}\include\emu\logo"; Flags: ignoreversion
 Source: "..\emu\logo\turtle.fs"; DestDir: "{app}\include\emu\logo"; Flags: ignoreversion
 Source: "..\emu\logo\examples\*.lg"; DestDir: "{app}\include\emu\logo\examples"; Flags: ignoreversion
+Source: "..\emu\6502\*.fs"; DestDir: "{app}\include\emu\6502"; Flags: ignoreversion
+Source: "..\emu\nes\*.fs"; DestDir: "{app}\include\emu\nes"; Flags: ignoreversion
 #endif
 
 [Registry]

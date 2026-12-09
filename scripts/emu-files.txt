@@ -6,3 +6,5 @@ emu/chip8/pads.txt
 emu/logo/logo.fs
 emu/logo/turtle.fs
 emu/logo/examples/*.lg
+emu/6502/*.fs
+emu/nes/*.fs

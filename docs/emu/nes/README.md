@@ -1,10 +1,10 @@
 # NES (an emulator written in Forth)
 
-It runs games of the NTSC NES in a window, with sound. It is written in Forth only; Sigma itself is unchanged. The CPU is the [6502](../6502/README.md). **It is not finished:** it runs only cartridges of the kinds (mappers) 0 to 4. The plan is [NES_PLAN.md](../../NES_PLAN.md) (in Japanese).
+It runs games of the NTSC NES in a window, with sound. It is written in Forth only; Sigma itself is unchanged. The CPU is the [6502](../6502/README.md). It runs only cartridges of the kinds (mappers) 0 to 4. The plan is [NES_PLAN.md](../../NES_PLAN.md) (in Japanese).
 
 ## Playing
 
-From the repository root, give an `.nes` file, or a ZIP file that holds exactly one.
+Give an `.nes` file, or a ZIP file that holds exactly one. From the repository root, or in any folder with the full ZIP or the full Windows installer (version after 0.14.0), which hold the program in `include/emu`.
 
 ```sh
 sigma emu/nes/play.fs game.nes
