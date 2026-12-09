@@ -198,29 +198,29 @@ The sizes are those of version 0.15.0 built with `-Doptimize=fast -Dcpu=baseline
 
 ### Speed
 
-CPU time of 18 small kernels in milliseconds, 100 million iterations each (`scripts/benchmark-runtime.py`), median of seven runs of version 0.15.0 (measured 2026-12-09): Windows and Linux (WSL2) on a Ryzen 7 7700, macOS on an Apple M5. The last two columns say how many times as long Sigma takes on that Linux as Gforth 1.0.2 and its `gforth-fast`; Gforth is the faster one.
+CPU time of 18 small kernels in milliseconds, 100 million iterations each (`scripts/benchmark-runtime.py`), median of seven runs of version 0.15.0 (measured 2026-12-09). Sigma on Windows and Gforth 1.0.2 on Linux under WSL2 were measured on the same Ryzen 7 7700, and Sigma on macOS on an Apple M5. The last column is the time of Sigma on Windows divided by that of Gforth under WSL2; Gforth is the faster one.
 
-| Kernel | Windows | Linux (WSL2) | macOS (M5) | Gforth (WSL2) | Sigma / Gforth | Sigma / gforth-fast |
-|---|---:|---:|---:|---:|---:|---:|
-| Integer arithmetic | 516 | 352 | 288 | 232 | 1.5 | 3.6 |
-| Stack operations | 828 | 882 | 767 | 357 | 2.5 | 10.5 |
-| Nested calls | 1,359 | 1,308 | 917 | 755 | 1.7 | 3.0 |
-| Constants and variables | 453 | 410 | 302 | 177 | 2.3 | 7.6 |
-| `LOOP` | 328 | 275 | 227 | 199 | 1.4 | 6.1 |
-| `+LOOP` | 219 | 178 | 138 | 130 | 1.4 | 6.7 |
-| Shifts and bit operations | 500 | 432 | 346 | 347 | 1.2 | 4.5 |
-| Floating point | 469 | 468 | 266 | 466 | 1.0 | 1.0 |
-| Empty loop | 125 | 120 | 163 | 116 | 1.0 | 4.0 |
-| `EXECUTE` | 844 | 923 | 517 | 232 | 4.0 | 4.4 |
-| Reading a `VALUE` | 281 | 230 | 176 | 182 | 1.3 | 5.2 |
-| `TO` | 391 | 355 | 301 | 178 | 2.0 | 7.3 |
-| `+TO` | 375 | 338 | 281 | 175 | 1.9 | 6.3 |
-| Locals | 1,641 | 1,486 | 1,087 | 422 | 3.5 | 11.6 |
-| Locals without initial values | 1,812 | 1,757 | 1,278 | 580 | 3.0 | 10.1 |
-| Repeated `@` and `!` | 703 | 623 | 511 | 348 | 1.8 | 7.0 |
-| `CONSTANT` | 406 | 350 | 259 | 135 | 2.6 | 9.5 |
-| Emulator-like work | 6,594 | 5,453 | 4,018 | 3,345 | 1.6 | 8.9 |
-| **Geometric mean** | | | | | 1.8 | 5.7 |
+| Kernel | Windows (Ryzen 7 7700) | macOS (M5) | Gforth (WSL2, Ryzen 7 7700) | Sigma (Windows) / Gforth (WSL2) |
+|---|---:|---:|---:|---:|
+| Integer arithmetic | 516 | 288 | 232 | 2.2 |
+| Stack operations | 828 | 767 | 357 | 2.3 |
+| Nested calls | 1,359 | 917 | 755 | 1.8 |
+| Constants and variables | 453 | 302 | 177 | 2.6 |
+| `LOOP` | 328 | 227 | 199 | 1.6 |
+| `+LOOP` | 219 | 138 | 130 | 1.7 |
+| Shifts and bit operations | 500 | 346 | 347 | 1.4 |
+| Floating point | 469 | 266 | 466 | 1.0 |
+| Empty loop | 125 | 163 | 116 | 1.1 |
+| `EXECUTE` | 844 | 517 | 232 | 3.6 |
+| Reading a `VALUE` | 281 | 176 | 182 | 1.5 |
+| `TO` | 391 | 301 | 178 | 2.2 |
+| `+TO` | 375 | 281 | 175 | 2.1 |
+| Locals | 1,641 | 1,087 | 422 | 3.9 |
+| Locals without initial values | 1,812 | 1,278 | 580 | 3.1 |
+| Repeated `@` and `!` | 703 | 511 | 348 | 2.0 |
+| `CONSTANT` | 406 | 259 | 135 | 3.0 |
+| Emulator-like work | 6,594 | 4,018 | 3,345 | 2.0 |
+| **Geometric mean** | | | | 2.0 |
 
 Sigma itself has not changed since 0.14.0, and on all three systems each kernel took the same time as with 0.14.0 within the spread of the runs (the geometric means differ by at most 1.1%). 0.14.0 was 2.1 times (Windows) and 1.8 times (WSL2) as fast as 0.13.0. On another computer (Core i7-8700K, Linux) Sigma takes 2.5 times as long as Gforth on average. There the emulator-like work took 11% less time than with 0.14.0, although the two programs differ only in the version and the text of the notices; on that computer the place of the code alone can change times by 20 to 30%. These are small diagnostic kernels, not whole programs; Windows counts CPU time in steps of about 16 ms.
 
