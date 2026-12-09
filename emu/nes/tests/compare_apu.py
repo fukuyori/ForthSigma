@@ -10,7 +10,7 @@ NEVER = 1 << 62
 
 def script(rnd):
     """(cycle, 'w', byte, register), (cycle, 'r') and (cycle, 'e')"""
-    out = []; c = 8; focus = rnd.choice((None, None, 'frame', 'dmc', 'high', 'edge'))
+    out = []; c = 8; focus = rnd.choice((None, None, 'frame', 'dmc', 'high', 'edge', 'clock'))
     for part in range(rnd.choice((3, 12))):
         end = c + rnd.choice((300, 9000, 29781, 37000))
         while c < end:
@@ -18,6 +18,13 @@ def script(rnd):
             if focus == 'edge':                                     # reads around the frame interrupt; the DMC stopped just after its start
                 if r < .5: out.append((c, 'w', rnd.choice((0, 0x40)), 23)); c += 29826 + rnd.randrange(8); out += [(c, 'r'), (c + (k := rnd.randrange(1, 4)), 'r'), (c + k + rnd.randrange(1, 4), 'r')]; c += 8; continue
                 out += [(c, 'w', 0, 21), (c + 4000, 'w', 1, 19), (c + 4004, 'w', 16, 21), (c + 4004 + rnd.randrange(1, 7), 'w', 0, 21), (c + 4020, 'r')]; c += 4030; continue
+            if focus == 'clock':                                    # a halt flag or a length written in or next to a cycle that clocks lengths
+                m = rnd.choice((0, 0x80)); start = c + (2 if c % 2 else 3); out.append((c, 'w', m | 0x40, 23))
+                out += [(c + 1, 'w', 0x0F, 21), (c + 2, 'w', rnd.choice((0x18, 0x08, 0xF8)), rnd.choice((3, 7, 11, 15)))]
+                at = start + rnd.choice((0, 14913, 29829, 37281, 37282)) + rnd.randrange(-1, 2)
+                if at > c + 2:
+                    reg = rnd.choice((0, 4, 8, 12, 3, 7, 11, 15)); out.append((at, 'w', rnd.choice((0x10, 0x30, 0x80, 0x00, 0x18, 0x08)), reg))
+                c = max(c + 3, at + 1); c += rnd.randrange(3); out += [(c, 'r'), (c + 1, 'e')]; c += 2; continue
             if focus == 'frame' and r < .5: out.append((c, 'w', rnd.choice((0, 0, 0x40, 0x80, 0xC0)), 23)); c += rnd.choice((1, 2, 7, 29828 + rnd.randrange(12), 14909 + rnd.randrange(12)))
             elif focus == 'dmc' and r < .5:
                 reg = rnd.choice((16, 16, 17, 18, 19, 21, 21, 21)); b = {16: rnd.choice((0x8F, 0x0F, 0x4F, 0x8E, b)), 19: rnd.choice((0, 0, 1, b)), 21: rnd.choice((0x10, 0x10, 0, b))}.get(reg, b); out.append((c, 'w', b, reg))

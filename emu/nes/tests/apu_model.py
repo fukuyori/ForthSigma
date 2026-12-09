@@ -60,7 +60,7 @@ class APU:
         self.n_env = Envelope(); self.n_mode = self.n_length = self.n_enabled = 0; self.n_period = NOISE[0]; self.n_timer = 0; self.n_bits = 1
         self.d_irq_on = self.d_loop = self.d_level = self.d_left = 0; self.d_address = self.d_at = 0xC000; self.d_size = 1; self.d_period = DMC[0]; self.d_timer = DMC[0] - 1
         self.d_buffer = None; self.d_shift = 0; self.d_bits = 8; self.d_silent = True; self.d_start = None; self.d_irq = False; self.fetches = []
-        self.mode = 0; self.inhibit = 0; self.count = -1; self.reset = None; self.f_irq = False; self.f_clear = None
+        self.done = [-1] * 4; self.mode = 0; self.inhibit = 0; self.count = -1; self.reset = None; self.f_irq = False; self.f_clear = None
         self.position = self.given = 0; self.sums = {}; self.irq_log = []; self.group = [0, 0]                  # the two sums of the mixer: pulses, and the rest with weights
 
     # ---- one cycle
@@ -71,12 +71,30 @@ class APU:
         elif self.t_linear: self.t_linear -= 1
         if not self.t_control: self.t_reload = 0
 
+    # The lengths of the channels 0, 1 (pulses), 2 (triangle), 3 (noise). A write to a halt flag or a length in a cycle that
+    # clocks lengths: the clock sees the old flag; a new length is ignored when the length is not 0, else it is not clocked.
+    def length(self, k): return self.pulses[k].length if k < 2 else self.t_length if k == 2 else self.n_length
+    def set_length(self, k, v):
+        if k < 2: self.pulses[k].length = v
+        elif k == 2: self.t_length = v
+        else: self.n_length = v
+    def halted(self, k): return self.pulses[k].e.loop if k < 2 else self.t_control if k == 2 else self.n_env.loop
+    def clock_length(self, k):
+        if self.done[k] != self.now and self.length(k) and not self.halted(k): self.set_length(k, self.length(k) - 1)
+    def half_now(self):
+        c = self.now
+        return bool(self.mode) if self.reset == c else self.count + 1 in HALVES[self.mode]
+    def halt_write(self, k):
+        if self.half_now(): self.clock_length(k); self.done[k] = self.now
+    def load(self, k, b):
+        if self.half_now():
+            if self.length(k): self.clock_length(k); self.done[k] = self.now; return
+            self.done[k] = self.now
+        self.set_length(k, LENGTHS[b >> 3])
+
     def half(self):
-        for p in self.pulses:
-            if p.length and not p.e.loop: p.length -= 1
-            p.sweep()
-        if self.t_length and not self.t_control: self.t_length -= 1
-        if self.n_length and not self.n_env.loop: self.n_length -= 1
+        for k, p in enumerate(self.pulses): self.clock_length(k); p.sweep()
+        self.clock_length(2); self.clock_length(3)
 
     def get_byte(self):
         """A byte for the DMC. The CPU has to wait; nes_model.py takes the cycles from self.fetches."""
@@ -152,22 +170,22 @@ class APU:
         c = self.now
         if r < 8:
             p = self.pulses[r >> 2]; r &= 3
-            if r == 0: p.duty = b >> 6; p.e.loop = b >> 5 & 1; p.e.constant = b >> 4 & 1; p.e.volume = b & 15
+            if r == 0: self.halt_write(self.pulses.index(p)); p.duty = b >> 6; p.e.loop = b >> 5 & 1; p.e.constant = b >> 4 & 1; p.e.volume = b & 15
             elif r == 1: p.sweep_on = b >> 7; p.sweep_period = b >> 4 & 7; p.negate = b >> 3 & 1; p.shift = b & 7; p.sweep_reload = 1
             elif r == 2: p.period = p.period & 0x700 | b
             else:
                 p.period = p.period & 255 | (b & 7) << 8; p.step = 0; p.e.start = 1
-                if p.enabled: p.length = LENGTHS[b >> 3]
-        elif r == 8: self.t_control = b >> 7; self.t_load = b & 127
+                if p.enabled: self.load(self.pulses.index(p), b)
+        elif r == 8: self.halt_write(2); self.t_control = b >> 7; self.t_load = b & 127
         elif r == 10: self.t_period = self.t_period & 0x700 | b
         elif r == 11:
             self.t_period = self.t_period & 255 | (b & 7) << 8; self.t_reload = 1
-            if self.t_enabled: self.t_length = LENGTHS[b >> 3]
-        elif r == 12: self.n_env.loop = b >> 5 & 1; self.n_env.constant = b >> 4 & 1; self.n_env.volume = b & 15
+            if self.t_enabled: self.load(2, b)
+        elif r == 12: self.halt_write(3); self.n_env.loop = b >> 5 & 1; self.n_env.constant = b >> 4 & 1; self.n_env.volume = b & 15
         elif r == 14: self.n_mode = b >> 7; self.n_period = NOISE[b & 15]
         elif r == 15:
             self.n_env.start = 1
-            if self.n_enabled: self.n_length = LENGTHS[b >> 3]
+            if self.n_enabled: self.load(3, b)
         elif r == 16:
             self.d_irq_on = b >> 7; self.d_loop = b >> 6 & 1; self.d_period = DMC[b & 15]
             if not self.d_irq_on: self.d_irq = False
