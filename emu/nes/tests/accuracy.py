@@ -2,7 +2,7 @@
 """Run AccuracyCoin (https://github.com/100thCoin/AccuracyCoin, MIT License; not in this repository) in emu/nes/nes.fs.
 From the repository root: python3 emu/nes/tests/accuracy.py SIGMA FOLDER [page ...]; FOLDER holds AccuracyCoin.nes and AccuracyCoin.asm.
 Each test starts from power-on, is chosen in the menu with the controller, and its result is read from RAM.
-The pages of unofficial opcodes are left out."""
+"""
 import re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from os import cpu_count
@@ -24,7 +24,8 @@ def main():
     suites = re.findall(r'Suite_\w+', asm[asm.index('\nTableTable:'):asm.index('\nEndTableTable:')]); tests = []
     for p, suite in enumerate(suites):
         body = asm[asm.index(f'\n{suite}:'):]; body = body[:body.index('.byte $FF')] if '.byte $FF' in body else body
-        for k, (name, result) in enumerate(re.findall(r'^\s+table\s+"([^"]+)",\s*\$FF,\s*(\w+)', body, re.M)):
+        rows = re.findall(r'^\s+(?:table\s+"([^"]+)",\s*\$FF,\s*(\w+)|tblf[12]\s+"([^"]+)",[^\n]*?(result_\w+))', body, re.M)
+        for k, (name, result) in enumerate((a or c, b or d) for a, b, c, d in rows):
             if result != 'result_DrawTest' and (not pages or p + 1 in pages): tests.append((p, k, name, address[result]))
 
     def run(t):

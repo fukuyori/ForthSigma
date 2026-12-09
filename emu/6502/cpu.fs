@@ -224,6 +224,54 @@ $60 OP: PULL-PC 1+ R.PC ! 6 +CY ;OP
 $40 OP: PULL P! PULL-PC R.PC ! 6 +CY 0 IRQ-FROM ! IRQ-UPDATE ;OP \ the new I counts at once
 $00 OP: 1 R.PC +! 7 +CY P@ 16 OR INTERRUPT ;OP
 
+\ ---- Unofficial opcodes that games use. The 12 that stop the CPU (02, 12, ... F2) stay undefined.
+\ The unstable ones behave as in the public data SingleStepTests/65x02 (nes6502): the constant of XAA and LXA is $EE.
+\ Read, then change memory, then an operation with A: the flags come from that operation.
+: COMBO-GROUP ( base "name" -- ) GROUP
+ S" $07 +OP: A-ZP DUP C@ OPERATION SWAP C! 5 +CY ;OP  $17 +OP: A-ZPX DUP C@ OPERATION SWAP C! 6 +CY ;OP" EVALUATE
+ S" $0F +OP: A-ABS 6 +CY DUP READ-CHANGE OPERATION SWAP WRITE ;OP" EVALUATE
+ S" $1F +OP: I-ABSX 7 +CY CHANGE-INDEXED DUP READ-CHANGE OPERATION SWAP WRITE ;OP" EVALUATE
+ S" $1B +OP: I-ABSY 7 +CY CHANGE-INDEXED DUP READ-CHANGE OPERATION SWAP WRITE ;OP" EVALUATE
+ S" $03 +OP: A-INDX 8 +CY DUP READ-CHANGE OPERATION SWAP WRITE ;OP" EVALUATE
+ S" $13 +OP: I-INDY 8 +CY CHANGE-INDEXED DUP READ-CHANGE OPERATION SWAP WRITE ;OP" EVALUATE ;
+TEXT: SLO ( byte -- byte ) ASL DUP ORA
+TEXT: RLA ( byte -- byte ) ROL-C DUP AND-A
+TEXT: SRE ( byte -- byte ) LSR DUP EOR
+TEXT: RRA ( byte -- byte ) ROR-C DUP ADC
+TEXT: DCP ( byte -- byte ) DEC-M DUP CMP
+TEXT: ISC ( byte -- byte ) INC-M DUP SBC
+$00 COMBO-GROUP SLO  $20 COMBO-GROUP RLA  $40 COMBO-GROUP SRE  $60 COMBO-GROUP RRA  $C0 COMBO-GROUP DCP  $E0 COMBO-GROUP ISC
+
+\ LAX and SAX
+TEXT: LAX ( byte -- ) DUP R.X ! >A
+$A7 OP: R-ZP LAX ;OP  $B7 OP: R-ZPY LAX ;OP  $AF OP: R-ABS LAX ;OP  $BF OP: R-ABSY LAX ;OP  $A3 OP: R-INDX LAX ;OP  $B3 OP: R-INDY LAX ;OP
+$87 OP: R.A @ R.X @ AND W-ZP ;OP  $97 OP: R.A @ R.X @ AND W-ZPY ;OP  $8F OP: R.A @ R.X @ AND W-ABS ;OP  $83 OP: R.A @ R.X @ AND W-INDX ;OP
+
+\ With an immediate value: SBC, ANC, ALR, ARR, AXS, XAA, LXA
+$EB OP: R-IMM SBC ;OP
+$0B OP: R-IMM AND-A R.A @ 7 RSHIFT F.C ! ;OP  $2B OP: R-IMM AND-A R.A @ 7 RSHIFT F.C ! ;OP
+$4B OP: R-IMM R.A @ AND LSR >A ;OP
+$6B OP: R-IMM R.A @ AND ROR-C >A R.A @ DUP 6 RSHIFT 1 AND F.C ! DUP 6 RSHIFT SWAP 5 RSHIFT XOR 1 AND F.V ! ;OP
+$CB OP: R-IMM R.A @ R.X @ AND SWAP - DUP 0< 1+ F.C ! 255 AND >X ;OP
+$8B OP: R-IMM R.A @ $EE OR R.X @ AND AND >A ;OP
+$AB OP: R-IMM R.A @ $EE OR AND LAX ;OP
+
+\ LAS, and the stores that AND the value with the high byte of the address plus 1. When the index carries, that value is the high byte.
+$BB OP: R-ABSY R.S @ AND DUP R.S ! LAX ;OP
+: SH-STORE ( register low high -- )
+ { r low high } r high 8 RSHIFT 1+ AND 255 AND { v }
+ low 255 > IF low high NO-CARRY 2 DISCARD-READ 2DROP v v 8 LSHIFT low 255 AND OR WRITE ELSE v low high WRITE-INDEXED THEN ;
+$9C OP: R.Y @ I-ABSX 5 +CY SH-STORE ;OP  $9E OP: R.X @ I-ABSY 5 +CY SH-STORE ;OP
+$9F OP: R.A @ R.X @ AND I-ABSY 5 +CY SH-STORE ;OP  $93 OP: R.A @ R.X @ AND I-INDY 6 +CY SH-STORE ;OP
+$9B OP: R.A @ R.X @ AND DUP R.S ! I-ABSY 5 +CY SH-STORE ;OP
+
+\ NOPs: they read like the instructions in their column
+$1A OP: 2 +CY ;OP  $3A OP: 2 +CY ;OP  $5A OP: 2 +CY ;OP  $7A OP: 2 +CY ;OP  $DA OP: 2 +CY ;OP  $FA OP: 2 +CY ;OP
+$80 OP: R-IMM DROP ;OP  $82 OP: R-IMM DROP ;OP  $89 OP: R-IMM DROP ;OP  $C2 OP: R-IMM DROP ;OP  $E2 OP: R-IMM DROP ;OP
+$04 OP: R-ZP DROP ;OP  $44 OP: R-ZP DROP ;OP  $64 OP: R-ZP DROP ;OP  $0C OP: R-ABS DROP ;OP
+$14 OP: R-ZPX DROP ;OP  $34 OP: R-ZPX DROP ;OP  $54 OP: R-ZPX DROP ;OP  $74 OP: R-ZPX DROP ;OP  $D4 OP: R-ZPX DROP ;OP  $F4 OP: R-ZPX DROP ;OP
+$1C OP: R-ABSX DROP ;OP  $3C OP: R-ABSX DROP ;OP  $5C OP: R-ABSX DROP ;OP  $7C OP: R-ABSX DROP ;OP  $DC OP: R-ABSX DROP ;OP  $FC OP: R-ABSX DROP ;OP
+
 : RUN ( cycle -- ) \ whole instructions and interrupts until CYCLES reaches the given cycle
  RUN-LIMIT!
  BEGIN

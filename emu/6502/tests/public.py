@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run the NES 6502 data of https://github.com/SingleStepTests/65x02 (MIT License, not part of this repository).
 From the repository root: python3 emu/6502/tests/public.py SIGMA FOLDER   (FOLDER holds 00.json ... of nes6502/v1)
-Compares registers, flags, cycles, memory, and every bus access above page 1 with its cycle and order.
+Compares registers, flags (not bit 4, B, which the CPU does not hold; some files of unofficial opcodes have it set), cycles, memory, and every bus access above page 1 with its cycle and order.
 Pages 0 and 1 are always plain RAM in bus.fs, where nothing can see an access in between: there only the final bytes count."""
 import json, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -29,7 +29,7 @@ def run(job):
     for c, line in zip(cases, got):
         w = line.split(); log = []
         while w and w[0] in 'rw': log.append((int(w[3]), w[0], int(w[1]), int(w[2]))); w = w[4:]
-        e = c['final']; state = [e[k] for k in ('pc', 'a', 'x', 'y', 's', 'p')] + [len(c['cycles'])] + [v for _, v in e['ram']] + [0]
+        e = c['final']; state = [e[k] for k in ('pc', 'a', 'x', 'y', 's')] + [e['p'] & ~16] + [len(c['cycles'])] + [v for _, v in e['ram']] + [0]
         bus = {(n, k[0], a, v) for n, (a, v, k) in enumerate(c['cycles']) if a >= 512}; missing = bus - set(log); times = [n for n, *_ in log]
         if [str(v) for v in state] != w or set(log) - bus or times != sorted(set(times)) or any(n not in discarded(op) or k != 'r' for n, k, _, _ in missing):
             bad += 1; first = first or f"{c['name']}: expected {state} {sorted(bus)}, got {line}"

@@ -33,7 +33,8 @@ Pages 0 and 1 (zero page and stack) are always the first 512 bytes of `RAM`.
 
 ## Limits
 
-- Only the 151 official opcodes. Any other stops with exception `-4500`, and `PC` points to it.
+- The 151 official opcodes and 93 unofficial ones. The 12 that stop a real CPU (`$02`, `$12`, `$22`, `$32`, `$42`, `$52`, `$62`, `$72`, `$92`, `$B2`, `$D2`, `$F2`) throw `-4500`, and `PC` points to them.
+- The unstable ones behave as in the public data below: XAA and LXA use the constant `$EE`; SHA, SHX, SHY and TAS AND the value with the high byte of the address plus 1, and when the index carries that value becomes the high byte. Real chips differ here. When a DMA comes in the cycle before their write, a real NES leaves out that AND; this one does not.
 - Instruction bytes that the CPU reads and discards are not passed to I/O. Only code inside I/O pages could notice.
 
 ## Speed
@@ -59,4 +60,4 @@ sigma emu/6502/bench/loads.fs -e "20 ALL-LOADS BYE"
 ```
 
 - `compare.py` compares all opcodes, the cycles of I/O and interrupts at random times with a separate model in Python.
-- `public.py` uses `nes6502/v1` of [SingleStepTests/65x02](https://github.com/SingleStepTests/65x02) (MIT License, not part of this repository). All 1.51 million cases of the official opcodes agree. The data has no interrupts.
+- `public.py` uses `nes6502/v1` of [SingleStepTests/65x02](https://github.com/SingleStepTests/65x02) (MIT License, not part of this repository). All 2.44 million cases of the 244 opcodes agree; bit 4 of P (B) is not compared, because the CPU does not hold it. The data has no interrupts.

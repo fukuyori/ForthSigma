@@ -32,19 +32,19 @@ VARIABLE CHECKS VARIABLE FAILURES
  $60 $1234 POKE STEP PC@ 1 S" RTS wrap PC" CHECK R.S @ 253 S" RTS S" CHECK ;
 
 VARIABLE IO-ADDRESS VARIABLE IO-BYTE VARIABLE SEEN-CYCLE
-: TEST-IO-READ ( address -- byte ) IO-ADDRESS ! IO-CYCLE @ SEEN-CYCLE ! $C3 ;
+: TEST-IO-READ ( address -- byte ) IO-ADDRESS ! IO-CYCLE @ SEEN-CYCLE ! $F2 ; \ as an opcode it stops the CPU
 : TEST-IO-WRITE ( byte address -- ) IO-ADDRESS ! IO-BYTE ! IO-CYCLE @ SEEN-CYCLE ! ;
 : TEST-PAGES ( -- )
  $0400 FRESH ['] TEST-IO-READ IO-READ-XT ! ['] TEST-IO-WRITE IO-WRITE-XT !
  $20 8 MAP-IO RAM $8000 + $80 $40 MAP-ROM RAM $8000 + $C0 $40 MAP-ROM RAM $08 8 MAP-RAM
  $BD $400 POKE $02 $401 POKE $20 $402 POKE STEP \ LDA 2002,X
- R.A @ $C3 S" I/O read" CHECK IO-ADDRESS @ $2002 S" I/O read address" CHECK SEEN-CYCLE @ 3 S" I/O read cycle" CHECK
+ R.A @ $F2 S" I/O read" CHECK IO-ADDRESS @ $2002 S" I/O read address" CHECK SEEN-CYCLE @ 3 S" I/O read cycle" CHECK
  $9D $403 POKE $05 $404 POKE $80 $405 POKE 1 R.X ! STEP \ STA 8005,X
- IO-ADDRESS @ $8006 S" ROM write address" CHECK IO-BYTE @ $C3 S" ROM write byte" CHECK
+ IO-ADDRESS @ $8006 S" ROM write address" CHECK IO-BYTE @ $F2 S" ROM write byte" CHECK
  SEEN-CYCLE @ 8 S" ROM write cycle" CHECK RAM $8006 + C@ 0 S" ROM unchanged" CHECK
  $5B $8010 POKE $C010 READ $5B S" ROM copy" CHECK $66 $0923 WRITE RAM $123 + C@ $66 S" RAM copy" CHECK
  $1FFF R.PC ! RAM $1F 1 MAP-RAM $A9 $FF POKE 0 R.A ! STEP \ LDA # with its operand in I/O
- R.A @ $C3 S" operand in I/O" CHECK IO-ADDRESS @ $2000 S" operand in I/O address" CHECK PC@ $2001 S" operand in I/O PC" CHECK
+ R.A @ $F2 S" operand in I/O" CHECK IO-ADDRESS @ $2000 S" operand in I/O address" CHECK PC@ $2001 S" operand in I/O PC" CHECK
  STEP-ERROR BAD-OPCODE S" opcode in I/O" CHECK IO-ADDRESS @ $2001 S" opcode in I/O address" CHECK PC@ $2001 S" opcode in I/O PC" CHECK ;
 
 : TEST-ASL ( -- )

@@ -35,7 +35,7 @@ ALSO M6502 DEFINITIONS DECIMAL
  2SWAP NMI-SET IRQ-SET ['] TWO-RUNS CATCH ?DUP IF ." error " . 2DROP THEN
  PC@ . R.A @ . R.X @ . R.Y @ . R.S @ . P@ . CYCLES @ . DEPTH . CR ;
 CREATE OFFICIAL 151 ALLOT
-: FILL-OFFICIAL ( -- ) \ only official opcodes everywhere
- 0 256 0 DO OPCODES I CELLS + @ ['] UNDEFINED <> IF I OVER OFFICIAL + C! 1+ THEN LOOP DROP
+: FILL-OFFICIAL ( op0 ... op150 151 -- ) \ only official opcodes everywhere, from the list in compare.py
+ DROP 0 150 DO OFFICIAL I + C! -1 +LOOP
  65536 0 DO RAM I + DUP C@ 151 MOD OFFICIAL + C@ SWAP C! LOOP ;
 FILL-RAM

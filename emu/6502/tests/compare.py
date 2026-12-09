@@ -14,11 +14,19 @@ LSR 46z 4AA 4Ea 56zx 5Eax|ROR 66z 6AA 6Ea 76zx 7Eax|DEC C6z CEa D6zx DEax|INC E6
 LDY A0i A4z ACa B4zx BCax|STX 86z 8Ea 96zy|STY 84z 8Ca 94zx|CPX E0i E4z ECa|CPY C0i C4z CCa|BIT 24z 2Ca
 BPL 10r|BMI 30r|BVC 50r|BVS 70r|BCC 90r|BCS B0r|BNE D0r|BEQ F0r|JMP 4Ca 6C(|JSR 20a|RTS 60-|RTI 40-|BRK 00-|PHA 48-|PLA 68-|PHP 08-|PLP 28-
 TAX AA-|TAY A8-|TXA 8A-|TYA 98-|TSX BA-|TXS 9A-|INX E8-|INY C8-|DEX CA-|DEY 88-|CLC 18-|SEC 38-|CLI 58-|SEI 78-|CLV B8-|CLD D8-|SED F8-|NOP EA-'''
-OPS = {int(e[:2], 16): (g.split()[0], e[2:]) for g in TABLE.replace('\n', '|').split('|') for e in g.split()[1:]}
-assert len(OPS) == 151
+# Unofficial opcodes, without the 12 that stop the CPU. The unstable ones as in the public data SingleStepTests/65x02 (nes6502).
+UNOFFICIAL = '''SLO 03(x 07z 0Fa 13(y 17zx 1Bay 1Fax|RLA 23(x 27z 2Fa 33(y 37zx 3Bay 3Fax|SRE 43(x 47z 4Fa 53(y 57zx 5Bay 5Fax
+RRA 63(x 67z 6Fa 73(y 77zx 7Bay 7Fax|DCP C3(x C7z CFa D3(y D7zx DBay DFax|ISC E3(x E7z EFa F3(y F7zx FBay FFax
+LAX A3(x A7z AFa B3(y B7zy BFay|SAX 83(x 87z 8Fa 97zy|SBC EBi|ANC 0Bi 2Bi|ALR 4Bi|ARR 6Bi|AXS CBi|XAA 8Bi|LXA ABi|LAS BBay
+SHY 9Cax|SHX 9Eay|AHX 9Fay 93(y|TAS 9Bay|NOP 1A- 3A- 5A- 7A- DA- FA- 80i 82i 89i C2i E2i 04z 44z 64z 0Ca 14zx 34zx 54zx 74zx D4zx F4zx 1Cax 3Cax 5Cax 7Cax DCax FCax'''
+table = lambda text: {int(e[:2], 16): (g.split()[0], e[2:]) for g in text.replace('\n', '|').split('|') for e in g.split()[1:]}
+OFFICIAL = table(TABLE); OPS = {**OFFICIAL, **table(UNOFFICIAL)}
+assert len(OFFICIAL) == 151 and len(OPS) == 244
+COMBOS = {'SLO': ('ASL', 'ORA'), 'RLA': ('ROL', 'AND'), 'SRE': ('LSR', 'EOR'), 'RRA': ('ROR', 'ADC'), 'DCP': ('DEC', 'CMP'), 'ISC': ('INC', 'SBC')}
+SH = ('SHY', 'SHX', 'AHX', 'TAS')
 READ = {'i': 2, 'z': 3, 'zx': 4, 'zy': 4, 'a': 4, 'ax': 4, 'ay': 4, '(x': 6, '(y': 5}
 STORE = {'z': 3, 'zx': 4, 'zy': 4, 'a': 4, 'ax': 5, 'ay': 5, '(x': 6, '(y': 6}
-MODIFY = {'A': 2, 'z': 5, 'zx': 6, 'a': 6, 'ax': 7}
+MODIFY = {'A': 2, 'z': 5, 'zx': 6, 'a': 6, 'ax': 7, 'ay': 7, '(x': 8, '(y': 8}
 signed = lambda b: b - 256 if b > 127 else b
 
 
@@ -47,7 +55,22 @@ def step(m, pc, a, x, y, s, p):
         nonlocal s
         s = (s + 1) % 256; return m[256 + s]
 
+    def adc(v):
+        nonlocal a
+        r = a + v + (p & C); o = not -128 <= signed(a) + signed(v) + (p & C) <= 127; a = r % 256; flags(a, C | V, (r > 255) * C | o * V)
+
+    def sbc(v):
+        nonlocal a
+        borrow = 1 - (p & C); r = a - v - borrow; o = not -128 <= signed(a) - signed(v) - borrow <= 127; a = r % 256; flags(a, C | V, (r >= 0) * C | o * V)
+
+    then = None
+    if name in COMBOS: name, then = COMBOS[name]
     if name in ('STA', 'STX', 'STY'): m[at] = {'A': a, 'X': x, 'Y': y}[name[2]]; cycles = STORE[mode]
+    elif name == 'SAX': m[at] = a & x; cycles = STORE[mode]
+    elif name in SH:
+        if name == 'TAS': s = a & x
+        base = (at - (x if name == 'SHY' else y)) % 65536; v = {'SHY': y, 'SHX': x, 'AHX': a & x, 'TAS': a & x}[name] & (base // 256 + 1) % 256
+        m[v * 256 + at % 256 if crossed else at] = v; cycles = STORE[mode]
     elif name in ('ASL', 'ROL', 'LSR', 'ROR', 'INC', 'DEC'):
         v = a if mode == 'A' else m[at]; carry = p & C; cycles = MODIFY[mode]
         if name in ('ASL', 'ROL'): r = v * 2 % 256 + (carry if name == 'ROL' else 0); flags(r, C, v // 128)
@@ -55,6 +78,12 @@ def step(m, pc, a, x, y, s, p):
         else: r = (v + (1 if name == 'INC' else -1)) % 256; flags(r)
         if mode == 'A': a = r
         else: m[at] = r
+        if then == 'ORA': a |= r; flags(a)
+        elif then == 'AND': a &= r; flags(a)
+        elif then == 'EOR': a ^= r; flags(a)
+        elif then == 'ADC': adc(r)
+        elif then == 'SBC': sbc(r)
+        elif then == 'CMP': flags((a - r) % 256, C, (a >= r) * C)
     elif mode == 'r':
         bit, want = {'BPL': (N, 0), 'BMI': (N, 1), 'BVC': (V, 0), 'BVS': (V, 1), 'BCC': (C, 0), 'BCS': (C, 1), 'BNE': (Z, 0), 'BEQ': (Z, 1)}[name]
         cycles = 2
@@ -68,10 +97,17 @@ def step(m, pc, a, x, y, s, p):
         elif name == 'ORA': a |= v; flags(a)
         elif name == 'AND': a &= v; flags(a)
         elif name == 'EOR': a ^= v; flags(a)
-        elif name == 'ADC':
-            r = a + v + (p & C); o = not -128 <= signed(a) + signed(v) + (p & C) <= 127; a = r % 256; flags(a, C | V, (r > 255) * C | o * V)
-        elif name == 'SBC':
-            borrow = 1 - (p & C); r = a - v - borrow; o = not -128 <= signed(a) - signed(v) - borrow <= 127; a = r % 256; flags(a, C | V, (r >= 0) * C | o * V)
+        elif name == 'ADC': adc(v)
+        elif name == 'SBC': sbc(v)
+        elif name == 'LAX': a = x = v; flags(a)
+        elif name == 'LAS': a = x = s = v & s; flags(a)
+        elif name == 'ANC': a &= v; flags(a, C, a >> 7)
+        elif name == 'ALR': r = a & v; a = r >> 1; flags(a, C, r & 1)
+        elif name == 'ARR': a = (a & v) >> 1 | (p & C) << 7; flags(a, C | V, (a >> 6 & 1) * C | ((a >> 6 ^ a >> 5) & 1) * V)
+        elif name == 'AXS': r = a & x; x = (r - v) % 256; flags(x, C, (r >= v) * C)
+        elif name == 'XAA': a = (a | 0xEE) & x & v; flags(a)
+        elif name == 'LXA': a = x = (a | 0xEE) & v; flags(a)
+        elif name == 'NOP': pass
         elif name in ('CMP', 'CPX', 'CPY'): r = {'CMP': a, 'CPX': x, 'CPY': y}[name]; flags((r - v) % 256, C, (r >= v) * C)
         elif name == 'BIT': p = p & ~(N | V | Z) | v & (N | V) | (Z if a & v == 0 else 0)
     elif name == 'JMP' and mode == 'a': nxt = operand; cycles = 3
@@ -114,9 +150,11 @@ def accesses(m, pc, a, x, y, s, p, cycles):
         elif mode == '(x': low, high, index, c = m[(lo + x) % 256], m[(lo + x + 1) % 256], 0, 5
         else: low, high, index, c = m[lo], m[(lo + 1) % 256], y, 4
         final = (256 * high + low + index) % 65536; first = 256 * high + (low + index) % 256
-        writes = name in ('STA', 'ASL', 'ROL', 'LSR', 'ROR', 'INC', 'DEC', 'STX', 'STY')
+        writes = name in ('STA', 'ASL', 'ROL', 'LSR', 'ROR', 'INC', 'DEC', 'STX', 'STY', 'SAX') + SH + tuple(COMBOS)
         if mode in ('ax', 'ay', '(y') and (writes or first != final): rd(c, first); c += 1
-        if name in ('STA', 'STX', 'STY'): out.append((c, 'w', final, {'A': a, 'X': x, 'Y': y}[name[2]]))
+        if name in ('STA', 'STX', 'STY', 'SAX'): out.append((c, 'w', final, {'A': a, 'X': x, 'Y': y, 'S': a & x}[name[2] if name != 'SAX' else 'S']))
+        elif name in SH:
+            v = {'SHY': y, 'SHX': x, 'AHX': a & x, 'TAS': a & x}[name] & (high + 1) % 256; out.append((c, 'w', v * 256 + final % 256 if first != final else final, v))
         else:
             rd(c, final)
             if writes:
@@ -186,13 +224,13 @@ def main():
             log = [f'{k} {at} {v} {c}' for c, k, at, v in accesses(m, pc, *r, step(bytearray(m), pc, *r)[6])] if setup else []
             lines.append(text(code + [pc] + r) + ' T'); want.append(text(log + [*step(m, pc, *r), 0]))
         ok &= compare(sigma, title, setup, lines, want, m)
-    official = sorted(OPS); m = bytearray(official[b % 151] for b in first); lines, want = [], []; stops = count = served = 0
+    official = sorted(OFFICIAL); m = bytearray(official[b % 151] for b in first); lines, want = [], []; stops = count = served = 0
     for _ in range(each * 20):
         case = [rnd.choice((NEVER, rnd.randrange(60))), rnd.choice((NEVER, rnd.randrange(60))), (limit := rnd.randrange(30, 90)), rnd.randrange(limit), rnd.randrange(65536)] + regs()
         state, stop, n, k = program(m, *case); stops += stop; count += n; served += k
         lines.append(text(case) + ' P'); want.append(('error -4500 ' if stop else '') + text(state + [0]))
-    ok &= compare(sigma, 'programs', 'FILL-OFFICIAL LINE-MODE', lines, want, m)
-    print(f'programs: {count} instructions, {served} interrupts, {stops} stopped at an unofficial opcode; seed {seed}')
+    ok &= compare(sigma, 'programs', text(official) + ' 151 FILL-OFFICIAL LINE-MODE', lines, want, m)
+    print(f'programs: {count} instructions, {served} interrupts, {stops} stopped at an opcode that stops the CPU; seed {seed}')
     sys.exit(not ok)
 
 

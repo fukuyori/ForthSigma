@@ -136,7 +136,7 @@ VARIABLE PICTURES-RUN VARIABLE PICTURES-SHOWN VARIABLE TIMES-LATE VARIABLE CLOCK
  OTHER-MAPPER OF ." this kind of cartridge is not supported yet (only mappers 0 to 4)" ENDOF
  SHORT-FILE OF ." the file is shorter than its header says" ENDOF
  NOT-ONE-GAME OF ." the ZIP file must hold exactly one .nes file: unpack it and choose one" ENDOF
- BAD-OPCODE OF ." the game used an unofficial instruction $" R.PC @ READ BASE @ HEX SWAP 0 <# # # #> TYPE ."  at $" PC@ 0 <# # # # # #> TYPE BASE ! ENDOF
+ BAD-OPCODE OF ." the game used an instruction that stops the CPU, $" R.PC @ READ BASE @ HEX SWAP 0 <# # # #> TYPE ."  at $" PC@ 0 <# # # # # #> TYPE BASE ! ENDOF
  BAD-SAVE OF ." the save file (.sav beside the game) cannot be written, or its size is not 8192 bytes" ENDOF
  DUP -1024 -511 WITHIN IF ." cannot read or write a file, " THEN DUP ." error " . ENDCASE ;
 : USAGE ( -- ) ." Usage: sigma emu/nes/play.fs game.nes (or a .zip with one game)" CR
