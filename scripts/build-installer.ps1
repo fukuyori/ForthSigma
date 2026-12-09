@@ -27,6 +27,19 @@ if ($Sign -and [string]::IsNullOrWhiteSpace($env:CODESIGN_CERT)) {
     throw 'Set CODESIGN_CERT to the signing certificate subject before using -Sign.'
 }
 
+# SDL3.dll reads the gamepads. It goes beside the executable of the full version, unchanged
+# and with its license; the Forth 2012 profile has no gamepad words. The script checks the
+# SHA256 of the official archive. It comes first, so that a failed download stops early.
+$sdlDirectory = Join-Path $repositoryRoot '.work\sdl3-runtime'
+if ($Variant -ne 'Forth2012') {
+    & (Join-Path $PSScriptRoot 'install-gamepad-runtime.ps1') -Architecture x64 -DestinationDirectory $sdlDirectory | Out-Null
+    foreach ($name in 'SDL3.dll', 'SDL3-LICENSE.txt') {
+        if (-not (Test-Path -LiteralPath (Join-Path $sdlDirectory $name) -PathType Leaf)) {
+            throw "The SDL runtime file is missing: $name"
+        }
+    }
+}
+
 # Each profile is its own product (installer\sigma.iss), so both can be installed.
 $releaseParameters = @{
     OutputDirectory          = $releaseDirectory
@@ -39,7 +52,7 @@ if ($Sign) {
 & $releaseScript @releaseParameters | Out-Null
 $installers = @()
 if ($Variant -ne 'Forth2012') {
-    $installers += @{ Executable = (Join-Path $releaseDirectory 'bin\sigma.exe'); Suffix = ''; Defines = @() }
+    $installers += @{ Executable = (Join-Path $releaseDirectory 'bin\sigma.exe'); Suffix = ''; Defines = @("/DSdlDirectory=$sdlDirectory") }
 }
 if ($Variant -ne 'Full') {
     $installers += @{ Executable = (Join-Path $forth2012ReleaseDirectory 'bin\sigma.exe'); Suffix = '-forth2012'; Defines = @('/DForth2012') }

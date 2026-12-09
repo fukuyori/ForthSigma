@@ -5,6 +5,12 @@
   #error PayloadExe must be supplied by scripts/build-installer.ps1
 #endif
 
+#ifndef Forth2012
+  #ifndef SdlDirectory
+    #error SdlDirectory must be supplied by scripts/build-installer.ps1
+  #endif
+#endif
+
 ; /DForth2012 makes the installer of the FORTH 2012 profile. It is another product,
 ; with its own AppId, folder, shortcuts and command name (sigma-forth2012, as in the
 ; macOS package), so that both can be installed and both can be on the PATH.
@@ -62,6 +68,11 @@ Source: "{#PayloadExe}"; DestDir: "{app}"; DestName: "{#ProductExe}"; Flags: ign
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\THIRD_PARTY_NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
+; Gamepads: the official file, unchanged. The FORTH 2012 profile has no gamepad words.
+#ifndef Forth2012
+Source: "{#SdlDirectory}\SDL3.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SdlDirectory}\SDL3-LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion
+#endif
 ; The libraries of include need the graphics, sound and extension words, which the
 ; FORTH 2012 profile leaves out (its ZIP leaves them out too).
 #ifndef Forth2012

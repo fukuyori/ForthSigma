@@ -41,6 +41,7 @@
 - [ ] 機能を除くビルドのオプション（`-Ddebug=false` など）の説明、試験のファイルの一覧、表の行の名前のように、仲間を列挙している文を検索して読み直す（スクリプトは見ない）。除いた版の説明は、その版をビルドして実行で確かめる。
 - [ ] 公開する版番号とタグ名を決める。タグ作成・pushは別途明示された場合だけ行う。
 - [ ] `scripts/build-installer.ps1` で作ったインストーラー名と製品情報を確認する。
+- [ ] Windowsの全部入り版のZIPとインストーラーに `SDL3.dll` と `SDL3-LICENSE.txt` があり、FORTH 2012版にはないことを確認する。SDLの版を変える時は、`scripts/install-gamepad-runtime.ps1` の版とSHA256、`THIRD_PARTY_NOTICES.md` を直す。
 - [ ] 署名付き配布物を作る場合は `CODESIGN_CERT` を確認し、`scripts/build-installer.ps1 -Sign` を使う。署名にはタイムスタンプが付く（既定のサーバーは `http://timestamp.digicert.com`、`CODESIGN_TIMESTAMP_URL` で変更できる）。署名した実行ファイルの `Get-AuthenticodeSignature` で `TimeStamperCertificate` があることを確かめる。
 - [ ] 公開前にREADME、変更履歴、互換性情報に版固有の変更があれば反映する。
 - [ ] `v` に `VERSION` の値を付けたタグ（例: `v0.1.0`）を作ってプッシュする。タグのプッシュで GitHub Actions の Release が動く。手動起動（Actions > Release > Run workflow）もでき、各OSのZIPは実行の成果物（artifact）から取る。タグで起動したときは、タグと `VERSION` が違うとビルドは失敗する。

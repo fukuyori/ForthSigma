@@ -127,6 +127,8 @@ GitHub Actions（`.github/workflows/release.yml`）は手動起動（Actions > R
 
     .\scripts\build-zip.ps1
 
+`build-zip.ps1`と`build-installer.ps1`は、SDL 3.4.20をダウンロードして確かめ、ゲームパッド用の`SDL3.dll`とそのライセンスを、全部入り版の実行ファイルと同じ場所に入れます。GitHub ActionsのZIPには入りません。
+
 LinuxとmacOSのZIPは、次のスクリプトでGitHub Actionsと同じ名前・中身のもの（`dist/zip/sigma-版番号-対象.zip` と `dist/zip/sigma-版番号-対象-forth2012.zip`）を作ります。全部入りZIPには`include`と`examples`が入り、FORTH 2012プロファイルにはどちらも入りません。対象は指定がなければそのマシンで、`--platform` で `linux-x86_64`、`linux-arm64`、`macos-arm64`、または全部（`all`）を選びます。`--variant full` または `--variant forth2012` で片方だけ作り、`--output` で出力先を指定します。`zip` コマンドが必要です。
 
     ./scripts/build-zip.sh

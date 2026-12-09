@@ -20,7 +20,7 @@ sigma emu/nes/play.fs game.nes
 
 F5 is the reset button. Esc or the close button of the window ends the game. Player 1 has the keyboard and the first gamepad, player 2 the second gamepad. While the window is not in front, no button counts as pressed.
 
-Gamepads need SDL3. On Windows put `SDL3.dll` into the folder of `sigma.exe` (`scripts/install-gamepad-runtime.ps1 -DestinationDirectory FOLDER` does it). Without it the game runs with the keyboard only and says nothing. `sigma tests/scripts/gamepad.fs` shows whether a gamepad is seen.
+Gamepads need SDL3. The Windows packages of the full version after 0.14.0 hold it. With 0.14.0 or older, or your own build, put `SDL3.dll` into the folder of `sigma.exe` (`scripts/install-gamepad-runtime.ps1 -DestinationDirectory FOLDER` does it). Without it the game runs with the keyboard only and says nothing. `sigma tests/scripts/gamepad.fs` shows whether a gamepad is seen.
 
 On a gamepad of unknown layout, buttons 1 and 2 (counted from 0) are A, 0 and 3 are B, 8 and 10 Select, 9 and 11 Start.
 

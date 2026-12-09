@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- The Windows ZIP and installer of the full version hold `SDL3.dll` (SDL 3.4.20) and its license, so that gamepads work without installing it.
+
 ## [0.14.0] - 2026-12-08
 
 This release also holds the changes of 0.13.1, which was not released by itself.

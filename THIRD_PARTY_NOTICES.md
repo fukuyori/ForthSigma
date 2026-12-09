@@ -194,3 +194,7 @@ Simple DirectMedia Layer
      misrepresented as being the original software.
   3. This notice may not be removed or altered from any source distribution.
 ```
+
+## SDL 3.4.20 (SDL3.dll)
+
+The Windows ZIP and installer of the full version hold `SDL3.dll` of SDL 3.4.20 (https://github.com/libsdl-org/SDL), the unchanged file of the official release, which reads gamepads. Its zlib license is the one above, and is beside the file as `SDL3-LICENSE.txt`.

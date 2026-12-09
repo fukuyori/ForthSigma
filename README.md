@@ -127,6 +127,8 @@ GitHub Actions (`.github/workflows/release.yml`) can be started by hand (Actions
 
     .\scripts\build-zip.ps1
 
+`build-zip.ps1` and `build-installer.ps1` download SDL 3.4.20, check it, and put `SDL3.dll` (for gamepads) and its license beside the executable of the full version. The ZIPs of GitHub Actions do not hold it.
+
 For Linux and macOS, the following script makes the same two ZIP profiles as GitHub Actions (`dist/zip/sigma-<version>-<target>.zip` and `dist/zip/sigma-<version>-<target>-forth2012.zip`). The full ZIP contains `include` and `examples`; the Forth 2012 profile ZIP contains neither. The target is the machine unless `--platform` names `linux-x86_64`, `linux-arm64`, `macos-arm64`, or all (`all`). `--variant full` or `--variant forth2012` makes one profile; `--output` changes the output directory. It needs the `zip` command.
 
     ./scripts/build-zip.sh

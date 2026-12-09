@@ -20,7 +20,7 @@ sigma emu/nes/play.fs game.nes
 
 F5でリセット、Escか窓を閉じるボタンで終わります。1人目はキーボードと1台目のゲームパッド、2人目は2台目のゲームパッドです。窓が後ろにある間は、ボタンを押していないことになります。
 
-ゲームパッドにはSDL3が要ります。Windowsでは`SDL3.dll`を`sigma.exe`と同じフォルダーに置きます（`scripts/install-gamepad-runtime.ps1 -DestinationDirectory フォルダー`で入ります）。ない時は、何も表示せずキーボードだけで動きます。`sigma tests/scripts/gamepad.fs`で、ゲームパッドが見えているかを確かめられます。
+ゲームパッドにはSDL3が要ります。0.14.0より後のWindowsの配布物（全部入り版）には入っています。0.14.0までの配布物や自分でビルドした時は、`SDL3.dll`を`sigma.exe`と同じフォルダーに置きます（`scripts/install-gamepad-runtime.ps1 -DestinationDirectory フォルダー`で入ります）。ない時は、何も表示せずキーボードだけで動きます。`sigma tests/scripts/gamepad.fs`で、ゲームパッドが見えているかを確かめられます。
 
 配置の分からないゲームパッドは、ボタン1か2（0から数えて）がA、0か3がB、8か10がSelect、9か11がStartです。
 
