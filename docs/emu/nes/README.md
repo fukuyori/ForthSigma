@@ -1,6 +1,6 @@
 # NES (an emulator written in Forth)
 
-It runs games of the NTSC NES in a window. It is written in Forth only; Sigma itself is unchanged. The CPU is the [6502](../6502/README.md). **It is not finished:** the sound is computed but not played yet, and it runs only cartridges without bank switching (mapper 0). The plan is [NES_PLAN.md](../../NES_PLAN.md) (in Japanese).
+It runs games of the NTSC NES in a window, with sound. It is written in Forth only; Sigma itself is unchanged. The CPU is the [6502](../6502/README.md). **It is not finished:** it runs only cartridges without bank switching (mapper 0). The plan is [NES_PLAN.md](../../NES_PLAN.md) (in Japanese).
 
 ## Playing
 
@@ -32,10 +32,12 @@ ALSO NES
 2 SCALE !                      \ window size, 1 to 8 times (at first 3)
 CHAR c 0 NES-KEY!              \ key c is A. Numbers: 0 A, 1 B, 2 Select, 3 Start, 4 up, 5 down, 6 left, 7 right
 8 0 FALSE NES-PAD!             \ on a gamepad of unknown layout, button 3 (bit 3) is A
+FALSE TO SOUND-ON              \ no sound (TRUE: with sound, as at first)
 S" game.nes" NES-PLAY
+SOUND-GAPS @ .                 \ how often the sound was interrupted in the last game
 ```
 
-A slow computer leaves out no time of the game. It only shows fewer pictures, at least every third.
+A slow computer leaves out no time of the game. It only shows fewer pictures, at least every third, and the sound has gaps.
 
 ## Without a window
 
@@ -64,11 +66,11 @@ PICTURE 1000 + C@ COLORS + C@ .     \ color (0-63) of dot 1000, counted from 0
 
 It computes in groups what a dot-by-dot computation would give. The picture stands still until the CPU touches a register; then it catches up to that dot. A tile of eight dots is drawn at once, and only the ends of a part are drawn dot by dot. The times of the NMI and of the sprite 0 hit are found in advance.
 
-Sound works in the same way: it goes on when the CPU touches a sound register, and at the end of a picture. Only the times at which the output changes are computed; a sample is the exact mean of the output in its time. The interrupts of the sound unit and the times at which the DMC stops the CPU are found in advance.
+Sound works in the same way: it goes on when the CPU touches a sound register, and at the end of a picture. Only the times at which the output changes are computed; a sample is the exact mean of the output in its time. The interrupts of the sound unit and the times at which the DMC stops the CPU are found in advance. `sound.fs` mixes the channels with the formulas of the NES and takes away the constant part. About 50 ms of sound wait in the stream. The clock of the sound device differs a little from that of the pictures, so the number of samples is changed by at most one in 200.
 
 ## Limits
 
-- There is no sound output, no mapper other than 0, no PAL, and no unofficial opcodes. An unofficial opcode throws `-4500`.
+- There is no mapper other than 0, no PAL, and no unofficial opcodes. An unofficial opcode throws `-4500`.
 - Small effects of the picture unit that are left out are listed at the top of `emu/nes/tests/ppu_model.py`, such as the delay of a few dots after writes to `$2001` and `$2006`, the decay of the bus value, and color emphasis.
 - The time for which the DMC stops the CPU is at the right cycle in instructions that touch I/O. In others it is added after the instruction. During a sprite DMA it is always 2 cycles.
 - Small effects of the sound unit that are left out are listed at the top of `emu/nes/tests/apu_model.py`. A triangle above 27 kHz stands still.
@@ -101,7 +103,7 @@ python3 emu/nes/tests/accuracy.py SIGMA FOLDER
 sigma emu/nes/bench/games.fs -e "600 ALL-GAMES BYE"
 ```
 
-- `run-play.fs` tests `play.fs` with a scripted clock, keyboard, window and gamepads. It opens no window.
+- `run-play.fs` tests `play.fs` with a scripted clock, keyboard, window, gamepads and sound device. It opens no window and plays nothing.
 - `compare_ppu.py` compares all dots, the bytes read and the state with a dot-by-dot model in Python, for random pictures and register accesses.
 - `compare_apu.py` uses the sound registers at random times and compares every sample, the status, the interrupts and the DMC fetches with a Python model that computes cycle by cycle.
 - `compare_rom.py` runs programs made at random, or an `.nes` file, in both and compares every picture, the sound samples, the RAM and the CPU state.

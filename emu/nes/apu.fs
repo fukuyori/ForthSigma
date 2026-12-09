@@ -11,7 +11,7 @@ ALSO M6502 ALSO NES-APU DEFINITIONS
 \ samples in proportion; after SOUND-END a sample is the exact mean of the level in its time, times 2^20.
 20 CONSTANT SHARE-BITS 1 SHARE-BITS LSHIFT CONSTANT WHOLE
 28122 CONSTANT STEP-48K  \ samples in a cycle, times 2^20: 48000 samples in a second
-VARIABLE SAMPLE-STEP STEP-48K SAMPLE-STEP ! \ change it only right after SOUND-END
+VARIABLE SAMPLE-STEP STEP-48K SAMPLE-STEP ! VARIABLE NEXT-STEP STEP-48K NEXT-STEP ! \ the second is taken by SOUND-NEXT
 2048 CONSTANT MOST-SAMPLES
 CREATE PULSE-SUM MOST-SAMPLES 2 + CELLS ALLOT CREATE OTHER-SUM MOST-SAMPLES 2 + CELLS ALLOT
 VARIABLE SOUND-BASE VARIABLE SOUND-SHARE   \ the cycle of the last SOUND-END, and the part of a sample before it
@@ -227,7 +227,7 @@ CREATE LENGTHS 10 C, 254 C, 20 C, 2 C, 40 C, 4 C, 80 C, 6 C, 160 C, 8 C, 60 C, 1
  { n sums -- } n CELLS sums + 2@ sums n 2 + CELLS ERASE sums 2! ;
 : SOUND-NEXT ( n -- )
  DUP IF DUP PULSE-SUM KEEP-REST DUP OTHER-SUM KEEP-REST THEN DROP
- A.NOW @ POSITION WHOLE 1- AND SOUND-SHARE ! A.NOW @ SOUND-BASE ! ;
+ A.NOW @ POSITION WHOLE 1- AND SOUND-SHARE ! A.NOW @ SOUND-BASE ! NEXT-STEP @ SAMPLE-STEP ! ;
 
 : APU-POWER ( -- ) \ at cycle 0, after POWER-ON of the CPU
  \ A real NES starts with the frame interrupt on. Some free programs use CLI without switching it off, and would hang;

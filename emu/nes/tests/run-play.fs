@@ -1,7 +1,7 @@
-\ The player (play.fs) with a scripted clock, keyboard, window and gamepads. Run from the repository root:
+\ The player (play.fs) with a scripted clock, keyboard, window, gamepads and sound device. Run from the repository root:
 \ sigma emu/nes/tests/run-play.fs   Exit code 1 when a check fails. No window is opened. It writes two files nes-test.* here and deletes them.
 INCLUDE emu/nes/play.fs
-ALSO EXTENSION ALSO NES-PPU ALSO M6502 ALSO NES DEFINITIONS DECIMAL
+ALSO EXTENSION ALSO NES-APU ALSO NES-PPU ALSO M6502 ALSO NES DEFINITIONS DECIMAL
 VARIABLE CHECKS VARIABLE FAILURES
 : CHECK ( actual expected c-addr u -- )
  2SWAP 2DUP = IF 2DROP 2DROP ELSE 2SWAP ." FAIL " TYPE ."  expected " . ." actual " . CR 1 FAILURES +! THEN 1 CHECKS +! ;
@@ -65,9 +65,20 @@ CREATE T-HELD 512 ALLOT CREATE T-PAD 10 CELLS ALLOT \ x y hat buttons standard? 
 : S-FOCUS? T-FOCUS @ ; : S-CLOSES T-CLOSE-AT @ DUP IF T-POLLS @ > 0= THEN T-CLOSES @ + ; : S-OPEN 1 T-OPENS +! ; : S-SHUT 1 T-SHUTS +! ; : S-PADS T-PADS @ ;
 ' S-NOW IS HOST-NOW ' S-WAIT IS HOST-WAIT ' S-KEY IS HOST-KEY ' S-HELD? IS HOST-HELD? ' S-FOCUS? IS HOST-FOCUS? ' S-CLOSES IS HOST-CLOSES
 ' S-OPEN IS HOST-OPEN ' S-SHOW IS HOST-SHOW ' S-SHUT IS HOST-CLOSE ' S-PADS IS HOST-PADS ' S-PAD IS HOST-PAD
+\ The sound device takes T-RATE samples in a second of the scripted clock, in blocks of 480.
+VARIABLE D-OPEN VARIABLE D-OPENS VARIABLE D-IN VARIABLE D-OUT VARIABLE D-US VARIABLE D-FULL VARIABLE D-LOW VARIABLE D-HIGH VARIABLE D-ERROR VARIABLE T-RATE VARIABLE D-PEAK
+: D-RUN ( -- ) T-US @ D-US @ - T-RATE @ 1000000 */ 480 / 480 * D-IN @ MIN D-OUT @ MAX D-OUT ! ;
+: S-SOUND-OPEN ( -- ) D-ERROR @ THROW D-OPEN @ IF -528 THROW THEN TRUE D-OPEN ! 1 D-OPENS +! 0 D-IN ! 0 D-OUT ! T-US @ D-US ! 99999 D-LOW ! 0 D-HIGH ! 0 D-PEAK ! ;
+VARIABLE D-STUCK \ closing fails so many times
+: S-SOUND-CLOSE ( -- ) D-STUCK @ IF -1 D-STUCK +! -528 THROW THEN FALSE D-OPEN ! ;
+: S-SOUND-QUEUED ( -- n ) D-RUN D-IN @ D-OUT @ - D-IN @ D-OUT @ = IF T-US @ D-IN @ 1000000 T-RATE @ */ - D-US ! THEN ; \ an empty device starts anew
+: S-SOUND-WRITE ( c-addr n -- written )
+ 8192 S-SOUND-QUEUED - MIN TUCK 0 ?DO DUP I 2* + W@ W>S ABS D-PEAK @ MAX D-PEAK ! LOOP DROP DUP D-IN +!
+ D-IN @ D-OUT @ - DUP D-LOW @ MIN D-LOW ! D-HIGH @ MAX D-HIGH ! ;
+' S-SOUND-OPEN IS HOST-SOUND-OPEN ' S-SOUND-CLOSE IS HOST-SOUND-CLOSE ' S-SOUND-QUEUED IS HOST-SOUND-QUEUED ' S-SOUND-WRITE IS HOST-SOUND-WRITE
 : SCRIPT ( pictures -- ) \ stops after so many
  1+ T-END ! 5000000000 T-US ! 1000 T-STEP ! 0 T-POLLS ! 0 T-KEY-AT ! 7 T-CLOSES ! 0 T-OPENS ! 0 T-SHUTS ! 0 T-SHOWS ! TRUE T-FOCUS !
- 0 T-PADS ! 0 T-ERROR ! 0 T-JUMP-AT ! 0 T-CLOSE-AT ! FALSE T-GIVEN ! T-HELD 512 ERASE T-PAD 10 CELLS ERASE AXES-SEEN 16 ERASE GAME-ON ;
+ 0 T-PADS ! 0 T-ERROR ! 0 T-JUMP-AT ! 0 T-CLOSE-AT ! FALSE T-GIVEN ! 48000 T-RATE ! 0 D-ERROR ! 0 D-OPENS ! T-HELD 512 ERASE T-PAD 10 CELLS ERASE AXES-SEEN 16 ERASE GAME-ON ;
 : BOTH ( -- player1 player2 ) BUTTONS-READ BUTTONS @ BUTTONS CELL+ @ ;
 
 : TEST-KEYS ( -- )
@@ -118,7 +129,27 @@ CREATE T-HELD 512 ALLOT CREATE T-PAD 10 CELLS ALLOT \ x y hat buttons standard? 
  60 SCRIPT RESET-KEY T-KEY ! 30 T-KEY-AT ! NES-RUN RAM $21 + C@ 2 S" F5 starts again" CHECK RAM $20 + C@ 61 S" F5 keeps the memory" CHECK \ one more: the vblank flag is still set when the game allows the NMI again
 
  NES-RESET P.CTRL @ 0 S" reset $2000" CHECK PC@ $8000 S" reset PC" CHECK RUN-PICTURE RAM $20 + C@ 10 0 DO RUN-PICTURE LOOP RAM $20 + C@ SWAP - 10 S" NMI after reset" CHECK ;
-TEST-CARTRIDGE TEST-FILES TEST-KEYS TEST-PADS TEST-CLOCK TEST-RUN TEST-SLOW 10000000 S" clock set forward" TEST-JUMP -10000000 S" clock set back" TEST-JUMP TEST-END TEST-RESET
+: TEST-MIX ( -- ) \ FULL times the formulas of the wiki
+ 15 WHOLE * PULSE-MIX 4182 S" one pulse" CHECK 30 WHOLE * PULSE-MIX 7237 S" both pulses" CHECK 0 PULSE-MIX 0 S" no pulse" CHECK
+ 15 TRIANGLE-WEIGHT * 15 NOISE-WEIGHT * + 127 DMC-WEIGHT * + WHOLE * OTHER-MIX 20762 S" all others" CHECK
+ FALSE STILL? ! 5000 NO-STILL 0 S" no click at the start" CHECK 6000 NO-STILL 1000 S" a step" CHECK 206 0 DO 6000 NO-STILL DROP LOOP 6000 NO-STILL 368 4 S" it fades" NEAR
+ 20000 0 DO 6000 NO-STILL DROP LOOP 6000 NO-STILL 0 S" to nothing" CHECK ;
+: LOUD ( -- ) 1 21 CYCLES @ APU-WRITE $BF 0 CYCLES @ APU-WRITE 253 2 CYCLES @ APU-WRITE 0 3 CYCLES @ APU-WRITE ; \ pulse 1, full volume, 440 Hz
+: DEVICE { rate -- } 6000 SCRIPT rate T-RATE ! LOUD NES-RUN SOUND-GAPS @ 0 S" no gap" CHECK SOUND-LOST @ 0 S" nothing lost" CHECK D-LOW @ 1200 > TRUE S" never near empty" CHECK D-HIGH @ 4000 < TRUE S" never too much" CHECK ;
+: TEST-SOUND ( -- )
+ 60 SCRIPT LOUD NES-RUN D-OPENS @ 1 S" sound opened" CHECK D-OPEN @ FALSE S" sound closed" CHECK D-IN @ 60 48000 16639 1000000 */ * 2400 799 - + 60 S" samples of a second" NEAR
+ D-PEAK @ 2000 4300 WITHIN TRUE S" loudness" CHECK
+ 60 SCRIPT NES-RUN D-PEAK @ 0 S" silence" CHECK
+ 48000 DEVICE 48100 DEVICE 47900 DEVICE
+ 600 SCRIPT 24000 T-RATE ! NES-RUN SOUND-LOST @ 0> TRUE S" lost samples are counted" CHECK D-IN @ D-OUT @ - 8193 < TRUE S" the stream is full" CHECK
+ NEXT-STEP @ STEP-48K DUP 200 / - S" at most one in 200" CHECK
+ 60 SCRIPT 900000 T-JUMP ! 30 T-JUMP-AT ! NES-RUN SOUND-GAPS @ 1 S" one gap after a break" CHECK D-HIGH @ 4000 < TRUE S" a break leaves no delay" CHECK
+ 60 SCRIPT FALSE TO SOUND-ON NES-RUN D-OPENS @ 0 S" silent game" CHECK PICTURES-RUN @ 60 S" silent game runs" CHECK TRUE TO SOUND-ON
+ 60 SCRIPT -77 T-ERROR ! ['] NES-RUN CATCH -77 S" error with sound" CHECK D-OPEN @ FALSE S" sound closed after an error" CHECK
+ 60 SCRIPT -524 D-ERROR ! ['] NES-RUN CATCH -524 S" sound does not open" CHECK T-SHUTS @ 1 S" the window closes then" CHECK
+ 60 SCRIPT 1 D-STUCK ! ['] NES-RUN CATCH -528 S" sound does not close" CHECK T-SHUTS @ 1 S" the window closes all the same" CHECK
+ 60 SCRIPT ['] NES-RUN CATCH 0 S" the next game closes it" CHECK D-OPENS @ 1 S" and opens its own" CHECK D-OPEN @ FALSE S" closed at last" CHECK ;
+TEST-CARTRIDGE TEST-FILES TEST-MIX TEST-SOUND TEST-KEYS TEST-PADS TEST-CLOCK TEST-RUN TEST-SLOW 10000000 S" clock set forward" TEST-JUMP -10000000 S" clock set back" TEST-JUMP TEST-END TEST-RESET
 DEPTH 0 S" stack" CHECK
 CHECKS @ . .( checks, ) FAILURES @ . .( failures) CR
 :NONAME FAILURES @ IF QUIT THEN ; EXECUTE
