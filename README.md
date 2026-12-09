@@ -198,29 +198,29 @@ The sizes are those of version 0.15.0 built with `-Doptimize=fast -Dcpu=baseline
 
 ### Speed
 
-CPU time of 18 small kernels in milliseconds, 100 million iterations each (`scripts/benchmark-runtime.py`), median of seven runs of version 0.15.0 (measured 2026-12-09). Sigma on Windows and on Linux under WSL2 and Gforth 1.0.2 under WSL2 were measured on the same Ryzen 7 7700, and Sigma on macOS on an Apple M5. The last two columns are the time of Sigma on Windows and under WSL2 divided by that of Gforth under WSL2; Gforth is the faster one.
+CPU time of 18 small kernels in milliseconds, 100 million iterations each (`scripts/benchmark-runtime.py`), median of seven runs of version 0.15.0 (measured 2026-12-09). Sigma on Windows and on Linux under WSL2 and Gforth 1.0.2 under WSL2 were measured on the same Ryzen 7 7700, and Sigma on macOS on an Apple M5. The last column is the time of Sigma under WSL2 divided by that of Gforth under WSL2; Gforth is the faster one.
 
-| Kernel | Windows (Ryzen 7 7700) | Linux (WSL2, Ryzen 7 7700) | macOS (M5) | Gforth (WSL2, Ryzen 7 7700) | Sigma (Windows) / Gforth (WSL2) | Sigma (WSL2) / Gforth (WSL2) |
-|---|---:|---:|---:|---:|---:|---:|
-| Integer arithmetic | 516 | 352 | 288 | 232 | 2.2 | 1.5 |
-| Stack operations | 828 | 882 | 767 | 357 | 2.3 | 2.5 |
-| Nested calls | 1,359 | 1,308 | 917 | 755 | 1.8 | 1.7 |
-| Constants and variables | 453 | 410 | 302 | 177 | 2.6 | 2.3 |
-| `LOOP` | 328 | 275 | 227 | 199 | 1.6 | 1.4 |
-| `+LOOP` | 219 | 178 | 138 | 130 | 1.7 | 1.4 |
-| Shifts and bit operations | 500 | 432 | 346 | 347 | 1.4 | 1.2 |
-| Floating point | 469 | 468 | 266 | 466 | 1.0 | 1.0 |
-| Empty loop | 125 | 120 | 163 | 116 | 1.1 | 1.0 |
-| `EXECUTE` | 844 | 923 | 517 | 232 | 3.6 | 4.0 |
-| Reading a `VALUE` | 281 | 230 | 176 | 182 | 1.5 | 1.3 |
-| `TO` | 391 | 355 | 301 | 178 | 2.2 | 2.0 |
-| `+TO` | 375 | 338 | 281 | 175 | 2.1 | 1.9 |
-| Locals | 1,641 | 1,486 | 1,087 | 422 | 3.9 | 3.5 |
-| Locals without initial values | 1,812 | 1,757 | 1,278 | 580 | 3.1 | 3.0 |
-| Repeated `@` and `!` | 703 | 623 | 511 | 348 | 2.0 | 1.8 |
-| `CONSTANT` | 406 | 350 | 259 | 135 | 3.0 | 2.6 |
-| Emulator-like work | 6,594 | 5,453 | 4,018 | 3,345 | 2.0 | 1.6 |
-| **Geometric mean** | | | | | 2.0 | 1.8 |
+| Kernel | Windows (Ryzen 7 7700) | WSL2 (Ryzen 7 7700) | macOS (M5) | Gforth (WSL2, Ryzen 7 7700) | Sigma (WSL2) / Gforth (WSL2) |
+|---|---:|---:|---:|---:|---:|
+| Integer arithmetic | 516 | 352 | 288 | 232 | 1.5 |
+| Stack operations | 828 | 882 | 767 | 357 | 2.5 |
+| Nested calls | 1,359 | 1,308 | 917 | 755 | 1.7 |
+| Constants and variables | 453 | 410 | 302 | 177 | 2.3 |
+| `LOOP` | 328 | 275 | 227 | 199 | 1.4 |
+| `+LOOP` | 219 | 178 | 138 | 130 | 1.4 |
+| Shifts and bit operations | 500 | 432 | 346 | 347 | 1.2 |
+| Floating point | 469 | 468 | 266 | 466 | 1.0 |
+| Empty loop | 125 | 120 | 163 | 116 | 1.0 |
+| `EXECUTE` | 844 | 923 | 517 | 232 | 4.0 |
+| Reading a `VALUE` | 281 | 230 | 176 | 182 | 1.3 |
+| `TO` | 391 | 355 | 301 | 178 | 2.0 |
+| `+TO` | 375 | 338 | 281 | 175 | 1.9 |
+| Locals | 1,641 | 1,486 | 1,087 | 422 | 3.5 |
+| Locals without initial values | 1,812 | 1,757 | 1,278 | 580 | 3.0 |
+| Repeated `@` and `!` | 703 | 623 | 511 | 348 | 1.8 |
+| `CONSTANT` | 406 | 350 | 259 | 135 | 2.6 |
+| Emulator-like work | 6,594 | 5,453 | 4,018 | 3,345 | 1.6 |
+| **Geometric mean** | | | | | 1.8 |
 
 Sigma itself has not changed since 0.14.0, and on Windows, WSL2, and macOS each kernel took the same time as with 0.14.0 within the spread of the runs (the geometric means differ by at most 1.1%). 0.14.0 was 2.1 times (Windows) and 1.8 times (WSL2) as fast as 0.13.0. On another computer (Core i7-8700K, Linux) Sigma takes 2.5 times as long as Gforth on average. There the emulator-like work took 11% less time than with 0.14.0, although the two programs differ only in the version and the text of the notices; on that computer the place of the code alone can change times by 20 to 30%. These are small diagnostic kernels, not whole programs; Windows counts CPU time in steps of about 16 ms.
 
