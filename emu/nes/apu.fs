@@ -101,7 +101,10 @@ VARIABLE D.START                     \ no fetch before this cycle after a start,
 VARIABLE D.IRQ                       \ the cycle from which its interrupt is active, or NEVER
 VARIABLE DMC-WAIT                    \ cycles that the CPU still has to wait
 VARIABLE DMA-FROM VARIABLE DMA-TO    \ the last sprite DMA: a fetch inside it costs less
-: FETCH-WAIT ( cycle -- cycles ) DUP DMA-FROM @ DMA-TO @ WITHIN IF DROP 2 ELSE 1 AND 3 + THEN ;
+: FETCH-WAIT ( cycle -- cycles ) \ by the results of blargg's sprdma_and_dmc_dma tests
+ DUP DMA-FROM @ 1- = IF DROP 2 EXIT THEN                         \ in the cycle of the write to $4014
+ DUP DMA-FROM @ DMA-TO @ WITHIN IF DMA-TO @ - DUP -3 = IF DROP 1 EXIT THEN -1 = IF 3 ELSE 2 THEN EXIT THEN
+ DUP DMA-TO @ 3 + = IF 1 AND 2 + EXIT THEN 1 AND 3 + ;          \ one less three cycles after the end
 : DMC-FETCH ( cycle -- )
  D.LEFT @ 0= D.BUFFER @ 0< 0= OR IF DROP EXIT THEN
  D.AT @ DUP READ-ENTRY + C@ D.BUFFER ! D.AT @ 1+ DUP 65535 > IF DROP $8000 THEN D.AT !

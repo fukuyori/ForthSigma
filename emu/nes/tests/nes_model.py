@@ -150,13 +150,19 @@ class NES:
         self.s.run(cycle); self.p.run(max(self.p.time, 3 * cycle + 1)); return self.cart.irq(cycle) or next((line for t, line in reversed(self.s.irq_log) if t <= cycle), False)
 
     def sound_waits(self):
-        """The CPU waits for bytes that the DMC has read: 4 cycles, 3 from a get cycle, 2 inside a sprite DMA; here after the instruction."""
+        """The CPU waits for bytes that the DMC has read: 4 cycles, 3 from a get cycle, about 2 inside a sprite DMA (cost); here after the instruction."""
         self.s.run(self.now)
         while self.waited < len(self.s.fetches):
             for f in self.s.fetches[self.waited:]: self.now += self.cost(f)
             self.s.run(self.now)
 
-    def cost(self, f): self.waited += 1; return 2 if self.dma[0] <= f < self.dma[1] else 3 + f % 2
+    def cost(self, f):
+        """By the results of blargg's sprdma_and_dmc_dma tests: 2 in the cycle of the write to $4014 and inside a sprite DMA,
+        except 1 three cycles before its end and 3 one cycle before; one less than usual three cycles after its end."""
+        self.waited += 1; start, end = self.dma
+        if f == start - 1: return 2
+        if start <= f < end: return 1 if f == end - 3 else 3 if f == end - 1 else 2
+        return 3 + f % 2 - (f == end + 3)
 
     def hold(self, c, last, write, at=None):
         """Before an access to I/O in cycle c: the wait for the DMC comes first if its byte is due in an earlier cycle or in this read cycle.
