@@ -32,6 +32,7 @@ $400000 CONSTANT GAME-LIMIT \ bytes of one game in a ZIP file
 
 \ ---- The host. The tests replace these words by a scripted clock, keyboard and window.
 DEFER HOST-NOW ( -- us ) DEFER HOST-WAIT ( ms -- ) DEFER HOST-KEY ( -- key | -1 ) DEFER HOST-HELD? ( key -- flag )
+DEFER HOST-SHIFT? ( -- flag ) \ the right Shift key alone
 DEFER HOST-FOCUS? ( -- flag ) DEFER HOST-CLOSES ( -- n )
 DEFER HOST-OPEN ( -- ) DEFER HOST-SHOW ( -- ) DEFER HOST-CLOSE ( -- )
 DEFER HOST-PADS ( -- n ) \ reads the gamepads: how many
@@ -53,8 +54,9 @@ VARIABLE PADS-GONE \ no way to read gamepads here: do not try again
 : REAL-PADS ( -- n ) PADS-GONE @ IF 0 EXIT THEN GAMEPAD-POLL DUP 0< IF DROP 0 TRUE PADS-GONE ! THEN ;
 : REAL-PAD { n -- x y hat buttons standard? }
  0 n GAMEPAD-AXIS 1 n GAMEPAD-AXIS 0 n GAMEPAD-HAT n GAMEPAD-BUTTONS n GAMEPAD-MAPPED? ;
+: REAL-SHIFT? ( -- flag ) SC-RSHIFT SCAN-HELD? ; \ false where only characters can be read, as in a terminal
 : HOST-REAL ( -- )
- ['] REAL-NOW IS HOST-NOW ['] MS IS HOST-WAIT ['] INKEY IS HOST-KEY ['] KEY-HELD? IS HOST-HELD?
+ ['] REAL-NOW IS HOST-NOW ['] MS IS HOST-WAIT ['] INKEY IS HOST-KEY ['] KEY-HELD? IS HOST-HELD? ['] REAL-SHIFT? IS HOST-SHIFT?
  ['] REAL-FOCUS? IS HOST-FOCUS? ['] WINDOW-CLOSES IS HOST-CLOSES
  ['] REAL-OPEN IS HOST-OPEN ['] REAL-SHOW IS HOST-SHOW ['] REAL-CLOSE IS HOST-CLOSE
  ['] REAL-PADS IS HOST-PADS ['] REAL-PAD IS HOST-PAD
@@ -75,7 +77,7 @@ KEY-DEFAULTS
 : HELD? ( key -- flag ) \ a letter counts with and without Shift
  DUP HOST-HELD? IF DROP TRUE EXIT THEN
  DUP 32 OR [CHAR] a [CHAR] z 1+ WITHIN OVER 128 < AND IF 32 XOR HOST-HELD? ELSE DROP FALSE THEN ;
-: KEY-BUTTONS ( -- mask ) 0 8 0 DO KEYS I CELLS + @ HELD? IF 1 I LSHIFT OR THEN LOOP ;
+: KEY-BUTTONS ( -- mask ) HOST-SHIFT? 4 AND 8 0 DO KEYS I CELLS + @ HELD? IF 1 I LSHIFT OR THEN LOOP ;
 
 \ Gamepad buttons that count as A, B, Select and Start: bit masks, first for pads of unknown layout, then for the standard one.
 \ Standard: A is the lower or right button, B the left or upper one. Unknown pads differ; NES-PAD! changes the choice.
@@ -134,7 +136,7 @@ VARIABLE PICTURES-RUN VARIABLE PICTURES-SHOWN VARIABLE TIMES-LATE VARIABLE CLOCK
  BAD-OPCODE OF ." the game used an unofficial instruction $" R.PC @ READ BASE @ HEX SWAP 0 <# # # #> TYPE ."  at $" PC@ 0 <# # # # # #> TYPE BASE ! ENDOF
  DUP -1024 -511 WITHIN IF ." cannot read the file, " THEN DUP ." error " . ENDCASE ;
 : USAGE ( -- ) ." Usage: sigma emu/nes/play.fs game.nes (or a .zip with one game)" CR
- ." Keys: arrows, X = A, Z = B, Enter = Start, Tab = Select, F5 = reset, Esc = quit" CR ;
+ ." Keys: arrows, X = A, Z = B, Enter = Start, right Shift or Tab = Select, F5 = reset, Esc = quit" CR ;
 : PLAY-ARGUMENT ( -- )
  NEXT-ARG DUP 0= IF 2DROP USAGE QUIT THEN OVER C@ [CHAR] - = NEXT-ARG NIP OR IF 2DROP USAGE QUIT THEN
  2DUP 2>R ['] NES-PLAY CATCH ?DUP IF NIP NIP ." NES: " 2R> TYPE ." : " ERROR-TEXT CR QUIT THEN 2R> 2DROP ;

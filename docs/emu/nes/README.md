@@ -15,7 +15,7 @@ sigma emu/nes/play.fs game.nes
 | Cross | Arrows | Cross, left stick |
 | A | X | Lower or right button |
 | B | Z | Left or upper button |
-| Select | Tab | Back |
+| Select | Right Shift or Tab | Back |
 | Start | Enter | Start |
 
 F5 is the reset button. Esc or the close button of the window ends the game. Player 1 has the keyboard and the first gamepad, player 2 the second gamepad. While the window is not in front, no button counts as pressed.
@@ -30,7 +30,7 @@ From Forth you can change the settings.
 INCLUDE emu/nes/play.fs
 ALSO NES
 2 SCALE !                      \ window size, 1 to 8 times (at first 3)
-CHAR c 0 NES-KEY!              \ key c is A. Numbers: 0 A, 1 B, 2 Select, 3 Start, 4 up, 5 down, 6 left, 7 right
+CHAR c 0 NES-KEY!              \ key c is A. Numbers: 0 A, 1 B, 2 Select (right Shift always works too), 3 Start, 4 up, 5 down, 6 left, 7 right
 8 0 FALSE NES-PAD!             \ on a gamepad of unknown layout, button 3 (bit 3) is A
 FALSE TO SOUND-ON              \ no sound (TRUE: with sound, as at first)
 S" game.nes" NES-PLAY

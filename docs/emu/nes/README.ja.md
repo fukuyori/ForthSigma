@@ -15,7 +15,7 @@ sigma emu/nes/play.fs game.nes
 | 十字 | 矢印 | 十字、左スティック |
 | A | X | 下か右のボタン |
 | B | Z | 左か上のボタン |
-| Select | Tab | Back |
+| Select | 右Shift か Tab | Back |
 | Start | Enter | Start |
 
 F5でリセット、Escか窓を閉じるボタンで終わります。1人目はキーボードと1台目のゲームパッド、2人目は2台目のゲームパッドです。窓が後ろにある間は、ボタンを押していないことになります。
@@ -30,7 +30,7 @@ Forthから使う時は、設定を変えられます。
 INCLUDE emu/nes/play.fs
 ALSO NES
 2 SCALE !                      \ 窓の大きさ（1〜8倍、初めは3）
-CHAR c 0 NES-KEY!              \ キーcをAにする。番号は0 A、1 B、2 Select、3 Start、4 上、5 下、6 左、7 右
+CHAR c 0 NES-KEY!              \ キーcをAにする。番号は0 A、1 B、2 Select（右Shiftはいつも使える）、3 Start、4 上、5 下、6 左、7 右
 8 0 FALSE NES-PAD!             \ 配置の分からないゲームパッドのボタン3（ビット3）をAにする
 FALSE TO SOUND-ON              \ 音を出さない（初めはTRUEで、出す）
 S" game.nes" NES-PLAY
