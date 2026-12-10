@@ -139,16 +139,16 @@ So it differs from Fuse where Fuse's own comments say CHECKME: L is the last byt
 
 ## Speed
 
-2026-12-10, i7-8700K (Linux), `zig build -Doptimize=ReleaseFast -Dcpu=native`: the time of one picture for the CPU, the wait states, the picture and the sound together, over 600 pictures (12 seconds of a 48K), median of five runs (`bench/games.fs`). In brackets: the share of the 19.97 ms that a picture lasts. Showing a picture in a window takes 0.1 ms more (an Xvfb screen, `bench/window.fs`); no picture took longer than its time, but the first, while the window opened.
+2026-12-10, `zig build -Doptimize=ReleaseFast -Dcpu=native` (zig 0.17): the time of one picture for the CPU, the wait states, the picture and the sound together, over 600 pictures (12 seconds of a 48K), median of five runs (`bench/games.fs`). In brackets: the share of the 19.97 ms that a picture lasts. Showing a picture in a window takes more (`bench/window.fs`): 0.1 ms on the i7 (an Xvfb screen), 0.04 ms on the Ryzen, 0.3 to 0.6 ms on the M5. On every machine no picture took longer than its time, but one among the first twelve, while the window opened.
 
-| Program | i7-8700K (Linux) |
-|---|---:|
-| The BASIC prompt (`basic`) | 3.1 ms (15%) |
-| Computing in memory without wait states (`plain`) | 2.7 ms (14%) |
-| Copying to the screen again and again (`screen`) | 3.6 ms (18%) |
-| A tone on the beeper (`beep`) | 2.9 ms (15%) |
-| The border changed every 30 T-states (`stripes`) | 4.4 ms (22%) |
-| Reading the floating bus (`bus`) | 3.0 ms (15%) |
+| Program | i7-8700K (Linux) | Ryzen 7 7700 (Windows 11) | Apple M5 (macOS 27) |
+|---|---:|---:|---:|
+| The BASIC prompt (`basic`) | 3.1 ms (15%) | 2.0 ms (10%) | 1.3 ms (7%) |
+| Computing in memory without wait states (`plain`) | 2.7 ms (14%) | 1.9 ms (9%) | 1.3 ms (6%) |
+| Copying to the screen again and again (`screen`) | 3.6 ms (18%) | 2.4 ms (12%) | 1.6 ms (8%) |
+| A tone on the beeper (`beep`) | 2.9 ms (15%) | 2.0 ms (10%) | 1.3 ms (7%) |
+| The border changed every 30 T-states (`stripes`) | 4.4 ms (22%) | 2.8 ms (14%) | 2.0 ms (10%) |
+| Reading the floating bus (`bus`) | 3.0 ms (15%) | 2.0 ms (10%) | 1.3 ms (6%) |
 
 ```sh
 sigma emu/zx/bench/games.fs -e "600 ALL-GAMES BYE"
