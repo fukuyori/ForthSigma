@@ -2,7 +2,7 @@
 
 The ZX Spectrum 48K: the [Z80](../z80/README.md) and the ULA, with the picture, the border, the keyboard, the beeper, the wait states of the shared memory ("contention") and the floating bus. It is written in Forth only; Sigma itself is unchanged. The plan is [ZX_SPECTRUM_EMULATOR_PLAN.md](../../ZX_SPECTRUM_EMULATOR_PLAN.md) (in Japanese).
 
-This is stage 2 of the plan: the machine. Loading snapshots and tapes (stage 3) and the window with keys and sound (stage 4) come later.
+These are stages 2 and 3 of the plan: the machine, and loading snapshots and tapes. The window with keys and sound (stage 4) comes later.
 
 The times are those of Fuse for its 48K machine (Issue 3).
 
@@ -35,6 +35,7 @@ POWER                          \ the ROM of emu/zx, the RAM cleared
 | `KEY-ROWS` | 8 bytes, one for each half-row of keys (address line A8 to A15); bit 0 is the outer key; 0 when pressed |
 | `BORDER` `ULA-BYTE` | The border colour 0-7; the last byte written to the ULA |
 | `FRAMES` | Pictures since `POWER` |
+| `EAR ( -- 64\|0 )` | A deferred word for the EAR input: 64 flips bit 6 of port $FE, as a tape signal does in Fuse. By default 0 |
 | `ODD-PORT ( port -- byte )` | A deferred word for the odd ports; by default the floating bus. Stage 4 puts the Kempston joystick there |
 | `RAM` `CYCLES` `FRAME-BASE` | Memory; T-states in this picture; T-states of the pictures before it |
 
@@ -50,10 +51,45 @@ The memory is the page table of the 6502 (`emu/6502/bus.fs`): the ROM at $0000-$
 - **Drawing**: the picture shows 32 dots of border at the sides and 24 lines above and below, as Fuse does. Each group of 8 dots in a line shows the memory and the border colour as they are before T-state 8,948 + 224 × line + 4 × group (lines and groups counted from 0 at the top left of the border). So a program can change the border in the middle of a line, or the attributes between the lines of a character. Flashing colours swap every 16 pictures. The groups are drawn late, just before something they show changes, or at the end of the picture.
 - **Beeper**: bit 4 of the ULA, through the model of [include/zx-spectrum-audio.fs](../../../include/zx-spectrum-audio.fs). Sample n shows the beeper as the writes before T-state n × 3,500,000 / 48,000 (counted from `POWER`) left it. The samples of a picture end at its last T-state, even when its last instruction writes to the ULA later.
 
+## Loading
+
+```forth
+INCLUDE emu/zx/load.fs         \ loads zx.fs too
+ALSO Z80 ALSO SPECTRUM
+S" game.z80" LOAD-FILE         \ .sna, .z80, .tap or .tzx
+```
+
+A snapshot starts the machine in the state that it holds. A tape goes in after `POWER`, and LOAD "" must still be typed (J, then SYMBOL SHIFT with P twice, then ENTER); stage 4 will do that. The files are read as Fuse 1.6.0 and its library libspectrum 1.5.0 read them.
+
+| Word | Action |
+|---|---|
+| `LOAD-FILE ( c-addr u -- )` | By the extension, in capitals or not: `.sna`, `.z80`, `.tap`, `.tzx` (a tape after `POWER`); error -4595 for any other |
+| `SNA-LOAD` `Z80-LOAD ( c-addr u -- )` | A snapshot |
+| `TAPE-INSERT ( c-addr u -- )` | A tape: a `.tzx` by its signature `ZXTape!`, any other file as a `.tap` |
+| `TAPE-REWIND` `TAPE-EJECT` | Back to the first block; the tape out |
+| `BLOCKS#` `BLOCK#` | The blocks on the tape; the next one to load |
+| `TRAPS` | TRUE (the default): the ROM gets the blocks at once. FALSE: the ROM reads the EAR input |
+
+**Snapshots.** The file is checked before anything of the machine changes; a file that is not a 48K snapshot, or is cut short or broken, gives error -4593 and leaves the machine as it was.
+
+- `.sna`: 49,179 bytes. The PC is popped from the stack; SP must be $4000-$FFFE. The machine starts at T-state 0 of a picture, as in Fuse.
+- `.z80`: versions 1, 2 and 3, packed or not. Version 1 ends in 00 ED ED 00. The machine may be a 48K, also with Interface 1, SamRam or (version 3) M.G.T., and the 16K of Spectaculator's files; any other is refused. Pages 8, 4 and 5 go to $4000, $8000 and $C000 and must all be there; other pages are read and left, and so are the `.slt` data after the pages. Version 3 sets the T-state in the picture from its counter, as libspectrum does (0 when the counter is out of range); versions 1 and 2 start at 0. Byte 12 of 255 is read as 1, as the description of the format asks (libspectrum does not). The Issue 2 flag and the joystick are not used.
+
+**Tapes.** A `.tap` is the blocks, each after its length. A `.tzx` (major version 1) gives its standard speed blocks (ID $10). Its blocks of text, pauses and groups are skipped ($20, $21, $22, $2A, $2B, $30, $31, $32, $33, $35, $5A). Any other block (turbo speed, tones, pulses, pure data, direct recording, CSW, generalized data, loops, jumps) gives error -4594: they are for loaders of their own, which the plan leaves out. A tape cut short, more than 1,024 blocks, or another major version also give -4594.
+
+**How the ROM gets a block.** The ROM's LD-BYTES ($0556) reaches RET NZ at $056B with the flag byte in A', load or verify in the carry of F', the length in DE and the address in IX. With `TRAPS` on and a block left, the block is loaded or verified there at once, and the CPU goes on at the RET at $05E2, as in Fuse. No T-states pass, and writes to the ROM are ignored. The blocks are taken in order; after the last one the ROM waits for a signal, as a real machine with no tape does (SPACE stops it), until `TAPE-REWIND`.
+
+The registers are left as the ROM leaves them after reading the same block from a standard tape (`tests/tape.fs` compares the two), but for two things:
+
+- C follows the level of the signal in the ROM; here it is 1, as Fuse takes it.
+- With DE of $FF00 or more, the ROM takes the flag byte as data; here it does not.
+
+So it differs from Fuse where Fuse's own comments say CHECKME: L is the last byte read, the parity byte; after a wrong flag byte, DE and IX stay and A, F, C and AF' are as the ROM leaves them (Fuse adds the expected flag byte to IX); after verifying, AF' is $0044 and not $0145; an empty block leaves A 0, F $50, B 0 and H 0, and AF' as it was (Fuse sets F' to 1). Fuse also plays a block whose length is not DE + 2 as a signal; here the trap takes it too, with the result of the ROM.
+
 ## Limits
 
 - No "snow": when I is $40-$7F, the ULA does not read the wrong bytes.
-- The MIC output (bit 3) and the EAR input from a tape are not used. Tapes are loaded through the ROM in stage 3.
+- The MIC output (bit 3) is not used. Tapes are not played as a signal on the EAR input (only `tests/tape.fs` does that); the ROM gets their blocks at once.
 - Only the Issue 3 board.
 - After HALT, the CPU fetches from the byte after HALT; Fuse fetches from HALT itself. The wait states differ only when the HALT is the last byte before $4000 or $8000.
 - `zx.fs` loads the sound model as `include/zx-spectrum-audio.fs`, from the repository root.
@@ -68,8 +104,17 @@ The memory is the page table of the 6502 (`emu/6502/bus.fs`): the ROM at $0000-$
 sigma emu/zx/tests/run.fs                                 # the ROM, the keys, the times worked out by hand
 python3 emu/zx/tests/test_model.py FOLDER                 # the instructions of the model against public data
 python3 emu/zx/tests/compare_zx.py SIGMA [programs] [seed] [pictures]
+sigma emu/zx/tests/tape.fs                                # the tape trap against the ROM reading the signal
+python3 emu/zx/tests/snapshots.py SIGMA [count] [seed]     # snapshots written at random
+python3 emu/zx/tests/loading.py SIGMA                      # LOAD "" typed on the ROM
 ```
 
 - `run.fs`: 36 checks: the wait states and the floating bus at chosen T-states, the keyboard, the ROM (white border, the copyright line, the pictures counted in FRAMES, A in keyword mode gives NEW) the number of samples, a write to the ULA past the end of a picture, and no wait states past the end of the table of waits.
 - `zx_model.py` is a model written apart from the Forth: a Z80 with only the instructions of the test programs, which works out everything T-state by T-state and makes the picture at the end from the list of writes. `test_model.py` checks its 268 instructions against the data of [SingleStepTests/z80](https://github.com/SingleStepTests/z80) (MIT License, commit `ebe1875`, not in this repository; FOLDER holds the files of `v1`): all 268,000 cases agree in registers, memory and the address on the bus in every T-state.
 - `compare_zx.py` makes programs at random. They write the screen and the border, beep, read the keyboard and the floating bus through all kinds of ports, copy blocks, wait in loops and in HALT, and use the stack, in memory with and without wait states, with interrupts in IM 1 and IM 2 and I at $3C or $7E. After every picture it compares all dots, the samples, every value that IN read, the registers and the T-state, and at the end the RAM. 400 programs of 6 pictures and 48 programs of 40 pictures agree. 15 errors put into `zx.fs` on purpose (the wait pattern, the floating bus, the drawing times, the port timing, the EAR bit, flashing, the sound times, the keyboard rows, the attributes) were all found. A codex review found two errors that the comparison could not show (samples of the next picture made too early; reads past the table of waits); both are fixed and checked in `run.fs`.
+
+- `tape.fs`: 74 blocks, each played once as the pulses of a standard tape on the EAR input (pilot of 2,168 T-states, 8,063 pulses before a header and 3,223 before data; sync of 667 and 735; bits of 855 and 1,710) for the ROM's own LD-BYTES to read, and once given to the trap. All registers but R, and the RAM but the system variables and the stack, must be the same. The blocks: header and data, into the screen, a wrong flag, a wrong byte, a wrong parity, DE shorter and longer than the block, DE 0, only the flag, an empty block, IX running past $FFFF, verifying right and wrong, and 60 at random. All agree. It takes about 40 seconds.
+- `snapshots.py` writes snapshots at random, from the format as libspectrum reads it: `.sna`; `.z80` of version 1 packed, not packed and with byte 12 of 255; versions 2 and 3 with the pages in any order, packed or not, with a page that a 48K has not, with `.slt` data, and with T-state counters in and out of range. Then broken files: cut short anywhere, also inside the second header; a page left out or given twice; a page not of 16 KiB; a 128K or other machine; an unknown header length; SP out of range. Three runs of 200 good and 100 broken files all agree, and every broken file gave -4593 and left the machine as it was.
+- `loading.py` makes a tape of a BASIC program that loads machine code and runs it, as `.tap` and as `.tzx` with text, pauses, groups and glue around the blocks; types LOAD "" on the ROM; and checks that the code ran. It also checks the errors for a tape cut short, a turbo block, a `.tzx` of version 2 and an unknown extension.
+- 29 errors put into `load.fs` on purpose (the registers that the trap leaves, its addresses, the lengths of the `.tzx` blocks, the fields of the snapshots, the unpacking, the T-state formula, the checks of the machine, the extension) were all found by these three tests.
+- A codex review found two errors: a `.z80` cut inside its second header, or with a page missing, was taken; and a file that failed to read was left open. Both are fixed; `snapshots.py` now makes such files.

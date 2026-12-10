@@ -98,7 +98,10 @@ CREATE KEY-ROWS 8 ALLOT \ the 5 keys of each half-row, bit 0 the outer one; 0 wh
 VARIABLE ULA-BYTE      \ the last byte written to the ULA
 DEFER ODD-PORT ( port -- byte ) \ also for things that answer there
 : KEYBOARD ( high -- bits ) 255 SWAP 8 0 DO DUP 1 AND 0= IF SWAP I KEY-ROWS + C@ 224 OR AND SWAP THEN 2/ LOOP DROP ;
-: ULA-READ ( port -- byte ) 8 RSHIFT KEYBOARD ULA-BYTE @ 16 AND IF 255 ELSE 191 THEN AND ;
+DEFER EAR ( -- 64|0 ) \ the EAR input: 64 flips bit 6, as a tape signal does in Fuse
+: NO-EAR ( -- 0 ) 0 ;
+' NO-EAR IS EAR
+: ULA-READ ( port -- byte ) 8 RSHIFT KEYBOARD ULA-BYTE @ 16 AND IF 255 ELSE 191 THEN AND EAR XOR ;
 : FLOATING ( -- byte )
  CYCLES @ 14320 - DUP 0< IF DROP 255 EXIT THEN 224 /MOD DUP 192 < 0= IF 2DROP 255 EXIT THEN
  SWAP 8 + DUP 24 152 WITHIN 0= IF 2DROP 255 EXIT THEN 24 - 8 /MOD 2* ( line phase col )
