@@ -88,6 +88,9 @@ Source: "..\emu\logo\turtle.fs"; DestDir: "{app}\include\emu\logo"; Flags: ignor
 Source: "..\emu\logo\examples\*.lg"; DestDir: "{app}\include\emu\logo\examples"; Flags: ignoreversion
 Source: "..\emu\6502\*.fs"; DestDir: "{app}\include\emu\6502"; Flags: ignoreversion
 Source: "..\emu\nes\*.fs"; DestDir: "{app}\include\emu\nes"; Flags: ignoreversion
+Source: "..\emu\z80\*.fs"; DestDir: "{app}\include\emu\z80"; Flags: ignoreversion
+Source: "..\emu\zx\*.fs"; DestDir: "{app}\include\emu\zx"; Flags: ignoreversion
+Source: "..\emu\zx\48.rom"; DestDir: "{app}\include\emu\zx"; Flags: ignoreversion
 #endif
 
 [Registry]

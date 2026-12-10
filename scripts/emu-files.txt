@@ -8,3 +8,6 @@ emu/logo/turtle.fs
 emu/logo/examples/*.lg
 emu/6502/*.fs
 emu/nes/*.fs
+emu/z80/*.fs
+emu/zx/*.fs
+emu/zx/48.rom

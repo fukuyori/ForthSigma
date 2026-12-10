@@ -58,6 +58,8 @@ sigma emu/zx/play.fs game.tap          # .sna、.z80、.tap、.tzx、または�
 sigma emu/zx/play.fs --help
 ```
 
+完全版のZIPとWindowsのインストーラーは、このエミュレーターをROMと一緒に`include/emu`に入れるので、どのディレクトリーからでも動きます。`zx.fs`は音のモデルを、`include/zx-spectrum-audio.fs`があればそこ（リポジトリーの最上位）から、なければFPATHでその`include`の`zx-spectrum-audio.fs`から読みます。
+
 960 × 720の窓に、枠を含めた画面を出し、ブザーを鳴らします。テープの時は、ROMの準備ができた時（電源を入れて100画面後。そこから60画面で4つのキー）にLOAD ""を打ちます。ROMはすぐに読み込みます。ZIPファイルには、4種類のファイルのどれかが1つだけ入っている必要があります（macOSが足す`._`のファイルは数えない）。ディスクには展開しません。
 
 | PC | Spectrum |
@@ -134,7 +136,6 @@ S" game.z80" LOAD-FILE         \ .sna、.z80、.tap、.tzx
 - MICの出力（ビット3）は使いません。テープはEARの入力に信号として流しません（流すのは`tests/tape.fs`だけ）。ブロックをROMにすぐ渡します。
 - 基板はIssue 3だけです。
 - HALTの後、CPUはHALTの次のバイトから読みます。FuseはHALT自身から読みます。待ちが違うのは、HALTが$4000か$8000の直前のバイトにある時だけです。
-- `zx.fs`は音のモデルを`include/zx-spectrum-audio.fs`として読むので、リポジトリーの最上位から使います。
 
 ## 速さ
 

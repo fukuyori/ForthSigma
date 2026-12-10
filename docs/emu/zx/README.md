@@ -58,6 +58,8 @@ sigma emu/zx/play.fs game.tap          # .sna, .z80, .tap, .tzx, or a .zip with 
 sigma emu/zx/play.fs --help
 ```
 
+The full ZIPs and the full Windows installer hold the emulator, with the ROM, in `include/emu`, so this works from any directory; `zx.fs` takes the sound model from `include/zx-spectrum-audio.fs` when that is there (the repository root), and otherwise finds `zx-spectrum-audio.fs` in that `include` through FPATH.
+
 A window of 960 × 720 shows the picture with its border, and the beeper plays. For a tape, the player types LOAD "" when the ROM is ready (100 pictures after power on, then 4 keys in 60 pictures), and the ROM loads it at once. A ZIP file must hold exactly one of the four files (the `._` files that macOS adds do not count); nothing is unpacked to the disk.
 
 | PC | Spectrum |
@@ -134,7 +136,6 @@ So it differs from Fuse where Fuse's own comments say CHECKME: L is the last byt
 - The MIC output (bit 3) is not used. Tapes are not played as a signal on the EAR input (only `tests/tape.fs` does that); the ROM gets their blocks at once.
 - Only the Issue 3 board.
 - After HALT, the CPU fetches from the byte after HALT; Fuse fetches from HALT itself. The wait states differ only when the HALT is the last byte before $4000 or $8000.
-- `zx.fs` loads the sound model as `include/zx-spectrum-audio.fs`, from the repository root.
 
 ## Speed
 

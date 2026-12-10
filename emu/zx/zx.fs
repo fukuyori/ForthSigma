@@ -2,7 +2,8 @@
 \ and the ROM of Amstrad (48.rom next to this file). INCLUDE emu/zx/zx.fs loads the words into SPECTRUM.
 \ The times are those of Fuse for the 48K (Issue 3): 69888 T-states a picture, 224 a line, the interrupt for 32.
 INCLUDE emu/z80/z80.fs
-INCLUDE include/zx-spectrum-audio.fs
+\ The sound model: from the repository root, or from include beside the executable (FPATH) as in the packages
+S" include/zx-spectrum-audio.fs" FILE-STATUS NIP 0= [IF] INCLUDE include/zx-spectrum-audio.fs [ELSE] INCLUDE zx-spectrum-audio.fs [THEN]
 BASE @ DECIMAL
 VOCABULARY SPECTRUM
 ALSO Z80 ALSO SPECTRUM DEFINITIONS
