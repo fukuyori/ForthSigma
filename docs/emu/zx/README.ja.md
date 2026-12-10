@@ -139,7 +139,21 @@ S" game.z80" LOAD-FILE         \ .sna、.z80、.tap、.tzx
 
 ## 速さ
 
-2026-12-10、i7-8700K（Linux）、`zig build -Doptimize=ReleaseFast -Dcpu=native`。5回の中央値で、BASICの入力待ちの1画面に3.0 msかかります。実機の1画面20 msの15%です（CPU、待ち、画面、音。窓はなし）。
+2026-12-10、i7-8700K（Linux）、`zig build -Doptimize=ReleaseFast -Dcpu=native`。CPU、待ち、画面、音をまとめた1画面の時間です。600画面（48Kの12秒）で測り、5回の中央値を取りました（`bench/games.fs`）。かっこの中は、1画面の19.97 msに対する割合です。窓に画面を出すのに、さらに0.1 msかかります（Xvfbの画面、`bench/window.fs`）。窓を開いた時の最初の1画面のほかは、どの画面も時間内に終わりました。
+
+| プログラム | i7-8700K（Linux） |
+|---|---:|
+| BASICの入力待ち（`basic`） | 3.1 ms（15%） |
+| 待ちのないメモリーでの計算（`plain`） | 2.7 ms（14%） |
+| 画面への写しの繰り返し（`screen`） | 3.6 ms（18%） |
+| ブザーの音（`beep`） | 2.9 ms（15%） |
+| 30 Tステートごとに枠の色を変える（`stripes`） | 4.4 ms（22%） |
+| 浮動バスを読む（`bus`） | 3.0 ms（15%） |
+
+```sh
+sigma emu/zx/bench/games.fs -e "600 ALL-GAMES BYE"
+sigma emu/zx/bench/window.fs -e "600 WINDOW-TIMES BYE"   # 窓を開く
+```
 
 ## 試験
 

@@ -139,7 +139,21 @@ So it differs from Fuse where Fuse's own comments say CHECKME: L is the last byt
 
 ## Speed
 
-2026-12-10, i7-8700K (Linux), `zig build -Doptimize=ReleaseFast -Dcpu=native`, median of five runs: a picture at the BASIC prompt takes 3.0 ms, 15% of the 20 ms of a real picture (CPU, wait states, picture and sound; no window).
+2026-12-10, i7-8700K (Linux), `zig build -Doptimize=ReleaseFast -Dcpu=native`: the time of one picture for the CPU, the wait states, the picture and the sound together, over 600 pictures (12 seconds of a 48K), median of five runs (`bench/games.fs`). In brackets: the share of the 19.97 ms that a picture lasts. Showing a picture in a window takes 0.1 ms more (an Xvfb screen, `bench/window.fs`); no picture took longer than its time, but the first, while the window opened.
+
+| Program | i7-8700K (Linux) |
+|---|---:|
+| The BASIC prompt (`basic`) | 3.1 ms (15%) |
+| Computing in memory without wait states (`plain`) | 2.7 ms (14%) |
+| Copying to the screen again and again (`screen`) | 3.6 ms (18%) |
+| A tone on the beeper (`beep`) | 2.9 ms (15%) |
+| The border changed every 30 T-states (`stripes`) | 4.4 ms (22%) |
+| Reading the floating bus (`bus`) | 3.0 ms (15%) |
+
+```sh
+sigma emu/zx/bench/games.fs -e "600 ALL-GAMES BYE"
+sigma emu/zx/bench/window.fs -e "600 WINDOW-TIMES BYE"   # opens a window
+```
 
 ## Tests
 
