@@ -18,7 +18,8 @@ sigma emu/nes/play.fs game.nes
 | Select | Right Shift or Tab | Back |
 | Start | Enter | Start |
 
-F5 is the reset button. Esc or the close button of the window ends the game. Player 1 has the keyboard and the first gamepad, player 2 the second gamepad. While the window is not in front, no button counts as pressed.
+F3 saves a machine state, F4 restores it, and F5 is the reset button. Esc or the close button of the window ends the game. Player 1 has the keyboard and the first gamepad, player 2 the second gamepad. While the window is not in front, no button counts as pressed.
+Quick states require versions of `play.fs` and `state.fs` that include this feature. F3 and F4 are reserved and cannot be assigned to game buttons with `NES-KEY!`.
 
 Gamepads need SDL3. The Windows packages of the full version 0.15.0 and later hold it. With 0.14.0 or older, or your own build, put `SDL3.dll` into the folder of `sigma.exe` (`scripts/install-gamepad-runtime.ps1 -DestinationDirectory FOLDER` does it). Without it the game runs with the keyboard only and says nothing. `sigma tests/scripts/gamepad.fs` shows whether a gamepad is seen.
 
@@ -39,9 +40,53 @@ SOUND-GAPS @ .                 \ how often the sound was interrupted in the last
 
 A slow computer leaves out no time of the game. It only shows fewer pictures, at least every third, and the sound has gaps.
 
-## Saved games
+## Battery-backed saves (.sav)
 
 For a game with a battery, the 8 KiB of its memory are kept in a file beside the game: `game.sav` for `game.nes` or `game.zip`. It is written when the game ends, and every five seconds if something has changed. The file holds just these bytes, as in many other emulators. Two games with the same name in one folder use the same file. A `.sav` file of another size is never overwritten; the game then does not start.
+
+## Quick states (.nss)
+
+**Press F3 to save the current machine state and F4 to return to it.** This is separate from the battery-backed `.sav` file.
+
+- The default is `game.nss` beside the ROM or ZIP, replacing its extension. There is one slot per game; each F3 replaces that file.
+- A state contains the CPU, RAM, PPU scanning/rendering and sprites, APU/DMC and audio phase, scheduled interrupts, controller shift state, and mapper 0–4 banks and IRQ state.
+- Restoring also rewinds battery-backed RAM. Its restored contents will be written by subsequent automatic or exit-time `.sav` saves.
+- Results are printed to the console. Holding F3 or F4 does not repeat the operation. Quick states are not saved automatically on exit.
+
+To resume after closing the application, specify the same ROM with `--load-state FILE`. ZIP games work too when the ROM contents match.
+
+```sh
+sigma emu/nes/play.fs game.nes --load-state game.nss
+
+# Choose a file for F3/F4
+sigma emu/nes/play.fs game.nes --state states/scene1.nss
+
+# Resume from a saved scene
+sigma emu/nes/play.fs game.nes --load-state states/scene1.nss
+
+# Actual command-line help
+sigma emu/nes/play.fs --help
+```
+
+`--state FILE` selects the F3/F4 file. With only `--load-state FILE`, that file is also used for later F3/F4 operations. If both are given, startup reads `--load-state` and later operations use `--state`.
+
+The PowerShell [launcher](../../../emu/nes/run.ps1) also works from another current directory. It resolves game and state paths relative to the calling directory.
+
+```powershell
+D:\home\source\zig\forthz\emu\nes\run.ps1 -Game D:\games\game.nes -LoadState D:\games\game.nss
+```
+
+States use the Sigma NES `SIGNEST1` format, with an 8 MiB limit. Other emulators' state formats are not supported. ROM CRC32, format, length, payload CRC, major values and page mappings are checked before changing the machine. A failed load leaves the current game intact. Saves are written to a temporary file, synced and closed before replacement. Overwriting the loaded ROM/ZIP or its battery `.sav` is rejected.
+
+For Forth use, load `emu/nes/play.fs` and select vocabulary `NES`. Call these words after loading the game, between pictures:
+
+| Word | Action |
+|---|---|
+| `NES-STATE-SAVE ( c-addr u -- )` | Save to the named file |
+| `NES-STATE-LOAD ( c-addr u -- )` | Restore from the named file; the same ROM must be loaded |
+| `NES-STATE! ( c-addr u -- )` | Select the F3/F4 file |
+
+Host pointers, execution tokens and OS handles are excluded. CPU page mappings and PPU rendering caches are rebuilt on load; the player restarts the physical audio queue and rebases its clock.
 
 ## Without a window
 
@@ -105,6 +150,7 @@ Mapper 4 (2026-12-09, i7, one game of mapper 4, 600 pictures, without sound mixi
 
 ```sh
 sigma emu/nes/tests/run-play.fs
+python3 emu/nes/tests/test_state.py SIGMA
 python3 emu/nes/tests/test_model.py
 python3 emu/nes/tests/compare_ppu.py SIGMA 1000 1
 python3 emu/nes/tests/compare_apu.py SIGMA 1000 1
@@ -116,6 +162,7 @@ sigma emu/nes/bench/games.fs -e "600 ALL-GAMES BYE"
 ```
 
 - `run-play.fs` tests `play.fs` with a scripted clock, keyboard, window, gamepads and sound device. It opens no window and plays nothing.
+- `test_state.py` compares complete state files after uninterrupted execution and after same-process or separate-process restoration, using two programs for each mapper 0–4. It also tests malformed/version-mismatched/wrong-ROM states, failure isolation, ZIP loading, battery saves, F3/F4, key repeats and startup options. Outputs stay under `emu/nes/build-state/`. Available ROM/ZIP files for mappers 0, 1, 3 and 4 also matched; mapper 2 was checked with generated programs. Physical F3/F4 operation and listening after restoration remain unverified.
 - `compare_ppu.py` compares all dots, the bytes read and the state with a dot-by-dot model in Python, for random pictures and register accesses.
 - `compare_apu.py` uses the sound registers at random times and compares every sample, the status, the interrupts and the DMC fetches with a Python model that computes cycle by cycle.
 - `compare_rom.py` runs programs made at random, or an `.nes` file, in both and compares every picture, the sound samples, the RAM (also that of the cartridge) and the CPU state. The random programs use the five mappers in turn. For mapper 4 the model sees bit 12 of the address in every dot of the dot-by-dot picture unit, so it counts lines in another way than the Forth code.
