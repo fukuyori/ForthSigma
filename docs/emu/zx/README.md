@@ -2,7 +2,7 @@
 
 The ZX Spectrum 48K: the [Z80](../z80/README.md) and the ULA, with the picture, the border, the keyboard, the beeper, the wait states of the shared memory ("contention") and the floating bus. It is written in Forth only; Sigma itself is unchanged. The plan is [ZX_SPECTRUM_EMULATOR_PLAN.md](../../ZX_SPECTRUM_EMULATOR_PLAN.md) (in Japanese).
 
-These are stages 2 and 3 of the plan: the machine, and loading snapshots and tapes. The window with keys and sound (stage 4) comes later.
+These are stages 2 to 4 of the plan: the machine, loading snapshots and tapes, and playing in a window with keys, a joystick and sound.
 
 The times are those of Fuse for its 48K machine (Issue 3).
 
@@ -50,6 +50,48 @@ The memory is the page table of the 6502 (`emu/6502/bus.fs`): the ROM at $0000-$
 - **Floating bus**: an odd port gives what the ULA reads at that moment. From T-state 14,338, 16 times in each line of the screen: a byte of the bitmap, its attribute, the next byte, its attribute, then 4 T-states of 255. Everywhere else 255.
 - **Drawing**: the picture shows 32 dots of border at the sides and 24 lines above and below, as Fuse does. Each group of 8 dots in a line shows the memory and the border colour as they are before T-state 8,948 + 224 × line + 4 × group (lines and groups counted from 0 at the top left of the border). So a program can change the border in the middle of a line, or the attributes between the lines of a character. Flashing colours swap every 16 pictures. The groups are drawn late, just before something they show changes, or at the end of the picture.
 - **Beeper**: bit 4 of the ULA, through the model of [include/zx-spectrum-audio.fs](../../../include/zx-spectrum-audio.fs). Sample n shows the beeper as the writes before T-state n × 3,500,000 / 48,000 (counted from `POWER`) left it. The samples of a picture end at its last T-state, even when its last instruction writes to the ULA later.
+
+## Playing
+
+```sh
+sigma emu/zx/play.fs game.tap          # .sna, .z80, .tap, .tzx, or a .zip with exactly one of them
+sigma emu/zx/play.fs --help
+```
+
+A window of 960 × 720 shows the picture with its border, and the beeper plays. For a tape, the player types LOAD "" when the ROM is ready (100 pictures after power on, then 4 keys in 60 pictures), and the ROM loads it at once. A ZIP file must hold exactly one of the four files (the `._` files that macOS adds do not count); nothing is unpacked to the disk.
+
+| PC | Spectrum |
+|---|---|
+| Letters, digits, Enter, Space | The same keys, by where they are on the keyboard |
+| Shift (left or right) | CAPS SHIFT |
+| Ctrl or Alt (left or right) | SYMBOL SHIFT |
+| Backspace | DELETE (CAPS SHIFT and 0) |
+| Arrows | CAPS SHIFT and 5 (left), 6 (down), 7 (up), 8 (right) |
+| Gamepad | Kempston joystick: the stick, the cross or the hat; fire on any of the four buttons on the face |
+| F2 | Pause, and on again |
+| F5 | Reset (the Z80 starts again at 0; the ROM clears the memory) |
+| Esc, or the close button | Quit |
+
+The Kempston joystick answers the odd ports whose bits 5 to 7 are 0 (port $1F), as in Fuse: 1 right, 2 left, 4 down, 8 up, 16 fire. Without a gamepad it gives 0. Keys and the joystick count only while the window has the focus. In a window a key counts by where it is, whatever character the keyboard layout gives it; in a terminal, where only characters can be read, the letters, digits, Enter, Space, Backspace and the arrows still work. Typing for a tape stops while the game is paused.
+
+The sound stream sets the speed: after each picture the player waits while the stream holds more than 50 ms of sound, but never longer than two pictures. Without sound (`FALSE TO SOUND-ON` before `ZX-PLAY`, or a sound device that does not open; `SOUND-ERROR` then holds why) it keeps to the clock, 19,968 µs a picture (69,888 T-states at 3.5 MHz, 50.08 pictures a second). A computer that is too slow runs every picture but shows at least every third one.
+
+As a library:
+
+```forth
+INCLUDE emu/zx/play.fs
+ALSO SPECTRUM
+S" game.z80" ZX-PLAY           \ until Esc; then PLAY-RUN goes on with the same machine
+```
+
+| Word | Action |
+|---|---|
+| `ZX-PLAY ( c-addr u -- )` | Loads the file (also from a ZIP) and plays it; a tape gets LOAD "" typed |
+| `PLAY-RUN ( -- )` | Plays the machine as it is |
+| `SCALE` | The size of the window, 1-8 (3 by default) |
+| `SOUND-ON` | A value: FALSE for no sound |
+
+Errors on the command line: -4593 a broken or not 48K snapshot, -4594 a tape that cannot be read, -4595 another kind of file, -4596 a ZIP file without exactly one program, -4597 a wrong option or setting, -4598 a file in the ZIP larger than 4 MiB.
 
 ## Loading
 
@@ -105,6 +147,7 @@ sigma emu/zx/tests/run.fs                                 # the ROM, the keys, t
 python3 emu/zx/tests/test_model.py FOLDER                 # the instructions of the model against public data
 python3 emu/zx/tests/compare_zx.py SIGMA [programs] [seed] [pictures]
 sigma emu/zx/tests/tape.fs                                # the tape trap against the ROM reading the signal
+sigma emu/zx/tests/run-play.fs                            # the player with a scripted host
 python3 emu/zx/tests/snapshots.py SIGMA [count] [seed]     # snapshots written at random
 python3 emu/zx/tests/loading.py SIGMA                      # LOAD "" typed on the ROM
 ```
@@ -118,3 +161,5 @@ python3 emu/zx/tests/loading.py SIGMA                      # LOAD "" typed on th
 - `loading.py` makes a tape of a BASIC program that loads machine code and runs it, as `.tap` and as `.tzx` with text, pauses, groups and glue around the blocks; types LOAD "" on the ROM; and checks that the code ran. It also checks the errors for a tape cut short, a turbo block, a `.tzx` of version 2 and an unknown extension.
 - 29 errors put into `load.fs` on purpose (the registers that the trap leaves, its addresses, the lengths of the `.tzx` blocks, the fields of the snapshots, the unpacking, the T-state formula, the checks of the machine, the extension) were all found by these three tests.
 - A codex review found two errors: a `.z80` cut inside its second header, or with a page missing, was taken; and a file that failed to read was left open. Both are fixed; `snapshots.py` now makes such files.
+- `run-play.fs` runs the player with a scripted clock, keyboard, window, gamepad and sound device; no window opens. 123 checks: every key of the table and each of the 36 letters and digits on a key of its own, the place of a key in a window and its character in a terminal, no focus; the Kempston bits from the stick, the cross, the hat and the buttons, on port $1F with any high byte, and port $3F floating; a tape that is typed for and loaded (and not yet at 140 pictures), also with a pause while typing, the same from a ZIP, a tape without the ROM, ZIP files without or with two programs, snapshots from a file and from a ZIP, a broken one, another kind of file; the speed set by a sound device of 48,000, 47,900 and 48,100 samples a second, one that starts late and one that never starts, a clock set back during a wait, no sound, no sound device, a slow computer, a device that does not close (the next run closes it); the samples of a beeping program; pause, reset, the close button, errors. 24 errors put into `play.fs` on purpose were all found.
+- A codex review found six errors, all fixed and checked in `run-play.fs`: a pause used up the typing for a tape; a clock set back made the wait for the sound longer; on a keyboard that is not QWERTY a key pressed two Spectrum keys (its place and its character); a sound device that failed to close was forgotten; without a sound device the player stopped instead of running silent; and a tape from a ZIP was not freed when the ROM could not be read (2000 such tries used up the memory before; now 8 KB).

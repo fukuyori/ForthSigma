@@ -81,8 +81,13 @@ VARIABLE OUT-AT VARIABLE OUT-END
  13 IW@ R.DE ! 15 IW@ R.BC' ! 17 IW@ R.DE' ! 19 IW@ R.HL' ! 21 IB@ 8 LSHIFT 22 IB@ OR R.AF' ! 23 IW@ R.IY ! 25 IW@ R.IX !
  27 IB@ 0<> 1 AND IFF1 ! 28 IB@ 0<> 1 AND IFF2 ! 29 IB@ 3 AND R.IM !
  12 IB@ DUP 255 = IF DROP 1 THEN 1 RSHIFT 7 AND ULA-SET STOP-UPDATE ;
+: SNAP-BYTES ( addr len xt -- ) \ run xt on the snapshot in memory
+ >R IMAGE# ! IMAGE ! R> CATCH 0 IMAGE ! 0 IMAGE# ! THROW ;
+VARIABLE HELD \ memory to free
+: SNAP-FREE ( addr len xt -- ) \ SNAP-BYTES, then the memory from ALLOCATE is freed
+ 2 PICK HELD ! ['] SNAP-BYTES CATCH DUP IF >R 2DROP DROP R> THEN HELD @ FREE DROP THROW ;
 : SNAPSHOT ( c-addr u xt -- ) \ read the file and run xt on it
- >R FILE-IN IMAGE# ! IMAGE ! R> CATCH IMAGE @ FREE DROP 0 IMAGE ! THROW ;
+ >R FILE-IN R> SNAP-FREE ;
 : SNA-LOAD ( c-addr u -- ) ['] SNA-READ SNAPSHOT ;
 : Z80-LOAD ( c-addr u -- ) ['] Z80-READ SNAPSHOT ;
 
@@ -112,8 +117,10 @@ VARIABLE BLOCKS# VARIABLE BLOCK# \ the number of blocks, and the next one
 : TZX? ( -- flag ) TAPE# @ 10 < IF FALSE EXIT THEN TAPE @ 8 S\" ZXTape!\x1A" COMPARE 0= ;
 : TZX-BLOCKS ( -- ) 8 T@ 1 <> UNREADABLE 10 BEGIN DUP TAPE# @ < WHILE DUP T@ SWAP 1+ SWAP TZX-SKIP REPEAT TAPE# @ <> UNREADABLE ;
 : TAPE-EJECT ( -- ) TAPE @ ?DUP IF FREE DROP THEN 0 TAPE ! 0 TAPE# ! 0 BLOCKS# ! 0 BLOCK# ! ;
+: TAPE-TAKE ( addr len -- ) \ a tape in memory from ALLOCATE, which is freed with the tape; .tzx by its signature
+ TAPE-EJECT TAPE# ! TAPE ! TZX? IF ['] TZX-BLOCKS ELSE ['] TAP-BLOCKS THEN CATCH ?DUP IF TAPE-EJECT THROW THEN ;
 : TAPE-INSERT ( c-addr u -- ) \ a .tzx by its signature, otherwise a .tap
- TAPE-EJECT FILE-IN TAPE# ! TAPE ! TZX? IF ['] TZX-BLOCKS ELSE ['] TAP-BLOCKS THEN CATCH ?DUP IF TAPE-EJECT THROW THEN ;
+ TAPE-EJECT FILE-IN TAPE-TAKE ;
 : TAPE-REWIND ( -- ) 0 BLOCK# ! ;
 
 \ ---- LD-BYTES ($0556). It reaches RET NZ at $056B with the flag byte in A', load (carry of F' set) or verify,
@@ -156,10 +163,20 @@ MAIN-OPS $C0 CELLS + @ CONSTANT RET-NZ
 ' TAPE-TRAP MAIN-OPS $C0 CELLS + !
 
 \ ---- Any of the four by its extension; a tape goes in after POWER, and LOAD "" must still be typed
+0 CONSTANT OTHER-FILE 1 CONSTANT SNA-FILE 2 CONSTANT Z80-FILE 3 CONSTANT TAPE-FILE
+: KIND ( c-addr u -- kind ) \ by the extension, in capitals or not
+ EXTENSION 2DUP S" .sna" COMPARE 0= IF 2DROP SNA-FILE EXIT THEN
+ 2DUP S" .z80" COMPARE 0= IF 2DROP Z80-FILE EXIT THEN
+ 2DUP S" .tap" COMPARE 0= >R S" .tzx" COMPARE 0= R> OR IF TAPE-FILE ELSE OTHER-FILE THEN ;
+: LOAD-BYTES ( addr len kind -- ) \ memory from ALLOCATE: kept by a tape, freed after a snapshot
+ CASE
+  SNA-FILE OF ['] SNA-READ SNAP-FREE ENDOF
+  Z80-FILE OF ['] Z80-READ SNAP-FREE ENDOF
+  TAPE-FILE OF ['] POWER CATCH ?DUP IF >R DROP FREE DROP R> THROW THEN TAPE-TAKE ENDOF
+  2DROP FREE DROP -4595 THROW ENDCASE ;
 : LOAD-FILE ( c-addr u -- )
- 2DUP EXTENSION 2DUP S" .sna" COMPARE 0= IF 2DROP SNA-LOAD EXIT THEN
- 2DUP S" .z80" COMPARE 0= IF 2DROP Z80-LOAD EXIT THEN
- 2DUP S" .tap" COMPARE 0= >R S" .tzx" COMPARE 0= R> OR IF POWER TAPE-INSERT EXIT THEN
- -4595 THROW ;
+ 2DUP KIND CASE
+  SNA-FILE OF SNA-LOAD ENDOF  Z80-FILE OF Z80-LOAD ENDOF  TAPE-FILE OF POWER TAPE-INSERT ENDOF
+  -4595 THROW ENDCASE ;
 
 PREVIOUS PREVIOUS DEFINITIONS BASE !
