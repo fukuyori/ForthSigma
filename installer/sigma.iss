@@ -91,6 +91,8 @@ Source: "..\emu\nes\*.fs"; DestDir: "{app}\include\emu\nes"; Flags: ignoreversio
 Source: "..\emu\z80\*.fs"; DestDir: "{app}\include\emu\z80"; Flags: ignoreversion
 Source: "..\emu\zx\*.fs"; DestDir: "{app}\include\emu\zx"; Flags: ignoreversion
 Source: "..\emu\zx\48.rom"; DestDir: "{app}\include\emu\zx"; Flags: ignoreversion
+Source: "..\emu\zx\examples\z80test\*.tap"; DestDir: "{app}\include\emu\zx\examples\z80test"; Flags: ignoreversion
+Source: "..\emu\zx\examples\z80test\*.txt"; DestDir: "{app}\include\emu\zx\examples\z80test"; Flags: ignoreversion
 #endif
 
 [Registry]

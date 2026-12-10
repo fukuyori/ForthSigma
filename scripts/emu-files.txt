@@ -11,3 +11,5 @@ emu/nes/*.fs
 emu/z80/*.fs
 emu/zx/*.fs
 emu/zx/48.rom
+emu/zx/examples/z80test/*.tap
+emu/zx/examples/z80test/*.txt

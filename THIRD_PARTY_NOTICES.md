@@ -204,3 +204,7 @@ The Windows ZIP and installer of the full version hold `SDL3.dll` of SDL 3.4.20 
 `emu/zx/48.rom` is the ROM of the Sinclair ZX Spectrum 48K, used by the emulator in `emu/zx`. Copyright © 1982 Sinclair Research Ltd (now owned by Amstrad plc). The file is unchanged: it is the one in Debian's `spectrum-roms` package (20081224) and in Fuse 1.6.0, SHA256 `d55daa439b673b0e3f5897f99ac37ecb45f974d1862b4dadb85dec34af99cb42`.
 
 Amstrad have kindly given their permission for the redistribution of their copyrighted material but retain that copyright. Amstrad allow emulator writers to include the ROM as long as the copyright messages are not altered. Nobody may charge for the ROM, and it may be distributed only for use with emulators, not in hardware. These conditions come from Cliff Lawson of Amstrad (comp.sys.sinclair and comp.sys.amstrad.8bit, 1999), as quoted in the copyright file of the Debian package. The MIT License of this project does not cover the ROM.
+
+## z80test 1.2a
+
+`emu/zx/examples/z80test` holds the unchanged tape files, `readme.txt` and `license.txt` of Patrik Rak's z80test 1.2a (https://github.com/raxoft/z80test, the release file `z80test-1.2a.zip`, SHA256 `7df0443d703e6b3114ea04b4cdef3e13b91421c62e37185c1036d06864cacbaf`), Z80 test programs for the ZX Spectrum. Copyright (c) 2012-2023 Patrik Rak, MIT License; the full text is in `license.txt` beside the files.
