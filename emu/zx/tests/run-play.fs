@@ -121,8 +121,22 @@ VARIABLE ZIP
  140 S" zx-test.tap" TRY-PLAY DROP MARK 0 S" not yet loaded at 140" CHECK
  ZIP-NEW S" notes.txt" ZIP+ S" d/._game.tap" ZIP+ S" d/GAME.TAP" ZIP+ ZIP-DONE
  300 S" zx-test.zip" TRY-PLAY 0 S" zip" CHECK MARK 42 S" the tape in the zip was loaded" CHECK
- ZIP-NEW S" notes.txt" ZIP+ ZIP-DONE 10 S" zx-test.zip" TRY-PLAY NOT-ONE-PROGRAM S" zip without a program" CHECK
- ZIP-NEW S" a.tap" ZIP+ S" b.z80" ZIP+ ZIP-DONE 10 S" zx-test.zip" TRY-PLAY NOT-ONE-PROGRAM S" zip with two" CHECK
+ ZIP-NEW S" notes.txt" ZIP+ ZIP-DONE 10 S" zx-test.zip" TRY-PLAY NO-PROGRAM S" zip without a program" CHECK
+ ZIP-NEW S" a.tap" ZIP+ S" notes.txt" ZIP+ S" b.z80" ZIP+ ZIP-DONE 10 S" zx-test.zip" TRY-PLAY NOT-ONE-PROGRAM S" zip with two" CHECK
+ FOUND-NAMES FOUND-NAMES# @ S\" a.tap\nb.z80\n" COMPARE 0 S" their names" CHECK
+ S" B.Z80" ZIP-CHOOSE 10 S" zx-test.zip" TRY-PLAY -4593 S" the chosen one, case ignored (the tape as a .z80)" CHECK
+ 0 MEMORY $9000 + C! S" a.tap" ZIP-CHOOSE 300 S" zx-test.zip" TRY-PLAY 0 S" a chosen tape" CHECK MARK 42 S" the chosen tape was loaded" CHECK
+ S" c.tap" ZIP-CHOOSE 10 S" zx-test.zip" TRY-PLAY NO-PROGRAM S" no program of that name" CHECK
+ S" notes.txt" ZIP-CHOOSE 10 S" zx-test.zip" TRY-PLAY NO-PROGRAM S" a chosen file that is not a program" CHECK
+ ZIP-NEW S" x/game.tap" ZIP+ S" y/game.tap" ZIP+ ZIP-DONE
+ S" game.tap" ZIP-CHOOSE 10 S" zx-test.zip" TRY-PLAY NOT-ONE-PROGRAM S" the same name in two folders" CHECK
+ FOUND-NAMES FOUND-NAMES# @ S\" x/game.tap\ny/game.tap\n" COMPARE 0 S" both listed" CHECK
+ 0 MEMORY $9000 + C! S" Y/GAME.TAP" ZIP-CHOOSE 300 S" zx-test.zip" TRY-PLAY 0 S" chosen with its folder" CHECK MARK 42 S" and loaded" CHECK
+ S" a.tap" ZIP-CHOOSE 10 S" zx-test.tap" TRY-PLAY BAD-SETTING S" a name for a file that is not a ZIP file" CHECK
+ PAD 256 ['] ZIP-CHOOSE CATCH DUP IF NIP NIP THEN BAD-SETTING S" a name too long" CHECK
+ PAD -1 ['] ZIP-CHOOSE CATCH DUP IF NIP NIP THEN BAD-SETTING S" a length with the top bit" CHECK
+ PAD 255 ['] ZIP-CHOOSE CATCH 0 S" a name of 255" CHECK 0 0 ZIP-CHOOSE
+ 0 MEMORY $9000 + C! 300 S" zx-test.tap" TRY-PLAY 0 S" no name chosen again" CHECK MARK 42 S" the tape again" CHECK
  500 SCRIPT PAUSE-KEY 50 EVENT PAUSE-KEY 220 EVENT S" zx-test.tap" ['] ZX-PLAY CATCH 0 S" paused while typing" CHECK
  MARK 42 S" a pause does not eat the typing" CHECK
  ZIP-NEW S" game.tap" ZIP+ ZIP-DONE ROM-NAME# @ 3 ROM-NAME# ! 10 S" zx-test.zip" TRY-PLAY 0<> TRUE S" no ROM" CHECK ROM-NAME# !

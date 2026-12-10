@@ -1,22 +1,40 @@
 \ Playing ZX Spectrum 48K programs in a window with sound. From the command line: sigma emu/zx/play.fs game.tap
-\ (.sna, .z80, .tap, .tzx, or a .zip with one of them). INCLUDE emu/zx/play.fs only loads the words: S" game.tap" ZX-PLAY
+\ (.sna, .z80, .tap, .tzx, or a .zip with them: game.zip NAME chooses one). INCLUDE emu/zx/play.fs only loads the words: S" game.tap" ZX-PLAY
 [UNDEFINED] SPECTRUM [IF] INCLUDE emu/zx/load.fs [THEN]
 REQUIRE-GRAPHICS REQUIRE-EXTENSION REQUIRE-AUDIO
 BASE @ DECIMAL
 ALSO AUDIO ALSO EXTENSION ALSO GRAPHICS ALSO Z80 ALSO SPECTRUM DEFINITIONS
 
-\ ---- Files: one of the four, or a ZIP file with exactly one of them. Nothing is unpacked to the disk.
--4596 CONSTANT NOT-ONE-PROGRAM
+\ ---- Files: one of the four, or a ZIP file with them. Nothing is unpacked to the disk. When a ZIP file holds more
+\ than one, ZIP-CHOOSE names the one to load: its name in the ZIP file, with or without the folders, case ignored.
+-4596 CONSTANT NOT-ONE-PROGRAM \ several programs in a ZIP file, and none chosen (FOUND-NAMES lists them)
 -4597 CONSTANT BAD-SETTING
 -4598 CONSTANT TOO-BIG
+-4589 CONSTANT NO-PROGRAM \ no program in a ZIP file, or none of the chosen name
 $400000 CONSTANT FILE-LIMIT \ bytes of one file in a ZIP file
-: PROGRAM-NAME? { a n | from -- flag } \ a known extension, and not one of the ._ files that macOS adds
- a n KIND OTHER-FILE = IF FALSE EXIT THEN
- n 0 DO a I + C@ [CHAR] / = IF I 1+ TO from THEN LOOP
- n from - 2 < IF TRUE EXIT THEN a from + 2 S" ._" COMPARE 0<> ;
+: BASE-NAME { a n | from -- a' n' } \ without the folders
+ n 0 ?DO a I + C@ [CHAR] / = IF I 1+ TO from THEN LOOP a from + n from - ;
+: PROGRAM-NAME? ( a n -- flag ) \ a known extension, and not one of the ._ files that macOS adds
+ 2DUP KIND OTHER-FILE = IF 2DROP FALSE EXIT THEN
+ BASE-NAME DUP 2 < IF 2DROP TRUE EXIT THEN DROP 2 S" ._" COMPARE 0<> ;
+: UPPER ( char -- char ) DUP [CHAR] a [CHAR] z 1+ WITHIN IF 32 - THEN ;
+: SAME-NAME? { a n b m -- flag } \ case ignored
+ n m <> IF FALSE EXIT THEN n 0 ?DO a I + C@ UPPER b I + C@ UPPER <> IF FALSE UNLOOP EXIT THEN LOOP TRUE ;
+CREATE ZIP-CHOICE 256 ALLOT VARIABLE ZIP-CHOICE# \ 0: none chosen
+: ZIP-CHOOSE ( c-addr u -- ) \ 0 0 ZIP-CHOOSE: none
+ DUP 255 U> IF 2DROP BAD-SETTING THROW THEN DUP ZIP-CHOICE# ! ZIP-CHOICE SWAP MOVE ;
+: CHOSEN? ( a n -- flag ) \ a program, and the chosen one if one is chosen
+ 2DUP PROGRAM-NAME? 0= IF 2DROP FALSE EXIT THEN ZIP-CHOICE# @ 0= IF 2DROP TRUE EXIT THEN
+ 2DUP ZIP-CHOICE ZIP-CHOICE# @ SAME-NAME? IF 2DROP TRUE EXIT THEN
+ BASE-NAME ZIP-CHOICE ZIP-CHOICE# @ SAME-NAME? ;
+CREATE FOUND-NAMES 2048 ALLOT VARIABLE FOUND-NAMES# \ the programs of the last ZIP file, one in a line
+: FOUND+ ( a n -- ) \ what does not fit is left out
+ DUP 1+ FOUND-NAMES# @ + 2048 > IF 2DROP EXIT THEN
+ TUCK FOUND-NAMES FOUND-NAMES# @ + SWAP MOVE FOUND-NAMES# +! 10 FOUND-NAMES FOUND-NAMES# @ + C! 1 FOUND-NAMES# +! ;
 : ZIP-PROGRAM { zip | found count -- addr len kind } \ in memory from ALLOCATE
- zip ZIP-COUNT 0 ?DO I zip ZIP-NAME PROGRAM-NAME? IF I TO found count 1+ TO count THEN LOOP
- count 1 <> IF NOT-ONE-PROGRAM THROW THEN
+ 0 FOUND-NAMES# !
+ zip ZIP-COUNT 0 ?DO I zip ZIP-NAME 2DUP CHOSEN? IF FOUND+ I TO found count 1+ TO count ELSE 2DROP THEN LOOP
+ count 0= IF NO-PROGRAM THROW THEN count 1 <> IF NOT-ONE-PROGRAM THROW THEN
  found zip ZIP-SIZE DUP FILE-LIMIT > IF TOO-BIG THROW THEN
  1 MAX DUP ALLOCATE THROW { size bytes -- }
  bytes size found zip ZIP-READ ?DUP IF NIP bytes FREE DROP THROW THEN
@@ -27,8 +45,8 @@ VARIABLE LOADED-KIND \ of the last program
 : LOAD-ZIP ( c-addr u -- )
  ZIP-OPEN THROW >R R@ ['] ZIP-PROGRAM CATCH DUP IF NIP THEN R> ZIP-CLOSE DROP THROW
  DUP LOADED-KIND ! LOAD-BYTES ;
-: LOAD-PROGRAM ( c-addr u -- )
- 2DUP ZIP-FILE? IF LOAD-ZIP ELSE 2DUP KIND LOADED-KIND ! LOAD-FILE THEN ;
+: LOAD-PROGRAM ( c-addr u -- ) \ a name chosen for a file that is not a ZIP file: BAD-SETTING
+ 2DUP ZIP-FILE? IF LOAD-ZIP EXIT THEN ZIP-CHOICE# @ IF 2DROP BAD-SETTING THROW THEN 2DUP KIND LOADED-KIND ! LOAD-FILE ;
 
 \ ---- The host. The tests replace these words by a scripted clock, keyboard, window, gamepads and sound device.
 DEFER HOST-NOW ( -- us ) DEFER HOST-WAIT ( ms -- ) DEFER HOST-KEY ( -- key | -1 )
@@ -200,11 +218,15 @@ VARIABLE PICTURES-RUN VARIABLE PICTURES-SHOWN VARIABLE TIMES-LATE VARIABLE CLOCK
  -4593 OF ." this is not a 48K snapshot, or it is broken" ENDOF
  -4594 OF ." this tape cannot be read: only standard speed blocks are supported" ENDOF
  -4595 OF ." the file must be .sna, .z80, .tap, .tzx or .zip" ENDOF
- NOT-ONE-PROGRAM OF ." the ZIP file must hold exactly one .sna, .z80, .tap or .tzx file: unpack it and choose one" ENDOF
+ NOT-ONE-PROGRAM OF ." the ZIP file holds more than one program; add the name of one after the file:" CR
+  FOUND-NAMES FOUND-NAMES# @ 1- 0 MAX TYPE ENDOF
+ NO-PROGRAM OF ZIP-CHOICE# @ IF ." the ZIP file has no program " ZIP-CHOICE ZIP-CHOICE# @ TYPE
+  ELSE ." the ZIP file holds no .sna, .z80, .tap or .tzx file" THEN ENDOF
  TOO-BIG OF ." the file in the ZIP file is too big" ENDOF
  BAD-SETTING OF ." invalid option or setting; use --help" ENDOF
  DUP -1024 -511 WITHIN IF ." cannot read a file, " THEN DUP ." error " . ENDCASE ;
-: USAGE ( -- ) ." Usage: sigma emu/zx/play.fs FILE   (.sna, .z80, .tap, .tzx, or a ZIP with one of them)" CR
+: USAGE ( -- ) ." Usage: sigma emu/zx/play.fs FILE [NAME]   (.sna, .z80, .tap, .tzx, or a ZIP with them)" CR
+ ." NAME chooses the program in a ZIP file that holds more than one." CR
  ." A tape gets LOAD " [CHAR] " DUP EMIT EMIT ."  typed for it." CR
  ." Keys: as on the Spectrum; Shift = CAPS SHIFT, Ctrl or Alt = SYMBOL SHIFT, Backspace = DELETE, arrows" CR
  ." = CAPS SHIFT and 5 to 8. A gamepad is a Kempston joystick. F2 = pause, F5 = reset, Esc = quit." CR ;
@@ -212,6 +234,7 @@ CREATE COMMAND-FILE 1024 ALLOT
 : COMMAND-PLAY ( -- )
  NEXT-ARG 2DUP S" --help" COMPARE 0= IF 2DROP USAGE EXIT THEN
  DUP 1 1001 WITHIN 0= IF 2DROP BAD-SETTING THROW THEN OVER C@ [CHAR] - = IF 2DROP BAD-SETTING THROW THEN
+ NEXT-ARG ZIP-CHOOSE \ any name, also one that starts with -
  NEXT-ARG NIP IF 2DROP BAD-SETTING THROW THEN
  TUCK COMMAND-FILE SWAP MOVE COMMAND-FILE SWAP ZX-PLAY ;
 : PLAY-ARGUMENT ( -- ) ['] COMMAND-PLAY CATCH ?DUP IF ." ZX Spectrum: " ERROR-TEXT CR QUIT THEN ;
