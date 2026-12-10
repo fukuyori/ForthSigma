@@ -1,6 +1,23 @@
 # ForthSigma 作業引き継ぎ
 
-## 再開時の要点（2026-12-08、エミュレーターの説明書とまとめまで済み、Windows の確認も済み。1717・1745 も完了、機械語の 1559 は試作で終了）
+## 再開時の要点（2026-12-10、ZX Spectrum 48K は完了、128K は計画の承認まで）
+
+### 状態
+
+- main の最新の実装は `0ec407f`（ZIP から選ぶ、1804）、128K の計画は `70caac4`。この引き継ぎのほかに、未コミットの変更と、実行中の作業はない。
+- **ZX Spectrum 48K（1793）は完了**（利用者が実際のゲームで画面・音・キー・ゲームパッドを確認、2026-12-10）。詳しくは下の「次にやること」の7。本体（`src/`、`include/`）の変更はない。**まだリリースしない**（利用者の決定）。Windows のインストーラーは、リリースの指示がまだないので、まだ確かめない。
+- **ZX Spectrum 128K（1805）**：計画 [ZX_SPECTRUM_128K_PLAN.md](ZX_SPECTRUM_128K_PLAN.md) は利用者が承認した（2026-12-10、決めたこと5つもおすすめのまま）。tque は親 1805、子 1806〜1809（段階1〜4）。**利用者の指示「まだ開始しない」（2026-12-10）で、段階1 は始めていない。始める指示を待つ。**
+
+### 128K を始める時に使うもの
+
+- 実行体：`.work/1794/sigma/bin/sigma`（ReleaseFast・`-Dcpu=native`、隣に `include`）。`zig build` で作り直す時は同じ形にする。
+- ROM：`.work/1795/rom/x/usr/share/spectrum-roms/128-0.rom`・`128-1.rom`（Debian `spectrum-roms` 20081224 を広げたもの）。SHA256 は計画の文書にあり、Fuse 1.6.0 の `roms/` と一致。段階1 で `emu/zx/` に写してコミットする。
+- 手本：Fuse 1.6.0 のソース `.work/1795/rom/fuse/fuse-1.6.0`（`machines/spec128.c`、`machines_periph.c`）、libspectrum 1.5.0 のソース `.work/1796/libspectrum/libspectrum-1.5.0`（`timings.c` の 128K の値、`sna.c`、`z80.c`）。**読むだけ。組み立てて動かすのは許可されていない。**
+- 音：`include/zx-spectrum-audio.fs` に 128K の AY がある（`ZX-MODEL!` 1、ポート $FFFD・$BFFD）。今の `emu/zx/zx.fs` は `0 ZX-MODEL!`（48K）だけを使う。
+- 48K の試験（128K でも 48K の結果が変わらないことを確かめる）：`tests/run.fs`、`tests/tape.fs`、`tests/run-play.fs`（139件）、`tests/compare_zx.py`、`tests/test_model.py`、`tests/snapshots.py`、`tests/loading.py`、`tests/public.fs`（z80test は `emu/zx/examples/z80test`、タイミングの試験は `.work/1799/dl/timing`）。速さは `bench/games.fs`・`bench/window.fs`。
+- 3台の速さ：Ryzen（Windows）と M5（Mac）は、リモートコントロールでそれぞれの Claude のセッションに SendMessage で頼む（48K の時は `galleria25-wobbly-bird` と `macintosh25-local-tender-pie`）。
+
+## 前の再開時の要点（2026-12-08）
 
 ### 状態
 
