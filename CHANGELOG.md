@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- A ZX Spectrum 48K emulator written in Forth (`emu/zx`, with the Z80 CPU in `emu/z80`): snapshots (`.sna`, `.z80`) and tapes (`.tap`, `.tzx`), or a `.zip` that holds one, with a window, keys, a Kempston joystick on a gamepad, and the beeper. A tape gets LOAD "" typed for it and loads at once. The ROM is included, with the permission of Amstrad. The CPU passes Patrik Rak's z80test and the wait states and the floating bus pass the 48K timing tests of Richard Butler. The full ZIPs and the full Windows installer hold it in `include/emu`: `sigma emu/zx/play.fs game.tap`. No games are included; its manual is in `docs/emu/zx` on GitHub.
+
 ## [0.15.1] - 2026-12-09
 
 ### Fixed
