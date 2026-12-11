@@ -40,26 +40,27 @@ CREATE ZX-EVENTS 3072 CELLS ALLOT VARIABLE ZX-EVENT-COUNT VARIABLE ZX-EVENT-INDE
   THEN ;
 : ZX-NOISE-NEXT ( -- )
   ZX-LFSR @ DUP 3 RSHIFT XOR 1 AND 16 LSHIFT ZX-LFSR @ 1 RSHIFT OR ZX-LFSR ! ;
-: ZX-STEP-LIMIT { steps -- n }
-  3 0 DO I ZX-TONE-PERIOD ZX-TONE-COUNT I CELLS + @ - 1 MAX steps MIN TO steps LOOP
-  ZX-NOISE-PERIOD ZX-NOISE-COUNT @ - 1 MAX 2 * 1 - ZX-NOISE-HALF @ + steps MIN TO steps
-  ZX-ENV-HOLDING @ 0= IF ZX-ENV-PERIOD ZX-ENV-COUNT @ - 1 MAX steps MIN TO steps THEN steps ;
-: ZX-ADVANCE-STEPS { steps | count noise -- }
+: ZX-TICKS { n count period | first -- events count' }
+  \ n ticks of a counter that wraps to 0 when it reaches period (at once if it is past it)
+  period count - 1 MAX TO first
+  n first < IF 0 count n + EXIT THEN
+  n first - period /MOD 1+ SWAP ;
+: ZX-ADVANCE-STEPS { steps | events noise -- } \ any number of steps at once, as one step after another would
   3 0 DO
-    ZX-TONE-COUNT I CELLS + @ steps + TO count
-    count I ZX-TONE-PERIOD >= IF 0 TO count ZX-TONE-HIGH I CELLS + DUP @ 0= SWAP ! THEN
-    count ZX-TONE-COUNT I CELLS + !
+    steps ZX-TONE-COUNT I CELLS + @ I ZX-TONE-PERIOD ZX-TICKS ZX-TONE-COUNT I CELLS + ! TO events
+    events 1 AND IF ZX-TONE-HIGH I CELLS + DUP @ 0= SWAP ! THEN
   LOOP
   steps 1 + ZX-NOISE-HALF @ - 2 / TO noise
   ZX-NOISE-HALF @ steps 1 AND + 1 AND ZX-NOISE-HALF !
   noise IF
-    ZX-NOISE-COUNT @ noise + DUP ZX-NOISE-PERIOD >= IF DROP 0 ZX-NOISE-NEXT THEN ZX-NOISE-COUNT !
+    noise ZX-NOISE-COUNT @ ZX-NOISE-PERIOD ZX-TICKS ZX-NOISE-COUNT ! 0 ?DO ZX-NOISE-NEXT LOOP
   THEN
   ZX-ENV-HOLDING @ 0= IF
-    ZX-ENV-COUNT @ steps + DUP ZX-ENV-PERIOD >= IF DROP 0 ZX-ENV-NEXT THEN ZX-ENV-COUNT !
+    steps ZX-ENV-COUNT @ ZX-ENV-PERIOD ZX-TICKS ZX-ENV-COUNT ! 0 ?DO
+      ZX-ENV-NEXT ZX-ENV-HOLDING @ IF 0 ZX-ENV-COUNT ! LEAVE THEN
+    LOOP
   THEN ;
-: ZX-FAST-STEPS { steps | n -- }
-  BEGIN steps 0> WHILE steps ZX-STEP-LIMIT TO n n ZX-ADVANCE-STEPS n NEGATE +TO steps REPEAT ;
+: ZX-FAST-STEPS ( steps -- ) DUP 0> IF ZX-ADVANCE-STEPS ELSE DROP THEN ;
 : ZX-CHECK-TICK ( tick -- ) ZX-CYCLE @ < IF -24 THROW THEN ;
 : ZX-RAW-RUN { clocks | steps remainder -- }
   clocks 0< clocks 9223372036854775807 ZX-CYCLE @ - > OR IF -24 THROW THEN
