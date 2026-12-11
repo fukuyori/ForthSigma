@@ -4,7 +4,7 @@
 Only what a 128K .z80 holds is kept: the registers, IM, IFF1 and IFF2, the border, port $7FFD, the AY and the 8 pages.
 Version 2 has no T-state, so the machine starts at T-state 0 of a picture (the test programs wait for a key). A
 snapshot taken in HALT, or after EI, or of another machine, is refused."""
-import struct, sys, zlib
+import re, struct, sys, zlib
 
 
 def blocks(data):
@@ -16,11 +16,20 @@ def blocks(data):
         at += 8 + size
 
 
+def swapped_af(crtr):
+    """As libspectrum: files made by libspectrum 0.5.0 or older hold A before F in AF and AF'."""
+    m = re.search(rb'libspectrum: (\d+)\.(\d+)\.(\d+)', crtr[36:])
+    if not m: return False
+    v1, v2, v3 = map(int, m.groups())
+    return v1 == 0 and (v2 < 5 or (v2 == 5 and v3 == 0))
+
+
 def convert(data):
     if data[6] != 2: raise SystemExit('not a 128K snapshot')
-    regs = spcr = ay = None; pages = {}
+    regs = spcr = ay = None; pages = {}; swap = False
     for kind, body in blocks(data):
-        if kind == b'Z80R': regs = body
+        if kind == b'CRTR': swap = swapped_af(body)
+        elif kind == b'Z80R': regs = body
         elif kind == b'SPCR': spcr = body
         elif kind == b'AY\0\0': ay = body
         elif kind == b'RAMP':
@@ -29,6 +38,7 @@ def convert(data):
     if regs is None or spcr is None or sorted(pages) != list(range(8)) or any(len(p) != 16384 for p in pages.values()):
         raise SystemExit('registers, port state or pages missing')
     af, bc, de, hl, af2, bc2, de2, hl2, ix, iy, sp, pc = struct.unpack('<12H', regs[:24])
+    if swap: af, af2 = ((af & 255) << 8) | (af >> 8), ((af2 & 255) << 8) | (af2 >> 8)
     i, r, iff1, iff2, im = regs[24:29]
     if regs[34] & 3: raise SystemExit('taken in HALT or after EI')
     head = bytearray(30)
