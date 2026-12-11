@@ -1,5 +1,6 @@
 \ Public test programs that run on the Spectrum (not in the repository): Patrik Rak's z80test (.tap, MIT) and Richard
-\ Butler's 48K timing tests (.z80). From the repository root:   sigma emu/zx/tests/public.fs [--128] file [pictures]
+\ Butler's 48K and 128K timing tests (.z80; the 128K ones made from .szx by szx2z80.py: 5 of them fail, as on a real
+\ 128K, so the exit code is 1). From the repository root:   sigma emu/zx/tests/public.fs [--128] file [pictures]
 \ A tape runs on the 48K, with --128 on the 128K; a snapshot on its own machine.
 \ For a tape it types LOAD "" (on the 128K it chooses Tape Loader); for a snapshot it presses Enter at picture 300
 \ (all of the timing tests). It catches
@@ -31,9 +32,15 @@ VARIABLE ENTER-AT -1 ENTER-AT ! \ a picture to press Enter in, or -1
  TEXT 0 ?DO DUP I + C@ DUP 13 = IF DROP CR ELSE DUP 23 = IF DROP SPACE ELSE DUP 32 127 WITHIN IF EMIT
  ELSE DROP THEN THEN THEN LOOP DROP CR ;
 VARIABLE LIMIT 60000 LIMIT !
+VARIABLE ANSWERED VARIABLE PRESS-AT \ "Press any key for next test." (Butler's 128K tests, after a failure): how many
+\ were answered; SPACE is held 5 pictures from 10 pictures after a new one
+: PROMPTS ( -- n ) 0 TEXT BEGIN S" Press any key for next test." SEARCH WHILE ROT 1+ -ROT 1 /STRING REPEAT 2DROP ;
+: ANSWER ( picture -- ) PROMPTS DUP ANSWERED @ > IF ANSWERED ! DUP 10 + PRESS-AT ! ELSE DROP THEN
+ PRESS-AT @ DUP 5 + WITHIN IF 56 SPECTRUM-KEY THEN ;
 : RUN-TAPE ( c-addr u -- )
- POWER LOAD-PROGRAM LOADED-KIND @ TAPE-FILE = IF 0 TYPING ! -1 ELSE -1 TYPING ! 300 THEN ENTER-AT ! 0 PRINTED# ! 0
- BEGIN KEYS-UP TYPED DUP ENTER-AT @ DUP 3 + WITHIN IF 48 SPECTRUM-KEY THEN DUP TYPE-AT > IF 255 $5C8C MEMORY + C! THEN FRAME 0 SAMPLE# ! 1+ DUP LIMIT @ < DONE? 0= AND WHILE REPEAT
+ 0 ANSWERED ! -10 PRESS-AT ! POWER LOAD-PROGRAM LOADED-KIND @ TAPE-FILE = IF 0 TYPING ! -1 ELSE -1 TYPING ! 300 THEN ENTER-AT ! 0 PRINTED# ! 0
+ BEGIN KEYS-UP TYPED DUP ENTER-AT @ DUP 3 + WITHIN IF 48 SPECTRUM-KEY THEN DUP TYPE-AT > IF 255 $5C8C MEMORY + C! THEN
+  DUP ANSWER FRAME 0 SAMPLE# ! 1+ DUP LIMIT @ < DONE? 0= AND WHILE REPEAT
  SHOW IS-128K @ IF ." 128K, " ELSE ." 48K, " THEN . ." pictures" CR ;
 : PUBLIC ( -- )
  NEXT-ARG 48K 2DUP S" --128" COMPARE 0= IF 2DROP 128K NEXT-ARG THEN
