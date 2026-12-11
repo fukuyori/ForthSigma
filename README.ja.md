@@ -26,7 +26,7 @@ FORTH/Σ（フォース・シグマ）の言語コアを、Zigで動くネイテ
 - この移植版の拡張として、グラフィックス（`REQUIRE-GRAPHICS`）を使えます。メモリ上の画像に線、図形、塗りつぶし、グラフ、文字（組み込みのASCIIフォント、BDFフォント、Windowsではシステムのフォント）を描き、端末（半角ブロックかSixel）、Sigma自身のウィンドウ（Windows、macOS、X11またはXWaylandのLinux）、Tkのウィンドウに表示します。ほかにも画像を作って描いたり写し合ったりでき、PNG、BMP、PPM のファイルから読み込めます。キーとマウス（`INKEY`、`MOUSE`、`MOUSE-EVENT`）、毎フレーム描く GUI（`REQUIRE-GUI`）、ゲーム用のスプライト、タイルマップ、パレット（`REQUIRE-GAME`）と、Sigmaが起動する `wish` でのTcl/Tkのスクリプト（`TCL`、`TCL-EVAL`、`TCL-EVENT`）も使えます。Tcl/TkはSigmaにリンクしないので、TCL の語を使うにはTcl/Tkを入れておく必要があります。
 - この移植版の拡張として、サウンド（`REQUIRE-AUDIO`）を使えます。MSX BASIC の `PLAY`、`BEEP` と MML を、音のスレッドがプログラムと並行して鳴らします。音は、16声の標準の音と音色（エンベロープ、フィルター、変調、リバーブ）で作ります。`include/` のライブラリで、MSX（`SOUND` を含む）、Atari ST、NES、C64、コナミの SCC、Amiga の機種らしさを、1つずつ、またはいくつか同時に加えられます。WAV ファイルの録音した音と効果音、ProTracker のモジュール（MOD ファイル）も鳴らせます。[サウンド](https://github.com/fukuyori/ForthSigma/blob/main/docs/GRAPHICS_AND_SOUND.ja.md#サウンド)と `examples/music.fs` を参照してください。
 - この移植版の拡張として、EXTENSIONの語彙（`REQUIRE-EXTENSION`）を使えます。ホストのOS、端末のモードと大きさ、キー・マウス・貼り付けのイベントの待ち、プログラムと並行して動き取り消せる計算タスク、ファイルとパスの道具、ZIPファイルの読み書き、書記素クラスター、実行の制限を扱います。[拡張機能のマニュアル](https://github.com/fukuyori/ForthSigma/blob/main/docs/EXTENSION.ja.md)を参照してください。
-- Forthで書いたファミコンのエミュレーター、Arduboyエミュレーター、CHIP-8インタープリター、LOGOとタートルグラフィックスが、全部入りの版で動きます。[エミュレーターとLOGO](#エミュレーターとlogo)を見てください。
+- Forthで書いたZX Spectrum 48K・128Kのエミュレーター、ファミコンのエミュレーター、Arduboyエミュレーター、CHIP-8インタープリター、LOGOとタートルグラフィックスが、全部入りの版で動きます。[エミュレーターとLOGO](#エミュレーターとlogo)を見てください。
 - 辞書、コンパイル済み定義、メモリ、入出力をホスト環境から分離し、他のOS・CPUへ移植しやすい構成にしています。
 
 対応ワードと移植上の判断は[実装ノート](https://github.com/fukuyori/ForthSigma/blob/main/docs/IMPLEMENTATION.md)、資料から整理した言語仕様は[FORTH/Σ仕様書](https://github.com/fukuyori/ForthSigma/blob/main/docs/SPEC.ja.md)を参照してください。実装は開発中であり、誌面の全ワードや機種固有機能には対応していません。
@@ -74,16 +74,17 @@ DISPLAY-TERMINAL  16 DISPLAY-COLORS  TRUE DITHER  SHOW
 
 ## エミュレーターとLOGO
 
-Forthで書いた4つのプログラムが、全部入りのSigmaで動きます。ゲームは含みません。
+Forthで書いた5つのプログラムが、全部入りのSigmaで動きます。ゲームは含みません。
 
 | プログラム | できること | 起動のしかた | GitHubの説明書 |
 |---|---|---|---|
+| ZX Spectrum | ZX Spectrum 48Kと128Kのプログラム（`.sna`・`.z80`・`.tap`・`.tzx`か、それを入れた`.zip`）を、窓とビーパー、AYの音、Kempstonジョイスティックとしてのゲームパッドで遊べます。テープは48Kで、`--128`を付けると128Kで動きます。`--sinclair`で、矢印とゲームパッドがSinclairジョイスティック1になります。ROMはAmstradの許可を得て含めています。 | `sigma emu/zx/play.fs game.tap` | [ZX Spectrumのエミュレーター](https://github.com/fukuyori/ForthSigma/blob/main/docs/emu/zx/README.ja.md) |
 | ファミコン | ファミコン（NTSC）のゲーム（`.nes`か、それを1つ入れた`.zip`）を、窓と音、ゲームパッド、セーブ付きで遊べます。カセットはマッパー0〜4だけです。 | `sigma emu/nes/play.fs game.nes` | [ファミコンのエミュレーター](https://github.com/fukuyori/ForthSigma/blob/main/docs/emu/nes/README.ja.md) |
 | Arduboy | ArduboyとArduboy FXのゲーム（`.hex`・`.arduboy`・`.zip`）を、窓と音とセーブ付きで遊べます。単独の実行ファイルにもできます。多くのゲームは実機より遅く動き、その間は音が途切れます。 | `sigma emu/arduboy/arduboy.fs game.hex` | [Arduboyエミュレーター](https://github.com/fukuyori/ForthSigma/blob/main/docs/emu/arduboy/README.ja.md) |
 | CHIP-8 | 64×32のCHIP-8のプログラムを、CHIP-48（既定）かCOSMAC VIP（ファイルの後に`vip`）の動作で動かします。SUPER-CHIPとXO-CHIPには対応しません。 | `sigma emu/chip8/chip8.fs game.ch8` | [CHIP-8インタープリター](https://github.com/fukuyori/ForthSigma/blob/main/docs/emu/chip8/README.ja.md) |
 | LOGO | LOGOの一部の命令で書いたプログラムをForthに変換し、タートルで窓に絵を描きます。例は`emu/logo/examples`にあります。 | `sigma emu/logo/logo.fs program.lg` | [LOGOとタートルグラフィックス](https://github.com/fukuyori/ForthSigma/blob/main/docs/emu/logo/README.ja.md) |
 
-どれも、Escか窓を閉じると終わります。ファミコンでは、矢印キーが十字ボタン、XがA、ZがB、EnterがStart、右ShiftかTabがSelectです。Arduboyでは、矢印キーが方向ボタン、ZがA、XがBです。F5は、3つともゲームをリセットします。
+どれも、Escか窓を閉じると終わります。ZX Spectrumでは、キーはSpectrumと同じ位置で、ShiftがCAPS SHIFT、CtrlかAltがSYMBOL SHIFT、矢印がCAPS SHIFTと5〜8、F2が一時停止です。ファミコンでは、矢印キーが十字ボタン、XがA、ZがB、EnterがStart、右ShiftかTabがSelectです。Arduboyでは、矢印キーが方向ボタン、ZがA、XがBです。F5は、この3つとZX Spectrumで、ゲームをリセットします。
 
 Core i7-8700K（Linux）では、ファミコンのエミュレーターにかかる時間は、計算、スクロール、行ごとの画面の変更をする試験用プログラムで実機の20〜39%、1行に7回より多く変更するもので71%、マッパー4のゲームで36%です。窓と音で、1コマ（16.64ミリ秒）に約0.4ミリ秒が加わります。Ryzen 7 7700とApple M5では、これより短くなります。数値はマニュアルにあります。
 

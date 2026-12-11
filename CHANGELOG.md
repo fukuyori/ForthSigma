@@ -2,15 +2,15 @@
 
 ## [Unreleased]
 
+## [0.15.1] - 2026-12-11
+
 ### Added
 
-- A ZX Spectrum 48K and 128K emulator written in Forth (`emu/zx`, with the Z80 CPU in `emu/z80`): snapshots (`.sna`, `.z80`) and tapes (`.tap`, `.tzx`), or a `.zip` that holds them (a name after it chooses one when there are several), with a window, keys, a Kempston joystick on a gamepad, the beeper and, on the 128K, the AY sound chip. A snapshot runs on its own machine; a tape runs on the 48K, or with `--128` on the 128K. A tape gets LOAD "" typed for it (on the 128K, Tape Loader chosen in the menu) and loads at once. The ROMs are included, with the permission of Amstrad. The CPU passes Patrik Rak's z80test, on the 48K and on the 128K, and the wait states and the floating bus of the 48K pass the timing tests of Richard Butler. The full ZIPs and the full Windows installer hold it in `include/emu`: `sigma emu/zx/play.fs game.tap`. Patrik Rak's z80test (MIT License) is included in `emu/zx/examples/z80test` to try it; no games are included; its manual is in `docs/emu/zx` on GitHub.
+- A ZX Spectrum 48K and 128K emulator written in Forth (`emu/zx`, with the Z80 CPU in `emu/z80`): snapshots (`.sna`, `.z80`) and tapes (`.tap`, `.tzx`), or a `.zip` that holds them (a name after it chooses one when there are several), with a window, keys, a Kempston joystick on a gamepad (or, with `--sinclair`, the arrows and the gamepad as Sinclair joystick 1), the beeper and, on the 128K, the AY sound chip. A snapshot runs on its own machine; a tape runs on the 48K, or with `--128` on the 128K. A tape gets LOAD "" typed for it (on the 128K, Tape Loader chosen in the menu) and loads at once. The ROMs are included, with the permission of Amstrad. The CPU passes Patrik Rak's z80test, on the 48K and on the 128K, and the wait states and the floating bus of the 48K pass the timing tests of Richard Butler. The full ZIPs and the full Windows installer hold it in `include/emu`: `sigma emu/zx/play.fs game.tap`. Patrik Rak's z80test (MIT License) is included in `emu/zx/examples/z80test` to try it; no games are included; its manual is in `docs/emu/zx` on GitHub.
 
 ### Changed
 
 - `include/zx-spectrum-audio.fs`: the AY takes the steps between two samples at once, so short periods (as all registers at 0) no longer cost much time; the samples are the same.
-
-## [0.15.1] - 2026-12-09
 
 ### Fixed
 
