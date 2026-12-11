@@ -93,6 +93,23 @@ VARIABLE D-ERROR VARIABLE D-STUCK VARIABLE D-BASE \ samples played before D-STAR
  0 0 0 1 TRUE STICK DROP $FF1F PORT-READ 16 S" any high byte" CHECK $3F PORT-READ 255 S" port $3F floats" CHECK
  FALSE T-FOCUS ! 0 0 0 1 TRUE STICK 0 S" no focus" CHECK TRUE T-FOCUS ! ;
 
+\ ---- Sinclair joystick 1 (--sinclair): 6 left, 7 right, 8 down, 9 up, 0 fire, from the arrows and the gamepad
+: SPAD ( x y hat buttons standard? -- rows kempston )
+ 1 T-PADS ! 0 4 DO T-PAD I CELLS + ! -1 +LOOP T-SCAN 256 ERASE 0 T-CHAR ! KEYS-READ PAD-READ KEYS-DOWN KEMPSTON @ ;
+: TEST-SINCLAIR ( -- )
+ 0 SCRIPT TRUE SINCLAIR ! AXES-SEEN 2 ERASE
+ SC-LEFT SCAN-KEY 4 4 BIT S" Sinclair: left is 6" CHECK SC-RIGHT SCAN-KEY 4 3 BIT S" Sinclair: right is 7" CHECK
+ SC-DOWN SCAN-KEY 4 2 BIT S" Sinclair: down is 8" CHECK SC-UP SCAN-KEY 4 1 BIT S" Sinclair: up is 9" CHECK
+ SC-A SCAN-KEY 1 0 BIT S" Sinclair: A is still A" CHECK SC-BACKSPACE SCAN-KEY 0 0 BIT 4 0 BIT OR S" Sinclair: DELETE" CHECK
+ FALSE T-SCANS ! T-SCAN 256 ERASE K-LEFT T-CHAR ! KEYS-READ KEYS-DOWN 4 4 BIT S" Sinclair: left as a character" CHECK
+ K-UP T-CHAR ! KEYS-READ KEYS-DOWN 4 1 BIT S" Sinclair: up as a character" CHECK TRUE T-SCANS ! 0 T-CHAR !
+ 0 0 0 $4000 TRUE SPAD 0 S" Sinclair pad: no Kempston" CHECK 4 3 BIT S" Sinclair pad: cross right" CHECK
+ 0 0 0 1 TRUE SPAD DROP 4 0 BIT S" Sinclair pad: fire is 0" CHECK
+ -20000 -20000 0 0 TRUE SPAD DROP 4 1 BIT 4 4 BIT OR S" Sinclair pad: up and left" CHECK
+ 0 0 4 0 FALSE SPAD DROP 4 2 BIT S" Sinclair pad: hat down" CHECK
+ FALSE SINCLAIR ! SC-LEFT SCAN-KEY 0 0 BIT 3 4 BIT OR S" not Sinclair: left is CAPS SHIFT and 5 again" CHECK
+ 0 0 0 1 TRUE SPAD 16 S" not Sinclair: Kempston fire" CHECK 0 S" not Sinclair: no key" CHECK 0 T-PADS ! ;
+
 \ ---- Files: a tape of a BASIC program that loads code, which writes 42 to $9000; a snapshot
 CREATE OUT 49179 ALLOT VARIABLE OUT# VARIABLE BLOCK-AT VARIABLE PARITY
 : B, ( byte -- ) OUT OUT# @ + C! 1 OUT# +! ;
@@ -209,6 +226,13 @@ VARIABLE ZIP
  ON-128K FALSE S" without --128: the 48K" CHECK MARK 42 S" without --128: the tape ran" CHECK
  NO-ARGS S" --128" ARG+ 10 COMMAND-TRY BAD-SETTING S" --128 without a file" CHECK
  NO-ARGS S" --128" ARG+ S" --128" ARG+ 10 COMMAND-TRY BAD-SETTING S" --128 twice" CHECK
+ NO-ARGS S" --sinclair" ARG+ S" --128" ARG+ S" zx-test.tap" ARG+ 10 COMMAND-TRY 0 S" --sinclair --128 FILE" CHECK
+ SINCLAIR @ TRUE S" --sinclair: on" CHECK ON-128K TRUE S" --sinclair --128: the 128K" CHECK
+ NO-ARGS S" --128" ARG+ S" --sinclair" ARG+ S" zx-test.tap" ARG+ 10 COMMAND-TRY 0 S" --128 --sinclair FILE" CHECK
+ SINCLAIR @ TRUE S" --sinclair second: on" CHECK ON-128K TRUE S" --128 first: the 128K" CHECK
+ NO-ARGS S" zx-test.tap" ARG+ 10 COMMAND-TRY 0 S" FILE again" CHECK SINCLAIR @ FALSE S" without --sinclair: off" CHECK
+ NO-ARGS S" --sinclair" ARG+ 10 COMMAND-TRY BAD-SETTING S" --sinclair without a file" CHECK
+ NO-ARGS S" --joystick" ARG+ S" zx-test.tap" ARG+ 10 COMMAND-TRY BAD-SETTING S" an unknown option" CHECK
  SNA-MAKE S" zx-test.sna" FILE! NO-ARGS S" --128" ARG+ S" zx-test.sna" ARG+ 0 COMMAND-TRY 0 S" --128 with a 48K snapshot" CHECK
  ON-128K FALSE S" the snapshot chooses the 48K" CHECK R.PC @ $1234 S" the snapshot's PC" CHECK
  \ time and sound
@@ -233,7 +257,7 @@ VARIABLE ZIP
  $5C78 MEMORY + C@ $5C79 MEMORY + C@ 8 LSHIFT OR 100 < TRUE S" F5 on the 128K: starts again" CHECK
  300 SCRIPT 128K POWER $30 PAGING PLAY-RUN LOCKED @ 0<> TRUE S" without F5: still locked" CHECK
  48K S" zx-test.tap" DELETE-FILE THROW S" zx-test.sna" DELETE-FILE THROW ;
-TEST-KEYS TEST-KEMPSTON TEST-FILES TEST-SOUND TEST-BEEPING TEST-PAUSE TEST-RESET TEST-END TEST-128
+TEST-KEYS TEST-KEMPSTON TEST-SINCLAIR TEST-FILES TEST-SOUND TEST-BEEPING TEST-PAUSE TEST-RESET TEST-END TEST-128
 DEPTH 0 S" stack" CHECK
 CHECKS @ . .( checks, ) FAILURES @ . .( failures) CR
 :NONAME FAILURES @ IF -4599 THROW THEN ; EXECUTE

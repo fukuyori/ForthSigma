@@ -119,10 +119,15 @@ CREATE KEYMAP 80 4 * CELLS ALLOT VARIABLE KEYMAP#
 : CHAR-HELD? ( char -- flag ) \ a letter counts with and without Shift
  DUP 0= IF EXIT THEN DUP HOST-HELD? IF DROP TRUE EXIT THEN
  DUP [CHAR] a [CHAR] z 1+ WITHIN IF 32 XOR HOST-HELD? ELSE DROP FALSE THEN ;
+VARIABLE SINCLAIR \ TRUE: the arrows and the gamepad are Sinclair joystick 1, as many 128K games of the +2 want it: the
+\ keys 6 left, 7 right, 8 down, 9 up and 0 fire. FALSE (at first): the arrows are the cursor keys, the gamepad Kempston.
+: SINCLAIR-KEY ( scancode -- key | -1 ) \ for an arrow
+ CASE SC-LEFT OF 36 ENDOF SC-RIGHT OF 35 ENDOF SC-DOWN OF 34 ENDOF SC-UP OF 33 ENDOF -1 SWAP ENDCASE ;
 : KEYS-READ ( -- ) \ into KEY-ROWS
  KEYS-UP HOST-FOCUS? 0= IF EXIT THEN HOST-SCANS? { scans }
  KEYMAP# @ 0 ?DO KEYMAP I 4 * CELLS + DUP scans IF @ HOST-SCAN? ELSE CELL+ @ CHAR-HELD? THEN IF
-  DUP 2 CELLS + @ SPECTRUM-KEY DUP 3 CELLS + @ SPECTRUM-KEY THEN DROP LOOP ;
+  DUP @ SINCLAIR @ IF SINCLAIR-KEY ELSE DROP -1 THEN
+  DUP 0< IF DROP DUP 2 CELLS + @ SPECTRUM-KEY DUP 3 CELLS + @ SPECTRUM-KEY ELSE SPECTRUM-KEY THEN THEN DROP LOOP ;
 
 \ ---- The Kempston joystick at the odd ports whose bits 5-7 are 0, as in Fuse: 1 right, 2 left, 4 down, 8 up, 16 fire.
 \ It is the first gamepad: the stick, the cross or the hat, and fire on any of the four buttons on the face.
@@ -139,7 +144,11 @@ CREATE AXES-SEEN 2 ALLOT \ an unknown pad gives -32768 until it is touched
  y 16384 > hat 4 AND OR IF 4 OR THEN y -16384 < hat 1 AND OR IF 8 OR THEN
  standard IF bits 11 RSHIFT 1 AND 8 * OR bits 12 RSHIFT 1 AND 4 * OR bits 13 RSHIFT 1 AND 2 * OR bits 14 RSHIFT 1 AND OR THEN
  DUP 3 AND 3 = IF 3 INVERT AND THEN DUP 12 AND 12 = IF 12 INVERT AND THEN ; \ not both sides at once
-: PAD-READ ( -- ) HOST-PADS 0> HOST-FOCUS? AND IF PAD-BITS ELSE 0 THEN KEMPSTON ! ;
+: SINCLAIR-PAD ( bits -- ) \ the Kempston bits as the keys of Sinclair joystick 1
+ DUP 1 AND IF 35 SPECTRUM-KEY THEN DUP 2 AND IF 36 SPECTRUM-KEY THEN DUP 4 AND IF 34 SPECTRUM-KEY THEN
+ DUP 8 AND IF 33 SPECTRUM-KEY THEN 16 AND IF 32 SPECTRUM-KEY THEN ;
+: PAD-READ ( -- ) \ after KEYS-READ
+ HOST-PADS 0> HOST-FOCUS? AND IF PAD-BITS ELSE 0 THEN SINCLAIR @ IF SINCLAIR-PAD 0 THEN KEMPSTON ! ;
 
 \ ---- LOAD "" typed for a tape: J, SYMBOL SHIFT with P twice, ENTER; each key down for 3 pictures, then up for 12,
 \ from TYPE-AT pictures after the start, when the ROM waits for a key. On the 128K ENTER, which chooses Tape Loader, the
@@ -230,16 +239,20 @@ VARIABLE PICTURES-RUN VARIABLE PICTURES-SHOWN VARIABLE TIMES-LATE VARIABLE CLOCK
  TOO-BIG OF ." the file in the ZIP file is too big" ENDOF
  BAD-SETTING OF ." invalid option or setting; use --help" ENDOF
  DUP -1024 -511 WITHIN IF ." cannot read a file, " THEN DUP ." error " . ENDCASE ;
-: USAGE ( -- ) ." Usage: sigma emu/zx/play.fs [--128] FILE [NAME]   (.sna, .z80, .tap, .tzx, or a ZIP with them)" CR
+: USAGE ( -- ) ." Usage: sigma emu/zx/play.fs [--128] [--sinclair] FILE [NAME]   (.sna, .z80, .tap, .tzx, or a ZIP)" CR
  ." NAME chooses the program in a ZIP file that holds more than one." CR
  ." A tape runs on the 48K, with --128 on the 128K; a snapshot chooses its machine." CR
  ." A tape gets LOAD " [CHAR] " DUP EMIT EMIT ."  typed for it, or on the 128K Tape Loader chosen." CR
  ." Keys: as on the Spectrum; Shift = CAPS SHIFT, Ctrl or Alt = SYMBOL SHIFT, Backspace = DELETE, arrows" CR
- ." = CAPS SHIFT and 5 to 8. A gamepad is a Kempston joystick. F2 = pause, F5 = reset, Esc = quit." CR ;
+ ." = CAPS SHIFT and 5 to 8. A gamepad is a Kempston joystick. F2 = pause, F5 = reset, Esc = quit." CR
+ ." --sinclair: the arrows and the gamepad are Sinclair joystick 1 (6 left, 7 right, 8 down, 9 up, 0 fire)." CR ;
+: OPTION? ( c-addr u -- flag ) \ an option, taken
+ 2DUP S" --128" COMPARE 0= IF 2DROP 128K TRUE EXIT THEN
+ S" --sinclair" COMPARE 0= IF TRUE SINCLAIR ! TRUE EXIT THEN FALSE ;
 CREATE COMMAND-FILE 1024 ALLOT
 : COMMAND-PLAY ( -- )
  NEXT-ARG 2DUP S" --help" COMPARE 0= IF 2DROP USAGE EXIT THEN
- 48K 2DUP S" --128" COMPARE 0= IF 2DROP 128K NEXT-ARG THEN
+ 48K FALSE SINCLAIR ! BEGIN 2DUP OPTION? WHILE 2DROP NEXT-ARG REPEAT
  DUP 1 1001 WITHIN 0= IF 2DROP BAD-SETTING THROW THEN OVER C@ [CHAR] - = IF 2DROP BAD-SETTING THROW THEN
  NEXT-ARG ZIP-CHOOSE \ any name, also one that starts with -
  NEXT-ARG NIP IF 2DROP BAD-SETTING THROW THEN
