@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Loading with the ROM of emu/zx: a tape of a BASIC program that loads and runs machine code, as .tap and as
 .tzx (with blocks of text, pauses and groups around the data), typed LOAD "" and ENTER on the keyboard. The code
-must have run. Tapes that cannot be read must give -4594, and other names -4595.
+must have run. The same on the 128K, with ENTER on Tape Loader in the menu of its ROM. Tapes that cannot be read
+must give -4594, and other names -4595.
 
     python3 emu/zx/tests/loading.py SIGMA     (from the repository root)
 """
@@ -69,6 +70,7 @@ ALSO Z80 ALSO SPECTRUM DECIMAL
 : QUOTE ( -- ) 7 1 DOWN 5 0 PRESS 7 1 UP ; \ SYMBOL SHIFT with P
 : TYPE-LOAD ( -- ) 150 FRAMES-RUN 6 3 PRESS QUOTE QUOTE 6 0 PRESS ; \ J is LOAD, then "", ENTER
 : RESULT ( -- ) 300 FRAMES-RUN ." mark " MEMORY $9000 + C@ . ." blocks " BLOCK# @ . BLOCKS# @ . CR ;
+: MENU-LOAD ( -- ) 100 FRAMES-RUN 6 0 PRESS ; \ the 128K: ENTER on Tape Loader, chosen at first
 : TRY ( c-addr u -- ) ['] LOAD-FILE CATCH DUP IF NIP NIP THEN ." error " . CR ;
 """
 
@@ -92,6 +94,8 @@ def main():
         script = [FORTH]
         for name in ["game.tap", "GAME.TZX"]:
             script.append(f'S" {p(name)}" LOAD-FILE TYPE-LOAD RESULT')
+        for name in ["game.tap", "GAME.TZX"]:
+            script.append(f'128K S" {p(name)}" LOAD-FILE MENU-LOAD RESULT 48K')
         for name in ["cut.tap", "turbo.tzx", "cut.tzx", "version.tzx", "game.bin"]:
             script.append(f'S" {p(name)}" TRY')
         script.append("BYE")
@@ -100,9 +104,9 @@ def main():
             f.write("\n".join(script) + "\n")
         out = subprocess.run([sigma, fs], capture_output=True, text=True, timeout=600).stdout
         got = [x.split() for x in out.splitlines() if x.strip() and not x.startswith("WARNING")]
-        want = [["mark", "42", "blocks", "4", "4"]] * 2 + [["error", "-4594"]] * 4 + [["error", "-4595"]]
+        want = [["mark", "42", "blocks", "4", "4"]] * 4 + [["error", "-4594"]] * 4 + [["error", "-4595"]]
         failures = 0
-        names = ["game.tap", "GAME.TZX", "cut.tap", "turbo.tzx", "cut.tzx", "version.tzx", "game.bin"]
+        names = ["game.tap", "GAME.TZX", "128K game.tap", "128K GAME.TZX", "cut.tap", "turbo.tzx", "cut.tzx", "version.tzx", "game.bin"]
         for i, name in enumerate(names):
             line = got[i] if i < len(got) else ["(nothing)"]
             if line != want[i]:

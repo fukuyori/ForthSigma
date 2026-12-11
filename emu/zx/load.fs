@@ -1,5 +1,6 @@
-\ ZX Spectrum 48K: snapshots (.sna, .z80) and tapes (.tap, .tzx) for emu/zx/zx.fs, read as Fuse 1.6.0 and
-\ its libspectrum 1.5.0 read them. INCLUDE emu/zx/load.fs loads zx.fs too; the words go into SPECTRUM.
+\ ZX Spectrum 48K and 128K: snapshots (.sna, .z80) and tapes (.tap, .tzx) for emu/zx/zx.fs, read as Fuse 1.6.0
+\ and its libspectrum 1.5.0 read them. INCLUDE emu/zx/load.fs loads zx.fs too; the words go into SPECTRUM.
+\ A snapshot chooses the machine (48K or 128K) for itself; a tape goes into the machine chosen.
 \ A tape is not played as a sound: the ROM's LD-BYTES gets each block at once (Fuse's "tape traps").
 INCLUDE emu/zx/zx.fs
 BASE @ DECIMAL
@@ -19,10 +20,13 @@ CREATE EXT 8 ALLOT
  TUCK EXT SWAP MOVE EXT SWAP 2DUP 0 ?DO DUP I + DUP C@ 32 OR SWAP C! LOOP DROP ;
 
 \ ---- Snapshots. The file is read and checked before anything of the machine changes:
-\ error -4593 when it is not a 48K snapshot, or is cut short or broken.
+\ error -4593 when it is not a 48K or 128K snapshot, or is cut short or broken.
 VARIABLE IMAGE VARIABLE IMAGE#
-CREATE STAGE 49152 ALLOT \ the RAM of the snapshot, $4000-$FFFF
-CREATE SPARE 16384 ALLOT \ for the pages of .z80 that a 48K has not
+CREATE STAGE 131072 ALLOT \ the RAM of the snapshot: of a 48K $4000-$FFFF, of a 128K the pages 0-7
+CREATE SPARE 16384 ALLOT \ for the pages of .z80 that the machine has not
+VARIABLE SNAP-128 \ the snapshot is of a 128K
+VARIABLE SNAP-7FFD VARIABLE SNAP-AY-CHOSEN CREATE SNAP-AY 16 ALLOT \ of a 128K: the last writes to $7FFD and the AY
+: STAGE-PAGE ( page -- addr ) 14 LSHIFT STAGE + ;
 : BROKEN ( flag -- ) IF -4593 THROW THEN ;
 : IB@ ( offset -- byte ) DUP IMAGE# @ < 0= BROKEN IMAGE @ + C@ ;
 : IW@ ( offset -- n ) DUP IB@ SWAP 1+ IB@ 8 LSHIFT OR ;
@@ -36,16 +40,35 @@ VARIABLE OUT-AT VARIABLE OUT-END
   ELSE DUP IB@ OUT-BYTE 1+ THEN
  REPEAT 2DROP OUT-AT @ R> - ;
 : ULA-SET ( border -- ) DUP ULA-BYTE ! BORDER ! ;
-: SNAP-START ( -- ) \ the machine as after POWER, then the RAM of the snapshot
- POWER STAGE MEMORY $4000 + 49152 MOVE ;
+: SNAP-START ( -- ) \ the machine of the snapshot as after POWER, then the RAM of the snapshot
+ SNAP-128 @ IF
+  128K POWER 8 0 DO I STAGE-PAGE I BANK-HOST 16384 MOVE LOOP SNAP-7FFD @ PAGING
+ ELSE 48K POWER STAGE MEMORY $4000 + 49152 MOVE THEN ;
+: AY-SET ( -- ) \ the AY of the snapshot, written at T-state 0 as Fuse does
+ SNAP-AY-CHOSEN @ 15 AND DUP AY-CHOSEN ! $FFFD 0 ZX-OUT
+ 15 0 DO SNAP-AY I + C@ I 0 ZX-AY! LOOP
+ 16 0 DO SNAP-AY I + C@ I 15 < IF I CELLS ZX-MASKS + @ AND THEN AY-REGS I + C! LOOP ;
 
-\ .sna: 27 bytes of registers, then the RAM. The PC is popped from the stack. Fuse starts it at T-state 0.
+\ .sna: 27 bytes of registers, then the RAM. The 48K: 49152 bytes; the PC is popped from the stack. The 128K
+\ (131103 or 147487 bytes): pages 5, 2 and the one at $C000, then the PC, the byte of $7FFD and one of TR-DOS,
+\ then the other pages in order (5 of them; libspectrum reads past a sixth that the longer file has). When page
+\ 5 or 2 is at $C000, the copy there must be the same. Fuse starts it at T-state 0.
+: SNA-128-READ ( -- ) { | page at }
+ IMAGE @ 27 + 5 STAGE-PAGE 16384 MOVE IMAGE @ 16411 + 2 STAGE-PAGE 16384 MOVE
+ 49180 IB@ DROP 49181 IB@ SNAP-7FFD ! SNAP-7FFD @ 7 AND TO page
+ page 5 = page 2 = OR IF IMAGE @ 32795 + 16384 page STAGE-PAGE 16384 COMPARE BROKEN
+ ELSE IMAGE @ 32795 + page STAGE-PAGE 16384 MOVE THEN
+ 49183 TO at 8 0 DO I 2 = I 5 = OR I page = OR 0= IF
+  at 16384 + IMAGE# @ > BROKEN IMAGE @ at + I STAGE-PAGE 16384 MOVE 16384 +TO at THEN LOOP ;
 : SNA-READ ( -- )
- IMAGE# @ 49179 <> BROKEN 23 IW@ DUP $4000 < SWAP $FFFF = OR BROKEN
- IMAGE @ 27 + STAGE 49152 MOVE SNAP-START
+ IMAGE# @ DUP 131103 = SWAP 147487 = OR DUP SNAP-128 ! IF SNA-128-READ ELSE
+  IMAGE# @ 49179 <> BROKEN 23 IW@ DUP $4000 < SWAP $FFFF = OR BROKEN
+  IMAGE @ 27 + STAGE 49152 MOVE THEN
+ SNAP-START
  0 IB@ R.I ! 1 IW@ R.HL' ! 3 IW@ R.DE' ! 5 IW@ R.BC' ! 7 IW@ R.AF' ! 9 IW@ R.HL ! 11 IW@ R.DE ! 13 IW@ R.BC !
  15 IW@ R.IY ! 17 IW@ R.IX ! 19 IB@ 4 AND 0<> 1 AND DUP IFF1 ! IFF2 ! 20 IB@ R-REG! 21 IW@ AF!
- 23 IW@ DUP MEMORY + C@ OVER 1+ MEMORY + C@ 8 LSHIFT OR R.PC ! 2 + 65535 AND R.SP !
+ SNAP-128 @ IF 49179 IW@ R.PC ! 23 IW@ R.SP ! ELSE
+  23 IW@ DUP MEMORY + C@ OVER 1+ MEMORY + C@ 8 LSHIFT OR R.PC ! 2 + 65535 AND R.SP ! THEN
  25 IB@ 3 AND R.IM ! 26 IB@ 7 AND ULA-SET STOP-UPDATE ;
 
 \ .z80: 30 bytes of registers. Version 1 (PC not 0): the RAM, packed when bit 5 of byte 12 is set, ending
@@ -56,26 +79,39 @@ VARIABLE OUT-AT VARIABLE OUT-END
   30 BEGIN DUP 3 + IB@ 0= OVER 2 + IB@ $ED = AND OVER 1+ IB@ $ED = AND OVER IB@ 0= AND 0= WHILE 1+ REPEAT
   30 - 30 SWAP STAGE 49152 UNPACK 49152 <> BROKEN
  ELSE IMAGE# @ 30 - 49152 < BROKEN IMAGE @ 30 + STAGE 49152 MOVE THEN ;
-: PAGE-AT ( page -- dest|0 ) CASE 8 OF STAGE ENDOF 4 OF STAGE 16384 + ENDOF 5 OF STAGE 32768 + ENDOF 0 SWAP ENDCASE ;
-: PAGES-READ ( offset -- ) \ pages 8, 4 and 5 must all be there
+: PAGE-AT ( page -- dest|0 ) \ the 48K: 8, 4 and 5 at $4000, $8000 and $C000; the 128K: 3-10 are pages 0-7
+ SNAP-128 @ IF DUP 3 11 WITHIN IF 3 - STAGE-PAGE ELSE DROP 0 THEN EXIT THEN
+ CASE 8 OF STAGE ENDOF 4 OF STAGE 16384 + ENDOF 5 OF STAGE 32768 + ENDOF 0 SWAP ENDCASE ;
+: COUNTED? ( page -- flag ) \ a page that libspectrum keeps, so that it must not come twice
+ DUP 11 = IF DROP FALSE EXIT THEN SNAP-128 @ IF 3 ELSE 4 THEN < 0= ;
+: PAGES-READ ( offset -- ) \ the 48K: pages 8, 4 and 5 must all be there; the 128K: 3-10
  DUP 1- IB@ DROP 0 { seen } \ the header must be all there
  BEGIN DUP IMAGE# @ < IF DUP IW@ OVER 2 + IB@ OR ELSE FALSE THEN WHILE \ length and page 0: .slt data, left
   DUP IW@ OVER 2 + IB@ ( offset len page )
-  DUP 1 19 WITHIN 0= BROKEN DUP 8 = 1 AND OVER 4 = 2 AND OR OVER 5 = 4 AND OR seen OR TO seen
+  DUP 1 19 WITHIN 0= BROKEN
+  DUP COUNTED? IF 1 OVER LSHIFT seen OVER AND BROKEN seen OR TO seen THEN
   PAGE-AT ?DUP 0= IF SPARE THEN ( offset len dest ) \ other pages are read and left
   OVER 65535 = IF NIP OVER 3 + IMAGE# @ OVER - 16384 < BROKEN IMAGE @ + SWAP 16384 MOVE 16387 +
   ELSE >R 2DUP SWAP 3 + SWAP R> 16384 UNPACK 16384 <> BROKEN + 3 + THEN
- REPEAT DROP seen 7 <> BROKEN ;
-: MACHINE-OK ( version -- ) \ 48K, with or without Interface 1, SamRam or (version 3) M.G.T.
- 34 IB@ SWAP 3 = IF 4 ELSE 3 THEN < 0= BROKEN ;
+ REPEAT DROP
+ SNAP-128 @ IF seen $7F8 ELSE seen $130 THEN TUCK AND <> BROKEN ;
+: MGT-OK ( -- ) \ version 3 with an M.G.T.: byte 83 is DISCiPLE (0, 1) or +D (16)
+ 83 IB@ DUP 2 < SWAP 16 = OR 0= BROKEN ;
+: MACHINE? ( version -- 128? ) \ the 48K, with or without Interface 1, SamRam or (version 3) M.G.T., and the 16K
+ \ of Spectaculator's files; the 128K, with or without Interface 1 or (version 3) M.G.T., and the +2
+ 34 IB@ DUP 12 = IF 2DROP TRUE EXIT THEN
+ SWAP 3 = IF DUP 3 = OVER 6 = OR IF MGT-OK THEN DUP 4 < IF DROP FALSE EXIT THEN 7 <
+ ELSE DUP 3 < IF DROP FALSE EXIT THEN 5 < THEN 0= BROKEN TRUE ;
 : T-STATE ( -- t ) \ version 3: from the counter of 4 quarters of the picture, as libspectrum
- 57 IB@ 1+ 3 AND 1+ 17472 * 55 IW@ 1+ - DUP 0 FRAME-T WITHIN 0= IF DROP 0 THEN ;
+ SNAP-128 @ IF 17727 ELSE 17472 THEN { quarter }
+ 57 IB@ 1+ 3 AND 1+ quarter * 55 IW@ 1+ - DUP 0 quarter 4 * WITHIN 0= IF DROP 0 THEN ;
 : Z80-READ ( -- )
- IMAGE# @ 30 < BROKEN 0 ( t )
+ IMAGE# @ 30 < BROKEN 0 ( t ) FALSE SNAP-128 !
  6 IW@ IF V1-READ 6 IW@ ELSE
   30 IW@ CASE 23 OF 2 ENDOF 54 OF 3 ENDOF 55 OF 3 ENDOF TRUE BROKEN ENDCASE
-  DUP MACHINE-OK 3 = IF DROP T-STATE THEN 32 30 IW@ + PAGES-READ 32 IW@ THEN ( t pc )
- SNAP-START R.PC ! CYCLES !
+  DUP MACHINE? SNAP-128 ! 3 = IF DROP T-STATE THEN 32 30 IW@ + PAGES-READ 32 IW@
+  SNAP-128 @ IF 35 IB@ SNAP-7FFD ! 38 IB@ SNAP-AY-CHOSEN ! 16 0 DO 39 I + IB@ SNAP-AY I + C! LOOP THEN THEN ( t pc )
+ SNAP-START SNAP-128 @ IF AY-SET THEN R.PC ! CYCLES !
  0 IB@ R.A ! 1 IB@ R.F ! 2 IW@ R.BC ! 4 IW@ R.HL ! 8 IW@ R.SP ! 10 IB@ R.I !
  11 IB@ 127 AND 12 IB@ DUP 255 = IF DROP 1 THEN 1 AND 7 LSHIFT OR R-REG!
  13 IW@ R.DE ! 15 IW@ R.BC' ! 17 IW@ R.DE' ! 19 IW@ R.HL' ! 21 IB@ 8 LSHIFT 22 IB@ OR R.AF' ! 23 IW@ R.IY ! 25 IW@ R.IX !
@@ -125,7 +161,7 @@ VARIABLE BLOCKS# VARIABLE BLOCK# \ the number of blocks, and the next one
 
 \ ---- LD-BYTES ($0556). It reaches RET NZ at $056B with the flag byte in A', load (carry of F' set) or verify,
 \ the length in DE and the address in IX. The next block is loaded or verified there, and the CPU goes on at the
-\ RET at $05E2, as in Fuse. The registers are left as the ROM leaves them after reading the block from a tape
+\ RET at $05E2, as in Fuse. On the 128K only while ROM 1 (48 BASIC) is there. The registers are left as the ROM leaves them after reading the block from a tape
 \ (tests/tape.fs compares the two), but C, whose bits follow the level of the signal: 1 at each byte, as Fuse.
 \ Not as the ROM: with DE of $FF00 or more, the ROM takes the flag byte as data. TRAPS off: the ROM reads EAR.
 VARIABLE TRAPS TRUE TRAPS !
@@ -146,8 +182,8 @@ VARIABLE TRAPS TRUE TRAPS !
  length 1- count MIN { read }
  read 0 ?DO
   data I + 1+ C@ DUP parity XOR TO parity R.IX @ I + 65535 AND ( byte address )
-  load IF DUP $4000 < IF 2DROP ELSE MEMORY + C! THEN
-  ELSE MEMORY + C@ OVER XOR ?DUP IF \ verify failed: A is the difference; AF' from DE before this byte
+  load IF DUP $4000 < IF 2DROP ELSE VIEW C! THEN
+  ELSE VIEW C@ OVER XOR ?DUP IF \ verify failed: A is the difference; AF' from DE before this byte
     OR-AF AF! L-REG! parity H-REG! count I - DUP R.DE ! DUP 8 RSHIFT OR 255 AND OR-AF R.AF' !
     R.IX @ I + 65535 AND R.IX ! UNLOOP EXIT THEN
    DROP $0044 R.AF' ! THEN
@@ -158,7 +194,7 @@ VARIABLE TRAPS TRUE TRAPS !
 : BLOCK-NEXT ( -- addr len ) BLOCK# @ 2* CELLS BLOCKS + 2@ 1 BLOCK# +! ;
 MAIN-OPS $C0 CELLS + @ CONSTANT RET-NZ
 : TAPE-TRAP ( -- ) \ RET NZ
- R.PC @ $056C = IF TRAPS @ BLOCK# @ BLOCKS# @ < AND IF 1 IR-IDLE BLOCK-NEXT LOAD-BLOCK $05E2 R.PC ! EXIT THEN THEN
+ R.PC @ $056C = IF TRAPS @ BLOCK# @ BLOCKS# @ < AND IS-128K @ 0= ROM# @ 1 = OR AND IF 1 IR-IDLE BLOCK-NEXT LOAD-BLOCK $05E2 R.PC ! EXIT THEN THEN
  RET-NZ EXECUTE ;
 ' TAPE-TRAP MAIN-OPS $C0 CELLS + !
 
