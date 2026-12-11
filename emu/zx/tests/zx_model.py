@@ -1,4 +1,4 @@
-"""A plain model of the ZX Spectrum 48K, written apart from emu/zx/zx.fs, for compare_zx.py.
+"""A plain model of the ZX Spectrum 48K and 128K, written apart from emu/zx/zx.fs, for compare_zx.py.
 
 It knows only the Z80 instructions that compare_zx.py puts in its programs (see OPS); test_model.py checks them,
 T-state by T-state, against the public data of SingleStepTests/z80. Everything is worked out T-state by T-state:
@@ -11,19 +11,23 @@ T-state by T-state, against the public data of SingleStepTests/z80. Everything i
   the next attribute, then 4 T-states of 255.
 - Sound: sample n (counted from the start, 48000 a second) shows bit 4 of the last write to the ULA before
   T-state n * 3500000 // 48000.
+The 128K (model=128) differs, as Fuse has it:
+- 70908 T-states a picture of 311 lines of 228, the interrupt for 36. The screen starts at 14362, not 14336: the
+  wait states from 14361, the floating bus from 14364, the groups of the picture at 8878 + 228 * line + 4 * group.
+- Two ROMs, 8 pages of RAM. Port $7FFD (A15 and A1 low) chooses the page at $C000 (bits 0-2), the screen shown
+  (bit 3: page 7, else 5), the ROM (bit 4); bit 5 locks it. A read of such a port writes the byte read there.
+  Pages 1, 3, 5 and 7 have wait states. The picture and the floating bus show the screen chosen.
+- The AY: its register chosen (the low 4 bits) at A15 and A14 high and A1 low, written at A15 high and A14 and
+  A1 low; read at the first, as Fuse reads it: R14 gives $BF, ANDed with R14 when R7 bit 6 is set; R15 gives $FF
+  unless R7 bit 7 is set. A read where both the ULA and the AY answer gives the AND of the two. The sound is the CPU-tick
+  model of tests/scripts/verify-zx-spectrum-audio.py, at 3546895 T-states a second.
 """
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tests' / 'scripts'))
 
-FRAME = 69888
 CONTENDED = [6, 5, 4, 3, 2, 1, 0, 0]
-
-
-def wait(t):
-    t -= 14335
-    if t < 0 or t // 224 >= 192 or t % 224 >= 128: return 0
-    return CONTENDED[t % 8]
-
-
-def contended(address): return 0x4000 <= address < 0x8000
+TIMES = {48: (14336, 224, 69888, 32), 128: (14362, 228, 70908, 36)}
 
 
 def screen_address(line, col): return 0x4000 | (line & 0xC0) << 5 | (line & 7) << 8 | (line & 0x38) << 2 | col
@@ -36,8 +40,16 @@ def sz53(v): return (v & 0xA8) | (0x40 if v == 0 else 0)
 
 
 class Machine:
-    def __init__(self, rom, keys=None):
+    def __init__(self, rom, keys=None, model=48, rom1=None):
+        self.model = model; self.top, self.line, self.frame_t, self.int_t = TIMES[model]
         self.mem = bytearray(65536); self.mem[:16384] = rom
+        if model == 128:
+            self.roms = [bytes(rom), bytes(rom1)]; self.banks = [bytearray(16384) for _ in range(8)]
+            self.paged = self.rom_sel = self.locked = 0; self.shown = 5
+            self.screen_writes = []; self.shown_changes = []   # (t, page, offset, value); (t, page)
+            from importlib import import_module
+            audio = import_module('verify-zx-spectrum-audio'); self.ay = audio.Model(1); self.events = []
+            self.masks = audio.MASKS; self.ay_regs = [0] * 16; self.ay_select = 0
         self.t = 0; self.base = 0; self.frames = 0
         self.a = self.f = 0xFF; self.b = self.c = self.d = self.e = self.h = self.l = 0
         self.ix = self.iy = 0; self.sp = 0xFFFF; self.pc = 0; self.i = 0; self.r = 0; self.wz = 0
@@ -64,26 +76,57 @@ class Machine:
         elif name == 'af': self.a, self.f = v >> 8, v & 255
         else: setattr(self, name[0], v >> 8); setattr(self, name[1], v & 255)
 
+    # ---- memory
+    def wait(self, t):
+        t -= self.top - 1
+        if t < 0 or t // self.line >= 192 or t % self.line >= 128: return 0
+        return CONTENDED[t % self.line % 8]
+
+    def contended(self, address):
+        if self.model == 128 and address >= 0xC000: return self.paged & 1 == 1
+        return 0x4000 <= address < 0x8000
+
+    def where(self, address):
+        """The page and offset of an address of the 128K; page -1 is the ROM."""
+        if address < 0x4000: return -1, address
+        return [5, 2, self.paged][(address >> 14) - 1], address & 0x3FFF
+
+    def peek(self, address):
+        if self.model == 48: return self.mem[address]
+        page, offset = self.where(address)
+        return self.roms[self.rom_sel][offset] if page < 0 else self.banks[page][offset]
+
+    def poke(self, address, v):
+        if self.model == 48:
+            if address >= 0x4000 or self.trace is not None:
+                if address < 0x5B00: self.writes.append((self.t, address, v))
+                self.mem[address] = v
+            return
+        page, offset = self.where(address)
+        if page < 0: return
+        if page in (5, 7) and offset < 0x1B00: self.screen_writes.append((self.t, page, offset, v))
+        self.banks[page][offset] = v
+
+    def screen_byte(self, offset):
+        return self.banks[self.shown][offset] if self.model == 128 else self.mem[0x4000 + offset]
+
     # ---- bus cycles
     def contend(self, address):
-        if self.trace is None and contended(address): self.t += wait(self.t)
+        if self.trace is None and self.contended(address): self.t += self.wait(self.t)
 
     def note(self, *addresses):
         if self.trace is not None: self.trace += addresses
 
     def m1(self):
-        self.contend(self.pc); v = self.mem[self.pc]; self.note(self.pc, self.pc, self.i << 8 | self.r, self.i << 8 | self.r)
+        self.contend(self.pc); v = self.peek(self.pc); self.note(self.pc, self.pc, self.i << 8 | self.r, self.i << 8 | self.r)
         self.pc = (self.pc + 1) & 0xFFFF; self.t += 4
         self.r = (self.r & 0x80) | ((self.r + 1) & 0x7F); return v
 
     def rd(self, address):
-        self.contend(address); self.t += 3; self.note(address, address, address); return self.mem[address]
+        self.contend(address); self.t += 3; self.note(address, address, address); return self.peek(address)
 
     def wr(self, address, v):
-        self.contend(address); self.t += 3; self.note(address, address, address)
-        if address >= 0x4000 or self.trace is not None:
-            if address < 0x5B00: self.writes.append((self.t, address, v))
-            self.mem[address] = v
+        self.contend(address); self.t += 3; self.note(address, address, address); self.poke(address, v)
 
     def idle(self, address, n):
         for _ in range(n): self.contend(address); self.t += 1; self.note(address)
@@ -106,36 +149,66 @@ class Machine:
     # and 2, otherwise at $40-$7F wait 1 wait 1 wait, else 2; the read comes there, then 1 more T-state.
     # A write comes after the first T-state.
     def io_cycle(self, port, value=None):
-        high = contended(port) and self.trace is None; self.note(port, port, port, port)
-        if high: self.t += wait(self.t)
+        high = self.contended(port) and self.trace is None; self.note(port, port, port, port)
+        if high: self.t += self.wait(self.t)
         self.t += 1
         if value is not None: self.port_write(port, value)
-        if port & 1 == 0: self.t += wait(self.t); self.t += 2
+        if port & 1 == 0: self.t += self.wait(self.t); self.t += 2
         elif high:
             for k in range(3):
-                self.t += wait(self.t)
+                self.t += self.wait(self.t)
                 if k < 2: self.t += 1
         else: self.t += 2
         result = self.port_read(port) if value is None else None
+        if value is None and self.model == 128 and port & 0x8002 == 0: self.paging(result)
         self.t += 1; return result
+
+    def ula_read(self, port):
+        v = 0xFF if self.ula & 0x10 else 0xBF
+        for row in range(8):
+            if not port >> 8 & 1 << row: v &= 0xE0 | self.keys[row]
+        return v
+
+    def floating(self):
+        d = self.t - (self.top + 2)
+        if d < 0 or d // self.line >= 192: return 0xFF
+        line, x = d // self.line, d % self.line
+        if x >= 128 or x % 8 >= 4: return 0xFF
+        col = x // 8 * 2 + (x % 8 >> 1)
+        return self.screen_byte(screen_address(line, col) - 0x4000 if x % 2 == 0 else 0x1800 + line // 8 * 32 + col)
+
+    def ay_read(self):
+        r = self.ay_regs; c = self.ay_select
+        if c == 14: return 0xBF & (r[14] if r[7] & 64 else 0xFF)
+        if c == 15 and not r[7] & 128: return 0xFF
+        return r[c]
 
     def port_read(self, port):
         if self.port_value is not None: return self.port_value
-        if port & 1 == 0:
-            v = 0xFF if self.ula & 0x10 else 0xBF
-            for row in range(8):
-                if not port >> 8 & 1 << row: v &= 0xE0 | self.keys[row]
-            return v
-        d = self.t - 14338
-        if d < 0 or d // 224 >= 192: return 0xFF
-        line, x = d // 224, d % 224
-        if x >= 128 or x % 8 >= 4: return 0xFF
-        col = x // 8 * 2 + (x % 8 >> 1)
-        return self.mem[screen_address(line, col) if x % 2 == 0 else 0x5800 + line // 8 * 32 + col]
+        if self.model == 128 and port & 0xC002 == 0xC000:
+            v = self.ay_read()
+            return v & self.ula_read(port) if port & 1 == 0 else v
+        if port & 1 == 0: return self.ula_read(port)
+        return self.floating()
+
+    def paging(self, v):
+        if self.locked: return
+        self.paged = v & 7; self.rom_sel = v >> 4 & 1; self.locked = v & 32
+        shown = 7 if v & 8 else 5
+        if shown != self.shown: self.shown = shown; self.shown_changes.append((self.t, shown))
 
     def port_write(self, port, v):
-        if port & 1 or self.trace is not None: return
-        self.pending += self.sound(self.base + min(self.t, FRAME))
+        if self.trace is not None: return
+        if self.model == 128:
+            if port & 0x8002 == 0x8000:
+                ay = v & 15 if port & 0x4000 else v
+                if port & 0x4000: self.ay_select = ay
+                else: self.ay_regs[self.ay_select] = v & (self.masks + [255])[self.ay_select]
+                self.events.append((self.base + self.t + 1, ay, 16 + (port | 1)))
+            if port & 0x8002 == 0: self.paging(v)
+        if port & 1: return
+        if self.model == 128: self.events.append((self.base + self.t + 1, v, 16 + 254))
+        else: self.pending += self.sound(self.base + min(self.t, self.frame_t))
         self.ula = v; self.border_changes.append((self.t, v & 7)); self.beeper.append((self.base + self.t, v >> 4 & 1))
 
     # ---- flags
@@ -259,9 +332,13 @@ class Machine:
 
     # ---- one picture
     def frame(self):
+        FRAME = self.frame_t
         self.writes = []; self.border_changes = []; self.start_mem = bytes(self.mem[0x4000:0x5B00]); self.start_border = self.border
+        if self.model == 128:
+            self.screen_writes = []; self.shown_changes = []; self.start_shown = self.shown
+            self.start_screens = {5: bytes(self.banks[5][:0x1B00]), 7: bytes(self.banks[7][:0x1B00])}
         while self.t < FRAME:
-            if self.iff1 and self.t < 32 and not self.after_ei: self.interrupt(); continue
+            if self.iff1 and self.t < self.int_t and not self.after_ei: self.interrupt(); continue
             self.after_ei = False
             if self.halted:
                 while True:
@@ -270,24 +347,35 @@ class Machine:
                 continue
             self.step()
         picture = self.picture()
-        samples = self.pending + self.sound(self.base + FRAME); self.pending = []
+        if self.model == 128: samples = self.sound_ay(self.base + FRAME)
+        else: samples = self.pending + self.sound(self.base + FRAME); self.pending = []
         self.t -= FRAME; self.base += FRAME; self.frames += 1; self.border = self.border_changes[-1][1] if self.border_changes else self.border
         return picture, samples
 
     def picture(self):
-        mem = bytearray(65536); mem[0x4000:0x5B00] = self.start_mem; border = self.start_border
-        events = sorted([(t, 0, a, v) for t, a, v in self.writes] + [(t, 1, 0, c) for t, c in self.border_changes], key=lambda e: e[0])
+        """Each group shows the screen chosen, the memory and the border as they were before its T-state."""
+        if self.model == 128:
+            screens = {k: bytearray(v) for k, v in self.start_screens.items()}; shown = self.start_shown
+            events = [(t, 0, (page, offset), v) for t, page, offset, v in self.screen_writes] + [(t, 2, 0, page) for t, page in self.shown_changes]
+        else:
+            screens = {5: bytearray(self.start_mem)}; shown = 5
+            events = [(t, 0, (5, a - 0x4000), v) for t, a, v in self.writes]
+        border = self.start_border
+        events = sorted(events + [(t, 1, 0, c) for t, c in self.border_changes], key=lambda e: e[0])
         flash = self.frames % 32 >= 16; out = bytearray(320 * 240); k = 0
+        first = self.top - 24 * self.line - 16 + 4
         for row in range(240):
             for group in range(40):
-                fixed = 8948 + 224 * row + 4 * group
+                fixed = first + self.line * row + 4 * group
                 while k < len(events) and events[k][0] < fixed:
                     _, kind, a, v = events[k]; k += 1
-                    if kind: border = v
-                    else: mem[a] = v
+                    if kind == 1: border = v
+                    elif kind == 2: shown = v
+                    else: screens[a[0]][a[1]] = v
                 line, col = row - 24, group - 4
                 if 0 <= line < 192 and 0 <= col < 32:
-                    bits = mem[screen_address(line, col)]; attr = mem[0x5800 + line // 8 * 32 + col]
+                    mem = screens[shown]
+                    bits = mem[screen_address(line, col) - 0x4000]; attr = mem[0x1800 + line // 8 * 32 + col]
                     bright = 8 if attr & 64 else 0; ink, paper = (attr & 7) + bright, (attr >> 3 & 7) + bright
                     if attr & 128 and flash: ink, paper = paper, ink
                     dots = [ink if bits & 128 >> n else paper for n in range(8)]
@@ -307,6 +395,18 @@ class Machine:
         self.samples_done = n - 1
         cut = [b for b in self.beeper if b[0] < (self.samples_done + 1) * 3500000 // 48000]
         if len(cut) > 1: self.beeper = self.beeper[len(cut) - 1:]
+        return out
+
+    def sound_ay(self, end):
+        """The samples n with n * 3546895 // 48000 <= end that are not yet made, of the beeper and the AY."""
+        ay = self.ay; out = []
+        while True:
+            advance, frac = divmod(ay.frac + ay.cpu, 48000)
+            if ay.t + advance > end: break
+            ay.frac = frac; at = ay.t + advance
+            while self.events and self.events[0][0] <= at:
+                tick, value, target = self.events.pop(0); ay.advance(tick); ay.store(value, target)
+            ay.advance(at); out.append(ay.sample())
         return out
 
     def state(self):

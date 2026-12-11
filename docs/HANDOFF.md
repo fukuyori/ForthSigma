@@ -1,20 +1,33 @@
 # ForthSigma 作業引き継ぎ
 
-## 再開時の要点（2026-12-10、ZX Spectrum 48K は完了、128K は計画の承認まで）
+## 再開時の要点（2026-12-11、ZX Spectrum 128K の段階1 が済んだ）
 
 ### 状態
 
-- main の最新の実装は `0ec407f`（ZIP から選ぶ、1804）、128K の計画は `70caac4`。この引き継ぎのほかに、未コミットの変更と、実行中の作業はない。
-- **ZX Spectrum 48K（1793）は完了**（利用者が実際のゲームで画面・音・キー・ゲームパッドを確認、2026-12-10）。詳しくは下の「次にやること」の7。本体（`src/`、`include/`）の変更はない。**まだリリースしない**（利用者の決定）。Windows のインストーラーは、リリースの指示がまだないので、まだ確かめない。
-- **ZX Spectrum 128K（1805）**：計画 [ZX_SPECTRUM_128K_PLAN.md](ZX_SPECTRUM_128K_PLAN.md) は利用者が承認した（2026-12-10、決めたこと5つもおすすめのまま）。tque は親 1805、子 1806〜1809（段階1〜4）。**利用者の指示「まだ開始しない」（2026-12-10）で、段階1 は始めていない。始める指示を待つ。**
+- main の最新の実装は、この引き継ぎと同じコミット（128K の段階1、1806）。未コミットの変更と、実行中の作業はない。
+- **ZX Spectrum 48K（1793）は完了**（利用者が実際のゲームで確認、2026-12-10）。**まだリリースしない**（利用者の決定）。Windows のインストーラーは、リリースの指示がまだないので、まだ確かめない。
+- **ZX Spectrum 128K（1805）**：計画 [ZX_SPECTRUM_128K_PLAN.md](ZX_SPECTRUM_128K_PLAN.md)（利用者が承認、2026-12-10）。利用者の「開始してください」（2026-12-11）で始めた。tque は親 1805、子 1806〜1809（段階1〜4）。**1806（段階1、本体）は済み。次は 1807（段階2、読み込み）。**
+- 利用者は、128K のゲームが見つかったら知らせると言った（2026-12-11）。Windows の置き場所として `D:\home\source\zig\forthz\emu\roms\zx\Release-v0.37` と `D:\home\source\forth\msxroms` を挙げた（中は段階4 で Ryzen の Claude に見てもらう）。
 
-### 128K を始める時に使うもの
+### 1806（段階1）でしたこと
+
+- `emu/zx/zx.fs`：`48K`・`128K` の語で次の `POWER` の機種を選ぶ（初めは 48K）。時刻は画面の最初の点（14336・14362）と1行（224・228）から Fuse と同じに出す（`TIMES`、VALUE の `FRAME-T` `INT-LENGTH` `LINE-T` `LINE-0` `DRAW-0` `FLOAT-0`）。128K のメモリーは、`MEMORY`（64 KiB）を CPU から見えるものにし、$C000 のページは `BANKS` から写して入れ、別のページを選ぶと書き戻す。ページ5・2 は写さず、ページの表で $C000 を $4000・$8000 に向ける。だから `MEMORY + 番地` は、$C000 にページ5・2 がある時だけ違う（`VIEW` が正しい番地を返す）。ポート $7FFD（読んでも書かれる、Fuse と同じ）、AY（`AY-REGS` に写しを持ち、読む値は Fuse と同じ）、偶数ポートで ULA と AY が両方答える時は AND（Fuse は一つに決まらない）。
+- 試験：`run.fs` 65件、`compare_zx.py ... 128`（参照モデル `zx_model.py` に 128K を足した。AY は `tests/scripts/verify-zx-spectrum-audio.py` のモデル）で 6画面×128本と 40画面×24本が一致。わざと入れた誤り13個のうち12個は比較で、割り込みの長さは `run.fs` で見つかる。48K は、`run.fs`、`compare_zx.py`（64本）、`test_model.py`（26万8千件）、`tape.fs`、`run-play.fs`、`snapshots.py`、`loading.py`、Butler のタイミングの試験 72件がすべて合格。48K の速さ（`bench/games.fs`）は、変える前と同じ（測るたびのばらつきの中）。
+- codex のレビュー（`.work/1806/review/`）：AY の読み込みの誤り3件（選ぶ値の下4ビット、R14 の入力 $BF、R15 の保持）を直し、`run.fs` で確かめる。ULA と AY の AND は Fuse と違うとの指摘は、Fuse の答えが一つに決まらないので AND のままにし、説明書に書いた。
+- 128K の ROM 2つを `emu/zx/` に入れ、THIRD_PARTY_NOTICES に書いた。配布の一覧（`scripts/emu-files.txt`、`installer/sigma.iss`）に足すのは段階4。
+
+### 段階2（1807、読み込み）で気をつけること
+
+- `load.fs` は `MEMORY +` で書く所がある（`SNAP-START`、テープの横取り `LOAD-BLOCK`）。128K では $C000 にページ5・2 がある時に違うので、`VIEW` を使うか、ページを選んでから書く。スナップショットの 128K のページは `BANK-HOST` に書く（ページ0 以外を選ぶなら `PAGING` の前後に気をつける）。
+- テープの横取り（$056B）は、48 BASIC の ROM（128K では ROM 1、`ROM# @ 1 =`）の時だけ効かせる。
+- `.z80` 版3の T の計算（`17472` と `FRAME-T`）は 48K の値。128K は 1画面 70908、4分の1は 17727。
+- `play.fs` の `PICTURE-US`（19968）は 48K の値。128K は 70908 / 3546900 秒（約 19992 us）。段階3。
+
+### 使うもの
 
 - 実行体：`.work/1794/sigma/bin/sigma`（ReleaseFast・`-Dcpu=native`、隣に `include`）。`zig build` で作り直す時は同じ形にする。
-- ROM：`.work/1795/rom/x/usr/share/spectrum-roms/128-0.rom`・`128-1.rom`（Debian `spectrum-roms` 20081224 を広げたもの）。SHA256 は計画の文書にあり、Fuse 1.6.0 の `roms/` と一致。段階1 で `emu/zx/` に写してコミットする。
-- 手本：Fuse 1.6.0 のソース `.work/1795/rom/fuse/fuse-1.6.0`（`machines/spec128.c`、`machines_periph.c`）、libspectrum 1.5.0 のソース `.work/1796/libspectrum/libspectrum-1.5.0`（`timings.c` の 128K の値、`sna.c`、`z80.c`）。**読むだけ。組み立てて動かすのは許可されていない。**
-- 音：`include/zx-spectrum-audio.fs` に 128K の AY がある（`ZX-MODEL!` 1、ポート $FFFD・$BFFD）。今の `emu/zx/zx.fs` は `0 ZX-MODEL!`（48K）だけを使う。
-- 48K の試験（128K でも 48K の結果が変わらないことを確かめる）：`tests/run.fs`、`tests/tape.fs`、`tests/run-play.fs`（139件）、`tests/compare_zx.py`、`tests/test_model.py`、`tests/snapshots.py`、`tests/loading.py`、`tests/public.fs`（z80test は `emu/zx/examples/z80test`、タイミングの試験は `.work/1799/dl/timing`）。速さは `bench/games.fs`・`bench/window.fs`。
+- 手本：Fuse 1.6.0 のソース `.work/1795/rom/fuse/fuse-1.6.0`、libspectrum 1.5.0 のソース `.work/1796/libspectrum/libspectrum-1.5.0`（`sna.c`、`z80.c`）。**読むだけ。組み立てて動かすのは許可されていない。**
+- 48K の試験：`tests/run.fs`、`tests/tape.fs`、`tests/run-play.fs`（139件）、`tests/compare_zx.py`、`tests/test_model.py`（データは `.work/1794/data`）、`tests/snapshots.py`、`tests/loading.py`、`tests/public.fs`（z80test は `emu/zx/examples/z80test`、タイミングの試験は `.work/1799/dl/timing`）。速さは `bench/games.fs`・`bench/window.fs`。
 - 3台の速さ：Ryzen（Windows）と M5（Mac）は、リモートコントロールでそれぞれの Claude のセッションに SendMessage で頼む（48K の時は `galleria25-wobbly-bird` と `macintosh25-local-tender-pie`）。
 
 ## 前の再開時の要点（2026-12-08）

@@ -48,6 +48,35 @@ VARIABLE CHECKS VARIABLE FAILURES
  $8000 R.PC ! 69887 CYCLES ! FRAME SAMPLE# @ 958 S" picture 2 stops at its end" CHECK FRAME SAMPLE# @ 959 S" picture 3" CHECK
  \ Far past the table of waits there is no wait, whatever follows the table in memory
  PIXELS 76800 255 FILL FRAME-T 5000 + CYCLES ! DELAY CYCLES @ FRAME-T 5000 + S" no wait past the table" CHECK ;
-: TEST-ALL ( -- ) TEST-WAITS TEST-FLOATING TEST-KEYS TEST-ROM TEST-SOUND TEST-EDGES
+: INT-AT-35 ( -- pc ) \ EI at T-state 27, a NOP to 35: the interrupt is still there on the 128K (36), not on the 48K (32)
+ MACHINE-START $FB $8000 RAM + C! 0 $8001 RAM + C! 0 $8002 RAM + C! $8000 R.PC ! 0 IFF1 ! 0 IFF2 ! 1 R.IM !
+ 27 CYCLES ! 0 INT-LENGTH INT-SET 40 RUN R.PC @ ;
+: TEST-128 ( -- )
+ \ The times of the 128K: the screen from 14362, lines of 228; 6 5 4 3 2 1 0 0 counted in each line
+ 128K MACHINE-START FRAME-T 70908 S" 128K picture" CHECK INT-LENGTH 36 S" 128K interrupt" CHECK
+ 14360 WAIT-AT 0 S" 128K before the screen" CHECK 14361 WAIT-AT 6 S" 128K first" CHECK 14367 WAIT-AT 0 S" 128K eighth" CHECK
+ 14361 228 + WAIT-AT 6 S" 128K line 1" CHECK 14361 228 + 2 + WAIT-AT 4 S" 128K line 1, third" CHECK
+ 14361 191 228 * + WAIT-AT 6 S" 128K line 191" CHECK 14361 192 228 * + WAIT-AT 0 S" 128K line 192" CHECK
+ \ The floating bus from 14364, of the screen shown
+ 11 $4000 RAM + C! 22 $5800 RAM + C! 14363 CYCLES ! FLOATING 255 S" 128K floating before" CHECK
+ 14364 CYCLES ! FLOATING 11 S" 128K floating bitmap" CHECK 14365 CYCLES ! FLOATING 22 S" 128K floating attribute" CHECK
+ 77 7 HOME C! 8 PAGING 14364 CYCLES ! FLOATING 77 S" 128K floating of page 7" CHECK
+ INT-AT-35 $38 S" 128K interrupt at 35" CHECK 48K INT-AT-35 $38 <> TRUE S" 48K no interrupt at 35" CHECK
+ \ Pages: 3 at $C000, then 6; 3 keeps what was written; the lock keeps 6 until the next reset
+ 128K MACHINE-START 3 PAGING 33 $C000 RAM + C! 6 PAGING $C000 VIEW C@ 0 S" page 6 empty" CHECK
+ 3 HOME C@ 33 S" page 3 kept" CHECK 5 PAGING $C123 VIEW $4123 RAM + = TRUE S" page 5 at $C000" CHECK
+ $26 PAGING 3 PAGING PAGED @ 6 S" locked" CHECK MACHINE-START 3 PAGING PAGED @ 3 S" reset unlocks" CHECK
+ \ The AY read as Fuse reads it: the register chosen by the low 4 bits; R14 the input $BF, ANDed with R14 when
+ \ R7 bit 6 is set; R15 $FF unless R7 bit 7 is set
+ $10 $FFFD PORT-WRITE-128 $7B $BFFD PORT-WRITE-128 0 $FFFD PORT-WRITE-128 $FFFD PORT-READ-128 $7B S" AY register $10 is 0" CHECK
+ 14 $FFFD PORT-WRITE-128 $FFFD PORT-READ-128 $BF S" AY R14 input" CHECK $3C $BFFD PORT-WRITE-128 $FFFD PORT-READ-128 $BF S" AY R14 not an output" CHECK
+ 7 $FFFD PORT-WRITE-128 $C0 $BFFD PORT-WRITE-128 14 $FFFD PORT-WRITE-128 $FFFD PORT-READ-128 $3C S" AY R14 output" CHECK
+ 15 $FFFD PORT-WRITE-128 $5A $BFFD PORT-WRITE-128 $FFFD PORT-READ-128 $5A S" AY R15 output" CHECK
+ 7 $FFFD PORT-WRITE-128 0 $BFFD PORT-WRITE-128 15 $FFFD PORT-WRITE-128 $FFFD PORT-READ-128 255 S" AY R15 not an output" CHECK
+ \ After 100 pictures the ROM shows its menu: the stripes of the title, the bar of Tape Loader
+ 128K POWER 100 FRAMES-RUN 160 82 DOT 10 S" 128K menu title" CHECK 100 92 DOT 13 S" 128K menu bar" CHECK
+ \ 3546895 T-states a second: 959 or 960 samples a picture
+ SAMPLE# @ 959 961 WITHIN TRUE S" 128K samples" CHECK 48K ;
+: TEST-ALL ( -- ) TEST-WAITS TEST-FLOATING TEST-KEYS TEST-ROM TEST-SOUND TEST-EDGES TEST-128
  DEPTH 0 S" data stack" CHECK CHECKS @ . ." checks, " FAILURES @ . ." failures" CR ;
 TEST-ALL FAILURES @ [IF] -4599 THROW [THEN] BYE

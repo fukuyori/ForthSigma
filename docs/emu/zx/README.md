@@ -1,4 +1,4 @@
-# ZX Spectrum 48K (written in Forth)
+# ZX Spectrum 48K and 128K (written in Forth)
 
 The ZX Spectrum 48K: the [Z80](../z80/README.md) and the ULA, with the picture, the border, the keyboard, the beeper, the wait states of the shared memory ("contention") and the floating bus. It is written in Forth only; Sigma itself is unchanged. The plan is [ZX_SPECTRUM_EMULATOR_PLAN.md](../../ZX_SPECTRUM_EMULATOR_PLAN.md) (in Japanese).
 
@@ -6,9 +6,16 @@ These are stages 2 to 4 of the plan: the machine, loading snapshots and tapes, a
 
 The times are those of Fuse for its 48K machine (Issue 3).
 
+The ZX Spectrum 128K (the first one, the "toastrack"; the grey +2 has the same times) is being added by the plan [ZX_SPECTRUM_128K_PLAN.md](../../ZX_SPECTRUM_128K_PLAN.md) (in Japanese). Stage 1, the machine, is done: its memory pages, its times, its second screen and its sound chip (the AY-3-8910), described in [The 128K](#the-128k) below. Loading 128K snapshots and tapes, and playing the 128K, come in stages 2 and 3.
+
 ## The ROM
 
 `emu/zx/48.rom` is the original ROM of the 48K: 16,384 bytes, SHA256 `d55daa439b673b0e3f5897f99ac37ecb45f974d1862b4dadb85dec34af99cb42`. It was taken from Debian's `spectrum-roms` package (20081224). The file `roms/48.rom` of Fuse 1.6.0 has the same hash.
+
+The 128K has two ROMs, from the same package; the files `roms/128-0.rom` and `roms/128-1.rom` of Fuse 1.6.0 have the same hashes:
+
+- `emu/zx/128-0.rom`, the menu and 128 BASIC: SHA256 `3ba308f23b9471d13d9ba30c23030059a9ce5d4b317b85b86274b132651d1425`
+- `emu/zx/128-1.rom`, 48 BASIC: SHA256 `8d93c3342321e9d1e51d60afcd7d15f6a7afd978c231b43435a7c0757c60b9a3`
 
 Amstrad have kindly given their permission for the redistribution of their copyrighted material but retain that copyright. The ROM may not be sold, and it may only be used with emulators, not in hardware. More in [THIRD_PARTY_NOTICES.md](../../../THIRD_PARTY_NOTICES.md).
 
@@ -22,14 +29,17 @@ ALSO Z80 ALSO SPECTRUM
 POWER                          \ the ROM of emu/zx, the RAM cleared
 : PICTURES ( n -- ) 0 ?DO FRAME LOOP ;
 150 PICTURES                   \ three seconds: the ROM shows © 1982 Sinclair Research Ltd
+128K POWER 100 PICTURES        \ the 128K: its menu (Tape Loader, 128 BASIC, ...)
+48K POWER                      \ and back
 ```
 
 | Word | Action |
 |---|---|
-| `POWER` | Power on: clears the RAM, loads `48.rom` from the folder of `zx.fs` and starts the machine |
-| `MACHINE-START` | Starts the machine with what is in memory now (a ROM of your own at 0) |
+| `48K` `128K` | Choose the machine of the next `POWER` or `MACHINE-START`; the 48K at first |
+| `POWER` | Power on: clears the RAM, loads `48.rom` (the 128K: `128-0.rom` and `128-1.rom`) from the folder of `zx.fs` and starts the machine |
+| `MACHINE-START` | Starts the machine with what is in memory now (a ROM of your own at 0; the 128K: in `ROMS`, `BANKS` and `MEMORY`) |
 | `ROM-LOAD ( c-addr u -- )` | Loads a ROM of 16,384 bytes to 0; error -4591 if the file has another size |
-| `FRAME` | One picture: 69,888 T-states, with the interrupt at its start |
+| `FRAME` | One picture: 69,888 T-states (the 128K: 70,908), with the interrupt at its start |
 | `PIXELS` | The picture: 320 × 240 bytes, a colour 0-15 each (8-15 bright) |
 | `SAMPLES` `SAMPLE#` | The sound of the last `FRAME`: `SAMPLE#` samples of 16 bits, 48,000 a second |
 | `KEY-ROWS` | 8 bytes, one for each half-row of keys (address line A8 to A15); bit 0 is the outer key; 0 when pressed |
@@ -38,6 +48,7 @@ POWER                          \ the ROM of emu/zx, the RAM cleared
 | `EAR ( -- 64\|0 )` | A deferred word for the EAR input: 64 flips bit 6 of port $FE, as a tape signal does in Fuse. By default 0 |
 | `ODD-PORT ( port -- byte )` | A deferred word for the odd ports; by default the floating bus. Stage 4 puts the Kempston joystick there |
 | `RAM` `CYCLES` `FRAME-BASE` | Memory; T-states in this picture; T-states of the pictures before it |
+| `IS-128K` `FRAME-T` `INT-LENGTH` | The machine running (-1 the 128K); its T-states of a picture and of the interrupt |
 
 The memory is the page table of the 6502 (`emu/6502/bus.fs`): the ROM at $0000-$3FFF, 48 KiB of RAM. Writes to the ROM are ignored.
 
@@ -133,11 +144,42 @@ The registers are left as the ROM leaves them after reading the same block from 
 
 So it differs from Fuse where Fuse's own comments say CHECKME: L is the last byte read, the parity byte; after a wrong flag byte, DE and IX stay and A, F, C and AF' are as the ROM leaves them (Fuse adds the expected flag byte to IX); after verifying, AF' is $0044 and not $0145; an empty block leaves A 0, F $50, B 0 and H 0, and AF' as it was (Fuse sets F' to 1). Fuse also plays a block whose length is not DE + 2 as a signal; here the trap takes it too, with the result of the ROM.
 
+## The 128K
+
+Its times are those of Fuse for the 128K. Everything that the 48K does above works out the same way from two numbers, the T-state of the first dot of the screen and the length of a line:
+
+| | 48K | 128K |
+|---|---:|---:|
+| First dot of the screen | 14,336 | 14,362 |
+| A line, lines in a picture | 224, 312 | 228, 311 |
+| A picture | 69,888 | 70,908 |
+| The interrupt | 32 | 36 |
+| First wait state | 14,335 | 14,361 |
+| First byte of the floating bus | 14,338 | 14,364 |
+| Drawing: a group is fixed before | 8,948 + 224 × line + 4 × group | 8,878 + 228 × line + 4 × group |
+| T-states a second (for the sound) | 3,500,000 | 3,546,895 |
+
+The pattern 6 5 4 3 2 1 0 0 is counted from the start of the screen in each line (228 is not a multiple of 8).
+
+- **Memory**: two ROMs and 8 pages of RAM of 16 KiB. Page 5 is always at $4000 and page 2 at $8000; port $7FFD chooses the page at $C000 (bits 0-2), the screen shown (bit 3: page 7, else page 5) and the ROM at $0000 (bit 4: ROM 1, 48 BASIC). Bit 5 locks the port until the next reset. Pages 1, 3, 5 and 7 have wait states, wherever they are: at $C000 they wait as $4000-$7FFF does, also for the ports whose high byte is $C0-$FF.
+- **Ports**, decoded as in Fuse: $7FFD at A15 and A1 low. A read at such a port writes the byte read to $7FFD, as on the real machine. The AY at A15 high and A1 low: with A14 high ($FFFD) it chooses a register (by the low 4 bits), and its read gives the register as Fuse gives it: R14 is the input $BF (no serial input on bit 6), ANDed with R14 when R7 bit 6 makes it an output, and R15 is $FF unless R7 bit 7 makes it an output; with A14 low ($BFFD) it writes the register. When the ULA and the AY both answer a read (an even port such as $FFFC), the result is the AND of the two. (In Fuse only the first of the two in its list of ports counts there; which one is first depends on the order in which it turns them on.)
+- **Picture and floating bus**: both show the screen chosen. The choice is fixed like a write: a group shows the screen chosen before its T-state.
+- **Sound**: the beeper and the AY together, through the 128K model of [include/zx-spectrum-audio.fs](../../../include/zx-spectrum-audio.fs) (`ZX-MODEL!` 1): its CPU clock of 3,546,895 Hz, its three channels with noise and envelope, mixed with the beeper.
+
+| Word | Action |
+|---|---|
+| `MEMORY` | What the CPU sees: the page at $C000 is copied there from its place in `BANKS`, and back when another is chosen. Pages 5 and 2 are never copied: when one of them is chosen, the page table sends $C000 to $4000 or $8000 of `MEMORY` |
+| `VIEW ( address -- host )` | The host address of an address as the CPU sees it now; unlike `MEMORY +`, right also at $C000 while page 5 or 2 is there |
+| `BANK-HOST ( page -- host )` `HOME ( page -- host )` | Where a page is now; its place in `BANKS` |
+| `PAGED` `ROM#` `SHOWN` `LOCKED` `LAST-7FFD` | The state of port $7FFD |
+| `PAGING ( byte -- )` | A write to port $7FFD |
+| `ROMS` `BANKS` | ROM 0 and ROM 1; the 8 pages |
+
 ## Limits
 
 - No "snow": when I is $40-$7F, the ULA does not read the wrong bytes.
 - The MIC output (bit 3) is not used. Tapes are not played as a signal on the EAR input (only `tests/tape.fs` does that); the ROM gets their blocks at once.
-- Only the Issue 3 board.
+- Only the Issue 3 board. Of the 128K machines only the first; not the +2A, +3, Pentagon, nor the "snow" of the 128K when I chooses a page of RAM with wait states.
 - After HALT, the CPU fetches from the byte after HALT; Fuse fetches from HALT itself. The wait states differ only when the HALT is the last byte before $4000 or $8000.
 
 ## Speed
@@ -163,7 +205,7 @@ sigma emu/zx/bench/window.fs -e "600 WINDOW-TIMES BYE"   # opens a window
 ```sh
 sigma emu/zx/tests/run.fs                                 # the ROM, the keys, the times worked out by hand
 python3 emu/zx/tests/test_model.py FOLDER                 # the instructions of the model against public data
-python3 emu/zx/tests/compare_zx.py SIGMA [programs] [seed] [pictures]
+python3 emu/zx/tests/compare_zx.py SIGMA [programs] [seed] [pictures] [48|128]
 sigma emu/zx/tests/tape.fs                                # the tape trap against the ROM reading the signal
 sigma emu/zx/tests/run-play.fs                            # the player with a scripted host
 python3 emu/zx/tests/snapshots.py SIGMA [count] [seed]     # snapshots written at random
@@ -171,9 +213,11 @@ python3 emu/zx/tests/loading.py SIGMA                      # LOAD "" typed on th
 sigma emu/zx/tests/public.fs FILE [pictures]               # a public test program that runs on the Spectrum
 ```
 
-- `run.fs`: 36 checks: the wait states and the floating bus at chosen T-states, the keyboard, the ROM (white border, the copyright line, the pictures counted in FRAMES, A in keyword mode gives NEW) the number of samples, a write to the ULA past the end of a picture, and no wait states past the end of the table of waits.
+- `run.fs`: 65 checks: the wait states and the floating bus at chosen T-states, the keyboard, the ROM (white border, the copyright line, the pictures counted in FRAMES, A in keyword mode gives NEW) the number of samples, a write to the ULA past the end of a picture, and no wait states past the end of the table of waits. For the 128K: its times, the waits and the floating bus at chosen T-states (also of page 7), the interrupt still there at T-state 35 (and not on the 48K), pages kept when another is chosen, page 5 at $C000, the lock and the reset that ends it, the menu of the ROM, the number of samples, and the AY read as Fuse reads it (a register chosen by $10 is R0; R14 and R15 as inputs and as outputs).
 - `zx_model.py` is a model written apart from the Forth: a Z80 with only the instructions of the test programs, which works out everything T-state by T-state and makes the picture at the end from the list of writes. `test_model.py` checks its 268 instructions against the data of [SingleStepTests/z80](https://github.com/SingleStepTests/z80) (MIT License, commit `ebe1875`, not in this repository; FOLDER holds the files of `v1`): all 268,000 cases agree in registers, memory and the address on the bus in every T-state.
-- `compare_zx.py` makes programs at random. They write the screen and the border, beep, read the keyboard and the floating bus through all kinds of ports, copy blocks, wait in loops and in HALT, and use the stack, in memory with and without wait states, with interrupts in IM 1 and IM 2 and I at $3C or $7E. After every picture it compares all dots, the samples, every value that IN read, the registers and the T-state, and at the end the RAM. 400 programs of 6 pictures and 48 programs of 40 pictures agree. 15 errors put into `zx.fs` on purpose (the wait pattern, the floating bus, the drawing times, the port timing, the EAR bit, flashing, the sound times, the keyboard rows, the attributes) were all found. A codex review found two errors that the comparison could not show (samples of the next picture made too early; reads past the table of waits); both are fixed and checked in `run.fs`.
+- `compare_zx.py` makes programs at random (`128` as the last argument: for the 128K). They write the screen and the border, beep, read the keyboard and the floating bus through all kinds of ports, copy blocks, wait in loops and in HALT, and use the stack, in memory with and without wait states, with interrupts in IM 1 and IM 2 and I at $3C or $7E. After every picture it compares all dots, the samples, every value that IN read, the registers and the T-state, and at the end the RAM. 400 programs of 6 pictures and 48 programs of 40 pictures agree. 15 errors put into `zx.fs` on purpose (the wait pattern, the floating bus, the drawing times, the port timing, the EAR bit, flashing, the sound times, the keyboard rows, the attributes) were all found. A codex review found two errors that the comparison could not show (samples of the next picture made too early; reads past the table of waits); both are fixed and checked in `run.fs`.
+- On the 128K the programs also change the page at $C000, the screen shown and the ROM, through $7FFD and through other ports that are it, by OUT and by IN (which writes the byte read there), now and then locking it; choose, write and read AY registers through all kinds of ports; and write and read $C000-$DEFF with any page there (the stack, too). Both ROMs are the test ROM, the second one with other bytes after $0100, and the pages not at $4000, $8000 or $C000 start at random. The model of the AY is the one of `tests/scripts/verify-zx-spectrum-audio.py`, written apart from `include/zx-spectrum-audio.fs`. After every picture all dots, the samples, the values that IN read, the registers and the T-state agree, and at the end all 8 pages: 128 programs of 6 pictures and 24 programs of 40 pictures. In 64 programs every page was at $C000, both ROMs and both screens were chosen, 23 locked the port, and 22 made sound on the AY. 12 of 13 errors put into `zx.fs` on purpose (the waits of odd pages, the lock, the screen bit, the ROM bit, the write by a read, the first dot, the AY writes, the screen of the floating bus and the picture, copying a page back, drawing before a write to the screen, the AND of a read, page 7 at $C000 written without drawing) were found; the 13th, the length of the interrupt, by `run.fs`.
+- A codex review found three errors in reading the AY, all fixed and checked in `run.fs`: the register was chosen by the whole byte, not its low 4 bits; R14 gave $FF, not the input $BF; R15 forgot what was written. The model had the same errors, so the comparison could not show them. It also pointed out that the AND of the ULA and the AY on an even port is not what Fuse does; Fuse gives no single answer there (see the 128K above), so the AND stays.
 
 - `tape.fs`: 74 blocks, each played once as the pulses of a standard tape on the EAR input (pilot of 2,168 T-states, 8,063 pulses before a header and 3,223 before data; sync of 667 and 735; bits of 855 and 1,710) for the ROM's own LD-BYTES to read, and once given to the trap. All registers but R, and the RAM but the system variables and the stack, must be the same. The blocks: header and data, into the screen, a wrong flag, a wrong byte, a wrong parity, DE shorter and longer than the block, DE 0, only the flag, an empty block, IX running past $FFFF, verifying right and wrong, and 60 at random. All agree. It takes about 40 seconds.
 - `snapshots.py` writes snapshots at random, from the format as libspectrum reads it: `.sna`; `.z80` of version 1 packed, not packed and with byte 12 of 255; versions 2 and 3 with the pages in any order, packed or not, with a page that a 48K has not, with `.slt` data, and with T-state counters in and out of range. Then broken files: cut short anywhere, also inside the second header; a page left out or given twice; a page not of 16 KiB; a 128K or other machine; an unknown header length; SP out of range. Three runs of 200 good and 100 broken files all agree, and every broken file gave -4593 and left the machine as it was.
