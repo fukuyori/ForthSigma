@@ -1,6 +1,9 @@
 \ The player (play.fs) with a scripted clock, keyboard, window, gamepads and sound device. Run from the repository root:
 \ sigma emu/zx/tests/run-play.fs   Exit code 1 when a check fails. No window is opened. It writes files zx-test.* here and
 \ deletes them.
+\ The command line of play.fs reads its arguments from T-ARGV here.
+CREATE T-ARGV 4 2* CELLS ALLOT VARIABLE T-ARGC VARIABLE T-ARG#
+: NEXT-ARG ( -- c-addr u ) T-ARG# @ T-ARGC @ < IF T-ARGV T-ARG# @ 2* CELLS + 2@ 1 T-ARG# +! ELSE 0 0 THEN ;
 INCLUDE emu/zx/play.fs
 ALSO AUDIO ALSO EXTENSION ALSO GRAPHICS ALSO Z80 ALSO SPECTRUM DEFINITIONS DECIMAL
 VARIABLE CHECKS VARIABLE FAILURES
@@ -188,7 +191,49 @@ VARIABLE ZIP
  100 SCRIPT -77 T-ERROR ! POWER ['] PLAY-RUN CATCH -77 S" error" CHECK T-SHUTS @ 1 S" closed after an error" CHECK
  D-OPEN @ FALSE S" sound closed after an error" CHECK
  SCALE @ 0 SCALE ! ['] PLAY-RUN CATCH BAD-SETTING S" scale 0" CHECK 9 SCALE ! ['] PLAY-RUN CATCH BAD-SETTING S" scale 9" CHECK SCALE ! ;
-TEST-KEYS TEST-KEMPSTON TEST-FILES TEST-SOUND TEST-BEEPING TEST-PAUSE TEST-RESET TEST-END
+
+\ ---- The 128K
+: NO-ARGS ( -- ) 0 T-ARGC ! 0 T-ARG# ! ; : ARG+ ( c-addr u -- ) T-ARGV T-ARGC @ 2* CELLS + 2! 1 T-ARGC +! ;
+: COMMAND-TRY ( pictures -- error ) SCRIPT ['] COMMAND-PLAY CATCH ;
+: ON-128K ( -- flag ) IS-128K @ 0<> ;
+: TEST-128 ( -- )
+ TAPE-MAKE S" zx-test.tap" FILE! 0 MEMORY $9000 + C!
+ 128K 300 S" zx-test.tap" TRY-PLAY 0 S" 128K: tape" CHECK ON-128K TRUE S" 128K: the machine" CHECK
+ MARK 42 S" 128K: loaded from Tape Loader, its code ran" CHECK TYPING @ -1 S" 128K: typing done" CHECK
+ 0 MEMORY $9000 + C! 128K 100 S" zx-test.tap" TRY-PLAY DROP MARK 0 S" 128K: not yet loaded at 100" CHECK
+ 0 MEMORY $9000 + C! 128K 120 S" zx-test.tap" TRY-PLAY DROP MARK 42 S" 128K: only ENTER, so loaded by 120" CHECK
+ \ the command line
+ 0 MEMORY $9000 + C! NO-ARGS S" --128" ARG+ S" zx-test.tap" ARG+ 48K 300 COMMAND-TRY 0 S" --128 FILE" CHECK
+ ON-128K TRUE S" --128: the 128K" CHECK MARK 42 S" --128: the tape ran" CHECK
+ 0 MEMORY $9000 + C! NO-ARGS S" zx-test.tap" ARG+ 128K 300 COMMAND-TRY 0 S" FILE" CHECK
+ ON-128K FALSE S" without --128: the 48K" CHECK MARK 42 S" without --128: the tape ran" CHECK
+ NO-ARGS S" --128" ARG+ 10 COMMAND-TRY BAD-SETTING S" --128 without a file" CHECK
+ NO-ARGS S" --128" ARG+ S" --128" ARG+ 10 COMMAND-TRY BAD-SETTING S" --128 twice" CHECK
+ SNA-MAKE S" zx-test.sna" FILE! NO-ARGS S" --128" ARG+ S" zx-test.sna" ARG+ 0 COMMAND-TRY 0 S" --128 with a 48K snapshot" CHECK
+ ON-128K FALSE S" the snapshot chooses the 48K" CHECK R.PC @ $1234 S" the snapshot's PC" CHECK
+ \ time and sound
+ 500 SCRIPT 128K POWER PLAY-RUN PICTURE-US 19992 S" 128K: a picture" CHECK USED 500 19992 * 15000 S" 128K: time" NEAR
+ SOUND-GAPS @ 0 S" 128K: no gap" CHECK D-LOW @ 1000 > TRUE S" 128K: never near empty" CHECK
+ D-HIGH @ 4000 < TRUE S" 128K: never too much" CHECK
+ 100 SCRIPT FALSE TO SOUND-ON 128K POWER PLAY-RUN USED 100 19992 * 5000 S" 128K silent: the clock" NEAR
+ 100 SCRIPT 128K POWER BEEPING PLAY-RUN D-IN @ 100 70908 48000 3546900 */ * 2400 + 200 S" 128K: samples sent" NEAR
+ SOUND-GAPS @ 0 S" 128K beeping: no gap" CHECK
+ 100 SCRIPT 48K POWER PLAY-RUN PICTURE-US 19968 S" 48K again: a picture" CHECK
+ \ the reset button
+ 128K POWER $6000 R.PC ! 99 7 BANK-HOST C! $37 PAGING 7 $FFFD AY-WRITE 9 $BFFD AY-WRITE
+ 200 CYCLES +! NOW SOUND-TO 7 ZX-R@ 9 S" before the reset: AY in the sound" CHECK
+ RESET-BUTTON 200 CYCLES +! NOW SOUND-TO R.PC @ 0 S" reset: PC" CHECK PAGED @ 0 S" reset: page 0" CHECK ROM# @ 0 S" reset: ROM 0" CHECK
+ SHOWN @ 5 S" reset: screen 5" CHECK LOCKED @ 0 S" reset: unlocked" CHECK 7 BANK-HOST C@ 99 S" reset: page 7 kept" CHECK
+ 7 AY-REGS + C@ 0 S" reset: AY register" CHECK AY-CHOSEN @ 0 S" reset: AY choice" CHECK 7 ZX-R@ 0 S" reset: AY in the sound" CHECK
+ ZX-EVENT-COUNT @ ZX-EVENT-INDEX @ - 0 S" reset: all written" CHECK
+ 100 0 DO RESET-BUTTON LOOP ZX-EVENT-COUNT @ ZX-EVENT-INDEX @ - 0 S" 100 resets while nothing runs: nothing queued" CHECK
+ 8 $FFFD AY-WRITE 15 $BFFD AY-WRITE RESET-BUTTON 200 CYCLES +! NOW SOUND-TO 8 ZX-R@ 0 S" a register written again is reset" CHECK
+ 5 $FFFD AY-WRITE RESET-BUTTON AY-CHOSEN @ 0 S" only a choice: reset" CHECK
+ 300 SCRIPT RESET-KEY 200 EVENT 128K POWER $30 PAGING PLAY-RUN LOCKED @ 0 S" F5 on the 128K: unlocked" CHECK
+ $5C78 MEMORY + C@ $5C79 MEMORY + C@ 8 LSHIFT OR 100 < TRUE S" F5 on the 128K: starts again" CHECK
+ 300 SCRIPT 128K POWER $30 PAGING PLAY-RUN LOCKED @ 0<> TRUE S" without F5: still locked" CHECK
+ 48K S" zx-test.tap" DELETE-FILE THROW S" zx-test.sna" DELETE-FILE THROW ;
+TEST-KEYS TEST-KEMPSTON TEST-FILES TEST-SOUND TEST-BEEPING TEST-PAUSE TEST-RESET TEST-END TEST-128
 DEPTH 0 S" stack" CHECK
 CHECKS @ . .( checks, ) FAILURES @ . .( failures) CR
 :NONAME FAILURES @ IF -4599 THROW THEN ; EXECUTE

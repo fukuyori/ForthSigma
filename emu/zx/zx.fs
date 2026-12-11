@@ -243,6 +243,13 @@ VARIABLE FRAMES \ pictures since POWER
  FRAME-T SCREEN-TO FRAME-BASE @ FRAME-T + SOUND-TO SCREEN-START
  FRAME-T NEGATE CYCLES +! FRAME-T FRAME-BASE +! 1 FRAMES +!
  FRAMES @ 16 AND IF 256 CELLS ELSE 0 THEN FLASH-OFFSET ! ;
+: AY-CLEAR? ( -- flag ) AY-CHOSEN @ 0= AY-REGS 16 0 DO DUP I + C@ 0= ROT AND SWAP LOOP DROP ;
+: RESET-BUTTON ( -- ) \ the RAM stays; on the 128K, as in Fuse, port $7FFD is 0 again (also when locked), and the AY
+ \ registers and its choice are 0: written to the sound model, unless they are 0 already (so a reset while nothing
+ \ runs does not fill its queue). The counters of the sound model go on (Fuse starts them again); with the volumes
+ \ 0 that cannot be heard.
+ RESET IS-128K @ 0= IF EXIT THEN 0 LOCKED ! 0 PAGING AY-CLEAR? IF EXIT THEN
+ 16 0 DO I $FFFD AY-WRITE 0 $BFFD AY-WRITE LOOP 0 $FFFD AY-WRITE ;
 14336 224 69888 32 TIMES WAITS-FILL MEMORY $4000 + SCREEN-AT \ the 48K until the first POWER
 
 PREVIOUS PREVIOUS DEFINITIONS BASE !

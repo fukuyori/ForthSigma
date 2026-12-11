@@ -1,5 +1,7 @@
-\ Playing ZX Spectrum 48K programs in a window with sound. From the command line: sigma emu/zx/play.fs game.tap
-\ (.sna, .z80, .tap, .tzx, or a .zip with them: game.zip NAME chooses one). INCLUDE emu/zx/play.fs only loads the words: S" game.tap" ZX-PLAY
+\ Playing ZX Spectrum 48K and 128K programs in a window with sound. From the command line: sigma emu/zx/play.fs game.tap
+\ (.sna, .z80, .tap, .tzx, or a .zip with them: game.zip NAME chooses one; --128 first: a tape on the 128K; a snapshot
+\ chooses its machine). INCLUDE emu/zx/play.fs only loads the words: S" game.tap" ZX-PLAY (a tape on the machine
+\ chosen by 48K or 128K)
 [UNDEFINED] SPECTRUM [IF] INCLUDE emu/zx/load.fs [THEN]
 REQUIRE-GRAPHICS REQUIRE-EXTENSION REQUIRE-AUDIO
 BASE @ DECIMAL
@@ -140,11 +142,13 @@ CREATE AXES-SEEN 2 ALLOT \ an unknown pad gives -32768 until it is touched
 : PAD-READ ( -- ) HOST-PADS 0> HOST-FOCUS? AND IF PAD-BITS ELSE 0 THEN KEMPSTON ! ;
 
 \ ---- LOAD "" typed for a tape: J, SYMBOL SHIFT with P twice, ENTER; each key down for 3 pictures, then up for 12,
-\ from TYPE-AT pictures after the start, when the ROM waits for a key.
+\ from TYPE-AT pictures after the start, when the ROM waits for a key. On the 128K ENTER, which chooses Tape Loader, the
+\ first line of its menu.
 100 CONSTANT TYPE-AT
 VARIABLE TYPING \ pictures since the start while typing, or -1
 : TYPED ( -- ) \ after KEYS-READ
  TYPING @ DUP 0< IF DROP EXIT THEN 1 TYPING +! TYPE-AT - DUP 0< IF DROP EXIT THEN
+ IS-128K @ IF DUP 3 < IF 48 SPECTRUM-KEY THEN 15 < 0= IF -1 TYPING ! THEN EXIT THEN
  DUP 60 > IF DROP -1 TYPING ! EXIT THEN 15 /MOD SWAP 3 < IF
   CASE 0 OF 51 SPECTRUM-KEY ENDOF 1 OF SYMBOL-SHIFT SPECTRUM-KEY 40 SPECTRUM-KEY ENDOF
    2 OF SYMBOL-SHIFT SPECTRUM-KEY 40 SPECTRUM-KEY ENDOF 3 OF 48 SPECTRUM-KEY ENDOF ENDCASE
@@ -171,9 +175,10 @@ CREATE FILLING SOUND-GOAL 2* ALLOT
  HOST-SOUND-QUEUED 0= IF RESUMED @ 0= IF 1 SOUND-GAPS +! THEN SOUND-FILL THEN FALSE RESUMED !
  SAMPLES SAMPLE# @ SOUND-PUT ;
 
-\ ---- Time. A picture lasts 69888 T-states of 3.5 MHz: 19968 us. With sound, the game waits while the stream holds more
-\ than SOUND-GOAL samples, but never more than 40 waits of 1 ms (two pictures); without sound it keeps to the clock.
-19968 CONSTANT PICTURE-US
+\ ---- Time. A picture lasts 69888 T-states of 3.5 MHz: 19968 us; on the 128K 70908 of 3.5469 MHz: 19992 us. With sound,
+\ the game waits while the stream holds more than SOUND-GOAL samples, but never more than 40 waits of 1 ms (two
+\ pictures); without sound it keeps to the clock.
+19968 VALUE PICTURE-US \ set by PLAY-RUN for the machine
 VARIABLE QUITTING VARIABLE PAUSED VARIABLE CLOSES-BEFORE VARIABLE START-US VARIABLE LAST-US VARIABLE SKIPPED
 VARIABLE PICTURES-RUN VARIABLE PICTURES-SHOWN VARIABLE TIMES-LATE VARIABLE CLOCK-JUMPS VARIABLE SINCE-START \ of the last run
 : REBASE ( us -- ) DUP LAST-US ! START-US ! 0 SINCE-START ! ;
@@ -195,7 +200,7 @@ VARIABLE PICTURES-RUN VARIABLE PICTURES-SHOWN VARIABLE TIMES-LATE VARIABLE CLOCK
  REPEAT DROP
  HOST-CLOSES CLOSES-BEFORE @ <> IF TRUE QUITTING ! THEN
  pausing IF PAUSED @ 0= PAUSED ! TRUE RESUMED ! THEN
- resetting IF RESET -1 TYPING ! THEN KEYS-READ PAD-READ ;
+ resetting IF RESET-BUTTON -1 TYPING ! THEN KEYS-READ PAD-READ ;
 : GAME-LOOP ( -- )
  HOST-OPEN HOST-SHOW HOST-CLOSES CLOSES-BEFORE ! SOUND-START HOST-NOW REBASE
  BEGIN POLL QUITTING @ 0= WHILE
@@ -204,18 +209,18 @@ VARIABLE PICTURES-RUN VARIABLE PICTURES-SHOWN VARIABLE TIMES-LATE VARIABLE CLOCK
  REPEAT ;
 : AFTER ( error xt -- error ) CATCH OVER IF DROP ELSE NIP THEN ; \ the first error counts
 : PLAY-RUN ( -- ) \ until Esc or the close button; the machine keeps its state
- SCALE @ 1 9 WITHIN 0= IF BAD-SETTING THROW THEN
+ SCALE @ 1 9 WITHIN 0= IF BAD-SETTING THROW THEN IS-128K @ IF 19992 ELSE 19968 THEN TO PICTURE-US
  FALSE QUITTING ! FALSE PAUSED ! 0 SKIPPED ! 0 PICTURES-RUN ! 0 PICTURES-SHOWN ! 0 TIMES-LATE ! 0 CLOCK-JUMPS !
  AXES-SEEN 2 ERASE ['] GAME-LOOP CATCH ['] SOUND-STOP AFTER ['] HOST-CLOSE AFTER KEYS-UP 0 KEMPSTON ! THROW ;
-: ZX-PLAY ( c-addr u -- ) \ a tape gets LOAD "" typed
+: ZX-PLAY ( c-addr u -- ) \ a tape gets LOAD "" typed, or on the 128K Tape Loader chosen
  LOAD-PROGRAM LOADED-KIND @ TAPE-FILE = IF 0 ELSE -1 THEN TYPING ! PLAY-RUN ;
 
 \ ---- The command line
 : ERROR-TEXT ( n -- )
  CASE
  -4590 OF ." the program used IM 0 with a byte on the bus that is not RST" ENDOF
- -4591 OF ." emu/zx/48.rom must be 16384 bytes" ENDOF
- -4593 OF ." this is not a 48K snapshot, or it is broken" ENDOF
+ -4591 OF ." the ROM files emu/zx/48.rom, 128-0.rom and 128-1.rom must be 16384 bytes" ENDOF
+ -4593 OF ." this is not a 48K or 128K snapshot, or it is broken" ENDOF
  -4594 OF ." this tape cannot be read: only standard speed blocks are supported" ENDOF
  -4595 OF ." the file must be .sna, .z80, .tap, .tzx or .zip" ENDOF
  NOT-ONE-PROGRAM OF ." the ZIP file holds more than one program; add the name of one after the file:" CR
@@ -225,14 +230,16 @@ VARIABLE PICTURES-RUN VARIABLE PICTURES-SHOWN VARIABLE TIMES-LATE VARIABLE CLOCK
  TOO-BIG OF ." the file in the ZIP file is too big" ENDOF
  BAD-SETTING OF ." invalid option or setting; use --help" ENDOF
  DUP -1024 -511 WITHIN IF ." cannot read a file, " THEN DUP ." error " . ENDCASE ;
-: USAGE ( -- ) ." Usage: sigma emu/zx/play.fs FILE [NAME]   (.sna, .z80, .tap, .tzx, or a ZIP with them)" CR
+: USAGE ( -- ) ." Usage: sigma emu/zx/play.fs [--128] FILE [NAME]   (.sna, .z80, .tap, .tzx, or a ZIP with them)" CR
  ." NAME chooses the program in a ZIP file that holds more than one." CR
- ." A tape gets LOAD " [CHAR] " DUP EMIT EMIT ."  typed for it." CR
+ ." A tape runs on the 48K, with --128 on the 128K; a snapshot chooses its machine." CR
+ ." A tape gets LOAD " [CHAR] " DUP EMIT EMIT ."  typed for it, or on the 128K Tape Loader chosen." CR
  ." Keys: as on the Spectrum; Shift = CAPS SHIFT, Ctrl or Alt = SYMBOL SHIFT, Backspace = DELETE, arrows" CR
  ." = CAPS SHIFT and 5 to 8. A gamepad is a Kempston joystick. F2 = pause, F5 = reset, Esc = quit." CR ;
 CREATE COMMAND-FILE 1024 ALLOT
 : COMMAND-PLAY ( -- )
  NEXT-ARG 2DUP S" --help" COMPARE 0= IF 2DROP USAGE EXIT THEN
+ 48K 2DUP S" --128" COMPARE 0= IF 2DROP 128K NEXT-ARG THEN
  DUP 1 1001 WITHIN 0= IF 2DROP BAD-SETTING THROW THEN OVER C@ [CHAR] - = IF 2DROP BAD-SETTING THROW THEN
  NEXT-ARG ZIP-CHOOSE \ any name, also one that starts with -
  NEXT-ARG NIP IF 2DROP BAD-SETTING THROW THEN
