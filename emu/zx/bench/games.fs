@@ -20,7 +20,7 @@ HERE STRIPES-CODE - CONSTANT STRIPES-CODE#
 CREATE BUS-CODE \ reads the floating bus: IN A,(FF) JR
  DB C, FF C, 18 C, FC C,
 HERE BUS-CODE - CONSTANT BUS-CODE#
-CREATE AY-CODE \ the 128K: DI, then again and again the 14 registers of the AY from the table at 8100, a wait of
+CREATE AY-CODE \ the 128K: DI, then every 4509 T-states the 14 registers of the AY from the table at 8100, a wait of
 \ 3328 T-states, the tone of channel A one higher: DI / LD HL,8100 LD D,0 / LD BC,FFFD OUT (C),D LD B,BF LD A,(HL)
 \ OUT (C),A INC HL INC D LD A,D CP 0E JR NZ / LD B,0 DJNZ $ LD HL,8100 INC (HL) JR
  F3 C, 21 C, 00 C, 81 C, 16 C, 00 C, 01 C, FD C, FF C, ED C, 51 C, 06 C, BF C, 7E C, ED C, 79 C, 23 C, 14 C, 7A C,
