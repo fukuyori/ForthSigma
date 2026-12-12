@@ -3754,12 +3754,6 @@ fn run(init: std.process.Init.Minimal) !u8 {
     {
         return try host_display.runProbeChild();
     }
-    if (init.args.vector.len == 2 and std.mem.eql(u8, std.mem.span(init.args.vector[1]), "--version")) {
-        terminalWrite(null, version);
-        terminalWrite(null, "\n");
-        flushOutput();
-        return 0;
-    }
     // The C library's allocator, which std.process.Init also gives in a release build
     // that links the C library.
     const allocator = std.heap.c_allocator;
@@ -3810,6 +3804,12 @@ fn run(init: std.process.Init.Minimal) !u8 {
     if (argument_list.items.len == 0) {
         terminalWrite(null, "INVALID ARGUMENTS !\n");
         return 1;
+    }
+    // Read from the list, not from init.args.vector: on Windows that is the command line in UTF-16.
+    if (argument_list.items.len == 2 and std.mem.eql(u8, argument_list.items[1], "--version")) {
+        terminalWrite(null, version);
+        terminalWrite(null, "\n");
+        return 0;
     }
     const embedded = readEmbeddedImage(executable_path, allocator) catch |err| {
         terminalWrite(null, if (err == error.MemoryExhausted) "OUT OF MEMORY !\n" else "INVALID IMAGE !\n");
