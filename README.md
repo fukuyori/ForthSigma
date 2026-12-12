@@ -119,7 +119,7 @@ On Linux and macOS, the following script makes the full release build (`dist/rel
 
     ./scripts/build-release.sh
 
-For another target, give `--target`. Zig builds for other operating systems and CPUs too, so any of them can be made on any operating system. The targets GitHub Actions uses are `x86_64-linux-musl` for Linux x86_64, `aarch64-linux-musl` for Linux arm64, and `aarch64-macos` for macOS arm64. A Linux executable uses no shared libraries, so it runs on any distribution.
+For another target, give `--target`. Zig builds for other operating systems and CPUs too, so the Linux and Windows executables can be made on any operating system. A macOS executable links the system's CoreFoundation and IOKit, so it is built on macOS, with the SDK of Xcode or the Command Line Tools. The targets GitHub Actions uses are `x86_64-linux-musl` for Linux x86_64, `aarch64-linux-musl` for Linux arm64, and `aarch64-macos` for macOS arm64. A Linux executable uses no shared libraries, so it runs on any distribution.
 
     ./scripts/build-release.sh --target aarch64-linux-musl
 

@@ -119,7 +119,7 @@ LinuxとmacOSでは、次のスクリプトでリリースビルドを作りま�
 
     ./scripts/build-release.sh
 
-別の対象向けには `--target` を付けます。Zigは別のOSやCPU向けにもビルドできるので、どのOSでも作れます。GitHub Actionsが使う対象は、Linux x86_64が `x86_64-linux-musl`、Linux arm64が `aarch64-linux-musl`、macOS arm64が `aarch64-macos` です。Linux向けは、共有ライブラリを使わない実行ファイルになり、どのディストリビューションでも動きます。
+別の対象向けには `--target` を付けます。Zigは別のOSやCPU向けにもビルドできるので、Linux向けとWindows向けはどのOSでも作れます。macOS向けはシステムのCoreFoundationとIOKitをリンクするため、XcodeかCommand Line ToolsのSDKがあるmacOSで作ります。GitHub Actionsが使う対象は、Linux x86_64が `x86_64-linux-musl`、Linux arm64が `aarch64-linux-musl`、macOS arm64が `aarch64-macos` です。Linux向けは、共有ライブラリを使わない実行ファイルになり、どのディストリビューションでも動きます。
 
     ./scripts/build-release.sh --target aarch64-linux-musl
 

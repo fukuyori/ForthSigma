@@ -112,15 +112,20 @@ case "$VARIANT" in
     both)      VARIANTS="full forth2012" ;;
     *) echo "Error: invalid --variant '$VARIANT'. Expected full, forth2012 or both." >&2; exit 1 ;;
 esac
-required_tools=(zig lipo pkgbuild productbuild codesign pkgutil xattr shasum)
+required_tools=(zig lipo pkgbuild productbuild codesign pkgutil xattr shasum xcrun)
 if [[ -z "$IDENTITY" || -z "$INSTALLER_IDENTITY" ]]; then required_tools+=(security); fi
-if [[ $SKIP_NOTARIZE -eq 0 ]]; then required_tools+=(xcrun spctl /usr/bin/python3); fi
+if [[ $SKIP_NOTARIZE -eq 0 ]]; then required_tools+=(spctl /usr/bin/python3); fi
 for tool in "${required_tools[@]}"; do
     if ! command -v "$tool" > /dev/null; then
         echo "Error: $tool not found in PATH." >&2
         exit 1
     fi
 done
+# The macOS SDK, for the CoreFoundation and IOKit frameworks the gamepad code links.
+if ! MACOS_SDK=$(xcrun --sdk macosx --show-sdk-path 2> /dev/null) || [[ ! -d "$MACOS_SDK" ]]; then
+    echo "Error: no macOS SDK found. Install Xcode or the Command Line Tools." >&2
+    exit 1
+fi
 echo "Version: $VERSION ($ARCH, $VARIANT, macOS $MACOS_MIN or later)"
 
 # ── Resolve signing identities ───────────────────────────────────────────
@@ -204,8 +209,10 @@ for this_variant in $VARIANTS; do
         prefix="$WORK_DIR/build-$zig_arch$SUFFIX"
         rm -rf "$prefix"
         # An explicit target builds for the baseline CPU of that architecture.
+        # Zig takes it for a cross build and searches no SDK by itself, so the
+        # SDK is given as the sysroot: build.zig reads the frameworks under it.
         zig build -Doptimize=fast ${PROFILE_ARGS[@]+"${PROFILE_ARGS[@]}"} \
-            "-Dtarget=$zig_arch-macos.$MACOS_MIN" --prefix "$prefix"
+            "-Dtarget=$zig_arch-macos.$MACOS_MIN" --sysroot "$MACOS_SDK" --prefix "$prefix"
         slices+=("$prefix/bin/sigma")
     done
     BINARY="$WORK_DIR/sigma$SUFFIX"

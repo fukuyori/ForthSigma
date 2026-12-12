@@ -76,6 +76,13 @@ pub fn build(b: *std.Build) void {
         });
         exe.root_module.linkFramework("CoreFoundation", .{});
         exe.root_module.linkFramework("IOKit", .{});
+        // An explicit -Dtarget (the release script's x86_64/aarch64-macos.11.0) counts as a
+        // cross build, and Zig then searches no SDK for frameworks. Such a build needs
+        // --sysroot "$(xcrun --sdk macosx --show-sdk-path)", which this path is read under;
+        // the sysroot also resolves the frameworks' own dependencies (/usr/lib/libobjc).
+        if (!target.query.isNative()) {
+            exe.root_module.addSystemFrameworkPath(.{ .cwd_relative = "/System/Library/Frameworks" });
+        }
     }
     if (target.result.os.tag == .windows or target.result.os.tag == .linux or target.result.os.tag == .macos) {
         exe.root_module.addCSourceFile(.{ .file = b.path("src/host_filesystem_native.c"), .flags = &.{"-std=gnu11"} });

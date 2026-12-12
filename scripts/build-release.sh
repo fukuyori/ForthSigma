@@ -15,7 +15,8 @@
 #   --forth2012-output DIR Where the Forth 2012 profile goes
 #                          (default: dist/release-forth2012)
 #   --target TRIPLE        Zig target, such as x86_64-linux-musl,
-#                          aarch64-linux-musl or aarch64-macos (default: on Linux, the musl target of
+#                          aarch64-linux-musl or aarch64-macos (a macOS target only
+#                          on macOS; default: on Linux, the musl target of
 #                          this machine's CPU, as the released executables
 #                          are built; elsewhere this machine, with the
 #                          baseline CPU)
@@ -102,11 +103,28 @@ case "$TARGET" in
     *)         EXECUTABLE=sigma ;;
 esac
 
+# An explicit macOS target is a cross build to Zig, which then searches no SDK for
+# the CoreFoundation and IOKit frameworks the gamepad code links. Such a build is
+# made on a Mac, with the SDK given as the sysroot (build.zig reads the frameworks
+# under it).
+SYSROOT=""
+if [[ "$TARGET" == *macos* ]]; then
+    if [[ "$(uname -s)" != Darwin ]]; then
+        echo "Error: a macOS target is built on macOS, which has the SDK." >&2
+        exit 1
+    fi
+    if ! SYSROOT=$(xcrun --sdk macosx --show-sdk-path 2> /dev/null) || [[ ! -d "$SYSROOT" ]]; then
+        echo "Error: no macOS SDK found. Install Xcode or the Command Line Tools." >&2
+        exit 1
+    fi
+fi
+
 # Builds one profile into the directory $1; $2 is full or forth2012.
 build() {
     local arguments=(build -Doptimize=fast --prefix "$1")
     if [[ -n "$TARGET" ]]; then
         arguments+=("-Dtarget=$TARGET")
+        if [[ -n "$SYSROOT" ]]; then arguments+=(--sysroot "$SYSROOT"); fi
     else
         # Without a target, Zig builds for the CPU of this machine, and the program
         # can then fail on a CPU without the same instructions (AVX-512, for example).
