@@ -3754,6 +3754,12 @@ fn run(init: std.process.Init.Minimal) !u8 {
     {
         return try host_display.runProbeChild();
     }
+    if (init.args.vector.len == 2 and std.mem.eql(u8, std.mem.span(init.args.vector[1]), "--version")) {
+        terminalWrite(null, version);
+        terminalWrite(null, "\n");
+        flushOutput();
+        return 0;
+    }
     // The C library's allocator, which std.process.Init also gives in a release build
     // that links the C library.
     const allocator = std.heap.c_allocator;

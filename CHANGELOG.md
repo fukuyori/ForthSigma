@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.15.2] - 2026-12-12
+
+### Fixed
+
+- macOS gamepads: select the HID USB configuration of device 0583:a021, disable SDL's MFi path, and find SDL3 in standard Homebrew and MacPorts locations.
+
 ## [0.15.1] - 2026-12-11
 
 ### Added
@@ -363,6 +369,7 @@ This release also holds the changes of 0.13.1, which was not released by itself.
 - Added an optional SDL3 host backend. Builds can still run when SDL3 is unavailable; gamepad polling then reports that the backend is unavailable.
 
 [0.13.1]: https://github.com/fukuyori/ForthSigma/commit/5623f47
+[0.15.2]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.15.2
 [0.15.1]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.15.1
 [0.15.0]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.15.0
 [0.14.0]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.14.0

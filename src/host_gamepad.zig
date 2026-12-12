@@ -13,6 +13,7 @@ const can_load = !(builtin.os.tag == .linux and builtin.link_mode == .static and
     builtin.abi.isMusl());
 const evdev = if (!can_load and builtin.os.tag == .linux) @import("host_evdev.zig") else struct {};
 extern "c" fn getenv([*:0]const u8) ?[*:0]const u8;
+extern "c" fn sigma_prepare_usb_gamepad() c_int;
 const Lib = if (windows) struct {
     handle: Handle,
     extern "kernel32" fn LoadLibraryExW([*:0]const u16, ?Handle, u32) callconv(.winapi) ?Handle;
@@ -36,8 +37,21 @@ const Lib = if (windows) struct {
 } else struct {
     lib: std.DynLib,
     fn open() !@This() {
-        const path = if (getenv("SIGMA_SDL3")) |p| std.mem.span(p) else if (builtin.os.tag == .macos) "libSDL3.dylib" else "libSDL3.so.0";
-        return .{ .lib = try std.DynLib.open(path) };
+        if (getenv("SIGMA_SDL3")) |path| return .{ .lib = try std.DynLib.open(std.mem.span(path)) };
+        if (builtin.os.tag == .macos) {
+            // Homebrew and MacPorts do not add their library directories to
+            // dyld's bare-name search path. Try their standard locations first.
+            inline for (.{
+                "/opt/homebrew/opt/sdl3/lib/libSDL3.dylib",
+                "/usr/local/opt/sdl3/lib/libSDL3.dylib",
+                "/opt/local/lib/libSDL3.dylib",
+                "libSDL3.dylib",
+            }) |path| {
+                if (std.DynLib.open(path)) |lib| return .{ .lib = lib } else |_| {}
+            }
+            return error.NotFound;
+        }
+        return .{ .lib = try std.DynLib.open("libSDL3.so.0") };
     }
     fn lookup(self: *@This(), comptime T: type, name: [:0]const u8) ?T {
         return self.lib.lookup(T, name);
@@ -48,6 +62,7 @@ const Lib = if (windows) struct {
 };
 const Api = struct {
     SDL_SetMainReady: *const fn () callconv(.c) void,
+    SDL_SetHint: *const fn ([*:0]const u8, [*:0]const u8) callconv(.c) bool,
     SDL_InitSubSystem: *const fn (u32) callconv(.c) bool,
     SDL_QuitSubSystem: *const fn (u32) callconv(.c) void,
     SDL_GetJoysticks: *const fn (*c_int) callconv(.c) ?[*]u32,
@@ -90,7 +105,13 @@ fn initialize() bool {
             return false;
         };
     }
+    // This composite device needs its HID configuration selected before SDL
+    // enumerates it. The helper quietly does nothing when it is not connected.
+    if (builtin.os.tag == .macos) _ = sigma_prepare_usb_gamepad();
     api.SDL_SetMainReady();
+    // On macOS SDL otherwise routes some USB joysticks through Apple's MFi
+    // controller service, which can hide devices that SDL's HID backend reads.
+    if (builtin.os.tag == .macos) _ = api.SDL_SetHint("SDL_JOYSTICK_MFI", "0");
     if (!api.SDL_InitSubSystem(subsystem)) {
         lib.close();
         return false;
