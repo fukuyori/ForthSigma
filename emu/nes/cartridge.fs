@@ -83,7 +83,7 @@ VARIABLE CARTRIDGES 0 CARTRIDGES ! \ counts them, so that a save file is not mix
  NES2? 0= IF DROP FALSE EXIT THEN
  2 4 WITHIN IF 8 H@ 47 > ELSE 8 H@ 0<> THEN 8 H@ 15 AND OR 9 H@ OR 0<>
  10 H@ 15 AND 7 > OR 10 H@ 4 RSHIFT 7 > OR 10 H@ 15 AND 0<> 10 H@ 4 RSHIFT 0<> AND OR \ more than 8 KiB at $6000
- 5 H@ 0= 11 H@ 0<> AND 11 H@ 7 <> AND OR 7 H@ 3 AND OR 12 H@ 3 AND DUP 1 = SWAP 3 = OR OR 0<> ; \ other CHR RAM, arcade machines, PAL
+ 5 H@ 0= 11 H@ 0<> AND 11 H@ 7 <> AND OR 7 H@ 3 AND OR 12 H@ 3 AND 3 = OR 0<> ; \ other CHR RAM, arcade machines, Dendy. PAL runs as NTSC
 : HEADER-CHECK ( -- )
  HEADER 3 S" NES" COMPARE 3 H@ 26 <> OR IF NOT-INES THROW THEN
  HEADER-MAPPER DUP 4 > 6 H@ 8 AND OR OVER NES2-OTHER? OR 4 H@ 0= OR OVER PRG-MOST 4 H@ < OR SWAP CHR-MOST 5 H@ < OR

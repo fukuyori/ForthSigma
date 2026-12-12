@@ -119,7 +119,7 @@ Sound works in the same way: it goes on when the CPU touches a sound register, a
 
 ## Limits
 
-- There is no mapper other than 0 to 4 and no PAL. The unofficial opcodes are there (see [6502](../6502/README.md)), but not the 12 that stop the CPU: they throw `-4500`.
+- There is no mapper other than 0 to 4 and no PAL machine. A NES 2.0 file marked PAL is run as NTSC (games that find the region themselves work; the others run 20% fast); one marked Dendy is refused. The unofficial opcodes are there (see [6502](../6502/README.md)), but not the 12 that stop the CPU: they throw `-4500`.
 - Small effects of the picture unit that are left out are listed at the top of `emu/nes/tests/ppu_model.py`, such as the delay of a few dots after writes to `$2001` and `$2006`, the decay of the bus value, and color emphasis.
 - The time for which the DMC stops the CPU is at the right cycle in instructions that touch I/O. In others it is added after the instruction. In and next to a sprite DMA it follows the results of blargg's `sprdma_and_dmc_dma` tests: 2 cycles in most places.
 - Small effects of the sound unit that are left out are listed at the top of `emu/nes/tests/apu_model.py`. A triangle above 27 kHz stands still.
