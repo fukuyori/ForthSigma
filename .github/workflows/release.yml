@@ -58,7 +58,9 @@ jobs:
           - { name: windows-x86_64, target: x86_64-windows-gnu, exe: sigma.exe, runner: ubuntu-latest }
           - { name: linux-x86_64, target: x86_64-linux-musl, exe: sigma, runner: ubuntu-latest }
           - { name: linux-arm64, target: aarch64-linux-musl, exe: sigma, runner: ubuntu-latest }
-          - { name: macos-arm64, target: aarch64-macos, exe: sigma, runner: macos-latest }
+          # .11.0 makes it run on macOS 11 and later, as the signed PKG does; without it
+          # the minimum is the SDK's default (macOS 15).
+          - { name: macos-arm64, target: aarch64-macos.11.0, exe: sigma, runner: macos-latest }
         # Each platform with the full profile and the Forth 2012 profile.
         variant:
           - { graphics: 'true', audio: 'true', extension: 'true', examples: 'true', suffix: '' }
