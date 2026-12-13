@@ -4,7 +4,8 @@
 #
 # Builds sigma with 'zig build -Doptimize=fast' for each architecture, joins the
 # builds into one executable with lipo, signs it (Developer ID Application,
-# hardened runtime), wraps it into a signed .pkg (Developer ID Installer) that
+# hardened runtime; the full version with scripts/sigma-macos.entitlements, so
+# that it can load the SDL3 of Homebrew or MacPorts for gamepads), wraps it into a signed .pkg (Developer ID Installer) that
 # installs /usr/local/bin/sigma and /usr/local/share/doc/sigma, submits the .pkg
 # for notarization and staples the ticket. The FORTH 2012 profile is another
 # package, which installs /usr/local/bin/sigma-forth2012 and
@@ -190,9 +191,14 @@ trap 'exit 143' TERM
 for this_variant in $VARIANTS; do
     if [[ "$this_variant" == full ]]; then
         PROFILE_ARGS=(); SUFFIX=""; TITLE_SUFFIX=""
+        # The hardened runtime refuses a library signed by another team, and the
+        # gamepad words load SDL3 from Homebrew or MacPorts: without this
+        # entitlement GAMEPAD-POLL gives -1. The FORTH 2012 profile has no gamepads.
+        SIGN_ARGS=(--entitlements "$SCRIPT_DIR/sigma-macos.entitlements")
     else
         PROFILE_ARGS=(-Dgraphics=false -Daudio=false -Dextension=false)
         SUFFIX="-forth2012"; TITLE_SUFFIX=" (FORTH 2012)"
+        SIGN_ARGS=()
     fi
     # The command and the documents have the profile's own names, and the package
     # its own identifier, so that installing one never replaces the other.
@@ -221,7 +227,7 @@ for this_variant in $VARIANTS; do
 
     # ── 2. Code-sign the binary (hardened runtime) ───────────────────────
     echo "Signing binary ..."
-    codesign --force --timestamp --options runtime \
+    codesign --force --timestamp --options runtime ${SIGN_ARGS[@]+"${SIGN_ARGS[@]}"} \
         --identifier "$PKG_IDENTIFIER" --sign "$IDENTITY" "$BINARY"
     codesign --verify --strict --verbose=2 "$BINARY"
     # Run a slice for this host; a package for the other architecture cannot be
@@ -231,6 +237,24 @@ for this_variant in $VARIANTS; do
         if ! smoke_output=$("$BINARY" -e '1 2 + . BYE') || [[ "$smoke_output" != "3 " ]]; then
             echo "Error: the signed binary does not run: $BINARY" >&2
             exit 1
+        fi
+        # The signed binary must still load SDL3 (GAMEPAD-POLL gives -1 when it
+        # cannot). Checked only when this Mac has SDL3 where sigma looks for it.
+        if [[ "$this_variant" == full ]]; then
+            sdl3=""
+            for candidate in "${SIGMA_SDL3:-}" /opt/homebrew/opt/sdl3/lib/libSDL3.dylib \
+                    /usr/local/opt/sdl3/lib/libSDL3.dylib /opt/local/lib/libSDL3.dylib; do
+                if [[ -n "$candidate" && -f "$candidate" ]]; then sdl3="$candidate"; break; fi
+            done
+            if [[ -z "$sdl3" ]]; then
+                echo "Skipping gamepad check: no SDL3 on this Mac."
+            elif ! pad_output=$("$BINARY" -e 'REQUIRE-GRAPHICS ALSO GRAPHICS GAMEPAD-POLL . BYE') \
+                    || [[ "$pad_output" == "-1 " || -z "$pad_output" ]]; then
+                echo "Error: the signed binary cannot load SDL3 ($sdl3): GAMEPAD-POLL gave '$pad_output'." >&2
+                exit 1
+            else
+                echo "Gamepad check OK: SDL3 loads ($sdl3)."
+            fi
         fi
     else
         echo "Skipping execution check: $HOST_ARCH is not in $HOST_ARCHS."

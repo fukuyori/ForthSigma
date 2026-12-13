@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- macOS package: gamepads work again. The hardened runtime refused the SDL3 of Homebrew or MacPorts, which another team signed, so `GAMEPAD-POLL` gave -1; `scripts/sign-and-notarize-macos.sh` now signs the full version with the entitlement `com.apple.security.cs.disable-library-validation`, and checks that the signed binary loads SDL3 when the Mac has it.
+
 ## [0.15.2] - 2026-12-12
 
 ### Fixed
