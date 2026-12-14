@@ -1591,6 +1591,8 @@ Sigmaのオプションを使う場合だけ先頭に`--sigma`を置き、host�
 
 実行体の読取りを起動要件とし、認識した埋込みの読取り・CRC・ABI・登録・復元失敗ではstatus1で停止します。`--no-app`でも壊れた画像を使いません。末尾marker自体が失われた任意の破損を通常実行体と区別する保証はありません。SAVESYSは同directoryの排他的tempへ完全に書いてから置換し、途中失敗で既存先を壊さない方式です。自身と同じfile ID、最終symlink/Windows reparse point、通常ファイル以外を保存先にしません。出力先directoryへの書込み権限が必要です。[採用設計](SAVED_APPLICATION_STARTUP_DESIGN.md)。
 
+Windows では、SAVESYS で作った実行ファイルに Authenticode 署名（`signtool sign` や `Set-AuthenticodeSignature` など）を付けられます。署名は保存した画像の後ろに付き、署名後の実行ファイルも画像を見つけて APP-ENTRY を実行します。署名でファイルが変わるので、署名は SAVESYS の後、最後に行います。SAVESYS が書く実行ファイルは常に未署名です。署名済みの Sigma や署名済みの保存アプリから保存しても、その証明書は引き継がず、PE ヘッダの証明書の項目とチェックサムを0にします。新しく保存した実行ファイルには改めて署名してください。Sigma 0.15.2 以前で署名済みの Sigma から保存した実行ファイルは、内部にその Sigma の証明書が残っており、正しく署名できません。この版で `app --sigma --no-app -- -e "SAVESYS app.exe BYE"` として保存し直してから署名してください。Sigma は証明書をファイル内の位置で見つけるだけで、署名を信頼できるかは確かめません。それは Windows が確かめます。
+
 
 ## 非ブロッキング I/O
 

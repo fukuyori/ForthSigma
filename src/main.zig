@@ -2517,6 +2517,14 @@ fn writeU64(bytes: []u8, value: u64) void {
     writeU32(bytes[4..8], @truncate(value >> 32));
 }
 
+const SavedImageReader = struct {
+    file: *anyopaque,
+    pub fn readAt(self: @This(), offset: u64, bytes: []u8) forth.RuntimeError!void {
+        if (offset > std.math.maxInt(i64) or seek64(self.file, @intCast(offset), 0) != 0) return error.InvalidImage;
+        if (fread(bytes.ptr, 1, bytes.len, self.file) != bytes.len) return error.InvalidImage;
+    }
+};
+
 /// The image `SAVESYS` put at the end of the executable, in a new allocation; null when
 /// there is none.
 fn readEmbeddedImage(path: [:0]const u8, allocator: std.mem.Allocator) forth.RuntimeError!?[]u8 {
@@ -2527,11 +2535,8 @@ fn readEmbeddedImage(path: [:0]const u8, allocator: std.mem.Allocator) forth.Run
     const position = tell64(file);
     if (position < 0) return error.InvalidImage;
     const end: u64 = @intCast(position);
-    if (end < saved.footer_size) return null;
-    if (seek64(file, @intCast(end - saved.footer_size), 0) != 0) return error.InvalidImage;
-    var bytes: [saved.footer_size]u8 = undefined;
-    if (fread(&bytes, 1, bytes.len, file) != bytes.len) return error.InvalidImage;
-    const info = (try saved.footer(&bytes, end)) orelse return null;
+    const layout = try saved.locate(SavedImageReader{ .file = file }, end);
+    const info = layout.image orelse return null;
     if (seek64(file, @intCast(info.base_len), 0) != 0) return error.InvalidImage;
     const image = allocator.alloc(u8, info.image_len) catch return error.MemoryExhausted;
     errdefer allocator.free(image);
@@ -2963,13 +2968,8 @@ fn saveExecutableImage(context: ?*anyopaque, output_path: []const u8, machine: *
     if (seek64(source, 0, 2) != 0) return error.FileUnavailable;
     const position = tell64(source);
     if (position < 0) return error.FileUnavailable;
-    var base_len: u64 = @intCast(position);
-    if (base_len >= image_footer_size) {
-        if (seek64(source, @intCast(base_len - image_footer_size), 0) != 0) return error.FileUnavailable;
-        var previous_footer: [image_footer_size]u8 = undefined;
-        if (fread(&previous_footer, 1, previous_footer.len, source) != previous_footer.len) return error.FileUnavailable;
-        if (try @import("host_saved_image.zig").footer(&previous_footer, base_len)) |info| base_len = info.base_len;
-    }
+    const layout = try @import("host_saved_image.zig").locate(SavedImageReader{ .file = source }, @intCast(position));
+    const base_len = if (layout.image) |info| info.base_len else layout.content_end;
     if (seek64(source, 0, 0) != 0) return error.FileUnavailable;
     const image = allocator.alloc(u8, try machine.encodedSize()) catch return error.MemoryExhausted;
     defer allocator.free(image);
@@ -2991,6 +2991,16 @@ fn saveExecutableImage(context: ?*anyopaque, output_path: []const u8, machine: *
         const amount = fread(&buffer, 1, wanted, source);
         if (amount != wanted or fwrite(&buffer, 1, amount, destination) != amount) return error.FileUnavailable;
         copied += amount;
+    }
+    // A modified executable is unsigned. Never preserve a certificate directory
+    // pointing at a removed certificate or at stale bytes inside a legacy base.
+    if (layout.security_directory) |security| {
+        const zeros: [8]u8 = @splat(0);
+        if (seek64(destination, @intCast(security), 0) != 0 or
+            fwrite(&zeros, 1, zeros.len, destination) != zeros.len) return error.FileUnavailable;
+        if (seek64(destination, @intCast(layout.checksum.?), 0) != 0 or
+            fwrite(&zeros, 1, 4, destination) != 4) return error.FileUnavailable;
+        if (seek64(destination, @intCast(base_len), 0) != 0) return error.FileUnavailable;
     }
     if (saveFault(.base)) return error.FileUnavailable;
     if (fwrite(image.ptr, 1, image_len, destination) != image_len or saveFault(.image)) return error.FileUnavailable;
@@ -5156,4 +5166,78 @@ test "no-native-code is accepted independently of build options" {
     try std.testing.expect((try parseStartOptions(&.{ "sigma", "--native-code-proof-report" }, &failed)).native_code_proof_report);
     const independent = try parseStartOptions(&.{ "sigma", "--no-fast-loop", "--no-native-code" }, &failed);
     try std.testing.expect(independent.no_fast_loop and independent.no_native_code);
+}
+test "SAVESYS strips a signed runtime and resaves a signed saved image" {
+    if (!@import("build_options").image) return error.SkipZigTest;
+    const allocator = std.testing.allocator;
+    const source = ".zig-cache/sigma-signed-source-" ++ @tagName(builtin.os.tag) ++ ".bin";
+    const output = ".zig-cache/sigma-signed-output-" ++ @tagName(builtin.os.tag) ++ ".bin";
+    defer _ = remove(source);
+    defer _ = remove(output);
+    var runtime: [1032]u8 = @splat(0);
+    @memcpy(runtime[0..2], "MZ");
+    writeU32(runtime[60..64], 64);
+    @memcpy(runtime[64..68], "PE\x00\x00");
+    std.mem.writeInt(u16, runtime[70..72], 1, .little);
+    std.mem.writeInt(u16, runtime[84..86], 240, .little);
+    writeU32(runtime[148..152], 512);
+    writeU32(runtime[344..348], 128);
+    writeU32(runtime[348..352], 512);
+    std.mem.writeInt(u16, runtime[88..90], 0x20b, .little);
+    writeU32(runtime[196..200], 16);
+    writeU32(runtime[232..236], 1024);
+    writeU32(runtime[236..240], 8);
+    writeU32(runtime[152..156], 1234); // CheckSum cleared on modification.
+    writeU32(runtime[1024..1028], 8);
+    std.mem.writeInt(u16, runtime[1028..1030], 0x200, .little);
+    std.mem.writeInt(u16, runtime[1030..1032], 2, .little);
+    try writeTestFile(source, &runtime);
+    var host = HostContext{ .allocator = allocator, .executable_path = source, .environ_map = undefined };
+    const machine = try allocator.create(forth.State);
+    defer allocator.destroy(machine);
+    const storage = try forth.Storage.allocate(allocator, false, .small);
+    defer storage.free(allocator);
+    machine.init(.{ .context = null, .write_fn = discardOutput }, storage);
+    try saveExecutableImage(&host, output, machine);
+    const image = (try readEmbeddedImage(output, allocator)).?;
+    defer allocator.free(image);
+    const file = fopen(output, "rb") orelse return error.TestUnexpectedResult;
+    var file_open = true;
+    defer if (file_open) {
+        _ = fclose(file);
+    };
+    if (seek64(file, 0, 2) != 0) return error.TestUnexpectedResult;
+    const end: u64 = @intCast(tell64(file));
+    const layout = try @import("host_saved_image.zig").locate(SavedImageReader{ .file = file }, end);
+    try std.testing.expectEqual(@as(u64, 1024), layout.image.?.base_len);
+    try std.testing.expectEqual(@as(?u64, null), layout.security_directory);
+    const aligned: usize = @intCast((end + 7) & ~@as(u64, 7));
+    const signed = try allocator.alloc(u8, aligned + 16);
+    defer allocator.free(signed);
+    @memset(signed, 0);
+    try (SavedImageReader{ .file = file }).readAt(0, signed[0..@intCast(end)]);
+    _ = fclose(file);
+    file_open = false;
+    try std.testing.expectEqual(@as(u32, 0), readU32(signed[152..156]));
+    writeU32(signed[232..236], @intCast(aligned));
+    writeU32(signed[236..240], 16);
+    writeU32(signed[aligned..][0..4], 9); // Non-aligned certificate length.
+    std.mem.writeInt(u16, signed[aligned + 4 ..][0..2], 0x200, .little);
+    std.mem.writeInt(u16, signed[aligned + 6 ..][0..2], 2, .little);
+    signed[aligned + 8] = 0x42;
+    try writeTestFile(source, signed);
+    const signed_image = (try readEmbeddedImage(source, allocator)).?;
+    defer allocator.free(signed_image);
+    try std.testing.expectEqualSlices(u8, image, signed_image);
+    try saveExecutableImage(&host, output, machine);
+    const resaved = (try readEmbeddedImage(output, allocator)).?;
+    defer allocator.free(resaved);
+    try std.testing.expectEqualSlices(u8, image, resaved);
+    const resaved_file = fopen(output, "rb") orelse return error.TestUnexpectedResult;
+    defer _ = fclose(resaved_file);
+    if (seek64(resaved_file, 0, 2) != 0) return error.TestUnexpectedResult;
+    const resaved_end: u64 = @intCast(tell64(resaved_file));
+    const resaved_layout = try @import("host_saved_image.zig").locate(SavedImageReader{ .file = resaved_file }, resaved_end);
+    try std.testing.expectEqual(@as(u64, 1024), resaved_layout.image.?.base_len);
+    try std.testing.expectEqual(@as(?u64, null), resaved_layout.security_directory);
 }

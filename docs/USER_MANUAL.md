@@ -1594,6 +1594,8 @@ Normal return and BYE exit through common block writeback and cleanup, without e
 
 The executable must be readable. Recognized embedded-image read/CRC/ABI/entry/restore failure exits with status1; --no-app cannot bypass corrupt images. Arbitrary corruption that removes the footer marker cannot always be distinguished from a plain executable. SAVESYS writes a complete exclusive temporary in the same directory before atomic replacement; ordinary failures preserve an existing output. It rejects the running file identity, final symlinks/Windows reparse points and nonregular outputs. A writable destination directory is required. See [design](SAVED_APPLICATION_STARTUP_DESIGN.md).
 
+On Windows, a SAVESYS executable can be signed with Authenticode (for example `signtool sign` or `Set-AuthenticodeSignature`). The signature is added after the saved image, and the signed executable still finds its image and runs its APP-ENTRY. Signing changes the file, so sign it after SAVESYS, as the last step. SAVESYS always writes an unsigned executable: it leaves out the certificate of a signed Sigma or of a signed saved executable it starts from, and clears the certificate entry and the checksum in the PE header. Sign each new executable again. An executable saved by Sigma 0.15.2 or earlier from a signed Sigma keeps that Sigma's certificate inside it and cannot be signed correctly; start it with this version as `app --sigma --no-app -- -e "SAVESYS app.exe BYE"` to save it again, then sign the new file. Sigma finds the certificate by its place in the file; it does not check whether the signature can be trusted, which Windows does.
+
 
 ## Nonblocking I/O
 

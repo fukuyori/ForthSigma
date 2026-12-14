@@ -2,9 +2,16 @@
 
 ## [Unreleased]
 
+<<<<<<< Updated upstream
 ### Fixed
 
 - macOS package: gamepads work again. The hardened runtime refused the SDL3 of Homebrew or MacPorts, which another team signed, so `GAMEPAD-POLL` gave -1; `scripts/sign-and-notarize-macos.sh` now signs the full version with the entitlement `com.apple.security.cs.disable-library-validation`, and checks that the signed binary loads SDL3 when the Mac has it.
+=======
+
+### Fixed
+
+- Windows: a SAVESYS executable signed with Authenticode runs its saved image and its APP-ENTRY, and can SAVESYS again. SAVESYS writes an unsigned executable: it leaves out the certificate of a signed source and clears the certificate entry and the checksum, so the new file can be signed. An executable saved from a signed Sigma by 0.15.2 or earlier is saved again once before it is signed (see the user manual, Saved application autostart).
+>>>>>>> Stashed changes
 
 ## [0.15.2] - 2026-12-12
 
