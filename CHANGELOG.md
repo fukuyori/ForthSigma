@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.15.3] - 2026-12-14
+
 ### Fixed
 
 - macOS package: gamepads work again. The hardened runtime refused the SDL3 of Homebrew or MacPorts, which another team signed, so `GAMEPAD-POLL` gave -1; `scripts/sign-and-notarize-macos.sh` now signs the full version with the entitlement `com.apple.security.cs.disable-library-validation`, and checks that the signed binary loads SDL3 when the Mac has it.
@@ -374,6 +376,7 @@ This release also holds the changes of 0.13.1, which was not released by itself.
 - Added an optional SDL3 host backend. Builds can still run when SDL3 is unavailable; gamepad polling then reports that the backend is unavailable.
 
 [0.13.1]: https://github.com/fukuyori/ForthSigma/commit/5623f47
+[0.15.3]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.15.3
 [0.15.2]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.15.2
 [0.15.1]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.15.1
 [0.15.0]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.15.0
