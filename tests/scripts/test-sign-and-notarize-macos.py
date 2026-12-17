@@ -43,7 +43,17 @@ elif name == 'pkgbuild':
         sys.exit(1)
     root = Path(option('--root'))
     files = sorted(str(p.relative_to(root)) for p in root.rglob('*') if p.is_file())
-    assert (root / 'usr/local/bin/sigma').stat().st_mode & 0o777 == 0o755
+    command = 'sigma-forth2012' if option('--identifier').endswith('.forth2012') else 'sigma'
+    if os.environ['MOCK_CHECK_MODES'] == '1':
+        assert (root / f'usr/local/bin/{command}').stat().st_mode & 0o777 == 0o755
+    examples = root / f'usr/local/share/doc/{command}/examples'
+    if command == 'sigma':
+        assert examples.is_dir()
+        if os.environ['MOCK_CHECK_MODES'] == '1':
+            assert examples.stat().st_mode & 0o777 == 0o755
+            assert all(p.stat().st_mode & 0o777 == 0o644 for p in examples.glob('*.fs'))
+    else:
+        assert not examples.exists()
     Path(args[-1]).write_text(json.dumps({'files': files, 'version': option('--version')}))
 elif name == 'productbuild':
     distribution = ET.parse(option('--distribution')).getroot()
@@ -54,7 +64,9 @@ elif name == 'productbuild':
     assert manifest['version'] == ref.attrib['version']
     Path(args[-1]).write_text(json.dumps(manifest))
 elif name == 'xcrun':
-    if args[:2] == ['notarytool', 'history']:
+    if args == ['--sdk', 'macosx', '--show-sdk-path']:
+        print(os.environ['TMPDIR'])
+    elif args[:2] == ['notarytool', 'history']:
         if os.environ.get('MOCK_HISTORY_FAIL') or option('--keychain-profile') != 'sigma':
             print('Network or authentication error', file=sys.stderr)
             sys.exit(1)
@@ -64,6 +76,12 @@ elif name == 'xcrun':
         print('Test rejection log')
     elif args[:2] != ['stapler', 'staple']:
         sys.exit('Unexpected xcrun call')
+elif name == 'cp':
+    # macOS cp -X is not available on Linux, where these stand-in tests also run.
+    assert args.pop(0) == '-X'
+    destination = Path(args[-1])
+    for source in args[:-1]:
+        shutil.copyfile(source, destination / Path(source).name if destination.is_dir() else destination)
 '''
 
 
@@ -76,24 +94,28 @@ class PackageTests(unittest.TestCase):
         self.root = Path(temporary.name) / 'repository with spaces'
         (self.root / 'scripts').mkdir(parents=True)
         (self.root / 'docs').mkdir()
-        for filename in ['scripts/sign-and-notarize-macos.sh', 'VERSION', 'LICENSE',
+        for filename in ['scripts/sign-and-notarize-macos.sh', 'scripts/sigma-macos.entitlements', 'VERSION', 'LICENSE',
                          'THIRD_PARTY_NOTICES.md', 'README.md', 'docs/USER_MANUAL.md']:
             shutil.copy2(ROOT / filename, self.root / filename)
+        shutil.copytree(ROOT / 'examples', self.root / 'examples')
         self.script = self.root / 'scripts/sign-and-notarize-macos.sh'
         self.tools = self.root / 'tools'
         self.tools.mkdir()
         mock = self.tools / 'mock'
         mock.write_text(f'#!{sys.executable}\n' + MOCK)
         mock.chmod(0o755)
+        # WSL's Windows mounts may not store POSIX permission bits.
+        check_modes = mock.stat().st_mode & 0o777 == 0o755
         for name in ['zig', 'lipo', 'uname', 'security', 'pkgbuild', 'productbuild',
-                     'codesign', 'pkgutil', 'xattr', 'xcrun', 'spctl']:
+                     'codesign', 'pkgutil', 'xattr', 'xcrun', 'spctl', 'cp']:
             (self.tools / name).symlink_to(mock.name)
         self.log = self.root / 'calls.jsonl'
         self.tmp = self.root / 'tmp'
         self.tmp.mkdir()
         self.env = {key: value for key, value in os.environ.items() if not key.startswith('SIGMA_')}
         self.env.update(PATH=str(self.tools) + os.pathsep + os.environ['PATH'],
-                        MOCK_LOG=str(self.log), TMPDIR=str(self.tmp))
+                        MOCK_LOG=str(self.log), TMPDIR=str(self.tmp),
+                        MOCK_CHECK_MODES='1' if check_modes else '0')
 
     def run_script(self, *args, cwd=None, **env):
         return subprocess.run(['bash', str(self.script), *args], cwd=cwd or self.root,
@@ -101,7 +123,10 @@ class PackageTests(unittest.TestCase):
 
     def calls(self, name=None):
         calls = [json.loads(line) for line in self.log.read_text().splitlines()] if self.log.exists() else []
-        return [call for call in calls if name is None or call[0] == name]
+        # The SDK probe precedes every build; notarization assertions concern only
+        # the notarytool/stapler calls.
+        return [call for call in calls if (name is None or call[0] == name)
+                and call[1:] != ['--sdk', 'macosx', '--show-sdk-path']]
 
     def test_signed_packages_for_both_variants(self):
         result = self.run_script('--variant', 'both', '--skip-notarize')
@@ -110,12 +135,15 @@ class PackageTests(unittest.TestCase):
         self.assertEqual(len(packages), 2)
         for package in packages:
             manifest = json.loads(package.read_text())
+            command = 'sigma-forth2012' if package.stem.endswith('-forth2012') else 'sigma'
+            docs = f'usr/local/share/doc/{command}'
+            examples = ([f'{docs}/examples/{p.name}' for p in (ROOT / 'examples').glob('*.fs')]
+                        if command == 'sigma' else [])
             self.assertEqual(manifest['architectures'], 'arm64,x86_64')
-            self.assertEqual(manifest['files'], [
-                'usr/local/bin/sigma', 'usr/local/share/doc/sigma/LICENSE',
-                'usr/local/share/doc/sigma/README.md',
-                'usr/local/share/doc/sigma/THIRD_PARTY_NOTICES.md',
-                'usr/local/share/doc/sigma/USER_MANUAL.md'])
+            self.assertEqual(manifest['files'], sorted([
+                f'usr/local/bin/{command}', f'{docs}/LICENSE',
+                f'{docs}/README.md', f'{docs}/THIRD_PARTY_NOTICES.md',
+                *examples]))
         self.assertEqual(len(self.calls('zig')), 4)
         self.assertEqual(len(self.calls('codesign')), 4)
         self.assertTrue(all('--timestamp' in call for call in self.calls('productbuild')))
@@ -123,7 +151,7 @@ class PackageTests(unittest.TestCase):
         self.assertEqual(list(self.tmp.iterdir()), [])
 
     def test_notarization_and_gatekeeper(self):
-        result = self.run_script('--arch', 'arm64')
+        result = self.run_script('--arch', 'arm64', '--variant', 'full')
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
         calls = self.calls('xcrun')
         self.assertEqual([call[1:3] for call in calls], [
@@ -170,7 +198,7 @@ class PackageTests(unittest.TestCase):
         self.assertEqual(list(self.tmp.iterdir()), [])
 
     def test_other_architecture_skips_execution_check(self):
-        result = self.run_script('--arch', 'x86_64', '--skip-notarize', MOCK_SMOKE_EXIT='1')
+        result = self.run_script('--arch', 'x86_64', '--variant', 'full', '--skip-notarize', MOCK_SMOKE_EXIT='1')
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
         self.assertIn('Skipping execution check', result.stdout)
         self.assertEqual(len(self.calls('zig')), 1)

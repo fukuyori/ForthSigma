@@ -90,6 +90,8 @@ On a Core i7-8700K (Linux) the NES emulator takes 20 to 39% of the time of the r
 
 The full ZIPs and the full Windows installer hold the programs in `include/emu`, so with `sigma` on the `PATH` these commands work in any folder. The macOS package (`.pkg`) and the FORTH 2012 profile do not hold them. From the source tree, build with `zig build -Doptimize=fast` and run `zig-out/bin/sigma` in place of `sigma` at the root of the repository.
 
+The full Windows installer and full macOS PKG include the sample programs. On Windows they are in `examples` under the installation folder; on macOS they are in `/usr/local/share/doc/sigma/examples`. The FORTH 2012 installers omit the samples. All installers omit `USER_MANUAL`; use the online manual linked above.
+
 ## Building and running
 
 In an environment with Zig 0.17.1 installed, run these commands from the root of the repository.

@@ -268,8 +268,15 @@ for this_variant in $VARIANTS; do
     cp -X "$BINARY" "$PKG_ROOT/usr/local/bin/$COMMAND"
     cp -X LICENSE THIRD_PARTY_NOTICES.md README.md \
         "$PKG_ROOT/usr/local/share/doc/$COMMAND/"
+    # The examples require full Sigma.
+    if [[ "$this_variant" == full ]]; then
+        mkdir -p "$PKG_ROOT/usr/local/share/doc/$COMMAND/examples"
+        cp -X examples/*.fs "$PKG_ROOT/usr/local/share/doc/$COMMAND/examples/"
+        chmod 644 "$PKG_ROOT/usr/local/share/doc/$COMMAND/examples/"*
+    fi
     chmod 755 "$PKG_ROOT/usr/local/bin/$COMMAND"
-    chmod 644 "$PKG_ROOT/usr/local/share/doc/$COMMAND/"*
+    chmod 644 "$PKG_ROOT/usr/local/share/doc/$COMMAND/"*.md \
+        "$PKG_ROOT/usr/local/share/doc/$COMMAND/LICENSE"
     # Strip extended attributes so pkgbuild does not emit AppleDouble (._*) files
     xattr -cr "$PKG_ROOT"
 

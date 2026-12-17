@@ -68,6 +68,10 @@ Source: "{#PayloadExe}"; DestDir: "{app}"; DestName: "{#ProductExe}"; Flags: ign
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\THIRD_PARTY_NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
+; The examples require full Sigma.
+#ifndef Forth2012
+Source: "..\examples\*.fs"; DestDir: "{app}\examples"; Flags: ignoreversion
+#endif
 ; Gamepads: the official file, unchanged. The FORTH 2012 profile has no gamepad words.
 #ifndef Forth2012
 Source: "{#SdlDirectory}\SDL3.dll"; DestDir: "{app}"; Flags: ignoreversion
