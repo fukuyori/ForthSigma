@@ -12932,6 +12932,8 @@ worker: forbidden; unregistered and future words default to forbidden.
 
 Kind: builtin; immediate, compile-only.
 
+Related: [Limits, snapshots and worker permissions](EXTENSION.md#limits-snapshots-and-worker-permissions).
+
 Usage example (source excerpt; consult the link for setup and expectations)
 
 ```forth
@@ -13002,7 +13004,7 @@ worker: forbidden; unregistered and future words default to forbidden.
 
 Kind: builtin; immediate, compile-only.
 
-Related: [Formatting a program](USER_MANUAL.md#formatting-a-program), [Coverage](USER_MANUAL.md#coverage).
+Related: [Limits, snapshots and worker permissions](EXTENSION.md#limits-snapshots-and-worker-permissions), [Formatting a program](USER_MANUAL.md#formatting-a-program), [Coverage](USER_MANUAL.md#coverage).
 
 Usage example (source excerpt; consult the link for setup and expectations)
 
@@ -13204,6 +13206,8 @@ worker: forbidden; unregistered and future words default to forbidden.
 
 Kind: builtin; immediate, compile-only.
 
+Related: [Limits, snapshots and worker permissions](EXTENSION.md#limits-snapshots-and-worker-permissions).
+
 Usage example (source excerpt; consult the link for setup and expectations)
 
 ```forth
@@ -13227,6 +13231,8 @@ Compile a signed descending loop, entered only for start &gt; limit.
 worker: forbidden; unregistered and future words default to forbidden.
 
 Kind: builtin; immediate, compile-only.
+
+Related: [Limits, snapshots and worker permissions](EXTENSION.md#limits-snapshots-and-worker-permissions).
 
 Usage example (source excerpt; consult the link for setup and expectations)
 
@@ -13303,6 +13309,8 @@ Subtract unsigned u and repeat while strictly above the lower limit.
 worker: forbidden; unregistered and future words default to forbidden.
 
 Kind: builtin; immediate, compile-only.
+
+Related: [Limits, snapshots and worker permissions](EXTENSION.md#limits-snapshots-and-worker-permissions).
 
 Usage example (source excerpt; consult the link for setup and expectations)
 
@@ -15496,7 +15504,7 @@ worker: forbidden; unregistered and future words default to forbidden.
 
 Kind: builtin; immediate, compile-only.
 
-Related: [Formatting a program](USER_MANUAL.md#formatting-a-program), [Coverage](USER_MANUAL.md#coverage), [Control structures](USER_MANUAL.md#control-structures).
+Related: [Limits, snapshots and worker permissions](EXTENSION.md#limits-snapshots-and-worker-permissions), [Formatting a program](USER_MANUAL.md#formatting-a-program), [Coverage](USER_MANUAL.md#coverage).
 
 Usage example (source excerpt; consult the link for setup and expectations)
 
@@ -15670,7 +15678,7 @@ worker: forbidden; unregistered and future words default to forbidden.
 
 Kind: builtin; immediate, compile-only.
 
-Related: [Control structures](USER_MANUAL.md#control-structures).
+Related: [Limits, snapshots and worker permissions](EXTENSION.md#limits-snapshots-and-worker-permissions), [Control structures](USER_MANUAL.md#control-structures).
 
 Usage example (source excerpt; consult the link for setup and expectations)
 
@@ -20249,7 +20257,7 @@ worker: forbidden; unregistered and future words default to forbidden.
 
 Kind: builtin.
 
-Related: [Checking a program (lint)](USER_MANUAL.md#checking-a-program-lint), [Mistakes without a test: `--lint`](DEBUGGING.md#mistakes-without-a-test---lint).
+Related: [Limits, snapshots and worker permissions](EXTENSION.md#limits-snapshots-and-worker-permissions), [Checking a program (lint)](USER_MANUAL.md#checking-a-program-lint), [Mistakes without a test: `--lint`](DEBUGGING.md#mistakes-without-a-test---lint).
 
 Usage example (source excerpt; consult the link for setup and expectations)
 
@@ -20423,9 +20431,11 @@ Sources: [src/forth.zig](../src/forth.zig), [HELP](../src/core/help_text.zig#L75
 
 Return loop limit minus index with cell-width wrapping.
 
-worker: forbidden; unregistered and future words default to forbidden.
+worker: allowed; entry reachability and optimized operations must also pass validation.
 
 Kind: builtin.
+
+Related: [Limits, snapshots and worker permissions](EXTENSION.md#limits-snapshots-and-worker-permissions).
 
 Usage example (source excerpt; consult the link for setup and expectations)
 
@@ -20821,7 +20831,7 @@ worker: forbidden; unregistered and future words default to forbidden.
 
 Kind: builtin; immediate, compile-only.
 
-Related: [Formatting a program](USER_MANUAL.md#formatting-a-program), [Coverage](USER_MANUAL.md#coverage), [Control structures](USER_MANUAL.md#control-structures).
+Related: [Limits, snapshots and worker permissions](EXTENSION.md#limits-snapshots-and-worker-permissions), [Formatting a program](USER_MANUAL.md#formatting-a-program), [Coverage](USER_MANUAL.md#coverage).
 
 Usage example (source excerpt; consult the link for setup and expectations)
 
@@ -20847,7 +20857,7 @@ worker: forbidden; unregistered and future words default to forbidden.
 
 Kind: builtin; immediate.
 
-Related: [Errors in compiled code](USER_MANUAL.md#errors-in-compiled-code), [Tracing and the debugging words](USER_MANUAL.md#tracing-and-the-debugging-words), [Profile](USER_MANUAL.md#profile).
+Related: [Limits, snapshots and worker permissions](EXTENSION.md#limits-snapshots-and-worker-permissions), [Errors in compiled code](USER_MANUAL.md#errors-in-compiled-code), [Tracing and the debugging words](USER_MANUAL.md#tracing-and-the-debugging-words).
 
 Usage example (source excerpt; consult the link for setup and expectations)
 
@@ -20872,6 +20882,8 @@ Resolve LEAVE targets and close a do-sys. Explicit UNLOOP cleanup is required.
 worker: forbidden; unregistered and future words default to forbidden.
 
 Kind: builtin; immediate, compile-only.
+
+Related: [Limits, snapshots and worker permissions](EXTENSION.md#limits-snapshots-and-worker-permissions).
 
 Usage example (source excerpt; consult the link for setup and expectations)
 
@@ -22204,10 +22216,10 @@ Kind: builtin.
 Usage example (source excerpt; consult the link for setup and expectations)
 
 ```forth
-1E 2E F+ F. 1.5E F. 0.5E F. 1E-5 F. 1E20 F. -2.5E F. 0E F. 123E F. 2E FSQRT F.
+: T 1e { F: x } x x F+ ;
 ```
 
-[Example context](../src/tests/float_test.zig#L36)
+[Example context](../src/tests/task_permissions_test.zig#L421)
 
 Caution: F: items belong to the floating-point stack, not the data stack.
 
@@ -23263,7 +23275,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 : RAISE -282 THROW ; ' RAISE CATCH : WRAPPER ['] RAISE CATCH ; WRAPPER : FAST -282 FAST-THROW ; ' FAST CATCH
 ```
 
-[Example context](../src/tests/task_control_w1_test.zig#L209)
+[Example context](../src/tests/task_control_w1_test.zig#L210)
 
 Caution: Follow the operand order in the stack effect. Example names and values depend on their setup.
 
@@ -24505,6 +24517,8 @@ worker: forbidden; unregistered and future words default to forbidden.
 
 Kind: builtin; immediate, compile-only.
 
+Related: [Limits, snapshots and worker permissions](EXTENSION.md#limits-snapshots-and-worker-permissions).
+
 Usage example (source excerpt; consult the link for setup and expectations)
 
 ```forth
@@ -25709,11 +25723,11 @@ Sources: [src/forth.zig](../src/forth.zig), [HELP](../src/core/help_text.zig#L70
 
 The index of the innermost loop.
 
-worker: forbidden; unregistered and future words default to forbidden.
+worker: allowed; entry reachability and optimized operations must also pass validation.
 
 Kind: builtin.
 
-Related: [Control structures](USER_MANUAL.md#control-structures).
+Related: [Limits, snapshots and worker permissions](EXTENSION.md#limits-snapshots-and-worker-permissions), [Control structures](USER_MANUAL.md#control-structures).
 
 Usage example (source excerpt; consult the link for setup and expectations)
 
@@ -25735,9 +25749,11 @@ Sources: [src/forth.zig](../src/forth.zig), [HELP](../src/core/help_text.zig#L55
 
 Return the innermost VM loop limit, also through helper calls.
 
-worker: forbidden; unregistered and future words default to forbidden.
+worker: allowed; entry reachability and optimized operations must also pass validation.
 
 Kind: builtin.
+
+Related: [Limits, snapshots and worker permissions](EXTENSION.md#limits-snapshots-and-worker-permissions).
 
 Usage example (source excerpt; consult the link for setup and expectations)
 
@@ -26263,11 +26279,11 @@ Sources: [src/forth.zig](../src/forth.zig), [HELP](../src/core/help_text.zig#L51
 
 The index of the next outer loop.
 
-worker: forbidden; unregistered and future words default to forbidden.
+worker: allowed; entry reachability and optimized operations must also pass validation.
 
 Kind: builtin.
 
-Related: [Control structures](USER_MANUAL.md#control-structures).
+Related: [Limits, snapshots and worker permissions](EXTENSION.md#limits-snapshots-and-worker-permissions), [Control structures](USER_MANUAL.md#control-structures).
 
 Usage example (source excerpt; consult the link for setup and expectations)
 
@@ -26289,11 +26305,11 @@ Sources: [src/forth.zig](../src/forth.zig), [HELP](../src/core/help_text.zig#L55
 
 The index of the third loop out.
 
-worker: forbidden; unregistered and future words default to forbidden.
+worker: allowed; entry reachability and optimized operations must also pass validation.
 
 Kind: builtin.
 
-Related: [The music macro language (MML)](GRAPHICS_AND_SOUND.md#the-music-macro-language-mml), [Control structures](USER_MANUAL.md#control-structures).
+Related: [Limits, snapshots and worker permissions](EXTENSION.md#limits-snapshots-and-worker-permissions), [The music macro language (MML)](GRAPHICS_AND_SOUND.md#the-music-macro-language-mml), [Control structures](USER_MANUAL.md#control-structures).
 
 Usage example
 
@@ -26373,7 +26389,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 : JOB KEY-IOR ;
 ```
 
-[Example context](../src/tests/task_control_w1_test.zig#L173)
+[Example context](../src/tests/task_control_w1_test.zig#L174)
 
 Caution: The result is one cell. Test for a negative result before treating it as an ior; do not pass an ordinary byte to THROW.
 
@@ -26733,7 +26749,7 @@ worker: forbidden; unregistered and future words default to forbidden.
 
 Kind: builtin; immediate, compile-only.
 
-Related: [Control structures](USER_MANUAL.md#control-structures).
+Related: [Limits, snapshots and worker permissions](EXTENSION.md#limits-snapshots-and-worker-permissions), [Control structures](USER_MANUAL.md#control-structures).
 
 Usage example (source excerpt; consult the link for setup and expectations)
 
@@ -27017,7 +27033,7 @@ worker: forbidden; unregistered and future words default to forbidden.
 
 Kind: builtin; immediate, compile-only.
 
-Related: [Formatting a program](USER_MANUAL.md#formatting-a-program), [Coverage](USER_MANUAL.md#coverage), [What never ran: `--coverage`](DEBUGGING.md#what-never-ran---coverage).
+Related: [Limits, snapshots and worker permissions](EXTENSION.md#limits-snapshots-and-worker-permissions), [Formatting a program](USER_MANUAL.md#formatting-a-program), [Coverage](USER_MANUAL.md#coverage).
 
 Usage example (source excerpt; consult the link for setup and expectations)
 
@@ -27389,6 +27405,8 @@ worker: forbidden; unregistered and future words default to forbidden.
 
 Kind: builtin; immediate, compile-only.
 
+Related: [Limits, snapshots and worker permissions](EXTENSION.md#limits-snapshots-and-worker-permissions).
+
 Usage example (source excerpt; consult the link for setup and expectations)
 
 ```forth
@@ -27436,6 +27454,8 @@ Walk full stride-sized elements downward, ending with LOOP. Reject nonpositive s
 worker: forbidden; unregistered and future words default to forbidden.
 
 Kind: builtin; immediate, compile-only.
+
+Related: [Limits, snapshots and worker permissions](EXTENSION.md#limits-snapshots-and-worker-permissions).
 
 Usage example (source excerpt; consult the link for setup and expectations)
 
@@ -28044,6 +28064,8 @@ End FOR and decrement its index.
 worker: forbidden; unregistered and future words default to forbidden.
 
 Kind: builtin; immediate, compile-only.
+
+Related: [Limits, snapshots and worker permissions](EXTENSION.md#limits-snapshots-and-worker-permissions).
 
 Usage example (source excerpt; consult the link for setup and expectations)
 
@@ -32113,7 +32135,7 @@ worker: forbidden; unregistered and future words default to forbidden.
 
 Kind: builtin; immediate.
 
-Related: [Graphics](GRAPHICS_AND_SOUND.md#graphics), [Tracing and the debugging words](USER_MANUAL.md#tracing-and-the-debugging-words), [Deferred words and compiling words](USER_MANUAL.md#deferred-words-and-compiling-words).
+Related: [Limits, snapshots and worker permissions](EXTENSION.md#limits-snapshots-and-worker-permissions), [Graphics](GRAPHICS_AND_SOUND.md#graphics), [Tracing and the debugging words](USER_MANUAL.md#tracing-and-the-debugging-words).
 
 Usage example (source excerpt; consult the link for setup and expectations)
 
@@ -32367,6 +32389,8 @@ worker: forbidden; unregistered and future words default to forbidden.
 
 Kind: builtin; immediate, compile-only.
 
+Related: [Limits, snapshots and worker permissions](EXTENSION.md#limits-snapshots-and-worker-permissions).
+
 Usage example (source excerpt; consult the link for setup and expectations)
 
 ```forth
@@ -32391,6 +32415,8 @@ worker: forbidden; unregistered and future words default to forbidden.
 
 Kind: builtin; immediate, compile-only.
 
+Related: [Limits, snapshots and worker permissions](EXTENSION.md#limits-snapshots-and-worker-permissions).
+
 Usage example
 
 ```forth
@@ -32412,6 +32438,8 @@ Unsigned -DO.
 worker: forbidden; unregistered and future words default to forbidden.
 
 Kind: builtin; immediate, compile-only.
+
+Related: [Limits, snapshots and worker permissions](EXTENSION.md#limits-snapshots-and-worker-permissions).
 
 Usage example (source excerpt; consult the link for setup and expectations)
 
@@ -32897,11 +32925,11 @@ Sources: [src/forth.zig](../src/forth.zig), [HELP](../src/core/help_text.zig#L90
 
 Drop the innermost loop's parameters, before EXIT inside a loop.
 
-worker: forbidden; unregistered and future words default to forbidden.
+worker: allowed; entry reachability and optimized operations must also pass validation.
 
 Kind: builtin.
 
-Related: [Control structures](USER_MANUAL.md#control-structures).
+Related: [Limits, snapshots and worker permissions](EXTENSION.md#limits-snapshots-and-worker-permissions), [Control structures](USER_MANUAL.md#control-structures).
 
 Usage example (source excerpt; consult the link for setup and expectations)
 
@@ -33109,7 +33137,7 @@ worker: forbidden; unregistered and future words default to forbidden.
 
 Kind: builtin.
 
-Related: [Tracing and the debugging words](USER_MANUAL.md#tracing-and-the-debugging-words), [Variables, constants, and arrays](USER_MANUAL.md#variables-constants-and-arrays), [When a value changes: `~~VALUE` and `~~VARIABLE`](DEBUGGING.md#when-a-value-changes-value-and-variable).
+Related: [Limits, snapshots and worker permissions](EXTENSION.md#limits-snapshots-and-worker-permissions), [Tracing and the debugging words](USER_MANUAL.md#tracing-and-the-debugging-words), [Variables, constants, and arrays](USER_MANUAL.md#variables-constants-and-arrays).
 
 Usage example
 
@@ -61361,6 +61389,8 @@ worker: forbidden; unregistered and future words default to forbidden.
 
 Kind: syntax.
 
+Related: [Limits, snapshots and worker permissions](EXTENSION.md#limits-snapshots-and-worker-permissions).
+
 Usage example (source excerpt; consult the link for setup and expectations)
 
 ```forth
@@ -61615,7 +61645,7 @@ worker: forbidden; unregistered and future words default to forbidden.
 
 Kind: local declaration prefix.
 
-Related: [Local variables](USER_MANUAL.md#local-variables).
+Related: [Limits, snapshots and worker permissions](EXTENSION.md#limits-snapshots-and-worker-permissions), [Local variables](USER_MANUAL.md#local-variables).
 
 Usage example
 

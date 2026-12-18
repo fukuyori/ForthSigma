@@ -2103,6 +2103,12 @@ pub const State = struct {
         const entry_frames = self.frame_depth;
         const entry_call_depth = self.call_depth;
         const entry_locals_top = self.locals_top;
+        const entry_loop_depth = if (worker) self.loop_depth else {};
+        const entry_return_depth = if (worker) self.return_depth else {};
+        errdefer if (worker) {
+            self.loop_depth = entry_loop_depth;
+            self.return_depth = entry_return_depth;
+        };
         defer {
             self.frame_depth = entry_frames;
             self.call_depth = entry_call_depth;
@@ -2516,6 +2522,12 @@ pub const State = struct {
                 .leave => {
                     if (self.loop_depth == 0) return error.LoopMismatch;
                     const frame = self.loop_stack[self.loop_depth - 1];
+                    // UNLOOP can expose a caller's frame. Its exit belongs to a
+                    // different definition and must never become this worker's PC.
+                    if (worker) {
+                        const id = running.defining_word orelse return error.LoopMismatch;
+                        if (frame.exit_pc < self.words[id].code_start or frame.exit_pc >= end_pc) return error.LoopMismatch;
+                    }
                     if (!frame.leave_keeps_frame) self.loop_depth -= 1;
                     pc = frame.exit_pc;
                 },

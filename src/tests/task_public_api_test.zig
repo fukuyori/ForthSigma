@@ -544,3 +544,83 @@ test "terminal wait releases snapshot version slot before another capture" {
     try machine.interpretLine("A S\" ECHO\" 0 0 TASK-I1 0 TASK-SUBMIT THROW CONSTANT JOB JOB -1 TASK-WAIT THROW 2DROP A TASK-SNAPSHOT-RELEASE THROW TASK-SNAPSHOT THROW DROP");
     try support.expectStack(machine, &.{});
 }
+
+test "issue 9 public submission accepts local and loop entries and returns updated state" {
+    try support.skipWithout(&.{.extension});
+    var output: support.Output = .{};
+    const machine = try support.createMachine(&output);
+    defer support.destroyMachine(machine);
+    var service: api.Service = .{};
+    defer service.finish(.owner_exit) catch @panic("cleanup");
+    machine.writer.task_fn = api.execute;
+    machine.writer.task_context = &service;
+    try machine.interpretLine("REQUIRE-EXTENSION ALSO EXTENSION : ISSUE-LOCAL { inputaddr inputlen -- resultaddr resultlen } inputaddr inputlen ; : ISSUE-LOOP 2 0 DO LOOP ; CREATE STATE 4 ALLOT : UPDATE-STATE { src len } src STATE len MOVE len 0 DO STATE I + DUP C@ I + SWAP C! LOOP STATE len ; CREATE OUT 32 ALLOT TASK-SNAPSHOT THROW CONSTANT SNAP");
+    for ([_]struct { name: []const u8, expected: []const u8 }{
+        .{ .name = "ISSUE-LOCAL", .expected = "abcd" },
+        .{ .name = "ISSUE-LOOP", .expected = "abcd" },
+        .{ .name = "UPDATE-STATE", .expected = "aceg" },
+    }) |case| {
+        var buffer: [256]u8 = undefined;
+        const source = try std.fmt.bufPrint(&buffer, "SNAP S\" {s}\" S\" abcd\" TASK-I1 0 TASK-SUBMIT THROW CONSTANT JOB JOB -1 TASK-WAIT THROW", .{case.name});
+        try machine.interpretLine(source);
+        try support.expectStack(machine, &.{ 3, 0 });
+        machine.data_depth = 0;
+        try machine.interpretLine("JOB OUT 32 TASK-RESULT THROW");
+        try support.expectStack(machine, &.{ 4, 3 });
+        const address: usize = @intCast(machine.words[machine.lookup("OUT").?].value);
+        try t.expectEqualStrings(case.expected, machine.memory[address..][0..4]);
+        machine.data_depth = 0;
+        try machine.interpretLine("JOB TASK-RELEASE THROW");
+    }
+    try machine.interpretLine("SNAP TASK-SNAPSHOT-RELEASE THROW");
+}
+
+test "public EXIT with a live loop frame still fails the result ABI" {
+    try support.skipWithout(&.{.extension});
+    var output: support.Output = .{};
+    const machine = try support.createMachine(&output);
+    defer support.destroyMachine(machine);
+    var service: api.Service = .{};
+    defer service.finish(.owner_exit) catch @panic("cleanup");
+    machine.writer.task_fn = api.execute;
+    machine.writer.task_context = &service;
+    try machine.interpretLine("REQUIRE-EXTENSION ALSO EXTENSION : LIVE 2 0 DO EXIT LOOP ; CREATE OUT 256 ALLOT TASK-SNAPSHOT THROW CONSTANT SNAP SNAP S\" LIVE\" 0 0 TASK-I1 0 TASK-SUBMIT THROW CONSTANT JOB JOB -1 TASK-WAIT THROW");
+    try support.expectStack(machine, &.{ 4, 0 });
+    machine.data_depth = 0;
+    try machine.interpretLine("JOB 0 OUT 256 TASK-DIAGNOSTIC THROW");
+    try t.expect(machine.data_stack[0] > 0);
+    try t.expectEqual(@as(forth.Cell, -308), machine.data_stack[1]);
+    machine.data_depth = 0;
+    try machine.interpretLine("JOB TASK-RELEASE THROW SNAP TASK-SNAPSHOT-RELEASE THROW");
+}
+
+test "public loop locals and return stack overflow fail with runtime diagnostics" {
+    try support.skipWithout(&.{.extension});
+    var output: support.Output = .{};
+    const machine = try support.createMachine(&output);
+    defer support.destroyMachine(machine);
+    var service: api.Service = .{};
+    defer service.finish(.owner_exit) catch @panic("cleanup");
+    machine.writer.task_fn = api.execute;
+    machine.writer.task_context = &service;
+    try machine.interpretLine("REQUIRE-EXTENSION ALSO EXTENSION : LEAK 1 0 DO EXIT LOOP ; : LOOP-OVER BEGIN LEAK AGAIN ; : RETURN-OVER BEGIN 1 >R AGAIN ; : LOCAL-OVER { | x } RECURSE ; CREATE OUT 256 ALLOT");
+    // A large, valid local frame makes local storage exhaust before call depth.
+    machine.words[machine.lookup("LOCAL-OVER").?].locals_size = 32768;
+    try machine.interpretLine("TASK-SNAPSHOT THROW CONSTANT SNAP");
+    for ([_]struct { name: []const u8, expected: forth.RuntimeError }{
+        .{ .name = "LOOP-OVER", .expected = error.StackOverflow },
+        .{ .name = "LOCAL-OVER", .expected = error.ReturnStackOverflow },
+        .{ .name = "RETURN-OVER", .expected = error.ReturnStackOverflow },
+    }) |case| {
+        var buffer: [256]u8 = undefined;
+        try machine.interpretLine(try std.fmt.bufPrint(&buffer, "SNAP S\" {s}\" 0 0 TASK-I1 0 TASK-SUBMIT THROW CONSTANT JOB JOB -1 TASK-WAIT THROW", .{case.name}));
+        try support.expectStack(machine, &.{ 4, 0 });
+        machine.data_depth = 0;
+        try machine.interpretLine("JOB 0 OUT 256 TASK-DIAGNOSTIC THROW");
+        try t.expect(machine.data_stack[0] > 0);
+        try t.expectEqual(machine.throwCodeOf(case.expected), machine.data_stack[1]);
+        machine.data_depth = 0;
+        try machine.interpretLine("JOB TASK-RELEASE THROW");
+    }
+    try machine.interpretLine("SNAP TASK-SNAPSHOT-RELEASE THROW");
+}

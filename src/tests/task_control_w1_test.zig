@@ -75,6 +75,7 @@ fn cancelled(source: []const u8, outer: ?[]const u8, expected_inline: bool, expe
     try std.testing.expectEqual(@as(usize, 0), machine.call_depth);
     try std.testing.expectEqual(@as(usize, 0), machine.frame_depth);
     try std.testing.expectEqual(@as(usize, 0), machine.catch_depth);
+    try std.testing.expectEqual(@as(usize, 0), machine.loop_depth);
     try std.testing.expectEqual(machine.step_limit, machine.steps_left);
     try std.testing.expect(machine.workerCancellation() == null);
     machine.step_limit = 0;
@@ -219,4 +220,8 @@ test "W1 successful worker entry restores ordinary VM context" {
     try machine.runAsWorker(machine.lookup("JOB").?, &cancellation);
     try std.testing.expect(machine.workerCancellation() == null);
     try support.expectStack(machine, &.{42});
+}
+
+test "worker cancellation inside a zero-step DO loop reclaims the loop frame" {
+    try cancelled(": JOB 1 0 DO 1 . 0 +LOOP ;", null, false, false, false);
 }

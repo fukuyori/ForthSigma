@@ -333,7 +333,27 @@ The current limits are one worker, a waiting queue of four, a ledger of 16 tasks
 
 These queue deadlines differ from the caller's wait timeout. G1/G2 game work and T1 TUI work use the latest request for a stream; accepted replacement can cancel older work and suppress stale results. I1 uses bounded FIFO/backpressure. Use a stable nonnegative stream number for each independent flow. Failed admission preserves existing work; handle FULL/LIMIT rather than resubmitting in a tight loop. The utilization and response figures in [usage conditions](TASK_CONTROL_USAGE_CONDITIONS.md) are evaluation conditions, not guaranteed frame rates or stop times.
 
-Workers receive copied bytes, not main-VM addresses, execution tokens or live resources. Reachable words and optimized operations are checked. Do not use file/terminal/graphics/audio operations, compilation, SYSTEM, nested task submission, dynamic EXECUTE/CATCH/THROW or unsupported loop forms in an entry. Use admitted arithmetic, memory, stack and branch operations; an empty colon definition as above is a valid identity entry. Check the word reference's worker classification, including every helper reached by the entry. A main-thread word existing in the snapshot does not make it worker-safe. Entry ABI violations fail the task with a diagnostic rather than returning an unchecked pointer.
+Workers receive copied bytes, not main-VM addresses, execution tokens or live resources. Reachable words and optimized operations are checked. Do not use file/terminal/graphics/audio operations, compilation, SYSTEM, nested task submission, or dynamic EXECUTE/CATCH/THROW in an entry. Use admitted arithmetic, memory, stack, branch, local-variable and counted-loop operations; an empty colon definition as above is a valid identity entry. Check the word reference's worker classification, including every helper reached by the entry. A main-thread word existing in the snapshot does not make it worker-safe. Entry ABI violations fail the task with a diagnostic rather than returning an unchecked pointer.
+
+An entry and the words it calls can use local variables and counted loops. Locals that hold a cell, a double, a float or a character are admitted (`{ a b }`, `{: a b :}`, `LOCALS|`, with `TO`); locals that give their address (`W^` and the like) and locals that hold an execution token are not. The admitted loops are `DO`, `?DO`, `+DO`, `U+DO`, `-DO`, `U-DO`, `-[DO`, `U-[DO`, `FOR`, `MEM+DO` and `MEM-DO`, ended by `LOOP`, `+LOOP`, `-LOOP` or `NEXT`, with `I`, `J`, `K`, `I'`, `DELTA-I`, `LEAVE`, `?LEAVE`, `UNLOOP` and `DONE`. A worker stops with -26 when `LEAVE` would use the loop of a calling definition, which can happen after `UNLOOP`. An entry that returns with a loop still open fails with TASK-E-ABI. Cancellation is checked while a loop runs, so a loop that does not end can still be cancelled. `VALUE`, `DEFER` and `DOES>` words remain forbidden.
+
+The next entry updates the copied input in place, with locals and a loop, and returns it. It prints `-1` and `IBM`.
+
+```forth
+REQUIRE-EXTENSION ALSO EXTENSION
+: STEP-BYTES { addr len -- addr len }
+  len 0 ?DO addr I + C@ 1+ addr I + C! LOOP
+  addr len ;
+CREATE RESULT-BUF 8 ALLOT
+TASK-SNAPSHOT THROW CONSTANT SNAP
+SNAP S" STEP-BYTES" S" HAL" TASK-I1 0 TASK-SUBMIT THROW CONSTANT JOB
+JOB -1 TASK-WAIT THROW DROP TASK-SUCCEEDED = . CR
+JOB RESULT-BUF 8 TASK-RESULT THROW DROP RESULT-BUF SWAP TYPE CR
+JOB TASK-RELEASE THROW
+SNAP TASK-SNAPSHOT-RELEASE THROW
+PREVIOUS
+BYE
+```
 
 ### Waiting for several kinds of completion
 

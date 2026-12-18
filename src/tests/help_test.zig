@@ -204,3 +204,22 @@ test "HELP worker policy uses the documented builtin independently of search ord
     try std.testing.expect(std.mem.indexOf(u8, output.written(), "Copy the top cell") == null);
     try std.testing.expect(std.mem.indexOf(u8, output.written(), "worker: depends on definition") != null);
 }
+
+test "HELP distinguishes runtime loop access from immediate loop compilation" {
+    try support.skipWithout(&.{ .help, .extension });
+    var output = Output{};
+    const machine = try createMachine(&output);
+    defer destroyMachine(machine);
+    for ([_][]const u8{ "I", "J", "K", "UNLOOP", "I'", "DELTA-I" }) |name| {
+        var buffer: [64]u8 = undefined;
+        output.len = 0;
+        try machine.interpretLine(try std.fmt.bufPrint(&buffer, "HELP {s}", .{name}));
+        try std.testing.expect(std.mem.indexOf(u8, output.written(), "worker: allowed") != null);
+    }
+    for ([_][]const u8{ "DO", "?DO", "LOOP", "+LOOP", "LEAVE", "?LEAVE", "DONE" }) |name| {
+        var buffer: [64]u8 = undefined;
+        output.len = 0;
+        try machine.interpretLine(try std.fmt.bufPrint(&buffer, "HELP {s}", .{name}));
+        try std.testing.expect(std.mem.indexOf(u8, output.written(), "worker: forbidden") != null);
+    }
+}

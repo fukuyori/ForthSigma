@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Tasks: a worker entry and the words it calls can use local variables that hold a cell, a double, a float or a character, and the counted loops (`DO`, `?DO`, `+DO` and its family, `FOR`, `MEM+DO`, `MEM-DO`, with `LOOP`, `+LOOP`, `-LOOP`, `NEXT`, `I`, `J`, `K`, `I'`, `DELTA-I`, `LEAVE`, `?LEAVE`, `UNLOOP`, `DONE`). `TASK-SUBMIT` gave TASK-E-DENIED (-304) for them. Locals that give their address or hold an execution token, `EXECUTE`, `CATCH`, `THROW`, `VALUE`, `DEFER` and `DOES>` words stay forbidden. An example is in the extension guide.
+
 ### Fixed
 
 - macOS package: the full version holds the libraries (`include/*.fs`) and the emulators (`include/emu`), as the full ZIPs and the Windows installer do. It held neither, and `FPATH` named `/usr/local/bin/include`, which the package did not make, so `REQUIRE msx-sound.fs` and `sigma emu/nes/play.fs` gave `NO SUCH FILE OR DIRECTORY`. The executable and `include` are now in `/usr/local/lib/sigma`, and `/usr/local/bin/sigma` is a symbolic link to the executable; `scripts/sign-and-notarize-macos.sh` checks that the packaged command loads a library from another directory.

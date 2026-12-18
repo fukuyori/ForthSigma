@@ -110,20 +110,12 @@ test "1384 scopes restore tokens across nested VMs and calling threads" {
     try std.testing.expect(scopes.cancellation(&first.machine) == &first.token);
 }
 
-test "1384 worker rejects unverified DO family before operand consumption" {
+test "1384 worker keeps compile-time loop builtins forbidden" {
     var output = support.Output{};
     const machine = try support.createMachine(&output);
     defer support.destroyMachine(machine);
-    try machine.interpretLine(": JOB 1 ;");
-    const job = machine.lookup("JOB").?;
-    const at = machine.words[job].code_start;
     var token: Cancellation = .{};
-    const kinds = [_]defs.OpKind{ .do_loop, .q_do_loop, .loop, .plus_loop, .leave, .positive_do, .unsigned_positive_do, .negative_do, .unsigned_negative_do, .inclusive_negative_do, .unsigned_inclusive_negative_do, .for_loop, .memory_up_do, .memory_down_do, .negative_loop, .next_loop };
-    for (kinds) |kind| {
-        machine.code[at] = .{ .kind = kind };
-        try std.testing.expectError(error.InvalidExecutionToken, machine.runAsWorker(job, &token));
-    }
-    for ([_]defs.Builtin{ .index, .index_2, .index_3, .leave, .unloop, .question_leave, .compile_do, .compile_q_do, .compile_loop, .compile_plus_loop }) |builtin| {
+    for ([_]defs.Builtin{ .leave, .question_leave, .compile_do, .compile_q_do, .compile_loop, .compile_plus_loop, .positive_do, .unsigned_positive_do, .negative_do, .unsigned_negative_do, .inclusive_negative_do, .unsigned_inclusive_negative_do, .negative_loop, .for_word, .next_word, .memory_up_do, .memory_down_do, .done }) |builtin| {
         try std.testing.expectError(error.InvalidExecutionToken, machine.runAsWorker(@intCast(machine.builtinWord(builtin)), &token));
     }
     try support.expectStack(machine, &.{});

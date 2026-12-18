@@ -74,6 +74,12 @@ pub const Policy = enum { allow, memory, deny };
 pub fn policy(b: defs.Builtin) Policy {
     if (defs.isExcludedBuiltin(b)) return .deny;
     return switch (b) {
+        .index => .allow,
+        .index_2 => .allow,
+        .index_3 => .allow,
+        .unloop => .allow,
+        .index_limit => .allow,
+        .delta_index => .allow,
         .add => .allow,
         .sub => .allow,
         .mul => .allow,
@@ -272,6 +278,13 @@ pub fn policy(b: defs.Builtin) Policy {
         else => .deny,
     };
 }
+pub fn localKind(value: forth.Cell) Error!defs.LocalKind {
+    const tag = value >> 32;
+    if (tag < 0 or tag >= @typeInfo(defs.LocalKind).@"enum".field_names.len) return error.InvalidCode;
+    const kind: defs.LocalKind = @fromBackingInt(@intCast(tag));
+    if (kind == .xt or (kind == .float and !defs.float_enabled)) return error.Denied;
+    return kind;
+}
 const Dictionary = struct {
     words: []align(1) const defs.Word,
     code: []align(1) const defs.Op,
@@ -298,6 +311,7 @@ const Inspector = struct {
     requirements: Requirements,
     marks: []u8,
     pending: []u16,
+    quotations: []const u16,
     pending_count: usize = 0,
     fn enqueue(self: *Inspector, target: u16) Error!void {
         if (target >= self.vm.word_count) return error.InvalidCode;
@@ -337,16 +351,32 @@ const Inspector = struct {
         }
         switch (w.kind) {
             .builtin => try self.builtin(w.builtin),
-            .colon => try self.code(w.code_start, w.code_end),
+            .colon => try self.code(target),
             .constant, .array, .variable, .created, .field => {},
             .fconstant => if (!defs.float_enabled) return error.Denied,
             else => return error.Denied,
         }
     }
-    fn code(self: *Inspector, start: usize, end: usize) Error!void {
+    // Embedded quotations own their locals and branch operands. Inline expansion
+    // never copies locals or loops (inline_calls.body excludes both).
+    fn owner(self: *Inspector, root: u16, pc: usize) u16 {
+        var result = root;
+        for (self.quotations) |word_id| {
+            const w = self.vm.words[word_id];
+            const current = self.vm.words[result];
+            if (w.code_start <= pc and pc < w.code_end and
+                w.code_start >= current.code_start and w.code_end <= current.code_end and
+                (w.code_start > current.code_start or w.code_end < current.code_end)) result = word_id;
+        }
+        return result;
+    }
+    fn code(self: *Inspector, root: u16) Error!void {
+        const start = self.vm.words[root].code_start;
+        const end = self.vm.words[root].code_end;
         if (start > end or end > self.vm.code_count) return error.InvalidCode;
         // Conservative whole-body scan, including both branch arms and dead slots.
-        for (self.vm.code[start..end], start..) |op, pc| {
+        for (self.vm.code[start..end], start..) |raw, pc| {
+            const op = defs.canonicalLocal(raw);
             switch (op.kind) {
                 .call, .variable_address, .value_fetch, .variable_fetch, .variable_store, .variable_add_store => try self.enqueue(try self.id(op.value)),
                 .call_colon => {
@@ -371,7 +401,23 @@ const Inspector = struct {
                     if (op.value < 0 or op.value >= @typeInfo(defs.Builtin).@"enum".field_names.len) return error.InvalidCode;
                     try self.builtin(@fromBackingInt(@intCast(op.value)));
                 },
-                .literal, .exit => {},
+                .local_frame => {
+                    if (try self.id(op.value) != self.owner(root, pc)) return error.InvalidCode;
+                },
+                .local_store, .local_fetch => {
+                    const kind = try localKind(op.value);
+                    const size: usize = if (kind == .double) 16 else if (kind == .char) 1 else 8;
+                    const offset: usize = @intCast(op.value & 0xffff_ffff);
+                    const capacity = self.vm.words[self.owner(root, pc)].locals_size;
+                    if (offset > capacity or size > capacity - offset) return error.InvalidCode;
+                },
+                .do_loop, .q_do_loop, .positive_do, .unsigned_positive_do, .negative_do, .unsigned_negative_do, .inclusive_negative_do, .unsigned_inclusive_negative_do, .for_loop, .memory_up_do, .memory_down_do, .loop, .plus_loop, .negative_loop, .next_loop => {
+                    const loops = @import("words_loops.zig");
+                    const destination = if (loops.isEntry(op.kind)) loops.target(op.value) else op.value;
+                    const scope = self.vm.words[self.owner(root, pc)];
+                    if (destination < scope.code_start or destination >= scope.code_end) return error.InvalidCode;
+                },
+                .literal, .exit, .leave => {},
                 .execution_token => {
                     _ = try self.id(op.value);
                 },
@@ -425,7 +471,16 @@ fn inspectDictionary(allocator: std.mem.Allocator, vm: *const Dictionary, entry:
     @memset(marks, 0);
     const pending = try allocator.alloc(u16, vm.word_count);
     defer allocator.free(pending);
-    var inspector = Inspector{ .vm = vm, .options = options, .requirements = .{ .max_native_bytes = options.max_native_bytes }, .marks = marks, .pending = pending };
+    const quotations = try allocator.alloc(u16, vm.word_count);
+    defer allocator.free(quotations);
+    var quotation_count: usize = 0;
+    for (vm.words[0..vm.word_count], 0..) |*w, word_id| {
+        if (w.kind == .colon and w.quotation) {
+            quotations[quotation_count] = @intCast(word_id);
+            quotation_count += 1;
+        }
+    }
+    var inspector = Inspector{ .vm = vm, .options = options, .requirements = .{ .max_native_bytes = options.max_native_bytes }, .marks = marks, .pending = pending, .quotations = quotations[0..quotation_count] };
     try inspector.enqueue(entry);
     while (inspector.pending_count != 0) {
         inspector.pending_count -= 1;

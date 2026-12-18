@@ -15290,6 +15290,8 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 種別：builtin; immediate, compile-only.
 
+関連説明：[上限・スナップショット・ワーカーで使える語](EXTENSION.ja.md#上限・スナップショット・ワーカーで使える語).
+
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
 ```forth
@@ -15378,7 +15380,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 種別：builtin; immediate, compile-only.
 
-関連説明：[プログラムの整形](USER_MANUAL.ja.md#プログラムの整形), [カバレッジ](USER_MANUAL.ja.md#カバレッジ).
+関連説明：[上限・スナップショット・ワーカーで使える語](EXTENSION.ja.md#上限・スナップショット・ワーカーで使える語), [プログラムの整形](USER_MANUAL.ja.md#プログラムの整形), [カバレッジ](USER_MANUAL.ja.md#カバレッジ).
 
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
@@ -15628,6 +15630,8 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 種別：builtin; immediate, compile-only.
 
+関連説明：[上限・スナップショット・ワーカーで使える語](EXTENSION.ja.md#上限・スナップショット・ワーカーで使える語).
+
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
 ```forth
@@ -15657,6 +15661,8 @@ Compile a signed descending loop, entered only for start &gt; limit.
 worker: 不可。未登録・将来の語も既定で不可とする。
 
 種別：builtin; immediate, compile-only.
+
+関連説明：[上限・スナップショット・ワーカーで使える語](EXTENSION.ja.md#上限・スナップショット・ワーカーで使える語).
 
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
@@ -15751,6 +15757,8 @@ Subtract unsigned u and repeat while strictly above the lower limit.
 worker: 不可。未登録・将来の語も既定で不可とする。
 
 種別：builtin; immediate, compile-only.
+
+関連説明：[上限・スナップショット・ワーカーで使える語](EXTENSION.ja.md#上限・スナップショット・ワーカーで使える語).
 
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
@@ -18468,7 +18476,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 種別：builtin; immediate, compile-only.
 
-関連説明：[プログラムの整形](USER_MANUAL.ja.md#プログラムの整形), [カバレッジ](USER_MANUAL.ja.md#カバレッジ), [制御構造](USER_MANUAL.ja.md#制御構造).
+関連説明：[上限・スナップショット・ワーカーで使える語](EXTENSION.ja.md#上限・スナップショット・ワーカーで使える語), [プログラムの整形](USER_MANUAL.ja.md#プログラムの整形), [カバレッジ](USER_MANUAL.ja.md#カバレッジ).
 
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
@@ -18684,7 +18692,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 種別：builtin; immediate, compile-only.
 
-関連説明：[制御構造](USER_MANUAL.ja.md#制御構造).
+関連説明：[上限・スナップショット・ワーカーで使える語](EXTENSION.ja.md#上限・スナップショット・ワーカーで使える語), [制御構造](USER_MANUAL.ja.md#制御構造).
 
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
@@ -24363,7 +24371,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 種別：builtin.
 
-関連説明：[プログラムの検査（lint）](USER_MANUAL.ja.md#プログラムの検査lint), [実行しなくても分かる誤り: `--lint`](DEBUGGING.ja.md#実行しなくても分かる誤り---lint).
+関連説明：[上限・スナップショット・ワーカーで使える語](EXTENSION.ja.md#上限・スナップショット・ワーカーで使える語), [プログラムの検査（lint）](USER_MANUAL.ja.md#プログラムの検査lint), [実行しなくても分かる誤り: `--lint`](DEBUGGING.ja.md#実行しなくても分かる誤り---lint).
 
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
@@ -24579,9 +24587,11 @@ Return loop limit minus index with cell-width wrapping.
 
 </details>
 
-worker: 不可。未登録・将来の語も既定で不可とする。
+worker: 許可。入口の静的到達検査・最適化後Op検査を通る必要がある。
 
 種別：builtin.
+
+関連説明：[上限・スナップショット・ワーカーで使える語](EXTENSION.ja.md#上限・スナップショット・ワーカーで使える語).
 
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
@@ -25073,7 +25083,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 種別：builtin; immediate, compile-only.
 
-関連説明：[プログラムの整形](USER_MANUAL.ja.md#プログラムの整形), [カバレッジ](USER_MANUAL.ja.md#カバレッジ), [制御構造](USER_MANUAL.ja.md#制御構造).
+関連説明：[上限・スナップショット・ワーカーで使える語](EXTENSION.ja.md#上限・スナップショット・ワーカーで使える語), [プログラムの整形](USER_MANUAL.ja.md#プログラムの整形), [カバレッジ](USER_MANUAL.ja.md#カバレッジ).
 
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
@@ -25105,7 +25115,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 種別：builtin; immediate.
 
-関連説明：[コンパイルしたコードの中のエラー](USER_MANUAL.ja.md#コンパイルしたコードの中のエラー), [トレースとデバッグの語](USER_MANUAL.ja.md#トレースとデバッグの語), [プロファイル](USER_MANUAL.ja.md#プロファイル).
+関連説明：[上限・スナップショット・ワーカーで使える語](EXTENSION.ja.md#上限・スナップショット・ワーカーで使える語), [コンパイルしたコードの中のエラー](USER_MANUAL.ja.md#コンパイルしたコードの中のエラー), [トレースとデバッグの語](USER_MANUAL.ja.md#トレースとデバッグの語).
 
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
@@ -25136,6 +25146,8 @@ Resolve LEAVE targets and close a do-sys. Explicit UNLOOP cleanup is required.
 worker: 不可。未登録・将来の語も既定で不可とする。
 
 種別：builtin; immediate, compile-only.
+
+関連説明：[上限・スナップショット・ワーカーで使える語](EXTENSION.ja.md#上限・スナップショット・ワーカーで使える語).
 
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
@@ -26786,10 +26798,10 @@ worker: 許可。入口の静的到達検査・最適化後Op検査を通る必�
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
 ```forth
-1E 2E F+ F. 1.5E F. 0.5E F. 1E-5 F. 1E20 F. -2.5E F. 0E F. 123E F. 2E FSQRT F.
+: T 1e { F: x } x x F+ ;
 ```
 
-[使用例の文脈](../src/tests/float_test.zig#L36)
+[使用例の文脈](../src/tests/task_permissions_test.zig#L421)
 
 注意：F:の値はデータスタックではなく浮動小数点スタックで受け渡します。
 
@@ -28109,7 +28121,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 : RAISE -282 THROW ; ' RAISE CATCH : WRAPPER ['] RAISE CATCH ; WRAPPER : FAST -282 FAST-THROW ; ' FAST CATCH
 ```
 
-[使用例の文脈](../src/tests/task_control_w1_test.zig#L209)
+[使用例の文脈](../src/tests/task_control_w1_test.zig#L210)
 
 注意：スタック効果の入力順を守ってください。使用例の名前・値は例の定義や初期状態に依存します。
 
@@ -29651,6 +29663,8 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 種別：builtin; immediate, compile-only.
 
+関連説明：[上限・スナップショット・ワーカーで使える語](EXTENSION.ja.md#上限・スナップショット・ワーカーで使える語).
+
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
 ```forth
@@ -31143,11 +31157,11 @@ The index of the innermost loop.
 
 </details>
 
-worker: 不可。未登録・将来の語も既定で不可とする。
+worker: 許可。入口の静的到達検査・最適化後Op検査を通る必要がある。
 
 種別：builtin.
 
-関連説明：[制御構造](USER_MANUAL.ja.md#制御構造).
+関連説明：[上限・スナップショット・ワーカーで使える語](EXTENSION.ja.md#上限・スナップショット・ワーカーで使える語), [制御構造](USER_MANUAL.ja.md#制御構造).
 
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
@@ -31175,9 +31189,11 @@ Return the innermost VM loop limit, also through helper calls.
 
 </details>
 
-worker: 不可。未登録・将来の語も既定で不可とする。
+worker: 許可。入口の静的到達検査・最適化後Op検査を通る必要がある。
 
 種別：builtin.
+
+関連説明：[上限・スナップショット・ワーカーで使える語](EXTENSION.ja.md#上限・スナップショット・ワーカーで使える語).
 
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
@@ -31829,11 +31845,11 @@ The index of the next outer loop.
 
 </details>
 
-worker: 不可。未登録・将来の語も既定で不可とする。
+worker: 許可。入口の静的到達検査・最適化後Op検査を通る必要がある。
 
 種別：builtin.
 
-関連説明：[制御構造](USER_MANUAL.ja.md#制御構造).
+関連説明：[上限・スナップショット・ワーカーで使える語](EXTENSION.ja.md#上限・スナップショット・ワーカーで使える語), [制御構造](USER_MANUAL.ja.md#制御構造).
 
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
@@ -31861,11 +31877,11 @@ The index of the third loop out.
 
 </details>
 
-worker: 不可。未登録・将来の語も既定で不可とする。
+worker: 許可。入口の静的到達検査・最適化後Op検査を通る必要がある。
 
 種別：builtin.
 
-関連説明：[MML（音楽の記述）](GRAPHICS_AND_SOUND.ja.md#mml音楽の記述), [制御構造](USER_MANUAL.ja.md#制御構造).
+関連説明：[上限・スナップショット・ワーカーで使える語](EXTENSION.ja.md#上限・スナップショット・ワーカーで使える語), [MML（音楽の記述）](GRAPHICS_AND_SOUND.ja.md#mml音楽の記述), [制御構造](USER_MANUAL.ja.md#制御構造).
 
 使用例
 
@@ -31963,7 +31979,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 : JOB KEY-IOR ;
 ```
 
-[使用例の文脈](../src/tests/task_control_w1_test.zig#L173)
+[使用例の文脈](../src/tests/task_control_w1_test.zig#L174)
 
 注意：結果は1セルです。バイト値をTHROWへ渡さず、負の値かどうかを先に判定してください。
 
@@ -32411,7 +32427,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 種別：builtin; immediate, compile-only.
 
-関連説明：[制御構造](USER_MANUAL.ja.md#制御構造).
+関連説明：[上限・スナップショット・ワーカーで使える語](EXTENSION.ja.md#上限・スナップショット・ワーカーで使える語), [制御構造](USER_MANUAL.ja.md#制御構造).
 
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
@@ -32763,7 +32779,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 種別：builtin; immediate, compile-only.
 
-関連説明：[プログラムの整形](USER_MANUAL.ja.md#プログラムの整形), [カバレッジ](USER_MANUAL.ja.md#カバレッジ), [実行されなかったのはどこか: `--coverage`](DEBUGGING.ja.md#実行されなかったのはどこか---coverage).
+関連説明：[上限・スナップショット・ワーカーで使える語](EXTENSION.ja.md#上限・スナップショット・ワーカーで使える語), [プログラムの整形](USER_MANUAL.ja.md#プログラムの整形), [カバレッジ](USER_MANUAL.ja.md#カバレッジ).
 
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
@@ -33227,6 +33243,8 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 種別：builtin; immediate, compile-only.
 
+関連説明：[上限・スナップショット・ワーカーで使える語](EXTENSION.ja.md#上限・スナップショット・ワーカーで使える語).
+
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
 ```forth
@@ -33286,6 +33304,8 @@ Walk full stride-sized elements downward, ending with LOOP. Reject nonpositive s
 worker: 不可。未登録・将来の語も既定で不可とする。
 
 種別：builtin; immediate, compile-only.
+
+関連説明：[上限・スナップショット・ワーカーで使える語](EXTENSION.ja.md#上限・スナップショット・ワーカーで使える語).
 
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
@@ -34038,6 +34058,8 @@ End FOR and decrement its index.
 worker: 不可。未登録・将来の語も既定で不可とする。
 
 種別：builtin; immediate, compile-only.
+
+関連説明：[上限・スナップショット・ワーカーで使える語](EXTENSION.ja.md#上限・スナップショット・ワーカーで使える語).
 
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
@@ -39075,7 +39097,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 種別：builtin; immediate.
 
-関連説明：[グラフィックス](GRAPHICS_AND_SOUND.ja.md#グラフィックス), [トレースとデバッグの語](USER_MANUAL.ja.md#トレースとデバッグの語), [遅延語とコンパイルの語](USER_MANUAL.ja.md#遅延語とコンパイルの語).
+関連説明：[上限・スナップショット・ワーカーで使える語](EXTENSION.ja.md#上限・スナップショット・ワーカーで使える語), [グラフィックス](GRAPHICS_AND_SOUND.ja.md#グラフィックス), [トレースとデバッグの語](USER_MANUAL.ja.md#トレースとデバッグの語).
 
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
@@ -39389,6 +39411,8 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 種別：builtin; immediate, compile-only.
 
+関連説明：[上限・スナップショット・ワーカーで使える語](EXTENSION.ja.md#上限・スナップショット・ワーカーで使える語).
+
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
 ```forth
@@ -39419,6 +39443,8 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 種別：builtin; immediate, compile-only.
 
+関連説明：[上限・スナップショット・ワーカーで使える語](EXTENSION.ja.md#上限・スナップショット・ワーカーで使える語).
+
 使用例
 
 ```forth
@@ -39446,6 +39472,8 @@ Unsigned -DO.
 worker: 不可。未登録・将来の語も既定で不可とする。
 
 種別：builtin; immediate, compile-only.
+
+関連説明：[上限・スナップショット・ワーカーで使える語](EXTENSION.ja.md#上限・スナップショット・ワーカーで使える語).
 
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
@@ -40045,11 +40073,11 @@ Drop the innermost loop's parameters, before EXIT inside a loop.
 
 </details>
 
-worker: 不可。未登録・将来の語も既定で不可とする。
+worker: 許可。入口の静的到達検査・最適化後Op検査を通る必要がある。
 
 種別：builtin.
 
-関連説明：[制御構造](USER_MANUAL.ja.md#制御構造).
+関連説明：[上限・スナップショット・ワーカーで使える語](EXTENSION.ja.md#上限・スナップショット・ワーカーで使える語), [制御構造](USER_MANUAL.ja.md#制御構造).
 
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
@@ -40305,7 +40333,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 種別：builtin.
 
-関連説明：[トレースとデバッグの語](USER_MANUAL.ja.md#トレースとデバッグの語), [変数・定数・配列](USER_MANUAL.ja.md#変数・定数・配列), [値がいつ変わるか: `~~VALUE` と `~~VARIABLE`](DEBUGGING.ja.md#値がいつ変わるか-value-と-variable).
+関連説明：[上限・スナップショット・ワーカーで使える語](EXTENSION.ja.md#上限・スナップショット・ワーカーで使える語), [トレースとデバッグの語](USER_MANUAL.ja.md#トレースとデバッグの語), [変数・定数・配列](USER_MANUAL.ja.md#変数・定数・配列).
 
 使用例
 
@@ -73565,6 +73593,8 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 種別：syntax.
 
+関連説明：[上限・スナップショット・ワーカーで使える語](EXTENSION.ja.md#上限・スナップショット・ワーカーで使える語).
+
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
 ```forth
@@ -73879,7 +73909,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 種別：local declaration prefix.
 
-関連説明：[ローカル変数](USER_MANUAL.ja.md#ローカル変数).
+関連説明：[上限・スナップショット・ワーカーで使える語](EXTENSION.ja.md#上限・スナップショット・ワーカーで使える語), [ローカル変数](USER_MANUAL.ja.md#ローカル変数).
 
 使用例
 
