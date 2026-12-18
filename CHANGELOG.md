@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- macOS package: the full version holds the libraries (`include/*.fs`) and the emulators (`include/emu`), as the full ZIPs and the Windows installer do. It held neither, and `FPATH` named `/usr/local/bin/include`, which the package did not make, so `REQUIRE msx-sound.fs` and `sigma emu/nes/play.fs` gave `NO SUCH FILE OR DIRECTORY`. The executable and `include` are now in `/usr/local/lib/sigma`, and `/usr/local/bin/sigma` is a symbolic link to the executable; `scripts/sign-and-notarize-macos.sh` checks that the packaged command loads a library from another directory.
+
 ## [0.15.3] - 2026-12-14
 
 ### Fixed

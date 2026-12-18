@@ -11,6 +11,12 @@
 # package, which installs /usr/local/bin/sigma-forth2012 and
 # /usr/local/share/doc/sigma-forth2012, so that both can be installed.
 #
+# The full version holds the libraries (include/*.fs) and the emulators (the
+# files of scripts/emu-files.txt), as the full ZIPs do. The default FPATH looks
+# in `include` beside the executable, so the executable and `include` are in
+# /usr/local/lib/sigma, and /usr/local/bin/sigma is a symbolic link to the
+# executable: Sigma takes the directory the link points into as its own.
+#
 # Usage:
 #   ./scripts/sign-and-notarize-macos.sh [options]
 #
@@ -265,16 +271,56 @@ for this_variant in $VARIANTS; do
     echo "Building signed .pkg ..."
     PKG_ROOT=$(mktemp -d "${TMPDIR:-/tmp}/sigma-pkgroot.XXXXXX")
     mkdir -p "$PKG_ROOT/usr/local/bin" "$PKG_ROOT/usr/local/share/doc/$COMMAND"
-    cp -X "$BINARY" "$PKG_ROOT/usr/local/bin/$COMMAND"
     cp -X LICENSE THIRD_PARTY_NOTICES.md README.md \
         "$PKG_ROOT/usr/local/share/doc/$COMMAND/"
-    # The examples require full Sigma.
     if [[ "$this_variant" == full ]]; then
+        # The libraries and the emulators need full Sigma. The default FPATH is the
+        # working directory, then `include` beside the executable, and a directory
+        # /usr/local/bin/include would be shared with other programs: the
+        # executable and its `include` go in /usr/local/lib/sigma, and the command
+        # is a symbolic link, which Sigma follows to find its own directory.
+        LIBRARY_DIR="$PKG_ROOT/usr/local/lib/$COMMAND"
+        mkdir -p "$LIBRARY_DIR/include"
+        cp -X "$BINARY" "$LIBRARY_DIR/$COMMAND"
+        chmod 755 "$LIBRARY_DIR/$COMMAND"
+        ln -s "../lib/$COMMAND/$COMMAND" "$PKG_ROOT/usr/local/bin/$COMMAND"
+        cp -X include/*.fs "$LIBRARY_DIR/include/"
+        # The lines of emu-files.txt are patterns, so $pattern is not quoted.
+        while read -r pattern; do
+            [[ -n "$pattern" ]] || continue
+            matched=0
+            for file in $pattern; do
+                [[ -f "$file" ]] || continue
+                matched=1
+                mkdir -p "$LIBRARY_DIR/include/$(dirname "$file")"
+                cp -X "$file" "$LIBRARY_DIR/include/$file"
+            done
+            if [[ $matched -eq 0 ]]; then
+                echo "Error: no file matches '$pattern' of scripts/emu-files.txt." >&2
+                exit 1
+            fi
+        done < <(tr -d '\r' < scripts/emu-files.txt)
+        find "$LIBRARY_DIR/include" -type d -exec chmod 755 {} +
+        find "$LIBRARY_DIR/include" -type f -exec chmod 644 {} +
+        # The staged command must find a library from another directory, as the
+        # installed one will.
+        if [[ ",$HOST_ARCHS," == *",$HOST_ARCH,"* ]]; then
+            if ! library_output=$(cd "$WORK_DIR" && "$PKG_ROOT/usr/local/bin/$COMMAND" \
+                    -e 'REQUIRE msx-sound.fs .( LIBRARY-OK) BYE') \
+                    || [[ "$library_output" != *LIBRARY-OK* ]]; then
+                echo "Error: the packaged $COMMAND does not find its libraries: '$library_output'." >&2
+                exit 1
+            fi
+            echo "Library check OK: REQUIRE msx-sound.fs loads from another directory."
+        fi
+        # The examples require full Sigma too.
         mkdir -p "$PKG_ROOT/usr/local/share/doc/$COMMAND/examples"
         cp -X examples/*.fs "$PKG_ROOT/usr/local/share/doc/$COMMAND/examples/"
         chmod 644 "$PKG_ROOT/usr/local/share/doc/$COMMAND/examples/"*
+    else
+        cp -X "$BINARY" "$PKG_ROOT/usr/local/bin/$COMMAND"
+        chmod 755 "$PKG_ROOT/usr/local/bin/$COMMAND"
     fi
-    chmod 755 "$PKG_ROOT/usr/local/bin/$COMMAND"
     chmod 644 "$PKG_ROOT/usr/local/share/doc/$COMMAND/"*.md \
         "$PKG_ROOT/usr/local/share/doc/$COMMAND/LICENSE"
     # Strip extended attributes so pkgbuild does not emit AppleDouble (._*) files

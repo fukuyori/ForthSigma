@@ -24,7 +24,20 @@ def option(key):
 if name == 'zig':
     binary = Path(option('--prefix')) / 'bin/sigma'
     binary.parent.mkdir(parents=True, exist_ok=True)
+    # The second command is the library check: it answers only when started through
+    # the link of the package, from another directory, with `include` beside the
+    # file the link names.
     binary.write_text('#!/bin/bash\n'
+                      'if [[ "$#" == 2 && "$1" == -e && "$2" == "REQUIRE msx-sound.fs .( LIBRARY-OK) BYE" ]]; then\n'
+                      '    [[ -L "$0" && ! -e include && -z "${MOCK_LIBRARY_FAIL:-}" ]] || exit 8\n'
+                      '    here=$(cd "$(dirname "$0")/$(dirname "$(readlink "$0")")" && pwd)\n'
+                      '    [[ -f "$here/include/msx-sound.fs" ]] || exit 8\n'
+                      '    printf "LIBRARY-OK"; exit 0\n'
+                      'fi\n'
+                      # The gamepad check, which the script makes on a Mac that has SDL3.
+                      'if [[ "$#" == 2 && "$1" == -e && "$2" == "REQUIRE-GRAPHICS ALSO GRAPHICS GAMEPAD-POLL . BYE" ]]; then\n'
+                      '    printf "0 "; exit 0\n'
+                      'fi\n'
                       '[[ "$#" == 2 && "$1" == -e && "$2" == "1 2 + . BYE" ]] || exit 9\n'
                       'printf "3 "\nexit "${MOCK_SMOKE_EXIT:-0}"\n')
     binary.chmod(0o755)
@@ -47,13 +60,21 @@ elif name == 'pkgbuild':
     if os.environ['MOCK_CHECK_MODES'] == '1':
         assert (root / f'usr/local/bin/{command}').stat().st_mode & 0o777 == 0o755
     examples = root / f'usr/local/share/doc/{command}/examples'
+    library = root / f'usr/local/lib/{command}'
     if command == 'sigma':
         assert examples.is_dir()
+        # The command is a relative link to the executable beside `include`.
+        assert os.readlink(root / 'usr/local/bin/sigma') == '../lib/sigma/sigma'
+        assert not (library / 'sigma').is_symlink()
         if os.environ['MOCK_CHECK_MODES'] == '1':
             assert examples.stat().st_mode & 0o777 == 0o755
             assert all(p.stat().st_mode & 0o777 == 0o644 for p in examples.glob('*.fs'))
+            for p in (library / 'include').rglob('*'):
+                assert p.stat().st_mode & 0o777 == (0o755 if p.is_dir() else 0o644), p
     else:
         assert not examples.exists()
+        assert not library.exists()
+        assert not (root / f'usr/local/bin/{command}').is_symlink()
     Path(args[-1]).write_text(json.dumps({'files': files, 'version': option('--version')}))
 elif name == 'productbuild':
     distribution = ET.parse(option('--distribution')).getroot()
@@ -95,9 +116,18 @@ class PackageTests(unittest.TestCase):
         (self.root / 'scripts').mkdir(parents=True)
         (self.root / 'docs').mkdir()
         for filename in ['scripts/sign-and-notarize-macos.sh', 'scripts/sigma-macos.entitlements', 'VERSION', 'LICENSE',
-                         'THIRD_PARTY_NOTICES.md', 'README.md', 'docs/USER_MANUAL.md']:
+                         'THIRD_PARTY_NOTICES.md', 'README.md', 'docs/USER_MANUAL.md', 'scripts/emu-files.txt']:
             shutil.copy2(ROOT / filename, self.root / filename)
         shutil.copytree(ROOT / 'examples', self.root / 'examples')
+        # The libraries and the emulators of the full package: include/*.fs and the
+        # files the patterns of scripts/emu-files.txt name.
+        self.libraries = [f'include/{p.name}' for p in (ROOT / 'include').glob('*.fs')]
+        patterns = (ROOT / 'scripts/emu-files.txt').read_text().split()
+        self.emulators = [str(p.relative_to(ROOT)) for pattern in patterns for p in ROOT.glob(pattern)]
+        self.assertTrue(self.libraries and self.emulators)
+        for filename in self.libraries + self.emulators:
+            (self.root / filename).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(ROOT / filename, self.root / filename)
         self.script = self.root / 'scripts/sign-and-notarize-macos.sh'
         self.tools = self.root / 'tools'
         self.tools.mkdir()
@@ -140,10 +170,19 @@ class PackageTests(unittest.TestCase):
             examples = ([f'{docs}/examples/{p.name}' for p in (ROOT / 'examples').glob('*.fs')]
                         if command == 'sigma' else [])
             self.assertEqual(manifest['architectures'], 'arm64,x86_64')
+            # The full package: the executable beside `include`, where the default
+            # FPATH looks, with the libraries and include/emu.
+            library = ([f'usr/local/lib/sigma/sigma',
+                        *(f'usr/local/lib/sigma/{name}' for name in self.libraries),
+                        *(f'usr/local/lib/sigma/include/{name}' for name in self.emulators)]
+                       if command == 'sigma' else [])
             self.assertEqual(manifest['files'], sorted([
                 f'usr/local/bin/{command}', f'{docs}/LICENSE',
                 f'{docs}/README.md', f'{docs}/THIRD_PARTY_NOTICES.md',
-                *examples]))
+                *examples, *library]))
+            if command == 'sigma':
+                self.assertIn('usr/local/lib/sigma/include/msx-sound.fs', manifest['files'])
+                self.assertIn('usr/local/lib/sigma/include/emu/nes/play.fs', manifest['files'])
         self.assertEqual(len(self.calls('zig')), 4)
         self.assertEqual(len(self.calls('codesign')), 4)
         self.assertTrue(all('--timestamp' in call for call in self.calls('productbuild')))
@@ -188,6 +227,21 @@ class PackageTests(unittest.TestCase):
         result = self.run_script('--skip-notarize', MOCK_SMOKE_EXIT='1')
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('signed binary does not run', result.stderr)
+        self.assertEqual(self.calls('pkgbuild'), [])
+
+    def test_missing_libraries_prevent_packaging(self):
+        result = self.run_script('--variant', 'full', '--skip-notarize', MOCK_LIBRARY_FAIL='1')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('does not find its libraries', result.stderr)
+        self.assertEqual(self.calls('pkgbuild'), [])
+        self.assertEqual(list(self.tmp.iterdir()), [])
+
+    def test_unmatched_emulator_pattern_prevents_packaging(self):
+        with open(self.root / 'scripts/emu-files.txt', 'a') as patterns:
+            patterns.write('emu/none/*.fs\n')
+        result = self.run_script('--variant', 'full', '--skip-notarize')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("no file matches 'emu/none/*.fs'", result.stderr)
         self.assertEqual(self.calls('pkgbuild'), [])
 
     def test_package_failure_removes_staging_root(self):

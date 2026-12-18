@@ -88,7 +88,7 @@ Esc or closing the window ends each of them. In the ZX Spectrum emulator the key
 
 On a Core i7-8700K (Linux) the NES emulator takes 20 to 39% of the time of the real NES for test programs that compute, scroll, and change the picture in each line, 71% for one that changes it more than seven times in each line, and 36% for a game with mapper 4; window and sound add about 0.4 ms a picture (16.64 ms). On a Ryzen 7 7700 and an Apple M5 it takes less. The figures are in its manual.
 
-The full ZIPs and the full Windows installer hold the programs in `include/emu`, so with `sigma` on the `PATH` these commands work in any folder. The macOS package (`.pkg`) and the FORTH 2012 profile do not hold them. From the source tree, build with `zig build -Doptimize=fast` and run `zig-out/bin/sigma` in place of `sigma` at the root of the repository.
+The full ZIPs, the full Windows installer and the full macOS package (`.pkg`) hold the programs in `include/emu`, so with `sigma` on the `PATH` these commands work in any folder. The macOS package puts `include` in `/usr/local/lib/sigma`, beside the executable, and `/usr/local/bin/sigma` is a symbolic link to that executable. The FORTH 2012 profile does not hold them. From the source tree, build with `zig build -Doptimize=fast` and run `zig-out/bin/sigma` in place of `sigma` at the root of the repository.
 
 The full Windows installer and full macOS PKG include the sample programs. On Windows they are in `examples` under the installation folder; on macOS they are in `/usr/local/share/doc/sigma/examples`. The FORTH 2012 installers omit the samples. All installers omit `USER_MANUAL`; use the online manual linked above.
 
