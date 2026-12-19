@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.15.4] - 2026-12-19
+
 ### Added
 
 - Tasks: a worker entry and the words it calls can use local variables that hold a cell, a double, a float or a character, and the counted loops (`DO`, `?DO`, `+DO` and its family, `FOR`, `MEM+DO`, `MEM-DO`, with `LOOP`, `+LOOP`, `-LOOP`, `NEXT`, `I`, `J`, `K`, `I'`, `DELTA-I`, `LEAVE`, `?LEAVE`, `UNLOOP`, `DONE`). `TASK-SUBMIT` gave TASK-E-DENIED (-304) for them. Locals that give their address or hold an execution token, `EXECUTE`, `CATCH`, `THROW`, `VALUE`, `DEFER` and `DOES>` words stay forbidden. An example is in the extension guide.
@@ -385,6 +387,7 @@ This release also holds the changes of 0.13.1, which was not released by itself.
 - Added an optional SDL3 host backend. Builds can still run when SDL3 is unavailable; gamepad polling then reports that the backend is unavailable.
 
 [0.13.1]: https://github.com/fukuyori/ForthSigma/commit/5623f47
+[0.15.4]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.15.4
 [0.15.3]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.15.3
 [0.15.2]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.15.2
 [0.15.1]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.15.1
