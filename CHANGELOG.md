@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.15.5] - 2026-12-19
+
 ### Added
 
 - EXTENSION: `STDOUT-BINARY` drains stdout before selecting binary/text output; `DIAGNOSTICS-TO-STDERR` directs interpreter diagnostics to stderr without changing program output.
@@ -394,6 +396,7 @@ This release also holds the changes of 0.13.1, which was not released by itself.
 - Added an optional SDL3 host backend. Builds can still run when SDL3 is unavailable; gamepad polling then reports that the backend is unavailable.
 
 [0.13.1]: https://github.com/fukuyori/ForthSigma/commit/5623f47
+[0.15.5]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.15.5
 [0.15.4]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.15.4
 [0.15.3]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.15.3
 [0.15.2]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.15.2

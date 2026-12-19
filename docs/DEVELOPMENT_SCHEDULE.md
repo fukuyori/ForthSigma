@@ -1,5 +1,10 @@
 # FORTH/Σ Zig版 開発スケジュール
 
+## 0.15.5への版番号の更新（2026-12-19）
+
+- 利用者指定で`VERSION`を0.15.5へ更新し、README・利用者マニュアル・デバッグ文書とソースコメントの表示例を合わせた。
+- 0.15.4からの変更は、標準出力をバイナリにする`STDOUT-BINARY`と診断を標準エラー出力へ出す`DIAGNOSTICS-TO-STDERR`のEXTENSIONへの追加（Issue #10、`f6bdadf`）、CIでのDebianパッケージの作成とamd64版の公開（`a86953c`）。`zig build test`と`tests/scripts/verify-stdout-modes.py`は、`f6bdadf`の`src`をWindows x64・Linux x86_64・macOS arm64で確かめた（2026-12-19）。大きさと速さは測り直していない。
+
 ## 0.15.4への版番号の更新（2026-12-19）
 
 - 利用者指定で`VERSION`を0.15.4へ更新し、README・利用者マニュアル・デバッグ文書とソースコメントの表示例を合わせた。
