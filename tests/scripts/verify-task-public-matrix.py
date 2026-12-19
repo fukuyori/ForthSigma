@@ -73,8 +73,8 @@ def main():
     commands = []
     names = re.findall(r'\.\{ "(TASK-[^"]+)",',
                        (ROOT / 'src/core/words_extension.zig').read_text(encoding='utf-8'))
-    if len(names) != 58 or len(set(names)) != 58:
-        parser.error('expected exactly 58 distinct public TASK- words')
+    if len(names) != 59 or len(set(names)) != 59:
+        parser.error('expected exactly 59 distinct public TASK- words')
 
     def command(argv, log):
         if argv[:2] == ['zig', 'build']:

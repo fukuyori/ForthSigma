@@ -7,6 +7,8 @@
 
 利用者判断は `docs/TASK_CONTROL_METHOD_DECISION.md:164` の8節と `docs/CORE_EXTENSION_DESIGN_DECISIONS.md:37` を正本とする。初期版はタスクごとに新規Storage.allocate＋State.initを基準とし、プール・省略初期化は保留する。動的実行（EXECUTE・.execute・.local_execute・DEFER・DOES>）、例外（CATCH/THROW）、workerのcounted（652予算・trace・profile・step）、PAD、境界未検証のDO系を許可せず、BEGIN系を許可する決定である。入力・UI・ファイル・音・コンパイル・辞書変更・同期待機・SYSTEMも初期許可に含めない（`docs/TASK_CONTROL_DETAILED_PLAN.md:135`、`docs/CORE_EXTENSION_DETAILED_DESIGN.md:802`）。
 
+2026-12-19 追記：issue #9 の対応（コミット 34b5c16）で、ローカル変数（セル・倍長・浮動小数点・文字の値）とカウンタ付きループ（DO・?DO・+DO系・FOR・MEM+DO・MEM-DO、LOOP・+LOOP・-LOOP・NEXT、I・J・K・I'・DELTA-I・LEAVE・?LEAVE・UNLOOP・DONE）をworkerで許可した。アドレスを返すローカル変数（local_address）、xtを持つローカル変数（local_execute）、動的実行、例外、PAD、counted、VALUE、DEFER、DOES>の拒否は変えていない。下の表の `loop_stack`・`loop_depth` の「初期使用禁止（X）」と、DO系の拒否を前提とする記述は作成時点のものである。workerはタスクごとの新規VMのloop_stackとローカル変数領域だけを使い、メインVMと共有しないので、表の「O（新規VMで初期化）」の結論は変わらない。現在の許可範囲は `src/core/task_permissions.zig` と [EXTENSION.ja.md](EXTENSION.ja.md) の「上限・スナップショット・ワーカーで使える語」を正とする。
+
 State直下176項目とWriter73項目を再列挙した。gfx_clip・gfx_displays・gfx_window_fit・gfx_window_smooth・gfx_window_keep_openを含む。件数は照合時点の結果であり、完了条件ではない（`docs/TASK_CONTROL_DETAILED_PLAN.md:64`）。既存の3列表を維持し、各条件欄へ型・再帰参照・init・復元・結論を記す。追加・削除・型変更の照合手順は付録に残す。
 
 | 記号 | 扱い | 条件 |

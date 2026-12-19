@@ -5,6 +5,7 @@
 ### Added
 
 - Tasks: a worker entry and the words it calls can use local variables that hold a cell, a double, a float or a character, and the counted loops (`DO`, `?DO`, `+DO` and its family, `FOR`, `MEM+DO`, `MEM-DO`, with `LOOP`, `+LOOP`, `-LOOP`, `NEXT`, `I`, `J`, `K`, `I'`, `DELTA-I`, `LEAVE`, `?LEAVE`, `UNLOOP`, `DONE`). `TASK-SUBMIT` gave TASK-E-DENIED (-304) for them. Locals that give their address or hold an execution token, `EXECUTE`, `CATCH`, `THROW`, `VALUE`, `DEFER` and `DOES>` words stay forbidden. An example is in the extension guide.
+- Tasks: `TASK-DENIED ( addr capacity -- needed ior )` copies the reason of the most recent submission that `TASK-SUBMIT` refused with TASK-E-DENIED: the definition, the word or operation that is forbidden in it, its position in the compiled code, and the entry it was reached from (`HELPER: EXECUTE at 1 (reached from BAD-ENTRY)`).
 
 ### Fixed
 

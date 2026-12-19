@@ -55,4 +55,6 @@ Claude Codeの結果は別文書へ保存し、各指摘について設計への
 | 追加判断：TASK-WAIT-MANYの描画待機 | レモンは2026-11-24にkind=5のid=0を「ホスト自身のネイティブのウィンドウ」（現状は1つだけ）と決定した。id≠0はTASK-E-HANDLE（-300）である。`GFX-WINDOW-FRAMES ( -- shown painted-through )` のshown（1セル）をarg0に入れ、arg1は0に限る。arg1が非0ならTHROW -24である。Tkの経路・ネイティブのウィンドウがない場合・graphicsを除いた構成ではTASK-E-NO-CAPABILITY（-311）である。将来、表示先が複数になればidの意味を広げ、2セルの目標への拡張用にarg1を残す。 |
 | 追加判断：HELPの表示と言語 | レモンは2026-11-24にHELPを既存どおり英語だけと決定した。worker行も `worker: allowed` / `worker: conditional (...)` / `worker: forbidden` / `worker: depends on definition` の英語だけとし、タスク機能のあるEXTENSION有効構成でだけ表示する。コロン定義の語は `worker: depends on definition` と表示する。日本語の説明は `docs/WORD_REFERENCE.ja.md` に載せる。ユーザーマニュアルの英日版のHELP説明は更新済みである。 |
 
+2026-12-19 追記：問4の制限のうち「境界未検証のDO系」は、issue #9 の対応（コミット 34b5c16）で解除し、ローカル変数（セル・倍長・浮動小数点・文字の値）も許可した。その他の制限は変えていない。詳細は [TASK_CONTROL_AUDIT_ALLOWED_SET.md](TASK_CONTROL_AUDIT_ALLOWED_SET.md) の4節末尾に記す。
+
 根拠は[方式判断と利用者回答](TASK_CONTROL_METHOD_DECISION.md)および試作報告[1352](TASK_CONTROL_PROTO_1352.md)・[1353](TASK_CONTROL_PROTO_1353.md)・[1354](TASK_CONTROL_PROTO_1354.md)・[1355](TASK_CONTROL_PROTO_1355.md)・[1356](TASK_CONTROL_PROTO_1356.md)である。試作の部分証拠を結合実装の成立や停止条件全体の通過とは扱わない。

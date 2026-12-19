@@ -6,13 +6,13 @@ pub fn signature(word: defs.Builtin) Signature {
     return .{ .inputs = switch (word) {
         .task_snapshot => 0,
         .task_submit => 7,
-        .task_wait => 2,
+        .task_wait, .task_denied => 2,
         .task_result => 3,
         .task_diagnostic => 4,
         .task_wait_many => 5,
         else => 1,
     }, .outputs = switch (word) {
-        .task_snapshot, .task_submit => 2,
+        .task_snapshot, .task_submit, .task_denied => 2,
         .task_state => 5,
         .task_wait, .task_result, .task_diagnostic, .task_wait_many => 3,
         else => 1,

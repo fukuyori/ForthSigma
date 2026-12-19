@@ -12,6 +12,8 @@ pub fn requireHostSubmission() error{Denied}!void {
 pub const Options = struct {
     /// Explicit opt-in for deterministic host boundary tests only.
     test_host_probes: bool = false,
+    refusal: ?*?Refusal = null,
+    denied_text: ?*DeniedText = null,
     /// Worker must install this exact gate before executing admitted code.
     memory_gate: ?*const MemoryGate = null,
     /// Proposal, not a public limit. Worker native operations must enforce this.
@@ -305,78 +307,123 @@ const Dictionary = struct {
         return self.memory[address] <= self.memory.len - address - 1;
     }
 };
-const Inspector = struct {
-    vm: *const Dictionary,
-    options: Options,
-    requirements: Requirements,
-    marks: []u8,
-    pending: []u16,
-    quotations: []const u16,
-    pending_count: usize = 0,
-    fn enqueue(self: *Inspector, target: u16) Error!void {
-        if (target >= self.vm.word_count) return error.InvalidCode;
-        if (self.marks[target] != 0) return;
-        self.marks[target] = 1;
-        self.pending[self.pending_count] = target;
-        self.pending_count += 1;
+/// Three u8-length names, punctuation, an operation tag and a decimal pc fit.
+pub const DeniedText = struct {
+    buffer: [1024]u8 = undefined,
+    len: usize = 0,
+    pub fn text(self: *const DeniedText) []const u8 {
+        return self.buffer[0..self.len];
     }
-    fn builtin(self: *Inspector, b: defs.Builtin) Error!void {
-        switch (policy(b)) {
-            .allow => {},
-            .deny => return error.Denied,
-            .memory => {
-                if (self.options.memory_gate == null) return error.MemoryChecksRequired;
-                self.requirements.memory_gate = self.options.memory_gate;
-            },
-        }
-    }
-    fn id(self: *Inspector, value: forth.Cell) Error!u16 {
-        if (value < 0 or value >= self.vm.word_count) return error.InvalidCode;
-        return @intCast(value);
-    }
-    fn word(self: *Inspector, target: u16) Error!void {
-        if (target >= self.vm.word_count) return error.InvalidCode;
-        const w = self.vm.words[target];
-        if (w.has_does) return error.Denied;
-        if (w.kind == .synonym) {
-            // Resolve separately: recursive colon calls are valid; synonym cycles are not.
-            var at = target;
-            var steps: usize = 0;
-            while (self.vm.words[at].kind == .synonym) : (steps += 1) {
-                if (steps >= self.vm.word_count) return error.SynonymCycle;
-                if (self.vm.words[at].has_does) return error.Denied;
-                at = try self.id(self.vm.words[at].value);
+};
+pub const Refusal = struct {
+    word: u16,
+    pc: ?usize = null,
+    what: union(enum) { word: u16, builtin: defs.Builtin, op: defs.OpKind },
+};
+fn Inspector(comptime trace: bool) type {
+    return struct {
+        const Self = @This();
+        // Written only on errors in the ordinary scan. Provenance replay uses
+        // the same work arrays after refusal; successful scans do no extra work.
+        source: Refusal = undefined,
+        trace_target: u16 = 0,
+
+        vm: *const Dictionary,
+        options: Options,
+        requirements: Requirements,
+        marks: []u8,
+        pending: []u16,
+        quotations: []const u16,
+        pending_count: usize = 0,
+        fn enqueue(self: *Self, target: u16) Error!void {
+            if (target >= self.vm.word_count) return error.InvalidCode;
+            if (self.marks[target] != 0) return;
+            self.marks[target] = 1;
+            if (trace and target == self.trace_target) {
+                if (self.source.pc != null) self.source.what = .{ .word = target };
+                return error.Denied;
             }
-            return self.enqueue(at);
+            self.pending[self.pending_count] = target;
+            self.pending_count += 1;
         }
-        switch (w.kind) {
-            .builtin => try self.builtin(w.builtin),
-            .colon => try self.code(target),
-            .constant, .array, .variable, .created, .field => {},
-            .fconstant => if (!defs.float_enabled) return error.Denied,
-            else => return error.Denied,
+        fn builtin(self: *Self, b: defs.Builtin) Error!void {
+            switch (policy(b)) {
+                .allow => {},
+                .deny => return error.Denied,
+                .memory => {
+                    if (self.options.memory_gate == null) return error.MemoryChecksRequired;
+                    self.requirements.memory_gate = self.options.memory_gate;
+                },
+            }
         }
-    }
-    // Embedded quotations own their locals and branch operands. Inline expansion
-    // never copies locals or loops (inline_calls.body excludes both).
-    fn owner(self: *Inspector, root: u16, pc: usize) u16 {
-        var result = root;
-        for (self.quotations) |word_id| {
-            const w = self.vm.words[word_id];
-            const current = self.vm.words[result];
-            if (w.code_start <= pc and pc < w.code_end and
-                w.code_start >= current.code_start and w.code_end <= current.code_end and
-                (w.code_start > current.code_start or w.code_end < current.code_end)) result = word_id;
+        fn id(self: *Self, value: forth.Cell) Error!u16 {
+            if (value < 0 or value >= self.vm.word_count) return error.InvalidCode;
+            return @intCast(value);
         }
-        return result;
-    }
-    fn code(self: *Inspector, root: u16) Error!void {
-        const start = self.vm.words[root].code_start;
-        const end = self.vm.words[root].code_end;
-        if (start > end or end > self.vm.code_count) return error.InvalidCode;
-        // Conservative whole-body scan, including both branch arms and dead slots.
-        for (self.vm.code[start..end], start..) |raw, pc| {
-            const op = defs.canonicalLocal(raw);
+        fn word(self: *Self, target: u16) Error!void {
+            if (target >= self.vm.word_count) return error.InvalidCode;
+            const w = self.vm.words[target];
+            errdefer if (!trace and (w.kind != .colon or w.has_does)) {
+                self.source = .{ .word = target, .what = .{ .word = target } };
+            };
+            if (w.has_does) return error.Denied;
+            if (w.kind == .synonym) {
+                // Resolve separately: recursive colon calls are valid; synonym cycles are not.
+                var at = target;
+                var steps: usize = 0;
+                while (self.vm.words[at].kind == .synonym) : (steps += 1) {
+                    if (steps >= self.vm.word_count) return error.SynonymCycle;
+                    if (self.vm.words[at].has_does) return error.Denied;
+                    at = try self.id(self.vm.words[at].value);
+                }
+                return self.enqueue(at);
+            }
+            switch (w.kind) {
+                .builtin => try self.builtin(w.builtin),
+                .colon => try self.code(target),
+                .constant, .array, .variable, .created, .field => {},
+                .fconstant => if (!defs.float_enabled) return error.Denied,
+                else => return error.Denied,
+            }
+        }
+        // Embedded quotations own their locals and branch operands. Inline expansion
+        // never copies locals or loops (inline_calls.body excludes both).
+        fn owner(self: *Self, root: u16, pc: usize) u16 {
+            var result = root;
+            for (self.quotations) |word_id| {
+                const w = self.vm.words[word_id];
+                const current = self.vm.words[result];
+                if (w.code_start <= pc and pc < w.code_end and
+                    w.code_start >= current.code_start and w.code_end <= current.code_end and
+                    (w.code_start > current.code_start or w.code_end < current.code_end)) result = word_id;
+            }
+            return result;
+        }
+        fn operationWhat(_: *Self, op: defs.Op) @FieldType(Refusal, "what") {
+            return switch (op.kind) {
+                .call, .call_builtin, .variable_address, .value_fetch, .variable_fetch, .variable_store, .variable_add_store, .execution_token => .{ .word = @intCast(op.value) },
+                .call_colon => .{ .word = @intCast(if (inlining.isInline(op)) inlining.wordId(op.value) else op.value) },
+                .builtin => .{ .builtin = @fromBackingInt(@intCast(op.value)) },
+                inline else => |kind| if (comptime defs.isPrimitiveOp(kind)) .{ .builtin = comptime defs.primitiveBuiltin(kind) } else .{ .op = kind },
+            };
+        }
+        fn code(self: *Self, root: u16) Error!void {
+            const start = self.vm.words[root].code_start;
+            const end = self.vm.words[root].code_end;
+            if (start > end or end > self.vm.code_count) return error.InvalidCode;
+            // Conservative whole-body scan, including both branch arms and dead slots.
+            for (self.vm.code[start..end], start..) |raw, pc| {
+                const op = defs.canonicalLocal(raw);
+                if (trace) self.source = .{ .word = root, .pc = pc - start, .what = .{ .op = op.kind } };
+
+                self.operation(root, start, end, op, pc) catch |err| {
+                    if (err == error.Denied or err == error.MemoryChecksRequired or err == error.CountedMode)
+                        self.source = .{ .word = root, .pc = pc - start, .what = self.operationWhat(op) };
+                    return err;
+                };
+            }
+        }
+        inline fn operation(self: *Self, root: u16, start: usize, end: usize, op: defs.Op, pc: usize) Error!void {
             switch (op.kind) {
                 .call, .variable_address, .value_fetch, .variable_fetch, .variable_store, .variable_add_store => try self.enqueue(try self.id(op.value)),
                 .call_colon => {
@@ -435,8 +482,8 @@ const Inspector = struct {
                 },
             }
         }
-    }
-};
+    };
+}
 /// Call after restore/specialize/inline; do not mutate VM before/during worker execution.
 /// This is admission analysis, not a capability token or a replacement for runtime checks.
 pub fn inspect(allocator: std.mem.Allocator, vm: *const forth.State, entry: u16, options: Options) (Error || std.mem.Allocator.Error)!Requirements {
@@ -480,11 +527,34 @@ fn inspectDictionary(allocator: std.mem.Allocator, vm: *const Dictionary, entry:
             quotation_count += 1;
         }
     }
-    var inspector = Inspector{ .vm = vm, .options = options, .requirements = .{ .max_native_bytes = options.max_native_bytes }, .marks = marks, .pending = pending, .quotations = quotations[0..quotation_count] };
+    var inspector = Inspector(false){ .vm = vm, .options = options, .requirements = .{ .max_native_bytes = options.max_native_bytes }, .marks = marks, .pending = pending, .quotations = quotations[0..quotation_count] };
     try inspector.enqueue(entry);
     while (inspector.pending_count != 0) {
         inspector.pending_count -= 1;
-        try inspector.word(inspector.pending[inspector.pending_count]);
+        inspector.word(inspector.pending[inspector.pending_count]) catch |err| {
+            if (options.refusal) |refusal| {
+                if (err == error.Denied or err == error.MemoryChecksRequired or err == error.CountedMode) {
+                    var reason = inspector.source;
+                    // A non-colon target is checked after it leaves the queue.
+                    // Replay only until its first enqueue to recover the caller;
+                    // follow synonym enqueues back to the original operation.
+                    while (reason.pc == null and reason.word != entry) {
+                        @memset(marks, 0);
+                        var replay = Inspector(true){ .vm = vm, .options = options, .requirements = .{ .max_native_bytes = options.max_native_bytes }, .marks = marks, .pending = pending, .quotations = quotations[0..quotation_count], .trace_target = reason.word };
+                        replay.enqueue(entry) catch unreachable;
+                        while (replay.pending_count != 0) {
+                            replay.pending_count -= 1;
+                            const target = replay.pending[replay.pending_count];
+                            replay.source = .{ .word = target, .what = .{ .word = target } };
+                            replay.word(target) catch break;
+                        }
+                        reason = replay.source;
+                    }
+                    refusal.* = reason;
+                }
+            }
+            return err;
+        };
     }
     return inspector.requirements;
 }

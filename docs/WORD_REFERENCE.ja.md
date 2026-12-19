@@ -6,13 +6,13 @@
 
 通常構成を基準とします。機能を除いた構成では対象の語を使えません。追加語彙はREQUIREで読み込んでから検索順へ加えます。即時語・コンパイル専用の印は、組込み語の実装にある属性です。構文の実行条件は説明本文に従ってください。
 
-項目数（語彙と名前の組）：**2046**。同名でも語彙が異なる項目は別に数えます。
+項目数（語彙と名前の組）：**2047**。同名でも語彙が異なる項目は別に数えます。
 
 ## 目次
 
 - [AUDIO](#namespace-audio) (118)
 - [EKEYS](#namespace-ekeys) (35)
-- [EXTENSION](#namespace-extension) (156)
+- [EXTENSION](#namespace-extension) (157)
 - [FORTH](#namespace-forth) (961)
 - [GAME](#namespace-game) (59)
 - [GRAPHICS](#namespace-graphics) (529)
@@ -5700,6 +5700,7 @@ ALSO EKEYS K-WINCH . PREVIOUS
 - [` SYNC-FILE `](#w-455854454e53494f4e3a53594e432d46494c45)
 - [` TASK-CANCEL `](#w-455854454e53494f4e3a5441534b2d43414e43454c)
 - [` TASK-CANCELLED `](#w-455854454e53494f4e3a5441534b2d43414e43454c4c4544)
+- [` TASK-DENIED `](#w-455854454e53494f4e3a5441534b2d44454e494544)
 - [` TASK-DIAGNOSTIC `](#w-455854454e53494f4e3a5441534b2d444941474e4f53544943)
 - [` TASK-E-ABI `](#w-455854454e53494f4e3a5441534b2d452d414249)
 - [` TASK-E-BUSY `](#w-455854454e53494f4e3a5441534b2d452d42555359)
@@ -6928,7 +6929,41 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-CANCELLED .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1789).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1790).
+
+<a id="w-455854454e53494f4e3a5441534b2d44454e494544"></a>
+
+### ` TASK-DENIED `
+
+` ( addr capacity -- needed ior ) `
+
+EXTENSION所属、メイン専用、worker: 不可である。このVMで直前に入口の検査が拒否した投入（TASK-E-DENIED）の理由を、UTF-8で非消費でコピーし、NULは付けない。受理された投入では変わらず、次の拒否で置き換わる。拒否がまだなければ0 0を返す。SHORT（-307）ではneededを返し、出力を変更しない。容量0で長さを調べられる。メモリ不正はTHROW -9、容量不正は-24、操作口なしは-21であり、THROW前は引数を保持する。他の照会語と同じくホストを初期化しpollする。文字列は「定義名: 対象 at N」で、入口から呼ばれた語では「(reached from 入口名)」が続く。Nは保存されたコードの中での操作の位置（0始まり）である。コロン定義でない入口は「入口名: forbidden」、名前のない語は(noname)とする。extension=falseで除外し、help=falseは説明のみ除く。WORD\_REFERENCE.ja.mdを参照する。
+
+<details><summary>英語の説明（HELP・実装に基づく）</summary>
+
+EXTENSION; main thread only, worker forbidden. Non-consuming UTF-8 copy without NUL of this VM's most recent submission refused by entry inspection (TASK-E-DENIED). Accepted submissions preserve it; another refusal replaces it. No refusal yet returns 0 0. SHORT (-307) preserves needed and destination; capacity zero queries size. Invalid memory THROW -9, invalid capacity -24, missing host -21, before consuming arguments. Like the sibling queries, initializes and polls the host. Text: DEFINITION: WHAT at N, with (reached from ENTRY) for a helper; N is the zero-based operation index in saved code. Non-colon entry: ENTRY: forbidden; unnamed words: (noname). Excluded with extension=false; help=false removes only HELP. See docs/WORD\_REFERENCE.md.
+
+</details>
+
+worker: 不可。未登録・将来の語も既定で不可とする。
+
+種別：builtin.
+
+` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
+
+関連説明：[7. タスク制御と複合待機](EXTENSION.ja.md#7-タスク制御と複合待機), [10. OS ごとの違いと困ったとき](EXTENSION.ja.md#10-os-ごとの違いと困ったとき).
+
+使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
+
+```forth
+TASK-DENIED
+```
+
+[使用例の文脈](../src/tests/task_public_api_test.zig#L695)
+
+注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。 番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
+
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1783).
 
 <a id="w-455854454e53494f4e3a5441534b2d444941474e4f53544943"></a>
 
@@ -6950,7 +6985,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 ` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
 
-関連説明：[7. タスク制御と複合待機](EXTENSION.ja.md#7-タスク制御と複合待機).
+関連説明：[7. タスク制御と複合待機](EXTENSION.ja.md#7-タスク制御と複合待機), [上限・スナップショット・ワーカーで使える語](EXTENSION.ja.md#上限・スナップショット・ワーカーで使える語).
 
 使用例
 
@@ -6992,7 +7027,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-ABI .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1804).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1805).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d42555359"></a>
 
@@ -7024,7 +7059,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-BUSY .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1805).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1806).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d44454e494544"></a>
 
@@ -7056,7 +7091,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-DENIED .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1800).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1801).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d454e545259"></a>
 
@@ -7088,7 +7123,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-ENTRY .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1799).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1800).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d455848415553544544"></a>
 
@@ -7120,7 +7155,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-EXHAUSTED .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1806).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1807).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d46554c4c"></a>
 
@@ -7152,7 +7187,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-FULL .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1797).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1798).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d48414e444c45"></a>
 
@@ -7184,7 +7219,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-HANDLE .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1796).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1797).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d484f5354"></a>
 
@@ -7216,7 +7251,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-HOST .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1808).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1809).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d4c494d4954"></a>
 
@@ -7248,7 +7283,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-LIMIT .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1801).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1802).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d4e4f2d4341504142494c495459"></a>
 
@@ -7280,7 +7315,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-NO-CAPABILITY .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1807).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1808).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d4e4f542d5245414459"></a>
 
@@ -7312,7 +7347,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-NOT-READY .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1802).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1803).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d51554555452d45585049524544"></a>
 
@@ -7344,7 +7379,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-QUEUE-EXPIRED .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1809).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1810).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d53484f5254"></a>
 
@@ -7376,7 +7411,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-SHORT .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1803).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1804).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d5354414c45"></a>
 
@@ -7408,7 +7443,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-STALE .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1798).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1799).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d53544f502d554e434f4e4649524d4544"></a>
 
@@ -7440,7 +7475,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-STOP-UNCONFIRMED .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1810).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1811).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d43414e43454c4c4544"></a>
 
@@ -7472,7 +7507,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-CANCELLED .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1824).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1825).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d4341504142494c4954592d4c4f5354"></a>
 
@@ -7504,7 +7539,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-CAPABILITY-LOST .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1828).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1829).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d434c4f534544"></a>
 
@@ -7536,7 +7571,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-CLOSED .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1821).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1822).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d444541444c494e45"></a>
 
@@ -7568,7 +7603,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-DEADLINE .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1826).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1827).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d454f46"></a>
 
@@ -7600,7 +7635,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-EOF .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1819).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1820).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d4641494c4544"></a>
 
@@ -7632,7 +7667,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-FAILED .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1823).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1824).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d4641494c555245"></a>
 
@@ -7664,7 +7699,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-FAILURE .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1820).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1821).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d494e505554"></a>
 
@@ -7696,7 +7731,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-INPUT .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1816).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1817).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d5041494e544544"></a>
 
@@ -7728,7 +7763,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-PAINTED .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1827).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1828).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d5245414441424c45"></a>
 
@@ -7760,7 +7795,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-READABLE .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1817).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1818).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d52454c4541534544"></a>
 
@@ -7792,7 +7827,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-RELEASED .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1825).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1826).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d535543434545444544"></a>
 
@@ -7824,7 +7859,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-SUCCEEDED .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1822).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1823).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d5752495441424c45"></a>
 
@@ -7856,7 +7891,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-WRITABLE .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1818).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1819).
 
 <a id="w-455854454e53494f4e3a5441534b2d4641494c4544"></a>
 
@@ -7888,7 +7923,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-FAILED .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1788).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1789).
 
 <a id="w-455854454e53494f4e3a5441534b2d4731"></a>
 
@@ -7920,7 +7955,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-G1 .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1790).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1791).
 
 <a id="w-455854454e53494f4e3a5441534b2d4732"></a>
 
@@ -7952,7 +7987,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-G2 .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1791).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1792).
 
 <a id="w-455854454e53494f4e3a5441534b2d4931"></a>
 
@@ -7984,7 +8019,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-I1 .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1793).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1794).
 
 <a id="w-455854454e53494f4e3a5441534b2d515545554544"></a>
 
@@ -8016,7 +8051,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-QUEUED .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1785).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1786).
 
 <a id="w-455854454e53494f4e3a5441534b2d52454c45415345"></a>
 
@@ -8048,7 +8083,7 @@ REQUIRE-EXTENSION ALSO EXTENSION : TC-ECHO ; CREATE TC-OUT 32 ALLOT TASK-SNAPSHO
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1783).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1784).
 
 <a id="w-455854454e53494f4e3a5441534b2d524553554c54"></a>
 
@@ -8112,7 +8147,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-RUNNING .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1786).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1787).
 
 <a id="w-455854454e53494f4e3a5441534b2d534e415053484f54"></a>
 
@@ -8230,7 +8265,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 ` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
 
-関連説明：[7. タスク制御と複合待機](EXTENSION.ja.md#7-タスク制御と複合待機).
+関連説明：[7. タスク制御と複合待機](EXTENSION.ja.md#7-タスク制御と複合待機), [上限・スナップショット・ワーカーで使える語](EXTENSION.ja.md#上限・スナップショット・ワーカーで使える語).
 
 使用例
 
@@ -8272,7 +8307,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-SUCCEEDED .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1787).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1788).
 
 <a id="w-455854454e53494f4e3a5441534b2d5431"></a>
 
@@ -8304,7 +8339,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-T1 .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1792).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1793).
 
 <a id="w-455854454e53494f4e3a5441534b2d57414954"></a>
 
@@ -8368,7 +8403,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-WAIT-CANCELLED .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1830).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1831).
 
 <a id="w-455854454e53494f4e3a5441534b2d574149542d434c4f434b"></a>
 
@@ -8400,7 +8435,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-WAIT-CLOCK .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1814).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1815).
 
 <a id="w-455854454e53494f4e3a5441534b2d574149542d4556454e542d43454c4c53"></a>
 
@@ -8432,7 +8467,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-WAIT-EVENT-CELLS .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1795).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1796).
 
 <a id="w-455854454e53494f4e3a5441534b2d574149542d45585049524544"></a>
 
@@ -8464,7 +8499,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-WAIT-EXPIRED .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1829).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1830).
 
 <a id="w-455854454e53494f4e3a5441534b2d574149542d484f53542d4641494c4544"></a>
 
@@ -8496,7 +8531,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-WAIT-HOST-FAILED .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1832).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1833).
 
 <a id="w-455854454e53494f4e3a5441534b2d574149542d494e505554"></a>
 
@@ -8528,7 +8563,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-WAIT-INPUT .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1811).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1812).
 
 <a id="w-455854454e53494f4e3a5441534b2d574149542d494e544552525550544544"></a>
 
@@ -8560,7 +8595,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-WAIT-INTERRUPTED .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1831).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1832).
 
 <a id="w-455854454e53494f4e3a5441534b2d574149542d494f"></a>
 
@@ -8592,7 +8627,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-WAIT-IO .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1812).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1813).
 
 <a id="w-455854454e53494f4e3a5441534b2d574149542d4d414e59"></a>
 
@@ -8624,7 +8659,7 @@ REQUIRE-EXTENSION ALSO EXTENSION CREATE TC-TARGET 4 , 0 , 0 , 0 , 42 , CREATE TC
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1784).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1785).
 
 <a id="w-455854454e53494f4e3a5441534b2d574149542d5041494e54"></a>
 
@@ -8656,7 +8691,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-WAIT-PAINT .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1815).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1816).
 
 <a id="w-455854454e53494f4e3a5441534b2d574149542d5441524745542d43454c4c53"></a>
 
@@ -8688,7 +8723,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-WAIT-TARGET-CELLS .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1794).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1795).
 
 <a id="w-455854454e53494f4e3a5441534b2d574149542d5441534b"></a>
 
@@ -8720,7 +8755,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-WAIT-TASK .
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
-出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1813).
+出典：[src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1814).
 
 <a id="w-455854454e53494f4e3a5445524d2d414c542d53435245454e"></a>
 

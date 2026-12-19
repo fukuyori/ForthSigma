@@ -21,7 +21,7 @@ test "AC28 task builtin and HELP tables obey configuration without search order"
         public_count += 1;
         try std.testing.expect(isTask(definition[1]));
     }
-    try std.testing.expectEqual(@as(usize, 58), public_count);
+    try std.testing.expectEqual(@as(usize, 59), public_count);
     // Includes any future internal task_* builtin, even without a public name.
     inline for (@typeInfo(defs.Builtin).@"enum".field_names) |name| {
         if (comptime std.mem.startsWith(u8, name, "task_")) {
@@ -37,7 +37,7 @@ test "AC28 task builtin and HELP tables obey configuration without search order"
             try std.testing.expect(word.kind != .builtin or !isTask(word.builtin));
         }
     }
-    try std.testing.expectEqual(@as(usize, if (defs.extension_enabled) 58 else 0), installed_count);
+    try std.testing.expectEqual(@as(usize, if (defs.extension_enabled) 59 else 0), installed_count);
     // No task-specific direct opcode currently exists. Fail if one is introduced.
     inline for (@typeInfo(defs.OpKind).@"enum".field_names) |name| {
         try std.testing.expect(!std.mem.startsWith(u8, name, "task_"));
@@ -47,7 +47,7 @@ test "AC28 task builtin and HELP tables obey configuration without search order"
         if (std.mem.startsWith(u8, entry.name, "TASK-")) help_count += 1;
     }
     // The filtered metadata follows extension; help=false removes the entry point.
-    try std.testing.expectEqual(@as(usize, if (defs.extension_enabled) 58 else 0), help_count);
+    try std.testing.expectEqual(@as(usize, if (defs.extension_enabled) 59 else 0), help_count);
     try std.testing.expectEqual(defs.help_enabled, machine.lookup("HELP") != null);
 }
 

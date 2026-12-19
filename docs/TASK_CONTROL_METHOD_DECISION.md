@@ -176,6 +176,7 @@ VMごとの約75.8 MBと非保存状態の残留を費用基準に追加する�
 
 4. **問4：初期版の許可範囲**
    回答（2026-11-24）：動的実行（EXECUTE・.execute・.local_execute・DEFER・DOES>）、例外（CATCH/THROW）、workerでのcounted（652予算・trace・profile・step）、PAD、境界未検証のDO系（DO・LOOP・+LOOP・I・J・LEAVE・UNLOOP）は許可しない。解除は機能ごとに別判断とする。BEGIN系は許す。
+   追記（2026-12-19）：issue #9 の対応（コミット 34b5c16）で、DO系とローカル変数（セル・倍長・浮動小数点・文字の値）を許可した。その他の制限は変えていない。詳細は [TASK_CONTROL_AUDIT_ALLOWED_SET.md](TASK_CONTROL_AUDIT_ALLOWED_SET.md) の4節末尾に記す。
 
 5. **問5：新規VMと再利用**
    回答（2026-11-24）：初期版はタスクごとに新規VM（Storage.allocate＋State.init）を基準とする。VM再利用（プール・省略初期化）は保留する。

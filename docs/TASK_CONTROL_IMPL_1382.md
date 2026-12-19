@@ -144,6 +144,7 @@ Windows PowerShell、Zig 0.17.1で次を確認した。本測定・Linux実行�
 - `1384 pending cancellation prevents native and data entry effects`
 - `1384 scopes restore tokens across nested VMs and calling threads`
 - `1384 worker rejects unverified DO family before operand consumption`
+  （2026-12-19 追記：issue #9 の対応で、この試験は `1384 worker keeps compile-time loop builtins forbidden` に変わった。）
 
 ### src/tests/task_control_w1_test.zig
 

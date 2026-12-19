@@ -100,6 +100,7 @@ const Task = struct {
 };
 
 pub const Service = struct {
+    denied: @import("core/task_permissions.zig").DeniedText = .{},
     allocations: Allocations = .{},
     manager: snap.Manager = .{},
     owner: u64 = 0,
@@ -242,7 +243,7 @@ pub const Service = struct {
         const a = self.allocations.allocator();
         // Saved-code preflight does not allocate a second VM beside the worker.
         const gate = @import("core/task_permissions.zig").MemoryGate{ .context = self, .check = admissionGate };
-        try version.inspectEntry(a, name, .{ .memory_gate = &gate });
+        try version.inspectEntry(a, name, .{ .memory_gate = &gate, .denied_text = &self.denied });
         if (comptime acceptance.enabled) acceptance.interval("submit_inspect_entry_ns", measured);
         measured = acceptance.now();
         var available: ?*?*Task = null;
@@ -377,7 +378,7 @@ pub fn execute(raw: ?*anyopaque, machine: *forth.State, word: defs.Builtin) fort
             name = try bytes(machine, args[1], args[2]);
             input = try bytes(machine, args[3], args[4]);
         },
-        .task_result, .task_diagnostic => {
+        .task_result, .task_diagnostic, .task_denied => {
             if (args[inputs - 1] < 0) return machine.throwCode(-24);
             if (word == .task_diagnostic and (args[1] < 0 or args[1] > 3)) return machine.throwCode(-24);
             destination = try bytes(machine, args[inputs - 2], args[inputs - 1]);
@@ -398,6 +399,13 @@ pub fn execute(raw: ?*anyopaque, machine: *forth.State, word: defs.Builtin) fort
         return result(machine, inputs, failed[0..outputs]);
     };
     switch (word) {
+        .task_denied => {
+            const data = self.denied.text();
+            if (destination.len < data.len) return result(machine, 2, &.{ @intCast(data.len), -307 });
+            @import("core/address_registry.zig").written(machine, args[0], data.len, false);
+            @memcpy(destination[0..data.len], data);
+            try result(machine, 2, &.{ @intCast(data.len), 0 });
+        },
         .task_snapshot => {
             const id = self.capture(machine) catch |err| return result(machine, 0, &.{ 0, apiIor(err) });
             try result(machine, 0, &.{ id, 0 });

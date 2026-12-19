@@ -1109,7 +1109,7 @@ The following counts match the complete word reference: namespace/name pairs, in
 | FORTH | 961 | At startup | [Guide](USER_MANUAL.md) | [List](WORD_REFERENCE.md#namespace-forth) |
 | Root | 14 | `ONLY` | [Guide](USER_MANUAL.md) | [List](WORD_REFERENCE.md#namespace-root) |
 | EKEYS | 35 | `ALSO EKEYS` | [Guide](USER_MANUAL.md) | [List](WORD_REFERENCE.md#namespace-ekeys) |
-| EXTENSION | 156 | `REQUIRE-EXTENSION ALSO EXTENSION` | [Guide](EXTENSION.md) | [List](WORD_REFERENCE.md#namespace-extension) |
+| EXTENSION | 157 | `REQUIRE-EXTENSION ALSO EXTENSION` | [Guide](EXTENSION.md) | [List](WORD_REFERENCE.md#namespace-extension) |
 | GRAPHICS | 529 | `REQUIRE-GRAPHICS ALSO GRAPHICS` | [Guide](GRAPHICS_AND_SOUND.md#graphics) | [List](WORD_REFERENCE.md#namespace-graphics) |
 | AUDIO | 118 | `REQUIRE-AUDIO ALSO AUDIO` | [Guide](GRAPHICS_AND_SOUND.md#sound) | [List](WORD_REFERENCE.md#namespace-audio) |
 | GUI | 135 | `REQUIRE-GUI ALSO GUI` | [Guide](GRAPHICS_AND_SOUND.md#gui) | [List](WORD_REFERENCE.md#namespace-gui) |

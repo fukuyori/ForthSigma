@@ -252,6 +252,8 @@ W1はBEGIN AGAIN、入れ子colon、inline/specialize、既存worker内の再入
 
 追加試験はnative callbackからrunAsWorkerを呼び直さずにexecuteWordへ再入した際の取消しを確認する。スコープ試験は別VMキー・同一VMの別トークンの入れ子と、親スレッドの印が子スレッドへ引き継がれないことを確認する。後者はContextの試験であり、複数の本番VMが同時に動作する隔離試験ではない。DO系は16種類のOpと基本10種類のBuiltinを、引数を消費する前に拒否する試験を行う。完全な許可表と全operand検査は後続1360の範囲である。
 
+2026-12-19 追記：DO系のOpとI・J・K・UNLOOPの拒否は、issue #9 の対応（コミット 34b5c16）で解除した。試験 `1384 worker rejects unverified DO family before operand consumption` は `1384 worker keeps compile-time loop builtins forbidden` に変わり、コンパイル時のループ語（即時語）の拒否だけを確認する。
+
 ## 6. 未確認事項と利用者が判断する事項
 
 - State配置を維持するために採ったthreadlocalとスタックContextを受け入れるか。通常入口に残る検索、入れ子時の親検索、所有スレッドで実行する契約、両経路を残した際のコードサイズを判断材料とする。

@@ -117,12 +117,12 @@ Runtime欄の「接続」はタスク機能からClock/WakeOps/Cancellation/Reso
 
 | 構成 | 検査・期待 |
 |---|---|
-| E=0：C00/C02/C04/C06/C12/C13/C17 | 全辞書語を走査し、名前のない語も含めTASK builtinが0件。`task_` enum全件を除外判定し、専用OpKindが存在しないことも確認する。58語それぞれで定義読込みを失敗させ、通常のエラー報告・復旧後に既存語・word/code数・HEREを保持し、新規定義を実行できる |
-| E=1：その他 | REQUIRE-EXTENSION後の全辞書表にTASK builtinが58件。既定検索順に依存しない |
+| E=0：C00/C02/C04/C06/C12/C13/C17 | 全辞書語を走査し、名前のない語も含めTASK builtinが0件。`task_` enum全件を除外判定し、専用OpKindが存在しないことも確認する。59語それぞれで定義読込みを失敗させ、通常のエラー報告・復旧後に既存語・word/code数・HEREを保持し、新規定義を実行できる |
+| E=1：その他 | REQUIRE-EXTENSION後の全辞書表にTASK builtinが59件。既定検索順に依存しない |
 | E=0、help=true/false | 構成で絞った`words_help.help_entries`のTASK項目は0件。C17でhelp=falseとの併用も実行する |
-| E=1、help=true/false | 同表のTASK項目は58件。C14のhelp=falseではHELP入口は存在しない。試験が明示参照したメタデータ表は空にならない。通常実行体のテキスト除外と表の構成条件を混同しない |
-| E=0、image=true：上記7構成 | SAVEと同じencoderの実出力をparseし、TASK builtin・TASK名・除外builtinの直接Opがないことを確認する。58語を個別に追加builtin／直接`.builtin` Opとしてencoderで保存し、restoreのInvalidImage拒否前後の辞書イメージがバイト単位で一致する |
-| E=0、image=true：上記7構成（実行体） | スクリプトがSAVEを実行し、E=1で58語への参照を含めてSAVEしたイメージをLOAD-DICTIONARYで読み込む。-264で拒否し、既存語と拒否後の新規定義が実行できる。EXTENSION未読込みのE=1基本辞書イメージは受け入れ、既存語・読込み語を実行できる |
+| E=1、help=true/false | 同表のTASK項目は59件。C14のhelp=falseではHELP入口は存在しない。試験が明示参照したメタデータ表は空にならない。通常実行体のテキスト除外と表の構成条件を混同しない |
+| E=0、image=true：上記7構成 | SAVEと同じencoderの実出力をparseし、TASK builtin・TASK名・除外builtinの直接Opがないことを確認する。59語を個別に追加builtin／直接`.builtin` Opとしてencoderで保存し、restoreのInvalidImage拒否前後の辞書イメージがバイト単位で一致する |
+| E=0、image=true：上記7構成（実行体） | スクリプトがSAVEを実行し、E=1で59語への参照を含めてSAVEしたイメージをLOAD-DICTIONARYで読み込む。-264で拒否し、既存語と拒否後の新規定義が実行できる。EXTENSION未読込みのE=1基本辞書イメージは受け入れ、既存語・読込み語を実行できる |
 | image=false：C11 | 公開SAVE/LOADはない。E=1なので除外イメージ試験はskip。辞書・HELP表の検査は実行する |
 
 TASKは拡張辞書へ追加されるためE=0の基本辞書に予約語スロットもない。一方、`defs.Builtin`の識別子はwire互換性のため構成間で共通であり、enum識別子自体の除去は検査の期待にしない。現在タスク専用の内部builtin／OpKindはない。将来`task_`を追加した場合も表と除外判定の試験対象になる。通常ループの機械語・ホスト内部資源の不在や全保存イメージ互換性は本試験の保証に含めない。

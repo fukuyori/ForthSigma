@@ -2,6 +2,8 @@
 
 作成日：2026-11-23。対象：1048配下1351。状態：ソース静的監査と提案である。方式採用・実装・実機検証の完了を示すものではない。
 
+2026-12-19 追記：issue #9 の対応（コミット 34b5c16）で、ローカル変数（セル・倍長・浮動小数点・文字の値）とカウンタ付きループ（DO・?DO・+DO系・FOR・MEM+DO・MEM-DO、LOOP・+LOOP・-LOOP・NEXT、I・J・K・I'・DELTA-I・LEAVE・?LEAVE・UNLOOP・DONE）をworkerで許可した。3節・4節の表の判定、行番号、7節の「未監査」の記述は作成時点のものであり、書き換えていない。現在の許可範囲は `src/core/task_permissions.zig` と [EXTENSION.ja.md](EXTENSION.ja.md) の「上限・スナップショット・ワーカーで使える語」を正とする。実装と本書の提案との違いは4節末尾の追記に記す。
+
 ## 1. 根拠と範囲
 
 根拠は `docs/TASK_CONTROL_DETAILED_PLAN.md`（特に2・5〜13節）、`docs/TASK_CONTROL_PLAN.md`、`docs/CORE_EXTENSION_DETAILED_DESIGN.md` 11節、`docs/CORE_EXTENSION_WORKER_STATE_AUDIT.md`、`docs/CORE_EXTENSION_REVIEW_RESPONSE.md`、`docs/CORE_EXTENSION_DESIGN_DECISIONS.md` である。詳細計画5節の計算用途、7.2節の最適化後検査、12.2節の到達先監査、レビュー再確認F01を具体化する。
@@ -506,6 +508,16 @@ CATCH-NOBTの所属は`words_diagnostics.words`である（`src/core/words_diagn
 LEAVEの行先はOpのoperandではなくloop_stack最上位のframe.exit_pcであり、pcだけを変更して現在のend_pcを変更しない（`src/forth.zig:2197`）。CallFrameはloop_depthを保存せず（`src/forth.zig:1640`）、frameWithLoopPCsもloop_depthを検査せず、フレームのコピーとpc/end_pcの更新だけである（`src/forth.zig:1918`）。EXITとreturnToCallerにもループ深さの復元・照合はない（`src/forth.zig:2241`, `src/forth.zig:1771`）。そのためDO内でEXITした後の残留フレーム、またはUNLOOPで露出した外側のフレーム（`src/core/words_compiling.zig:80`）をLEAVEが使うと、別定義のexit_pcへ現在のend_pcを保持したまま跳び得る。これはソース上の経路確認であり、実行試験は未実施である。
 
 提案として、呼出し単位にloop_depthの下限とフレーム所有境界を保持し、UNLOOP・LEAVE・LOOP系による境界越えを拒否し、復帰時の残留ループを検査する必要がある。LEAVEでは所有するループのexit_pcと現在のコード範囲の整合も実行時に検査する。境界の実装・検証前はLEAVEとUNLOOPの許可候補を実許可へ移さない。
+
+2026-12-19 追記：issue #9 の対応（コミット 34b5c16）で、ローカル変数（セル・倍長・浮動小数点・文字の値）とカウンタ付きループ（DO・?DO・+DO系・FOR・MEM+DO・MEM-DO、LOOP・+LOOP・-LOOP・NEXT、I・J・K・I'・DELTA-I・LEAVE・?LEAVE・UNLOOP・DONE）をworkerで許可した。実装した検査は次の3点である。
+
+- 投入時（`task_permissions.zig` の `Inspector.code`）：local_frameの語IDが検査中の定義（埋め込みquotationではそのquotation）であること、local_store・local_fetchの型と位置がその定義のlocals_sizeに収まること、ループ開始Opの出口とループ終端Opの戻り先がその定義のコード範囲にあることを検査する。違反はInvalidCodeとする。
+- 実行時（`task_policy.checkOp`）：1命令ごとに同じ許可範囲を検査する。LEAVEは、loop_stack最上位のexit_pcが実行中の定義のコード範囲の外にある場合にLoopMismatch（-26）で止める（`src/forth.zig` のworker専用分岐）。
+- 入口の復帰時（`task_transfer.resultBytes`）：loop_depthが0でなければResultVmNotStopped（TASK-E-ABI、-308）とする。
+
+上の提案のうち、呼出し単位のloop_depthの下限と、UNLOOP・LOOP系による境界越えの拒否は実装していない。そのため、呼ばれた定義がUNLOOPで呼出し元のフレームを外すこと、I・J・Kで呼出し元の添字を読むこと、呼出し元のフレームをLOOP系で進めることは拒否されない。この場合もpcは実行中の定義の中にとどまり、各命令は実行時検査を通り、ループスタックの上限と取消しの確認は働く。影響はworker専有のVM内の計算結果に限られる。この境界を実装するかは未決である。
+
+workerは高速ループと機械語の経路を使わない（`resumeOperations` の `use_fast`、`native_code.tryRun`）。確認は Windows x86_64 の全試験（通常構成と `-Dfloat=false`）と実行ファイルで行った。Linux・macOS では実行していない。
 
 ## 5. 動的実行・例外の迂回経路
 

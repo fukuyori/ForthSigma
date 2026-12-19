@@ -1165,6 +1165,7 @@ pub const Builtin = enum {
     task_wait,
     task_result,
     task_diagnostic,
+    task_denied,
     task_release,
     task_wait_many,
     task_queued,

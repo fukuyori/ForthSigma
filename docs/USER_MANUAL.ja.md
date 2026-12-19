@@ -1101,7 +1101,7 @@ APP-ENTRY!を登録していない場合、生成したファイルはその辞�
 | FORTH | 961 | 起動時 | [手引き](USER_MANUAL.ja.md) | [一覧](WORD_REFERENCE.ja.md#namespace-forth) |
 | Root | 14 | `ONLY` | [手引き](USER_MANUAL.ja.md) | [一覧](WORD_REFERENCE.ja.md#namespace-root) |
 | EKEYS | 35 | `ALSO EKEYS` | [手引き](USER_MANUAL.ja.md) | [一覧](WORD_REFERENCE.ja.md#namespace-ekeys) |
-| EXTENSION | 156 | `REQUIRE-EXTENSION ALSO EXTENSION` | [手引き](EXTENSION.ja.md) | [一覧](WORD_REFERENCE.ja.md#namespace-extension) |
+| EXTENSION | 157 | `REQUIRE-EXTENSION ALSO EXTENSION` | [手引き](EXTENSION.ja.md) | [一覧](WORD_REFERENCE.ja.md#namespace-extension) |
 | GRAPHICS | 529 | `REQUIRE-GRAPHICS ALSO GRAPHICS` | [手引き](GRAPHICS_AND_SOUND.ja.md#グラフィックス) | [一覧](WORD_REFERENCE.ja.md#namespace-graphics) |
 | AUDIO | 118 | `REQUIRE-AUDIO ALSO AUDIO` | [手引き](GRAPHICS_AND_SOUND.ja.md#サウンド) | [一覧](WORD_REFERENCE.ja.md#namespace-audio) |
 | GUI | 135 | `REQUIRE-GUI ALSO GUI` | [手引き](GRAPHICS_AND_SOUND.ja.md#gui) | [一覧](WORD_REFERENCE.ja.md#namespace-gui) |

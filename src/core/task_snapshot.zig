@@ -148,7 +148,16 @@ pub const Snapshot = struct {
                 if (word.wordlist != wid or word.name_len == 0) continue;
                 const saved = view.names[word.name_start..][0..word.name_len];
                 if (if (sensitive) std.mem.eql(u8, saved, name) else forth.State.asciiEqlIgnoreCase(saved, name)) {
-                    _ = try @import("task_permissions.zig").inspectImage(allocator, view, @intCast(index), options);
+                    const permissions = @import("task_permissions.zig");
+                    var refusal: ?permissions.Refusal = null;
+                    var traced_options = options;
+                    if (options.denied_text != null) traced_options.refusal = &refusal;
+                    _ = permissions.inspectImage(allocator, view, @intCast(index), traced_options) catch |err| {
+                        if (refusal) |reason| if (options.denied_text) |text| {
+                            formatRefusal(view, @intCast(index), reason, text);
+                        };
+                        return err;
+                    };
                     return;
                 }
             }
@@ -303,4 +312,33 @@ fn discard(_: ?*anyopaque, _: []const u8) void {}
 fn zeroPageAllocator(allocator: std.mem.Allocator) bool {
     const os = @import("builtin").os.tag;
     return (os == .linux or os == .windows) and allocator.vtable == std.heap.page_allocator.vtable;
+}
+
+fn savedName(view: @import("image_format.zig").View, id: u16) []const u8 {
+    const words = std.mem.bytesAsSlice(@import("defs.zig").Word, view.words);
+    const word = words[id];
+    return if (word.name_len == 0) "(noname)" else view.names[word.name_start..][0..word.name_len];
+}
+fn formatRefusal(view: @import("image_format.zig").View, entry: u16, reason: @import("task_permissions.zig").Refusal, text: *@import("task_permissions.zig").DeniedText) void {
+    const definition = savedName(view, reason.word);
+    const entry_name = savedName(view, entry);
+    const rendered = if (reason.pc) |pc| blk: {
+        const what = switch (reason.what) {
+            .word => |id| savedName(view, id),
+            .op => |kind| @tagName(kind),
+            .builtin => |builtin| name: {
+                const words = std.mem.bytesAsSlice(@import("defs.zig").Word, view.words);
+                for (words, 0..) |word, id| {
+                    if (word.kind == .builtin and word.builtin == builtin) break :name savedName(view, @intCast(id));
+                }
+                break :name @tagName(builtin);
+            },
+        };
+        break :blk if (reason.word == entry)
+            std.fmt.bufPrint(&text.buffer, "{s}: {s} at {d}", .{ definition, what, pc })
+        else
+            std.fmt.bufPrint(&text.buffer, "{s}: {s} at {d} (reached from {s})", .{ definition, what, pc, entry_name });
+    } else std.fmt.bufPrint(&text.buffer, "{s}: forbidden", .{entry_name});
+    // Word name_len is u8; even three maximal names fit in this buffer.
+    text.len = (rendered catch unreachable).len;
 }

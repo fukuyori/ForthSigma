@@ -21,6 +21,8 @@ inspectは復元・specialize・inline後の専有VMを検査する内部APIで�
 
 本体は分岐の両側と到達不能スロットを含めて保守的に全走査する。分岐先は同じ本体の開始から終端までとする。DO系、動的実行、例外、PAD、ローカルOp、辞書変更、I/O、未掲載builtinは既定拒否である。BEGIN系のbranch/branch_zeroは許可する。
 
+2026-12-19 追記：DO系とローカルOp（local_frame・local_store・local_fetch）の既定拒否は、issue #9 の対応（コミット 34b5c16）で解除した。現在の検査は [TASK_CONTROL_AUDIT_ALLOWED_SET.md](TASK_CONTROL_AUDIT_ALLOWED_SET.md) の4節末尾に記す。
+
 call_builtinはVM同様にbuiltin_count内のIDを要求し、words[id].builtinを検査する。kindをbuiltinへ限定しない。call_colonは通常形式とpacked inline guardともcolonを要求する。has_doesの語を拒否し、guardの元ID・展開範囲・深さを検査する。inlineの元本体に再解決せず、実際に実行する後続Opを検査する。primitiveと直接builtinも同じ許可表へ正規化し、除外されたbuiltinは拒否する。
 
 通常のアドレス返却は参照権限の付与ではない。value/fvalue/two_value/string_value/two_constant等の暗黙読取り語は最小集合外として拒否する。

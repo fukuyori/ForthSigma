@@ -624,3 +624,90 @@ test "public loop locals and return stack overflow fail with runtime diagnostics
     }
     try machine.interpretLine("SNAP TASK-SNAPSHOT-RELEASE THROW");
 }
+
+fn expectDenied(machine: *forth.State, expected: []const u8) !void {
+    machine.data_depth = 0;
+    try machine.interpretLine("OUT 1024 TASK-DENIED");
+    try t.expectEqual(@as(usize, 2), machine.data_depth);
+    try t.expectEqual(@as(forth.Cell, 0), machine.data_stack[1]);
+    const needed: usize = @intCast(machine.data_stack[0]);
+    machine.data_depth = 0;
+    try machine.interpretLine("OUT");
+    const at: usize = @intCast(try machine.pop());
+    try t.expectEqualStrings(expected, machine.memory[at..][0..needed]);
+}
+
+test "public TASK-DENIED preserves and replaces saved admission refusal text" {
+    try support.skipWithout(&.{.extension});
+    var output: support.Output = .{};
+    const machine = try support.createMachine(&output);
+    defer support.destroyMachine(machine);
+    var service: api.Service = .{};
+    defer service.finish(.owner_exit) catch @panic("cleanup");
+    machine.writer.task_fn = api.execute;
+    machine.writer.task_context = &service;
+    try machine.interpretLine("REQUIRE-EXTENSION ALSO EXTENSION CREATE OUT 1024 ALLOT OUT 0 TASK-DENIED");
+    try support.expectStack(machine, &.{ 0, 0 });
+    // Sibling queries initialize the host, even with an empty response.
+    try t.expect(service.initialized);
+    machine.data_depth = 0;
+    try machine.interpretLine(": HELPER EXECUTE ; : ENTRY HELPER ; : DIRECT EXECUTE ; 7 VALUE V : USE-V V ; : LOCAL { W^ x } x ; : XTLOCAL { XT: x } x ; : SELF TASK-DENIED ; : GOOD ; : THROUGH-V USE-V ; DEFER D : USE-D D ; : MAKER CREATE DOES> 1 ; MAKER CHILD : USE-CHILD CHILD ; : ORDER V D ; :NONAME EXECUTE ; CONSTANT ANON : CALLANON [ ANON COMPILE, ] ; TASK-SNAPSHOT THROW CONSTANT SNAP");
+    const cases = .{
+        .{ "ENTRY", "HELPER: EXECUTE at 0 (reached from ENTRY)" },
+        .{ "DIRECT", "DIRECT: EXECUTE at 0" },
+        .{ "USE-V", "USE-V: V at 0" },
+        .{ "LOCAL", "LOCAL: local_address at 2" },
+        .{ "XTLOCAL", "XTLOCAL: local_store at 1" },
+        .{ "V", "V: forbidden" },
+        .{ "EXECUTE", "EXECUTE: forbidden" },
+        .{ "THROUGH-V", "USE-V: V at 0 (reached from THROUGH-V)" },
+        .{ "USE-D", "USE-D: D at 0" },
+        .{ "USE-CHILD", "USE-CHILD: CHILD at 0" },
+        .{ "ORDER", "ORDER: D at 1" },
+        .{ "CALLANON", "(noname): EXECUTE at 0 (reached from CALLANON)" },
+        .{ "SELF", "SELF: TASK-DENIED at 0" },
+    };
+    inline for (cases) |case| {
+        machine.data_depth = 0;
+        try machine.interpretLine("SNAP S\" " ++ case[0] ++ "\" 0 0 TASK-I1 0 TASK-SUBMIT");
+        try support.expectStack(machine, &.{ 0, -304 });
+        try expectDenied(machine, case[1]);
+    }
+    if (comptime @import("../core/defs.zig").help_enabled) {
+        try machine.interpretLine("HELP TASK-DENIED");
+        try t.expect(std.mem.indexOf(u8, output.written(), "worker: forbidden") != null);
+    }
+    const expected = "SELF: TASK-DENIED at 0";
+    try machine.interpretLine("OUT 1024 85 FILL OUT 1 TASK-DENIED");
+    try support.expectStack(machine, &.{ expected.len, -307 });
+    machine.data_depth = 0;
+    try machine.interpretLine("OUT");
+    const at: usize = @intCast(try machine.pop());
+    for (machine.memory[at..][0..1024]) |byte| try t.expectEqual(@as(u8, 85), byte);
+    try machine.interpretLine("OUT 0 TASK-DENIED");
+    try support.expectStack(machine, &.{ expected.len, -307 });
+    machine.data_depth = 0;
+    try machine.interpretLine("SNAP S\" GOOD\" 0 0 TASK-I1 0 TASK-SUBMIT THROW CONSTANT JOB JOB -1 TASK-WAIT THROW DROP DROP JOB TASK-RELEASE THROW");
+    try expectDenied(machine, expected);
+    try t.expectEqual(@as(u8, 85), machine.memory[at + expected.len]);
+    try machine.push(@intCast(at));
+    try machine.push(expected.len);
+    try machine.interpretLine("TASK-DENIED");
+    try support.expectStack(machine, &.{ expected.len, 0 });
+    machine.data_depth = 0;
+    try machine.interpretLine("SNAP S\" MISSING\" 0 0 TASK-I1 0 TASK-SUBMIT 2DROP");
+    try expectDenied(machine, expected);
+    try machine.interpretLine("SNAP S\" DIRECT\" 0 0 TASK-I1 0 TASK-SUBMIT 2DROP");
+    try expectDenied(machine, "DIRECT: EXECUTE at 0");
+    // Invalid arguments preserve the stack, exactly as the sibling copies do.
+    try machine.push(@intCast(at));
+    try machine.push(-1);
+    try t.expectError(error.Thrown, machine.interpretLine("TASK-DENIED"));
+    try t.expectEqual(@as(forth.Cell, -24), machine.throw_code);
+    try support.expectStack(machine, &.{ @intCast(at), -1 });
+    machine.data_depth = 0;
+    try machine.push(std.math.maxInt(forth.Cell));
+    try machine.push(1);
+    try t.expectError(error.InvalidAddress, machine.interpretLine("TASK-DENIED"));
+    try support.expectStack(machine, &.{ std.math.maxInt(forth.Cell), 1 });
+}

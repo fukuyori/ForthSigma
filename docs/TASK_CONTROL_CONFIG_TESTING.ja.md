@@ -33,7 +33,7 @@ cat .work/task-public-matrix/results.json
 python3 tests/scripts/verify-task-public-matrix.py --configs C08 C11 C12 C16
 ```
 
-各構成で`zig build test`、実行体build、runtime試験の配置・直接実行、公開58語の有無、debug語の有無を確認する。EXTENSION有効時はForthによる投入・結果・解放・無限ループ取消しと、その後のメイン計算を確認する。files/graphics除外時は能力なしの拒否も確認する。DBGはdebug、EXEC-LIMITEDはdebugとextensionの両方に従う。後者が有効な場合は予算を別途確認する。runtime直接実行のログにより、buildキャッシュに隠れた実行とskipを区別する。
+各構成で`zig build test`、実行体build、runtime試験の配置・直接実行、公開59語の有無、debug語の有無を確認する。EXTENSION有効時はForthによる投入・結果・解放・無限ループ取消しと、その後のメイン計算を確認する。files/graphics除外時は能力なしの拒否も確認する。DBGはdebug、EXEC-LIMITEDはdebugとextensionの両方に従う。後者が有効な場合は予算を別途確認する。runtime直接実行のログにより、buildキャッシュに隠れた実行とskipを区別する。
 
 本試験は実窓・音声機器の受け入れ試験ではない。Linuxではデスクトップ・TTY・backendの条件を別途記録する。C16はX11を除くが、成功してもframebuffer等の実画面対応を証明しない。任意試験のskipを実機成功としない。端末入力、音、描画、終了の実機結合と、期限・遅延目標の確認は別の受け入れ作業である。
 

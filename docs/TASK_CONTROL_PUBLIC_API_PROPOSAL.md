@@ -141,6 +141,8 @@ HELPのworker欄は8節に従う英語表示とし、日本語の許可・条件
 
 算術・比較・スタック操作・BEGIN系を基礎とし、メモリ操作は監査済み範囲に限る。動的実行（EXECUTE、DEFER、DOES>等）、CATCH/THROW、workerでの652予算・trace/profile/step、PAD、未許可のDO系、解釈・コンパイル・辞書変更、入力・表示・音・ファイル・SYSTEM、タスク投入・タスク間待機は初期不可である。解除は機能ごとの利用者判断を要する。「Forthの計算語ならすべて使える」とは記載しない。
 
+2026-12-19 追記：issue #9 の対応（コミット 34b5c16）で、ローカル変数（セル・倍長・浮動小数点・文字の値）とカウンタ付きループ（DO・?DO・+DO系・FOR・MEM+DO・MEM-DO、LOOP・+LOOP・-LOOP・NEXT、I・J・K・I'・DELTA-I・LEAVE・?LEAVE・UNLOOP・DONE）をworkerで許可した。アドレスを返すローカル変数（local_address）、xtを持つローカル変数（local_execute）、動的実行、例外、PAD、counted、VALUE、DEFER、DOES>の拒否は変えていない。現在の許可範囲は `src/core/task_permissions.zig` と [EXTENSION.ja.md](EXTENSION.ja.md) の「上限・スナップショット・ワーカーで使える語」を正とする。
+
 公開前に英日で同じ許可表を確認し、代表的な許可入口と拒否入口を文書例へ載せる。許可一覧の表示専用語を追加する代替案は、後から検討できる。初期版では表示専用の語を作らず、文書・HELPで示す。
 
 ## 7. 所属語群と構成

@@ -486,6 +486,8 @@ State・Storageの大きさやバイナリサイズのように時間を伴わ�
 
 初期版の制限：動的実行（EXECUTE・.execute・.local_execute・DEFER・DOES>）、例外（CATCH/THROW）、workerでのcounted（652予算・trace・profile・step）、PAD、境界未検証のDO系（DO・LOOP・+LOOP・I・J・LEAVE・UNLOOP）は許可しない。解除は機能ごとに別判断とする。BEGIN系は許す。
 
+2026-12-19 追記：issue #9 の対応（コミット 34b5c16）で、ローカル変数（セル・倍長・浮動小数点・文字の値）とカウンタ付きループ（DO・?DO・+DO系・FOR・MEM+DO・MEM-DO、LOOP・+LOOP・-LOOP・NEXT、I・J・K・I'・DELTA-I・LEAVE・?LEAVE・UNLOOP・DONE）をworkerで許可した。アドレスを返すローカル変数（local_address）、xtを持つローカル変数（local_execute）、動的実行、例外、PAD、counted、VALUE、DEFER、DOES>の拒否は変えていない。上の制限のうち「境界未検証のDO系」は、この対応で解除した。実装した境界の検査と、実装していない検査は [TASK_CONTROL_AUDIT_ALLOWED_SET.md](TASK_CONTROL_AUDIT_ALLOWED_SET.md) の4節末尾に記す。5.1節の4項の記述も同じ扱いである。
+
 VMの基準：初期版はタスクごとに新規VM（Storage.allocate＋State.init）を基準とする。VM再利用（プール・省略初期化）は保留する。
 
 根拠は[方式判断8節](TASK_CONTROL_METHOD_DECISION.md)、[判断記録](CORE_EXTENSION_DESIGN_DECISIONS.md)および試作報告1352〜1356である。
