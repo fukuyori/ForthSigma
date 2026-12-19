@@ -1281,6 +1281,8 @@ pub const Builtin = enum {
     crc32,
     inflate,
     deflate,
+    stdout_binary,
+    diagnostics_to_stderr,
 };
 
 pub const HeapResult = union(enum) { address: Cell, no_memory, bad_pointer };

@@ -23,6 +23,9 @@ pub fn replaces(self: *State) RuntimeError!void {
     if (self.lookupIn(spelling, map.macros_wordlist)) |found| {
         const id = self.synonymTarget(found);
         if (self.words[id].kind != .string_value) {
+            const previous_diagnostic = self.diagnostic_active;
+            self.diagnostic_active = true;
+            defer self.diagnostic_active = previous_diagnostic;
             self.write("WARNING: ");
             self.write(spelling);
             self.write(" is a hard-coded macro\n");

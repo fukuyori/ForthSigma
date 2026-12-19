@@ -1014,6 +1014,14 @@ fn flushStandardOutput() forth.Cell {
     return finishWriter(forth.stdout_fileid);
 }
 
+extern "c" fn sigma_stdout_mode(binary: c_int) c_int;
+fn stdoutBinary(_: ?*anyopaque, binary: bool) forth.Cell {
+    const pending = flushStandardOutput();
+    if (pending != 0) return pending;
+    if (output_ior != 0) return output_ior;
+    const code = sigma_stdout_mode(@intFromBool(binary));
+    return if (code == 0) 0 else forth.errnoIor(code);
+}
 fn fileFlush(_: ?*anyopaque, fileid: forth.Cell) forth.Cell {
     if (fileid == forth.stdout_fileid) return flushStandardOutput();
     if (fileid != forth.stderr_fileid and openedFile(fileid) == null) return badFileIor();
@@ -2190,7 +2198,7 @@ fn closeAllProcesses() forth.Cell {
 const process_ops: forth.ProcessOps = .{ .new = procNew, .text = procText, .io = procIo, .start = procLaunch, .stream = procStream, .status = procStatus, .wait = procWait, .signal = procSignal, .free = procFree };
 
 const host_directories = @import("host_directories.zig");
-const file_ops = forth.FileOps{ .realpath = if (host_fs.supported) host_fs.realpath else null, .release_realpath = if (host_fs.supported) host_fs.release else null, .metadata = if (host_fs.supported) host_fs.metadata else null, .sync = if (host_fs.supported) fileSync else null, .io_check = fileIoCheck, .wait_files = fileWaitFiles, .read_available = fileReadAvailable, .write_available = fileWriteAvailable, .event_wait = fileEventWait, .open_pipe = fileOpenPipe, .close_pipe = fileClosePipe, .open_dir = host_directories.open, .read_dir = host_directories.read, .close_dir = host_directories.close, .mkdir = makeDirectory, .get_dir = getDirectory, .set_dir = setDirectory, .user_home = userHome, .open = fileOpen, .close = fileClose, .read_line = fileReadLine, .read = fileRead, .write = fileWrite, .size = fileSize, .reposition = fileReposition, .position = filePosition, .resize = fileResize, .flush = fileFlush, .delete = fileDelete, .rename = fileRename, .status = fileStatus, .key = fileKey, .unread = fileUnread, .ready = fileReady, .eof = fileEof, .create_mode = fileCreateMode };
+const file_ops = forth.FileOps{ .stdout_binary = stdoutBinary, .realpath = if (host_fs.supported) host_fs.realpath else null, .release_realpath = if (host_fs.supported) host_fs.release else null, .metadata = if (host_fs.supported) host_fs.metadata else null, .sync = if (host_fs.supported) fileSync else null, .io_check = fileIoCheck, .wait_files = fileWaitFiles, .read_available = fileReadAvailable, .write_available = fileWriteAvailable, .event_wait = fileEventWait, .open_pipe = fileOpenPipe, .close_pipe = fileClosePipe, .open_dir = host_directories.open, .read_dir = host_directories.read, .close_dir = host_directories.close, .mkdir = makeDirectory, .get_dir = getDirectory, .set_dir = setDirectory, .user_home = userHome, .open = fileOpen, .close = fileClose, .read_line = fileReadLine, .read = fileRead, .write = fileWrite, .size = fileSize, .reposition = fileReposition, .position = filePosition, .resize = fileResize, .flush = fileFlush, .delete = fileDelete, .rename = fileRename, .status = fileStatus, .key = fileKey, .unread = fileUnread, .ready = fileReady, .eof = fileEof, .create_mode = fileCreateMode };
 
 /// Lets the Windows console interpret the ANSI sequences written by PAGE.
 fn enableVirtualTerminal() bool {

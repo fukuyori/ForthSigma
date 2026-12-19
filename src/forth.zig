@@ -378,6 +378,8 @@ pub const State = struct {
     report_text: [240]u8 = undefined,
     report_len: usize = 0,
     report_capturing: bool = false,
+    diagnostics_to_stderr: bool = false,
+    diagnostic_active: bool = false,
     /// The cells of WATCH, each with the value it had when it was last looked at. The
     /// loop that counts operations looks at them after each operation. Not part of an
     /// image.
@@ -594,6 +596,17 @@ pub const State = struct {
 
     /// Writes interpreter output, or appends it to the string being built by $TMP.
     pub fn write(self: *State, bytes: []const u8) void {
+        if (self.diagnostics_to_stderr and self.diagnostic_active) {
+            if (defs.debug_enabled and self.report_capturing) {
+                const count = @min(bytes.len, self.report_text.len - self.report_len);
+                @memcpy(self.report_text[self.report_len..][0..count], bytes[0..count]);
+                self.report_len += count;
+            }
+            if (self.writer.file_ops) |files| {
+                _ = files.write(self.writer.context, memory_map.stderr_fileid, bytes);
+            } else self.writer.write(bytes);
+            return;
+        }
         if (self.capture_sink) |sink| {
             if (!self.capture_failed) sink.put(self, bytes) catch {
                 self.capture_failed = true;
@@ -1119,6 +1132,9 @@ pub const State = struct {
         if (forward != null and kind != .colon) return error.InvalidDefinition;
         if (forward == null and kind != .builtin and !wordlists.silent(self, self.currentWordlist()) and (if (wordlists.caseSensitive(self, self.currentWordlist())) self.lookupIn(name, self.currentWordlist()) else self.lookup(name)) != null) {
             if (self.readCellConst(memory_map.warnings_address) != 0) {
+                const previous_diagnostic = self.diagnostic_active;
+                self.diagnostic_active = true;
+                defer self.diagnostic_active = previous_diagnostic;
                 self.write("WARNING: SAME NAME WORD EXISTS\n");
                 if (self.readCellConst(memory_map.warnings_address) == -4) return error.WarningError;
             }
@@ -1748,6 +1764,9 @@ pub const State = struct {
                 const action = try self.readCell(word.value);
                 // gforth warns and goes on when a DEFER has no action yet.
                 if (action == words_defining.uninitialized_defer) {
+                    const previous_diagnostic = self.diagnostic_active;
+                    self.diagnostic_active = true;
+                    defer self.diagnostic_active = previous_diagnostic;
                     self.write("WARNING: DEFERRED WORD ");
                     self.write(self.wordName(word));
                     self.write(" IS UNINITIALIZED\n");

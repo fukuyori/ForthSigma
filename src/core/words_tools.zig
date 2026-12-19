@@ -277,6 +277,9 @@ pub fn writeError(self: *State, bytes: []const u8) void {
 
 /// (ASSERT) ( flag c-addr u -- ): c-addr u is where the assertion is.
 fn assertRun(self: *State) RuntimeError!void {
+    const previous_diagnostic = self.diagnostic_active;
+    self.diagnostic_active = true;
+    defer self.diagnostic_active = previous_diagnostic;
     const place = try self.memoryRange();
     var copy: [max_name + 64]u8 = undefined;
     const length = @min(place.len, copy.len);

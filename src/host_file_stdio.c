@@ -3,6 +3,8 @@
 #include <stdio.h>
 #ifdef _WIN32
 #include <stdlib.h>
+#include <io.h>
+#include <fcntl.h>
 #endif
 
 int sigma_write_stdout(const unsigned char *bytes, size_t length,
@@ -20,4 +22,16 @@ int sigma_write_stdout(const unsigned char *bytes, size_t length,
 #endif
     if (failure) clearerr(stdout);
     return failure;
+}
+
+/* Caller has drained the Forth buffer and the owned stdout worker. */
+int sigma_stdout_mode(int binary) {
+    if (fflush(stdout) != 0) return errno ? errno : EIO;
+#ifdef _WIN32
+    if (_setmode(1, binary ? _O_BINARY : _O_TEXT) == -1)
+        return errno ? errno : EIO;
+#else
+    (void)binary;
+#endif
+    return 0;
 }

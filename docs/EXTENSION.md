@@ -177,9 +177,32 @@ BYE
 
 It prints `pipe-ok` and status `0`. `OPEN-PIPE ( addr u fam -- fid ior )` accepts R/O or W/O, not R/W; `BIN` is allowed. Close these IDs with `CLOSE-PIPE ( fid -- status ior )`, which waits for the shell and does not update `$?`. Do not interchange CLOSE-FILE and CLOSE-PIPE. `BROKEN-PIPE-ERROR` is -544, but Windows CRT may return EINVAL (-534) on a closed pipe. Pipe commands share terminal state; use SYSTEM/SH for foreground interactive commands. See [process management](PROCESS_MANAGEMENT_DESIGN.md) and [one-way pipes](USER_MANUAL.md#one-way-shell-pipes-p06b).
 
+### Binary standard output and diagnostics
+
+A child that sends binary data to its parent through standard output needs every byte to arrive as it was written, and nothing else on that stream.
+
+`STDOUT-BINARY ( flag -- ior )` writes out all pending standard output and then makes standard output binary (true) or text (false, the default). On Windows, text output turns each LF into CR LF; binary output writes every byte value as it is, through `WRITE-FILE`, `WRITE-AVAILABLE`, `WRITE-LINE`, `EMIT`, `TYPE` and `CR` alike. If the pending output cannot be written, the mode stays as it was and the ior says why. Linux and macOS never change the bytes, so there the word only writes out the pending output.
+
+`DIAGNOSTICS-TO-STDERR ( flag -- )` sends the diagnostics of the system (error messages, backtraces and warnings) to standard error when the flag is true, and to their default destination when it is false. The output of the program itself stays where it was. While the flag is true, diagnostics do not go into a string being built or into redirected output; `--debug-log` still records the error message.
+
+Both settings start at their defaults in every run, including a SAVESYS executable; an image does not hold them.
+
+```forth
+REQUIRE-EXTENSION ALSO EXTENSION
+TRUE STDOUT-BINARY THROW
+TRUE DIAGNOSTICS-TO-STDERR
+CREATE BUFFER 256 ALLOT
+BUFFER 256 STDIN READ-FILE THROW
+BUFFER SWAP STDOUT WRITE-FILE THROW
+STDOUT FLUSH-FILE THROW
+BYE
+```
+
+This child copies up to 256 bytes from standard input to standard output without changing them.
+
 ### Words in this chapter
 
-[`PROC-NEW`](WORD_REFERENCE.md#w-455854454e53494f4e3a50524f432d4e4557), [`PROC-ARG`](WORD_REFERENCE.md#w-455854454e53494f4e3a50524f432d415247), [`PROC-CWD`](WORD_REFERENCE.md#w-455854454e53494f4e3a50524f432d435744), [`PROC-ENV`](WORD_REFERENCE.md#w-455854454e53494f4e3a50524f432d454e56), [`PROC-IO`](WORD_REFERENCE.md#w-455854454e53494f4e3a50524f432d494f), [`PROC-START`](WORD_REFERENCE.md#w-455854454e53494f4e3a50524f432d5354415254), [`PROC-STDIN`](WORD_REFERENCE.md#w-455854454e53494f4e3a50524f432d535444494e), [`PROC-STDOUT`](WORD_REFERENCE.md#w-455854454e53494f4e3a50524f432d5354444f5554), [`PROC-STDERR`](WORD_REFERENCE.md#w-455854454e53494f4e3a50524f432d535444455252), [`PROC-STATUS`](WORD_REFERENCE.md#w-455854454e53494f4e3a50524f432d535441545553), [`PROC-WAIT`](WORD_REFERENCE.md#w-455854454e53494f4e3a50524f432d57414954), [`PROC-TERM`](WORD_REFERENCE.md#w-455854454e53494f4e3a50524f432d5445524d), [`PROC-KILL`](WORD_REFERENCE.md#w-455854454e53494f4e3a50524f432d4b494c4c), [`PROC-FREE`](WORD_REFERENCE.md#w-455854454e53494f4e3a50524f432d46524545).
+[`PROC-NEW`](WORD_REFERENCE.md#w-455854454e53494f4e3a50524f432d4e4557), [`PROC-ARG`](WORD_REFERENCE.md#w-455854454e53494f4e3a50524f432d415247), [`PROC-CWD`](WORD_REFERENCE.md#w-455854454e53494f4e3a50524f432d435744), [`PROC-ENV`](WORD_REFERENCE.md#w-455854454e53494f4e3a50524f432d454e56), [`PROC-IO`](WORD_REFERENCE.md#w-455854454e53494f4e3a50524f432d494f), [`PROC-START`](WORD_REFERENCE.md#w-455854454e53494f4e3a50524f432d5354415254), [`PROC-STDIN`](WORD_REFERENCE.md#w-455854454e53494f4e3a50524f432d535444494e), [`PROC-STDOUT`](WORD_REFERENCE.md#w-455854454e53494f4e3a50524f432d5354444f5554), [`PROC-STDERR`](WORD_REFERENCE.md#w-455854454e53494f4e3a50524f432d535444455252), [`PROC-STATUS`](WORD_REFERENCE.md#w-455854454e53494f4e3a50524f432d535441545553), [`PROC-WAIT`](WORD_REFERENCE.md#w-455854454e53494f4e3a50524f432d57414954), [`PROC-TERM`](WORD_REFERENCE.md#w-455854454e53494f4e3a50524f432d5445524d), [`PROC-KILL`](WORD_REFERENCE.md#w-455854454e53494f4e3a50524f432d4b494c4c), [`PROC-FREE`](WORD_REFERENCE.md#w-455854454e53494f4e3a50524f432d46524545), [`STDOUT-BINARY`](WORD_REFERENCE.md#w-455854454e53494f4e3a5354444f55542d42494e415259), [`DIAGNOSTICS-TO-STDERR`](WORD_REFERENCE.md#w-455854454e53494f4e3a444941474e4f53544943532d544f2d535444455252).
 
 Related words in other groups: [`OPEN-PIPE`](WORD_REFERENCE.md#w-464f5254483a4f50454e2d50495045), [`CLOSE-PIPE`](WORD_REFERENCE.md#w-464f5254483a434c4f53452d50495045), [`BROKEN-PIPE-ERROR`](WORD_REFERENCE.md#w-464f5254483a42524f4b454e2d504950452d4552524f52).
 

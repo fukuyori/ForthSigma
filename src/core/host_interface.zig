@@ -50,6 +50,7 @@ pub const FileOps = struct {
     realpath: ?*const fn (?*anyopaque, []const u8) OwnedPath = null,
     release_realpath: ?*const fn (?*anyopaque, []const u8) void = null,
     metadata: ?*const fn (?*anyopaque, []const u8) FileMetadata = null,
+    stdout_binary: ?*const fn (?*anyopaque, bool) Cell = null,
     sync: ?*const fn (?*anyopaque, Cell) Cell = null,
     /// Validate direction/capability without consuming data or starting workers.
     io_check: ?*const fn (?*anyopaque, Cell, bool) Cell = null,

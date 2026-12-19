@@ -19,6 +19,9 @@ const ior_errno_base = memory_map.ior_errno_base;
 const throw_code_undefined_word = defs.throw_code_undefined_word;
 
 pub fn report(self: *State, err: anyerror) void {
+    const previous_diagnostic = self.diagnostic_active;
+    self.diagnostic_active = true;
+    defer self.diagnostic_active = previous_diagnostic;
     @import("execution_control.zig").clearStop(self);
     // QUIT keeps both data stacks and shows nothing, as gforth does.
     if (self.error_location) |location| @import("source_navigation.zig").select(self, location.file_index, location.line);
@@ -125,6 +128,9 @@ pub fn report(self: *State, err: anyerror) void {
 /// and a place that follows itself, as in a recursion, is shown once with the number of
 /// times (`DEEP prog.fs:4 *32`).
 fn showBacktrace(self: *State, data_depth: usize, float_depth: usize) void {
+    const previous_diagnostic = self.diagnostic_active;
+    self.diagnostic_active = true;
+    defer self.diagnostic_active = previous_diagnostic;
     self.write("BACKTRACE:\n");
     var index: usize = 0;
     while (index < self.backtrace_count) {
@@ -221,6 +227,9 @@ fn writePlace(self: *State, word: defs.Word, pc: u16, times: usize) void {
 /// Reports an uncaught THROW code. Standard codes reuse the interpreter's messages;
 /// I/O results (-512 minus errno) name the C error, as gforth does.
 pub fn writeThrowMessage(self: *State, code: Cell) void {
+    const previous_diagnostic = self.diagnostic_active;
+    self.diagnostic_active = true;
+    defer self.diagnostic_active = previous_diagnostic;
     if (@import("exception_registry.zig").writeMessage(self, code)) return;
     const message: ?[]const u8 = switch (code) {
         throw_code_undefined_word => "UNDEFINED WORD !",

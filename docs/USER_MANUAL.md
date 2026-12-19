@@ -1605,6 +1605,10 @@ Use `WAIT-FILES`/`WAIT-WRITABLE` for readiness and `READ-AVAILABLE`/`WRITE-AVAIL
 
 `PROC-*` starts a child with explicit arguments and manages stdin/stdout/stderr pipes and termination. It does not invoke a shell implicitly. Drain large output while the child runs. Existing `OPEN-PIPE`/`CLOSE-PIPE` also provide one-way shell pipes. Load `REQUIRE-EXTENSION ALSO EXTENSION`. See [the Extension Manual](EXTENSION.md#4-child-processes-and-pipes) for runnable examples, ownership and error handling.
 
+## Binary standard output and diagnostics
+
+`STDOUT-BINARY ( flag -- ior )` writes out pending output and then makes standard output binary (true) or text (false, the default); on Windows, text output turns LF into CR LF and binary output writes every byte as it is. `DIAGNOSTICS-TO-STDERR ( flag -- )` sends error messages, backtraces and warnings to standard error, so that standard output carries only the data of the program. An image does not hold either setting. Load `REQUIRE-EXTENSION ALSO EXTENSION`. See [the Extension Manual](EXTENSION.md#4-child-processes-and-pipes) for a runnable example.
+
 ## Tasks and combined waits
 
 Run calculations in an isolated worker from a dictionary snapshot, with copied input and results. Release tasks and snapshots separately. Combined waits cover task, I/O and paint conditions; a wait timeout does not cancel work. Load `REQUIRE-EXTENSION ALSO EXTENSION`. See [the Extension Manual](EXTENSION.md#7-tasks-and-combined-waits) for runnable examples, ownership and error handling.

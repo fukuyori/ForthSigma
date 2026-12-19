@@ -51,6 +51,9 @@ pub fn execute(self: *forth.State, comptime word: defs.Builtin) forth.RuntimeErr
             if (try self.pop() == 0) return;
             const level = self.readCellConst(map.warnings_address);
             if (level == 0) return;
+            const previous_diagnostic = self.diagnostic_active;
+            self.diagnostic_active = true;
+            defer self.diagnostic_active = previous_diagnostic;
             const output = @import("words_tools.zig").writeError;
             output(self, "WARNING: ");
             output(self, text);

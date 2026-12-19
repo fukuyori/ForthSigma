@@ -100,3 +100,27 @@ test "ordinary file reads retain partial host counts with an I/O error" {
     try machine.interpretLine("PAD 8 4 READ-FILE PAD 8 4 READ-LINE");
     try support.expectStack(machine, &.{ 2, -516, 2, -1, -516 });
 }
+
+test "stdout mode host ior and diagnostic selection are independent" {
+    try support.skipWithout(&.{ .files, .extension });
+    const Host = struct {
+        var binary: bool = false;
+        fn mode(_: ?*anyopaque, value: bool) forth.Cell {
+            binary = value;
+            return -517;
+        }
+    };
+    var output = support.Output{};
+    const machine = try support.createMachine(&output);
+    defer support.destroyMachine(machine);
+    var ops = support.fake_file_ops;
+    ops.stdout_binary = Host.mode;
+    machine.writer.file_ops = &ops;
+    try machine.interpretLine("REQUIRE-EXTENSION ALSO EXTENSION TRUE STDOUT-BINARY TRUE DIAGNOSTICS-TO-STDERR");
+    try support.expectStack(machine, &.{-517});
+    try std.testing.expect(Host.binary);
+    try std.testing.expect(machine.diagnostics_to_stderr);
+    try machine.interpretLine("FALSE STDOUT-BINARY FALSE DIAGNOSTICS-TO-STDERR");
+    try std.testing.expect(!Host.binary);
+    try std.testing.expect(!machine.diagnostics_to_stderr);
+}
