@@ -1,7 +1,8 @@
 # Tests FORTH/Sigma and builds the full and Forth 2012 profiles for each target. A
-# vVERSION tag also publishes the Linux x86_64 ZIPs to a GitHub Release. The
-# other ZIPs remain run artifacts; the Windows builds are unsigned, and signed Windows
-# ZIPs come from scripts/build-zip.ps1 -Sign.
+# vVERSION tag also publishes the Linux x86_64 ZIPs and the amd64 Debian packages to
+# a GitHub Release. The other ZIPs and the arm64 Debian packages remain run
+# artifacts; the Windows builds are unsigned, and signed Windows ZIPs come from
+# scripts/build-zip.ps1 -Sign.
 name: Release
 
 on:
@@ -114,10 +115,37 @@ jobs:
           path: sigma-*.zip
           if-no-files-found: error
 
+  deb:
+    name: Build Debian packages
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+        with:
+          version: ${{ env.ZIG_VERSION }}
+      - name: Check that the tag matches VERSION
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          version="$(tr -d '\r\n' < VERSION)"
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "The tag $GITHUB_REF_NAME does not match VERSION ($version)."
+            exit 1
+          fi
+      # Both profiles for amd64 and arm64. The script runs the amd64 commands from
+      # their place in the package before it makes the package.
+      - name: Package
+        run: ./scripts/build-deb.sh --arch all --output deb
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sigma-deb
+          path: deb/*.deb
+          if-no-files-found: error
+
   release-linux-x86_64:
     name: Publish Linux x86_64 release
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    needs: [build, deb]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -128,7 +156,11 @@ jobs:
           pattern: sigma-linux-x86_64*
           path: release-assets
           merge-multiple: true
-      - name: Verify version and publish Linux x86_64 ZIPs
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: sigma-deb
+          path: release-assets
+      - name: Verify version and publish Linux x86_64 ZIPs and Debian packages
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -141,10 +173,13 @@ jobs:
             exit 1
           fi
           cd release-assets
-          assets=("sigma-$version-linux-x86_64.zip" "sigma-$version-linux-x86_64-forth2012.zip")
+          assets=("sigma-$version-linux-x86_64.zip" "sigma-$version-linux-x86_64-forth2012.zip"
+                  "sigma_${version}_amd64.deb" "sigma-forth2012_${version}_amd64.deb")
+          checksums=()
           for asset in "${assets[@]}"; do
             [[ -s "$asset" ]] || { echo "Missing release asset: $asset" >&2; exit 1; }
             sha256sum "$asset" > "$asset.sha256"
+            checksums+=("$asset.sha256")
           done
-          gh release create "$RELEASE_TAG" "${assets[@]}" "${assets[0]}.sha256" "${assets[1]}.sha256" \
+          gh release create "$RELEASE_TAG" "${assets[@]}" "${checksums[@]}" \
             --repo "$GH_REPO" --verify-tag --title "FORTH/Sigma $RELEASE_TAG" --generate-notes

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- GitHub Actions: the Release workflow makes the Debian packages with `scripts/build-deb.sh`, for amd64 and arm64, and a version tag publishes the two amd64 packages and their SHA256 files with the Linux x86_64 ZIPs. The arm64 packages remain run artifacts.
+
 ## [0.15.4] - 2026-12-19
 
 ### Added
