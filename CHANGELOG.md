@@ -6,6 +6,7 @@
 
 ### Added
 
+- `scripts/build-deb.sh` makes Debian packages on Linux, for amd64 and arm64: `sigma_<version>_<arch>.deb` (the full version, with the executable and `include` in `/usr/lib/sigma`, `/usr/bin/sigma` as a symbolic link to it, and the documents and examples in `/usr/share/doc/sigma`) and `sigma-forth2012_<version>_<arch>.deb` (the Forth 2012 profile, `/usr/bin/sigma-forth2012`). It checks that the packaged command runs, gives the version of `VERSION`, and loads a library from another directory.
 - Tasks: a worker entry and the words it calls can use local variables that hold a cell, a double, a float or a character, and the counted loops (`DO`, `?DO`, `+DO` and its family, `FOR`, `MEM+DO`, `MEM-DO`, with `LOOP`, `+LOOP`, `-LOOP`, `NEXT`, `I`, `J`, `K`, `I'`, `DELTA-I`, `LEAVE`, `?LEAVE`, `UNLOOP`, `DONE`). `TASK-SUBMIT` gave TASK-E-DENIED (-304) for them. Locals that give their address or hold an execution token, `EXECUTE`, `CATCH`, `THROW`, `VALUE`, `DEFER` and `DOES>` words stay forbidden. An example is in the extension guide.
 - Tasks: `TASK-DENIED ( addr capacity -- needed ior )` copies the reason of the most recent submission that `TASK-SUBMIT` refused with TASK-E-DENIED: the definition, the word or operation that is forbidden in it, its position in the compiled code, and the entry it was reached from (`HELPER: EXECUTE at 1 (reached from BAD-ENTRY)`).
 

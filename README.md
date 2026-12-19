@@ -140,6 +140,11 @@ For Linux and macOS, the following script makes the same two ZIP profiles as Git
     ./scripts/build-zip.sh
     ./scripts/build-zip.sh --platform all
 
+On Linux, the following script makes Debian packages of the same two profiles (`dist/deb/sigma_<version>_<arch>.deb` and `dist/deb/sigma-forth2012_<version>_<arch>.deb`). The full package puts the executable and `include` in `/usr/lib/sigma`, makes `/usr/bin/sigma` a symbolic link to the executable, and puts the documents and `examples` in `/usr/share/doc/sigma`; the Forth 2012 package holds `/usr/bin/sigma-forth2012` and its documents, and the two can be installed together. The architecture is the machine's unless `--arch` names `amd64`, `arm64`, or both (`all`). `--variant full` or `--variant forth2012` makes one profile; `--output` changes the output directory, and `--maintainer` the Maintainer field. It needs the `dpkg-deb` command. A package is installed with `sudo apt install ./sigma_<version>_<arch>.deb`.
+
+    ./scripts/build-deb.sh
+    ./scripts/build-deb.sh --arch all
+
 Before the interactive prompt, the program shows two lines with the version and the license (`FORTH/Sigma 0.15.4  MIT License` and `` Type `help' for basic help ``). `HELP` shows basic usage, `HELP` followed by a word name, such as `HELP DUP`, shows the description of that word, and `LICENSE` shows the full text of the license.
 
 Example:

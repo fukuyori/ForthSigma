@@ -138,6 +138,11 @@ LinuxとmacOSのZIPは、次のスクリプトでGitHub Actionsと同じ名前�
     ./scripts/build-zip.sh
     ./scripts/build-zip.sh --platform all
 
+Linuxでは、次のスクリプトで同じ2つのプロファイルのDebianパッケージ（`dist/deb/sigma_版番号_アーキテクチャ.deb` と `dist/deb/sigma-forth2012_版番号_アーキテクチャ.deb`）を作ります。全部入りのパッケージは、実行ファイルと`include`を`/usr/lib/sigma`に置き、`/usr/bin/sigma`をその実行ファイルへのシンボリックリンクにし、文書と`examples`を`/usr/share/doc/sigma`に置きます。FORTH 2012のパッケージには`/usr/bin/sigma-forth2012`とその文書が入り、2つは同時にインストールできます。アーキテクチャは指定がなければそのマシンで、`--arch` で `amd64`、`arm64`、または両方（`all`）を選びます。`--variant full` または `--variant forth2012` で片方だけ作り、`--output` で出力先、`--maintainer` でMaintainerの欄を指定します。`dpkg-deb` コマンドが必要です。インストールは `sudo apt install ./sigma_版番号_アーキテクチャ.deb` で行います。
+
+    ./scripts/build-deb.sh
+    ./scripts/build-deb.sh --arch all
+
 対話プロンプトの前に、版番号とライセンスの2行（`FORTH/Sigma 0.15.4  MIT License`、`` Type `help' for basic help ``）を表示します。`HELP` で基本的な使い方、`HELP DUP` のように語名を付けるとその語の説明、`LICENSE` でライセンスの全文を表示します。
 
 例:
