@@ -47,7 +47,7 @@ elif name == 'lipo':
     else:
         shutil.copy2(args[1], option('-output'))
 elif name == 'uname':
-    print('arm64')
+    print({'-s': 'Darwin', '-m': 'arm64'}[args[0]])
 elif name == 'security':
     print('1) ABC "Developer ID Application: Test"')
     print('2) DEF "Developer ID Installer: Test"')
@@ -115,7 +115,7 @@ class PackageTests(unittest.TestCase):
         self.root = Path(temporary.name) / 'repository with spaces'
         (self.root / 'scripts').mkdir(parents=True)
         (self.root / 'docs').mkdir()
-        for filename in ['scripts/sign-and-notarize-macos.sh', 'scripts/sigma-macos.entitlements', 'VERSION', 'LICENSE',
+        for filename in ['scripts/sign-and-notarize-macos.sh', 'scripts/build-release.sh', 'scripts/release-builds.sh', 'build.zig', 'scripts/sigma-macos.entitlements', 'VERSION', 'LICENSE',
                          'THIRD_PARTY_NOTICES.md', 'README.md', 'docs/USER_MANUAL.md', 'scripts/emu-files.txt']:
             shutil.copy2(ROOT / filename, self.root / filename)
         shutil.copytree(ROOT / 'examples', self.root / 'examples')
@@ -146,6 +146,18 @@ class PackageTests(unittest.TestCase):
         self.env.update(PATH=str(self.tools) + os.pathsep + os.environ['PATH'],
                         MOCK_LOG=str(self.log), TMPDIR=str(self.tmp),
                         MOCK_CHECK_MODES='1' if check_modes else '0')
+        # The packaging script takes the builds of build-release.sh.
+        (self.root / 'src').mkdir()
+        (self.root / 'src/main.zig').write_text('')
+        self.build_release()
+        self.built = self.calls('zig')
+        # For the packages with x86_64, which the default build leaves out.
+        self.build_release('--platform', 'macos-x86_64')
+        self.log.unlink()
+
+    def build_release(self, *args):
+        subprocess.run(['bash', str(self.root / 'scripts/build-release.sh'), *args], cwd=self.root,
+                       env=self.env, check=True, capture_output=True, timeout=30)
 
     def run_script(self, *args, cwd=None, **env):
         return subprocess.run(['bash', str(self.script), *args], cwd=cwd or self.root,
@@ -159,7 +171,7 @@ class PackageTests(unittest.TestCase):
                 and call[1:] != ['--sdk', 'macosx', '--show-sdk-path']]
 
     def test_signed_packages_for_both_variants(self):
-        result = self.run_script('--variant', 'both', '--skip-notarize')
+        result = self.run_script('--arch', 'universal', '--variant', 'both', '--skip-notarize')
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
         packages = sorted((self.root / 'dist/pkg').glob('*.pkg'))
         self.assertEqual(len(packages), 2)
@@ -183,7 +195,7 @@ class PackageTests(unittest.TestCase):
             if command == 'sigma':
                 self.assertIn('usr/local/lib/sigma/include/msx-sound.fs', manifest['files'])
                 self.assertIn('usr/local/lib/sigma/include/emu/nes/play.fs', manifest['files'])
-        self.assertEqual(len(self.calls('zig')), 4)
+        self.assertEqual(self.calls('zig'), [])
         self.assertEqual(len(self.calls('codesign')), 4)
         self.assertTrue(all('--timestamp' in call for call in self.calls('productbuild')))
         self.assertEqual(self.calls('xcrun'), [])
@@ -255,7 +267,39 @@ class PackageTests(unittest.TestCase):
         result = self.run_script('--arch', 'x86_64', '--variant', 'full', '--skip-notarize', MOCK_SMOKE_EXIT='1')
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
         self.assertIn('Skipping execution check', result.stdout)
-        self.assertEqual(len(self.calls('zig')), 1)
+        self.assertEqual(self.calls('zig'), [])
+
+    def test_release_build_covers_the_packages(self):
+        targets = [next(a for a in call if a.startswith('-Dtarget=')) for call in self.built]
+        # Two profiles for packaging, then the same in dist/release; arm64 only.
+        self.assertEqual(targets, ['-Dtarget=aarch64-macos.11.0'] * 4)
+        self.assertTrue(all('--sysroot' in call for call in self.built))
+        # The default package needs no x86_64 build.
+        for directory in (self.root / 'dist/build').glob('macos-x86_64*'):
+            shutil.rmtree(directory)
+        result = self.run_script('--skip-notarize')
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        self.assertEqual(sorted(p.name.split('-macos-')[1] for p in (self.root / 'dist/pkg').glob('*.pkg')),
+                         ['arm64-forth2012.pkg', 'arm64.pkg'])
+
+    def assert_stops_before_signing(self, message, **env):
+        result = self.run_script('--skip-notarize', **env)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(message, result.stderr)
+        self.assertIn('build-release.sh', result.stderr)
+        self.assertEqual(self.calls('codesign'), [])
+
+    def test_missing_build_stops(self):
+        shutil.rmtree(self.root / 'dist/build/macos-arm64-forth2012')
+        self.assert_stops_before_signing('there is no build in dist/build/macos-arm64-forth2012')
+
+    def test_build_older_than_a_source_stops(self):
+        later = (self.root / 'dist/build/macos-arm64/build-target').stat().st_mtime + 100
+        os.utime(self.root / 'src/main.zig', (later, later))
+        self.assert_stops_before_signing('src/main.zig is newer than the build')
+
+    def test_build_for_another_macos_stops(self):
+        self.assert_stops_before_signing('not aarch64-macos.12.0', SIGMA_MACOS_MIN='12.0')
 
     def test_help_from_scripts_directory(self):
         result = subprocess.run(['bash', './sign-and-notarize-macos.sh', '--help'],

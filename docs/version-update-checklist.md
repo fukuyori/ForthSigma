@@ -47,7 +47,7 @@
 - [ ] 公開前にREADME、変更履歴、互換性情報に版固有の変更があれば反映する。
 - [ ] `v` に `VERSION` の値を付けたタグ（例: `v0.1.0`）を作ってプッシュする。タグのプッシュで GitHub Actions の Release が動く。手動起動（Actions > Release > Run workflow）もでき、各OSのZIPは実行の成果物（artifact）から取る。タグで起動したときは、タグと `VERSION` が違うとビルドは失敗する。
 - [ ] VERSIONと一致するタグの全ジョブ成功後、CIがGitHub Releaseを作り、Linux x86_64向けの2つのZIP（全部入りとFORTH 2012プロファイル）、amd64の2つのDebianパッケージ（`sigma_版番号_amd64.deb` と `sigma-forth2012_版番号_amd64.deb`）とSHA256ファイルを公開する。ほかの対象向けZIPとarm64のDebianパッケージはActionsのartifactに残る。Windows版2つ（`sigma-版番号-windows-x86_64.zip` と `sigma-版番号-windows-x86_64-forth2012.zip`）は、`scripts/build-zip.ps1 -Sign` で作った署名付きZIPを添付する（CIの成果物のWindows版は署名なし）。`build-zip.ps1` は `VERSION` の値から名前を作る。
-- [ ] macOS では `scripts/sign-and-notarize-macos.sh` で、署名と公証を済ませたユニバーサルの PKG（`dist/pkg/sigma-版番号-macos-universal.pkg`）を作り、リリースに加える。このスクリプトも `VERSION` の値を使い、`--version` で上書きできる。最後に Gatekeeper の確認（`spctl`）で `Notarized Developer ID` と出ることを確かめる。
+- [ ] macOS では、先に `scripts/build-release.sh` でビルドし（ZIP と PKG の両方がこのビルドを使う）、`scripts/sign-and-notarize-macos.sh` で、署名と公証を済ませた arm64 の PKG（`dist/pkg/sigma-版番号-macos-arm64.pkg`）を作り、リリースに加える。このスクリプトも `VERSION` の値を使い、`--version` で上書きできる。最後に Gatekeeper の確認（`spctl`）で `Notarized Developer ID` と出ることを確かめる。
 - [ ] Linux の Debian パッケージは CI が `scripts/build-deb.sh` で作る。手元で作る場合も同じスクリプトを使う（`dist/deb/sigma_版番号_アーキテクチャ.deb` と `dist/deb/sigma-forth2012_版番号_アーキテクチャ.deb`）。このスクリプトも `VERSION` の値を使い、パッケージの中のコマンドが示す版番号が `VERSION` と違うと失敗する。
 - [ ] 更新後のソースと生成物の版番号が一致することを確認する（引数なしで起動したときの1行目を含む）。
 

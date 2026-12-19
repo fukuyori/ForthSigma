@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # sign-and-notarize-macos.sh
-# Build, code-sign, notarize and staple the FORTH/Sigma macOS .pkg installer.
+# Package, code-sign, notarize and staple the FORTH/Sigma macOS .pkg installer.
 #
-# Builds sigma with 'zig build -Doptimize=fast' for each architecture, joins the
-# builds into one executable with lipo, signs it (Developer ID Application,
+# Does not compile: run build-release.sh first, which on a Mac builds sigma for
+# arm64 (x86_64, for --arch universal or x86_64, needs --platform macos-x86_64
+# too). Stops when a build is missing or older than the sources. Joins
+# the builds into one executable with lipo, signs it (Developer ID Application,
 # hardened runtime; the full version with scripts/sigma-macos.entitlements, so
 # that it can load the SDL3 of Homebrew or MacPorts for gamepads), wraps it into a signed .pkg (Developer ID Installer) that
 # installs /usr/local/bin/sigma and /usr/local/share/doc/sigma, submits the .pkg
@@ -22,10 +24,9 @@
 #
 # Options:
 #   --version X.Y.Z          Version of the package (default: VERSION)
-#   --arch ARCH              universal, arm64 or x86_64 (default: universal)
+#   --arch ARCH              arm64, x86_64 or universal (default: arm64)
 #   --variant VARIANT        full, forth2012 or both (default: both); forth2012
 #                            leaves out the graphics, sound and extension words
-#                            (-Dgraphics=false -Daudio=false -Dextension=false)
 #   --identity ID            "Developer ID Application: ..." identity
 #                            (default: $SIGMA_SIGN_IDENTITY, else auto-detect)
 #   --installer-identity ID  "Developer ID Installer: ..." identity
@@ -43,7 +44,8 @@
 # (profiles named 'notarytool', 'sigma' or 'notary' are auto-detected; other
 # names need --profile), or pass --apple-id/--team-id/--password directly.
 #
-# The oldest macOS the program runs on is $SIGMA_MACOS_MIN (default: 11.0).
+# The oldest macOS the program runs on is $SIGMA_MACOS_MIN (default: 11.0), which
+# must be the same for build-release.sh.
 #
 # Output:
 #   dist/pkg/sigma-<version>-macos-<arch>[-forth2012].pkg  (signed, notarized, stapled)
@@ -55,7 +57,7 @@ SCRIPT_PATH="$SCRIPT_DIR/$(basename "${BASH_SOURCE[0]}")"
 cd "$SCRIPT_DIR/.."
 
 VERSION=""
-ARCH=universal
+ARCH=arm64
 VARIANT=both
 IDENTITY="${SIGMA_SIGN_IDENTITY:-}"
 INSTALLER_IDENTITY="${SIGMA_INSTALLER_IDENTITY:-}"
@@ -63,7 +65,6 @@ PROFILE="${SIGMA_NOTARY_PROFILE:-}"
 APPLE_ID="${SIGMA_APPLE_ID:-}"
 TEAM_ID="${SIGMA_TEAM_ID:-}"
 APP_PASSWORD="${SIGMA_APP_PASSWORD:-}"
-MACOS_MIN="${SIGMA_MACOS_MIN:-11.0}"
 SKIP_NOTARIZE=0
 BASE_IDENTIFIER=io.github.fukuyori.sigma
 OUTPUT_DIR=dist/pkg
@@ -103,14 +104,11 @@ if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
     echo "Error: invalid version '$VERSION'. Expected MAJOR.MINOR.PATCH." >&2
     exit 1
 fi
-if ! [[ "$MACOS_MIN" =~ ^[0-9]+(\.[0-9]+){0,2}$ ]]; then
-    echo "Error: invalid SIGMA_MACOS_MIN '$MACOS_MIN'. Expected a macOS version such as 11.0." >&2
-    exit 1
-fi
+source scripts/release-builds.sh
 case "$ARCH" in
-    universal) ZIG_ARCHS="aarch64 x86_64"; HOST_ARCHS="arm64,x86_64" ;;
-    arm64)     ZIG_ARCHS="aarch64";        HOST_ARCHS="arm64" ;;
-    x86_64)    ZIG_ARCHS="x86_64";         HOST_ARCHS="x86_64" ;;
+    universal) BUILD_ARCHS="arm64 x86_64"; HOST_ARCHS="arm64,x86_64" ;;
+    arm64)     BUILD_ARCHS="arm64";        HOST_ARCHS="arm64" ;;
+    x86_64)    BUILD_ARCHS="x86_64";         HOST_ARCHS="x86_64" ;;
     *) echo "Error: invalid --arch '$ARCH'. Expected universal, arm64 or x86_64." >&2; exit 1 ;;
 esac
 case "$VARIANT" in
@@ -119,7 +117,7 @@ case "$VARIANT" in
     both)      VARIANTS="full forth2012" ;;
     *) echo "Error: invalid --variant '$VARIANT'. Expected full, forth2012 or both." >&2; exit 1 ;;
 esac
-required_tools=(zig lipo pkgbuild productbuild codesign pkgutil xattr shasum xcrun)
+required_tools=(lipo pkgbuild productbuild codesign pkgutil xattr shasum xcrun)
 if [[ -z "$IDENTITY" || -z "$INSTALLER_IDENTITY" ]]; then required_tools+=(security); fi
 if [[ $SKIP_NOTARIZE -eq 0 ]]; then required_tools+=(spctl /usr/bin/python3); fi
 for tool in "${required_tools[@]}"; do
@@ -128,11 +126,10 @@ for tool in "${required_tools[@]}"; do
         exit 1
     fi
 done
-# The macOS SDK, for the CoreFoundation and IOKit frameworks the gamepad code links.
-if ! MACOS_SDK=$(xcrun --sdk macosx --show-sdk-path 2> /dev/null) || [[ ! -d "$MACOS_SDK" ]]; then
-    echo "Error: no macOS SDK found. Install Xcode or the Command Line Tools." >&2
-    exit 1
-fi
+# Every build must be there before anything is signed.
+for this_variant in $VARIANTS; do
+    for build_arch in $BUILD_ARCHS; do require_release "macos-$build_arch" "$this_variant"; done
+done
 echo "Version: $VERSION ($ARCH, $VARIANT, macOS $MACOS_MIN or later)"
 
 # ── Resolve signing identities ───────────────────────────────────────────
@@ -196,13 +193,12 @@ trap 'exit 143' TERM
 
 for this_variant in $VARIANTS; do
     if [[ "$this_variant" == full ]]; then
-        PROFILE_ARGS=(); SUFFIX=""; TITLE_SUFFIX=""
+        SUFFIX=""; TITLE_SUFFIX=""
         # The hardened runtime refuses a library signed by another team, and the
         # gamepad words load SDL3 from Homebrew or MacPorts: without this
         # entitlement GAMEPAD-POLL gives -1. The FORTH 2012 profile has no gamepads.
         SIGN_ARGS=(--entitlements "$SCRIPT_DIR/sigma-macos.entitlements")
     else
-        PROFILE_ARGS=(-Dgraphics=false -Daudio=false -Dextension=false)
         SUFFIX="-forth2012"; TITLE_SUFFIX=" (FORTH 2012)"
         SIGN_ARGS=()
     fi
@@ -214,18 +210,10 @@ for this_variant in $VARIANTS; do
     echo ""
     echo "=== $NAME ==="
 
-    # ── 1. Build each architecture and join them ─────────────────────────
-    echo "Building ..."
+    # ── 1. Join the builds of the architectures ──────────────────────────
     slices=()
-    for zig_arch in $ZIG_ARCHS; do
-        prefix="$WORK_DIR/build-$zig_arch$SUFFIX"
-        rm -rf "$prefix"
-        # An explicit target builds for the baseline CPU of that architecture.
-        # Zig takes it for a cross build and searches no SDK by itself, so the
-        # SDK is given as the sysroot: build.zig reads the frameworks under it.
-        zig build -Doptimize=fast ${PROFILE_ARGS[@]+"${PROFILE_ARGS[@]}"} \
-            "-Dtarget=$zig_arch-macos.$MACOS_MIN" --sysroot "$MACOS_SDK" --prefix "$prefix"
-        slices+=("$prefix/bin/sigma")
+    for build_arch in $BUILD_ARCHS; do
+        slices+=("$(release_directory "macos-$build_arch" "$this_variant")/bin/sigma")
     done
     BINARY="$WORK_DIR/sigma$SUFFIX"
     lipo -create "${slices[@]}" -output "$BINARY"

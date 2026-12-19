@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # build-zip.sh
-# Build the FORTH/Sigma ZIPs for Linux and macOS, as build-zip.ps1 does for
+# Make the FORTH/Sigma ZIPs for Linux and macOS, as build-zip.ps1 does for
 # Windows.
 #
 # Makes the ZIPs that .github/workflows/release.yml makes,
@@ -19,9 +19,11 @@
 #   --output DIR          Where the ZIPs go (default: dist/zip)
 #   --variant VARIANT     both, full or forth2012 (default: both)
 #
-# Zig builds for the other platforms too, so any of them can be made on any
-# machine. The macOS executable is not signed with a Developer ID; the signed
-# installer package comes from sign-and-notarize-macos.sh.
+# This script does not compile: run build-release.sh first. Without options that
+# builds this machine's platform; build-release.sh --platform builds the others. It
+# stops when a build is missing or older than the sources. The macOS executable is
+# not signed with a Developer ID; the signed installer package comes from
+# sign-and-notarize-macos.sh.
 #
 # Output:
 #   <output>/sigma-<version>-<platform>[-forth2012].zip, each followed by its SHA256
@@ -45,7 +47,7 @@ while [[ $# -gt 0 ]]; do
                 --variant)  VARIANT="$2" ;;
             esac
             shift 2 ;;
-        -h|--help) sed -n '2,28p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,/^set -euo pipefail/{ /^set -euo pipefail/d; p; }' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "Error: unknown option: $1" >&2; exit 1 ;;
     esac
 done
@@ -88,20 +90,19 @@ else
     PLATFORMS="$PLATFORM"
 fi
 
-# The same targets as the CI build.
-target_of() {
-    case "$1" in
-        linux-x86_64) echo x86_64-linux-musl ;;
-        linux-arm64)  echo aarch64-linux-musl ;;
-        macos-arm64)  echo aarch64-macos ;;
-        *) echo "Error: invalid --platform '$1'. Expected linux-x86_64, linux-arm64, macos-arm64 or all." >&2; exit 1 ;;
-    esac
-}
 for platform in $PLATFORMS; do
-    target_of "$platform" > /dev/null
+    case "$platform" in
+        linux-x86_64|linux-arm64|macos-arm64) ;;
+        *) echo "Error: invalid --platform '$platform'. Expected linux-x86_64, linux-arm64, macos-arm64 or all." >&2; exit 1 ;;
+    esac
+done
+# Every build must be there before any ZIP is made.
+source scripts/release-builds.sh
+for platform in $PLATFORMS; do
+    for variant in $VARIANTS; do require_release "$platform" "$variant"; done
 done
 
-for tool in zig zip; do
+for tool in zip; do
     if ! command -v "$tool" > /dev/null; then
         echo "Error: $tool not found in PATH." >&2
         exit 1
@@ -124,20 +125,13 @@ fi
 mkdir -p "$OUTPUT"
 STAGING="$ROOT/.work/zip-staging"
 for platform in $PLATFORMS; do
-    target=$(target_of "$platform")
-    release="$ROOT/.work/zip-release-$platform"
-    forth2012_release="$ROOT/.work/zip-release-$platform-forth2012"
-    "$ROOT/scripts/build-release.sh" --output "$release" --forth2012-output "$forth2012_release" \
-        --target "$target" --variant "$VARIANT" > /dev/null
-
     for variant in $VARIANTS; do
         if [[ "$variant" == full ]]; then
             name="sigma-$VERSION-$platform"
-            directory="$release"
         else
             name="sigma-$VERSION-$platform-forth2012"
-            directory="$forth2012_release"
         fi
+        directory=$(release_directory "$platform" "$variant")
 
         # The ZIP holds one folder with the executable and the same documents as
         # the CI ZIP.

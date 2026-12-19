@@ -115,7 +115,7 @@ Linuxで、`zig build` がディストリビューションのCライブラリ�
 
 `build-release.ps1` は、全部入り版（`dist\release`）とFORTH 2012プロファイル（`dist\release-forth2012`）をビルドします。後者は浮動小数点とファイルアクセスを含む標準ワードセットを残し、グラフィックス、サウンド、Sigmaの拡張語彙を除きます。`-Variant Full` または `-Variant Forth2012` で片方だけにでき、出力先は `-OutputDirectory` と `-Forth2012OutputDirectory` で変えられます。`-Target` を指定しない場合もCPUはbaseline（`-Dcpu=baseline`）です。`build-installer.ps1` は、2つのプロファイルそれぞれのインストーラーを作ります。`-Variant Full` または `-Variant Forth2012` で片方だけにできます。FORTH 2012プロファイルは別のプログラム（`FORTH Sigma 2012`、`include` のライブラリなし）として入り、実行ファイルの名前は `sigma-forth2012.exe` です。そのため、両方を並べて入れられます。どちらのインストーラーも、チェックを外さなければフォルダーをシステムの `PATH` に加え、アンインストールすると取り除きます。`sigma` で全部入り版が、`sigma-forth2012` でFORTH 2012プロファイルが起動します。
 
-LinuxとmacOSでは、次のスクリプトでリリースビルドを作ります。全部入り版（`dist/release/bin/sigma`）とFORTH 2012プロファイル（`dist/release-forth2012/bin/sigma`）をビルドします。後者は標準ワードセットを残し、グラフィックス、サウンド、Sigmaの拡張語彙を除きます。`--variant full` または `--variant forth2012` で片方だけにでき、出力先は `--output` と `--forth2012-output` で変えられます。`--target` を指定しない場合、LinuxではそのマシンのCPU向けmusl（`x86_64-linux-musl`または`aarch64-linux-musl`）、macOSではそのマシン向けbaseline CPU（`-Dcpu=baseline`）をビルドします。オプションは `--help` にあります。
+LinuxとmacOSでは、次のスクリプトでリリースビルドを作ります。全部入り版（`dist/release/bin/sigma`）とFORTH 2012プロファイル（`dist/release-forth2012/bin/sigma`）をビルドします。後者は標準ワードセットを残し、グラフィックス、サウンド、Sigmaの拡張語彙を除きます。`--variant full` または `--variant forth2012` で片方だけにでき、出力先は `--output` と `--forth2012-output` で変えられます。`--target` を指定しない場合、LinuxではそのマシンのCPU向けmusl（`x86_64-linux-musl`または`aarch64-linux-musl`）、macOSではそのマシンのCPUとmacOS 11以降向け（`aarch64-macos.11.0`または`x86_64-macos.11.0`）をビルドします。出力先も対象も指定しなければ、`build-zip.sh`と`sign-and-notarize-macos.sh`が使う実行ファイルも`dist/build`に作ります（macOSではarm64）。別のプラットフォームの分は`--platform`で作ります。オプションは `--help` にあります。
 
     ./scripts/build-release.sh
 
@@ -133,10 +133,14 @@ GitHub Actions（`.github/workflows/release.yml`）は手動起動（Actions > R
 
 `build-zip.ps1`と`build-installer.ps1`は、SDL 3.4.20をダウンロードして確かめ、ゲームパッド用の`SDL3.dll`とそのライセンスを、全部入り版の実行ファイルと同じ場所に入れます。GitHub ActionsのZIPには入りません。
 
-LinuxとmacOSのZIPは、次のスクリプトでGitHub Actionsと同じ名前・中身のもの（`dist/zip/sigma-版番号-対象.zip` と `dist/zip/sigma-版番号-対象-forth2012.zip`）を作ります。全部入りZIPには`include`と`examples`が入り、FORTH 2012プロファイルにはどちらも入りません。対象は指定がなければそのマシンで、`--platform` で `linux-x86_64`、`linux-arm64`、`macos-arm64`、または全部（`all`）を選びます。`--variant full` または `--variant forth2012` で片方だけ作り、`--output` で出力先を指定します。`zip` コマンドが必要です。
+LinuxとmacOSのZIPは、次のスクリプトでGitHub Actionsと同じ名前・中身のもの（`dist/zip/sigma-版番号-対象.zip` と `dist/zip/sigma-版番号-対象-forth2012.zip`）を作ります。全部入りZIPには`include`と`examples`が入り、FORTH 2012プロファイルにはどちらも入りません。対象は指定がなければそのマシンで、`--platform` で `linux-x86_64`、`linux-arm64`、`macos-arm64`、または全部（`all`）を選びます。`--variant full` または `--variant forth2012` で片方だけ作り、`--output` で出力先を指定します。`zip` コマンドが必要です。コンパイルはしないので、先に`build-release.sh`を実行します（別の対象なら同じ`--platform`を付けます）。ビルドがないか、ソースより古いときは止まります。
 
+    ./scripts/build-release.sh
     ./scripts/build-zip.sh
-    ./scripts/build-zip.sh --platform all
+
+署名と公証を済ませたmacOSのパッケージ（arm64）も、同じビルドからコンパイルせずに作ります。
+
+    ./scripts/sign-and-notarize-macos.sh
 
 Linuxでは、次のスクリプトで同じ2つのプロファイルのDebianパッケージ（`dist/deb/sigma_版番号_アーキテクチャ.deb` と `dist/deb/sigma-forth2012_版番号_アーキテクチャ.deb`）を作ります。全部入りのパッケージは、実行ファイルと`include`を`/usr/lib/sigma`に置き、`/usr/bin/sigma`をその実行ファイルへのシンボリックリンクにし、文書と`examples`を`/usr/share/doc/sigma`に置きます。FORTH 2012のパッケージには`/usr/bin/sigma-forth2012`とその文書が入り、2つは同時にインストールできます。アーキテクチャは指定がなければそのマシンで、`--arch` で `amd64`、`arm64`、または両方（`all`）を選びます。`--variant full` または `--variant forth2012` で片方だけ作り、`--output` で出力先、`--maintainer` でMaintainerの欄を指定します。`dpkg-deb` コマンドが必要です。インストールは `sudo apt install ./sigma_版番号_アーキテクチャ.deb` で行います。
 

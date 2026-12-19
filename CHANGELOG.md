@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Changed
+
+- `scripts/build-zip.sh` and `scripts/sign-and-notarize-macos.sh` no longer compile: they package the executables `scripts/build-release.sh` builds into `dist/build`, so each is compiled once. They stop when a build is missing, is for another target, or is older than the sources. `build-release.sh` has `--platform`. The macOS ZIP and `dist/release` are now built for macOS 11.0 or later, as the package and the CI build are.
+- macOS package: for arm64 only by default (`sigma-<version>-macos-arm64.pkg`). `--arch universal` still makes the universal one, after `build-release.sh --platform macos-x86_64`.
+
 ## [0.15.5] - 2026-12-19
 
 ### Added
