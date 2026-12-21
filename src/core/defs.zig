@@ -75,7 +75,7 @@ const excluded_builtins = blk: {
             (!image_enabled and image_builtins[index]) or (!graphics_enabled and graphics_builtins[index]) or
             (!audio_enabled and audio_builtins[index]) or (!extension_enabled and extension_builtins[index]) or
             (!debug_enabled and debug_builtins[index]) or
-            (!build_options.ymfm and (index == @backingInt(Builtin.snd_chip_ym2203) or index == @backingInt(Builtin.snd_chip_s16le) or index == @backingInt(Builtin.snd_chip_create) or index == @backingInt(Builtin.snd_chip_reset) or index == @backingInt(Builtin.snd_chip_destroy) or index == @backingInt(Builtin.snd_chip_write) or index == @backingInt(Builtin.snd_chip_read) or index == @backingInt(Builtin.snd_chip_run) or index == @backingInt(Builtin.snd_chip_time) or index == @backingInt(Builtin.snd_chip_state) or index == @backingInt(Builtin.snd_chip_deadline)));
+            (!build_options.ymfm and (index == @backingInt(Builtin.snd_chip_ym2203) or index == @backingInt(Builtin.snd_chip_s16le) or index == @backingInt(Builtin.snd_chip_create) or index == @backingInt(Builtin.snd_chip_reset) or index == @backingInt(Builtin.snd_chip_destroy) or index == @backingInt(Builtin.snd_chip_write) or index == @backingInt(Builtin.snd_chip_read) or index == @backingInt(Builtin.snd_chip_run) or index == @backingInt(Builtin.snd_chip_time) or index == @backingInt(Builtin.snd_chip_state) or index == @backingInt(Builtin.snd_chip_deadline) or index == @backingInt(Builtin.snd_chip_input) or index == @backingInt(Builtin.snd_chip_parts32)));
     }
     break :blk table;
 };
@@ -1295,6 +1295,8 @@ pub const Builtin = enum {
     snd_chip_time,
     snd_chip_state,
     snd_chip_deadline,
+    snd_chip_input,
+    snd_chip_parts32,
 };
 
 pub const HeapResult = union(enum) { address: Cell, no_memory, bad_pointer };

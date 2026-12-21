@@ -891,7 +891,7 @@ WAIT/STOPの期限切れはfalse,0、中断はTHROW -28です。切離し前にd
 
 ## 音源チップ
 
-`-Dymfm=true -Daudio=true` でビルドすると、AUDIOの11個の `SND-CHIP-*` でROM不要のYM2203合成ができます。時刻は入力クロックの絶対tick、PCMはモノラルS16LEで、音声デバイスとは独立です。以下の例は出力がバッファに収まります。大きな列は未処理イベントからRUNを再開しFIFOも取り出します。WRITE/READは4096フレームのFIFOにPCMを保持し、不足なら変更せず-528を返します。
+`-Dymfm=true -Daudio=true` でビルドすると、AUDIOの13個の `SND-CHIP-*` でROM不要のYM2203合成ができます。時刻は入力クロックの絶対tick、PCMはモノラルS16LEで、音声デバイスとは独立です。以下の例は出力がバッファに収まります。大きな列は未処理イベントからRUNを再開しFIFOも取り出します。WRITE/READ/INPUTは4096フレームのFIFOにPCMを保持し、不足なら変更せず-528を返します。
 
 音源はTHROW、ABORT、QUITを越えて残り、DESTROYかState終了で破棄されます。SAVEとSAVESYSは音源を保存しません。画像読込み後は音源を作り直し、保存されたハンドル変数を新しい番号で置き換えてください。
 
@@ -907,3 +907,7 @@ YM SND-CHIP-DESTROY THROW
 1 1000 STREAM SND-PCM-STOP THROW DROP
 STREAM SND-PCM-CLOSE THROW
 ```
+
+SSGの外部入力は `SND-CHIP-INPUT` で設定します。lineは0がポートA、1がBで、作成とRESET直後の値は両方255です。入力設定のレジスター14・15の読取りだけに効き、出力設定ではラッチの値を読みます。同じtickのINPUT・WRITE・READは、タイマー、内部標本、PCMの処理後に呼出し順で効きます。音には影響しません。RUNのopcode 1は外部入力（portがline）、0はバス書込みです。
+
+`SND-CHIP-PARTS32`（2）は1フレーム16バイトで、FM、SSG A・B・Cの順にLE符号付き32ビット値を返します。ymfmの値をそのまま使い、音量調整や切り詰めはしません。時刻とフレーム数はS16LE（1）と同じで、容量とFIFOはどちらもフレーム単位です。RESETでも形式は保持します。混合とDC除去はプログラム側で行います。

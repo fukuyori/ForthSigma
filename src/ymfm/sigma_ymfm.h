@@ -7,9 +7,11 @@ extern "C" {
 #endif
 typedef struct sigma_ymfm sigma_ymfm;
 /* Absolute input ticks; timer A/B, native sample, PCM, bus at ties.
-   RUN records: four LE u64 values (tick, opcode=0, port, value).
+   RUN records: four LE u64 values (tick, opcode=0 bus write or 1 input, port, value).
    Status 1: argument error, 2: FIFO overflow; both before effects. */
-sigma_ymfm *sigma_ymfm_create(uint32_t, uint32_t, uint32_t);
+sigma_ymfm *sigma_ymfm_create(uint32_t, uint32_t, uint32_t, uint32_t);
+uint32_t sigma_ymfm_frame_bytes(sigma_ymfm *);
+int sigma_ymfm_input(sigma_ymfm *, uint64_t, uint32_t, uint32_t);
 void sigma_ymfm_destroy(sigma_ymfm *);
 void sigma_ymfm_reset(sigma_ymfm *);
 uint64_t sigma_ymfm_time(sigma_ymfm *);

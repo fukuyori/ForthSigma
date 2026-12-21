@@ -1,6 +1,6 @@
 const std = @import("std");
 const k = @import("../core/words_ymfm.zig");
-extern fn sigma_ymfm_create(u32, u32, u32) ?*anyopaque;
+extern fn sigma_ymfm_create(u32, u32, u32, u32) ?*anyopaque;
 extern fn sigma_ymfm_destroy(*anyopaque) void;
 extern fn sigma_ymfm_reset(*anyopaque) void;
 const t = std.testing;
@@ -733,9 +733,9 @@ fn sameState(a: *anyopaque, b: *anyopaque) !void {
     try t.expectEqual(ia, ib);
 }
 test "YM2203 ROM-free FM SSG noise envelope timers IRQ BUSY and exact resumptions" {
-    const a = sigma_ymfm_create(2203, 4000000, 48000).?;
+    const a = sigma_ymfm_create(2203, 4000000, 48000, 1).?;
     defer sigma_ymfm_destroy(a);
-    const b = sigma_ymfm_create(2203, 4000000, 48000).?;
+    const b = sigma_ymfm_create(2203, 4000000, 48000, 1).?;
     defer sigma_ymfm_destroy(b);
     const wire = wireEvents();
     const out = try t.allocator.alloc(u8, 234288 * 2);
@@ -815,9 +815,9 @@ test "YM2203 ROM-free FM SSG noise envelope timers IRQ BUSY and exact resumption
     try t.expect(status & 128 == 0);
 }
 test "FIFO full bus failure is atomic including timers and PCM" {
-    const a = sigma_ymfm_create(2203, 4000000, 48000).?;
+    const a = sigma_ymfm_create(2203, 4000000, 48000, 1).?;
     defer sigma_ymfm_destroy(a);
-    const b = sigma_ymfm_create(2203, 4000000, 48000).?;
+    const b = sigma_ymfm_create(2203, 4000000, 48000, 1).?;
     defer sigma_ymfm_destroy(b);
     var v: u8 = 0;
     try t.expectEqual(@as(c_int, 0), k.sigma_ymfm_bus(a, 341334, 0, 8, 0, &v));
@@ -837,6 +837,154 @@ test "FIFO full bus failure is atomic including timers and PCM" {
     try t.expectEqualSlices(u8, &oa, &ob);
 }
 const support = @import("support.zig");
+fn bus(p: *anyopaque, tick: u64, port: u32, value: u32, read: bool) !u8 {
+    var v: u8 = 0;
+    try t.expectEqual(@as(c_int, 0), k.sigma_ymfm_bus(p, tick, port, value, @intFromBool(read), &v));
+    return v;
+}
+fn reg(p: *anyopaque, tick: u64, address: u32, value: u32) !void {
+    _ = try bus(p, tick, 0, address, false);
+    _ = try bus(p, tick, 1, value, false);
+}
+fn pinRead(p: *anyopaque, tick: u64, line: u32) !u8 {
+    _ = try bus(p, tick, 0, 14 + line, false);
+    return bus(p, tick, 1, 0, true);
+}
+fn record(e: *[32]u8, tick: u64, opcode: u64, port: u64, value: u64) void {
+    for ([_]u64{ tick, opcode, port, value }, 0..) |v, i|
+        std.mem.writeInt(u64, e[i * 8 ..][0..8], v, .little);
+}
+test "SSG input directions order reset and RUN equivalence" {
+    const a = sigma_ymfm_create(2203, 4000000, 48000, 1).?;
+    defer sigma_ymfm_destroy(a);
+    const b = sigma_ymfm_create(2203, 4000000, 48000, 1).?;
+    defer sigma_ymfm_destroy(b);
+    try reg(a, 0, 7, 0);
+    try reg(b, 0, 7, 0);
+    for (0..2) |line| try t.expectEqual(@as(u8, 255), try pinRead(a, 0, @intCast(line)));
+    var wire: [32]u8 = undefined;
+    var ne: usize = 0;
+    var nf: usize = 0;
+    var reached: u64 = 0;
+    var oa: [120]u8 = undefined;
+    var ob: [120]u8 = undefined;
+    for (0..8) |i| {
+        const tick: u64 = i * 500;
+        const line: u32 = @intCast(i % 2);
+        const value: u32 = @intCast(20 + i);
+        const old: u8 = if (i < 2) 255 else @intCast(18 + i);
+        try t.expectEqual(old, try pinRead(a, tick, line));
+        try t.expectEqual(try pinRead(a, tick, line), try pinRead(b, tick, line));
+        try t.expectEqual(@as(c_int, 0), k.sigma_ymfm_input(a, tick, line, value));
+        record(&wire, tick, 1, line, value);
+        try t.expectEqual(@as(c_int, 0), k.sigma_ymfm_run(b, &wire, 1, tick, &ob, 0, &ne, &nf, &reached));
+        try t.expectEqual(@as(usize, 1), ne);
+        try t.expectEqual(@as(u8, @intCast(value)), try pinRead(a, tick, line));
+        try t.expectEqual(try pinRead(a, tick, line), try pinRead(b, tick, line));
+        try sameState(a, b);
+    }
+    _ = k.sigma_ymfm_run(a, &wire, 0, 5000, &oa, 60, &ne, &nf, &reached);
+    _ = k.sigma_ymfm_run(b, &wire, 0, 5000, &ob, 60, &ne, &nf, &reached);
+    try t.expectEqualSlices(u8, &oa, &ob);
+    try sameState(a, b);
+    try reg(a, 5000, 7, 64);
+    try reg(a, 5000, 14, 123);
+    try t.expectEqual(@as(c_int, 0), k.sigma_ymfm_input(a, 5000, 0, 42));
+    try t.expectEqual(@as(u8, 123), try pinRead(a, 5000, 0));
+    try t.expectEqual(@as(u8, 27), try pinRead(a, 5000, 1));
+    try reg(a, 5000, 7, 0);
+    try t.expectEqual(@as(u8, 42), try pinRead(a, 5000, 0));
+    sigma_ymfm_reset(a);
+    for (0..2) |line| try t.expectEqual(@as(u8, 255), try pinRead(a, 0, @intCast(line)));
+}
+
+test "PARTS32 full load mixing invariant and exact tiny and irregular resumptions" {
+    // The same 300-frame workload as the existing S16LE regression.
+    for (0..3) |mode| {
+        const a = sigma_ymfm_create(2203, 4000000, 48000, 1).?;
+        defer sigma_ymfm_destroy(a);
+        const b = sigma_ymfm_create(2203, 4000000, 48000, 2).?;
+        defer sigma_ymfm_destroy(b);
+        var wire = wireEvents();
+        // Suppress either FM key-ons or SSG amplitudes for isolated components.
+        for (writes, 0..) |w, i| {
+            if ((mode == 0 and w[1] >= 8 and w[1] <= 10) or (mode == 1 and w[1] == 40))
+                std.mem.writeInt(u64, wire[i * 64 + 56 ..][0..8], 0, .little);
+        }
+        const count = 234288;
+        const mono = try t.allocator.alloc(u8, count * 2);
+        defer t.allocator.free(mono);
+        const parts = try t.allocator.alloc(u8, count * 16);
+        defer t.allocator.free(parts);
+        const split = try t.allocator.alloc(u8, parts.len);
+        defer t.allocator.free(split);
+        var ne: usize = 0;
+        var nf: usize = 0;
+        var reached: u64 = 0;
+        try t.expectEqual(@as(c_int, 0), k.sigma_ymfm_run(a, &wire, writes.len * 2, 19524000, mono.ptr, count, &ne, &nf, &reached));
+        try t.expectEqual(@as(usize, count), nf);
+        try t.expectEqual(@as(c_int, 0), k.sigma_ymfm_run(b, &wire, writes.len * 2, 19524000, parts.ptr, count, &ne, &nf, &reached));
+        try t.expectEqual(@as(usize, count), nf);
+        for (0..count) |i| {
+            var sum: i64 = 0;
+            for (0..4) |j| {
+                const v = std.mem.readInt(i32, parts[i * 16 + j * 4 ..][0..4], .little);
+                if ((mode == 0 and j != 0) or (mode == 1 and j == 0)) try t.expectEqual(@as(i32, 0), v);
+                sum += v;
+            }
+            const mixed = @max(-32768, @min(32767, @divTrunc(sum, 4)));
+            try t.expectEqual(mixed, @as(i64, std.mem.readInt(i16, mono[i * 2 ..][0..2], .little)));
+        }
+        for (0..2) |style| {
+            sigma_ymfm_reset(b);
+            var ei: usize = 0;
+            var offset: usize = 0;
+            var iteration: usize = 0;
+            reached = 0;
+            while (offset < count or ei < writes.len * 2 or reached != 19524000) : (iteration += 1) {
+                const cap: usize = if (style == 0) ([_]usize{ 0, 1, 3 })[iteration % 3] else (iteration * 73 + 17) % 997;
+                var buf: [996 * 16]u8 = undefined;
+                try t.expectEqual(@as(c_int, 0), k.sigma_ymfm_run(b, wire[ei * 32 ..].ptr, writes.len * 2 - ei, 19524000, &buf, cap, &ne, &nf, &reached));
+                @memcpy(split[offset * 16 ..][0 .. nf * 16], buf[0 .. nf * 16]);
+                ei += ne;
+                offset += nf;
+                try t.expect(iteration < 1000000);
+            }
+            try t.expectEqualSlices(u8, parts, split);
+            try sameState(a, b);
+        }
+    }
+}
+
+test "FM7 exact one second frame count both formats irregular RUNs" {
+    for ([_]u32{ 1, 2 }) |format| {
+        const a = sigma_ymfm_create(2203, 1228800, 48000, format).?;
+        defer sigma_ymfm_destroy(a);
+        const size: usize = if (format == 2) 16 else 2;
+        const out = try t.allocator.alloc(u8, 48000 * size);
+        defer t.allocator.free(out);
+        const split = try t.allocator.alloc(u8, out.len);
+        defer t.allocator.free(split);
+        var ne: usize = 0;
+        var nf: usize = 0;
+        var reached: u64 = 0;
+        _ = k.sigma_ymfm_run(a, &.{}, 0, 1228800, out.ptr, 48000, &ne, &nf, &reached);
+        try t.expectEqual(@as(usize, 48000), nf);
+        try t.expectEqual(@as(u64, 1228800), reached);
+        sigma_ymfm_reset(a);
+        var total: usize = 0;
+        var i: usize = 0;
+        while (total < 48000 or reached != 1228800) : (i += 1) {
+            const end = @min(@as(u64, 1228800), k.sigma_ymfm_time(a) + 31 + (i * 97) % 3001);
+            const cap = @min(48000 - total, 1 + (i * 43) % 127);
+            _ = k.sigma_ymfm_run(a, &.{}, 0, end, split[total * size ..].ptr, cap, &ne, &nf, &reached);
+            total += nf;
+            try t.expect(i < 100000);
+        }
+        try t.expectEqual(@as(usize, 48000), total);
+        try t.expectEqualSlices(u8, out, split);
+    }
+}
 fn call(m: *@import("../forth.zig").State, b: @import("../core/defs.zig").Builtin, args: []const @import("../forth.zig").Cell) !void {
     m.data_depth = 0;
     for (args) |v| try m.push(v);
@@ -845,6 +993,93 @@ fn call(m: *@import("../forth.zig").State, b: @import("../core/defs.zig").Builti
 fn create(m: *@import("../forth.zig").State) !void {
     try call(m, .snd_chip_create, &.{ 2203, 4000000, 48000, 1, 1 });
 }
+test "INPUT and PARTS32 FIFO failures preserve pins time state and PCM" {
+    for ([_]u32{ 1, 2 }) |format| {
+        const a = sigma_ymfm_create(2203, 4000000, 48000, format).?;
+        defer sigma_ymfm_destroy(a);
+        const b = sigma_ymfm_create(2203, 4000000, 48000, format).?;
+        defer sigma_ymfm_destroy(b);
+        for ([_]*anyopaque{ a, b }) |p| {
+            try reg(p, 0, 7, 0);
+            try t.expectEqual(@as(c_int, 0), k.sigma_ymfm_input(p, 0, 0, 42));
+            _ = try bus(p, 341334, 0, 14, false);
+        }
+        try t.expectEqual(@as(c_int, 2), k.sigma_ymfm_input(a, 341417, 0, 99));
+        var v: u8 = 0;
+        try t.expectEqual(@as(c_int, 2), k.sigma_ymfm_bus(a, 341417, 1, 77, 0, &v));
+        try sameState(a, b);
+        try t.expectEqual(@as(u8, 42), try pinRead(a, 341334, 0));
+        _ = try pinRead(b, 341334, 0);
+        for ([_][3]u64{ .{ 341334, 2, 0 }, .{ 341334, 0, 256 }, .{ 341333, 0, 0 } }) |args| {
+            try t.expectEqual(@as(c_int, 1), k.sigma_ymfm_input(a, args[0], @intCast(args[1]), @intCast(args[2])));
+            try sameState(a, b);
+        }
+        var oa: [4096 * 16]u8 = undefined;
+        var ob: [4096 * 16]u8 = undefined;
+        var ne: usize = 0;
+        var nf: usize = 0;
+        var reached: u64 = 0;
+        _ = k.sigma_ymfm_run(a, &.{}, 0, 341334, &oa, 4096, &ne, &nf, &reached);
+        try t.expectEqual(@as(usize, 4096), nf);
+        _ = k.sigma_ymfm_run(b, &.{}, 0, 341334, &ob, 4096, &ne, &nf, &reached);
+        const size: usize = if (format == 2) 16 else 2;
+        try t.expectEqualSlices(u8, oa[0 .. 4096 * size], ob[0 .. 4096 * size]);
+    }
+}
+
+test "VM INPUT errors and PARTS32 range validation handle precedence" {
+    var output = support.Output{};
+    const m = try support.createMachine(&output);
+    defer support.destroyMachine(m);
+    try m.interpretLine("CREATE AREA 128 ALLOT AREA");
+    const base = try m.pop();
+    const address = try m.memoryAddress(base, 128);
+    @memset(m.memory[address..][0..128], 0);
+    try call(m, .snd_chip_create, &.{ 2203, 4000000, 48000, 1, 2 });
+    try support.expectStack(m, &.{ 1, 0 });
+    const chip = m.ymfm_handles[0].?;
+    try call(m, .snd_chip_input, &.{ 12, 0, 10, 1 });
+    try support.expectStack(m, &.{0});
+    for ([_][4]i64{ .{ 1, 2, 10, 1 }, .{ 256, 0, 10, 1 }, .{ 1, 0, 9, 1 }, .{ 1, 0, -1, 1 } }) |args| {
+        try t.expectError(error.InvalidNumber, call(m, .snd_chip_input, &args));
+        try t.expectEqual(@as(u64, 10), k.sigma_ymfm_time(chip));
+    }
+    try call(m, .snd_chip_input, &.{ 12, 0, 10, 17 });
+    try support.expectStack(m, &.{-521});
+    try call(m, .snd_chip_run, &.{ -1, 1, 10, -1, 1, 17 });
+    try support.expectStack(m, &.{ 0, 0, 0, -521 });
+    // PCM starts 8 bytes before the event: 2 bytes would fit, 16 overlap.
+    record(m.memory[address + 32 ..][0..32], 10, 1, 0, 22);
+    try t.expectError(error.InvalidNumber, call(m, .snd_chip_run, &.{ base + 32, 1, 10, base + 24, 1, 1 }));
+    // Last eight VM bytes cannot hold one PARTS32 frame.
+    try t.expectError(error.InvalidAddress, call(m, .snd_chip_run, &.{ base, 0, 10, @intCast(m.memory.len - 8), 1, 1 }));
+    try t.expectError(error.InvalidAddress, call(m, .snd_chip_run, &.{ base, 0, 10, -1, 1, 1 }));
+    record(m.memory[address + 32 ..][0..32], 10, 2, 0, 22);
+    const before = m.memory[address..][0..128].*;
+    try t.expectError(error.InvalidNumber, call(m, .snd_chip_run, &.{ base + 32, 1, 10, base + 64, 1, 1 }));
+    try t.expectEqualSlices(u8, &before, m.memory[address..][0..128]);
+    try t.expectEqual(@as(u64, 10), k.sigma_ymfm_time(chip));
+    record(m.memory[address..][0..32], 10, 1, 0, 99);
+    try t.expectError(error.InvalidNumber, call(m, .snd_chip_run, &.{ base, 2, 10, base + 64, 1, 1 }));
+    try t.expectEqual(@as(u8, 12), try pinRead(chip, 10, 0));
+    try call(m, .snd_chip_input, &.{ 12, 0, 341334, 1 });
+    try support.expectStack(m, &.{0});
+    var status: u8 = 0;
+    var irq: u8 = 0;
+    k.sigma_ymfm_state(chip, &status, &irq);
+    const deadline = k.sigma_ymfm_deadline(chip);
+    try call(m, .snd_chip_input, &.{ 99, 0, 341417, 1 });
+    try support.expectStack(m, &.{-528});
+    try t.expectEqual(@as(u64, 341334), k.sigma_ymfm_time(chip));
+    var after_status: u8 = 0;
+    var after_irq: u8 = 0;
+    k.sigma_ymfm_state(chip, &after_status, &after_irq);
+    try t.expectEqual(status, after_status);
+    try t.expectEqual(irq, after_irq);
+    try t.expectEqual(deadline, k.sigma_ymfm_deadline(chip));
+    try t.expectEqual(@as(u8, 12), try pinRead(chip, 341334, 0));
+}
+
 test "VM chip slots invalid handles lifetime and image restore" {
     var output = support.Output{};
     const m = try support.createMachine(&output);
@@ -901,9 +1136,9 @@ test "VM rejected batches preserve output time and state" {
     var before_irq: u8 = 0;
     k.sigma_ymfm_state(h, &before_status, &before_irq);
     const before_deadline = k.sigma_ymfm_deadline(h);
-    const invalid = [_][4]u64{ .{ 0, 1, 0, 0 }, .{ 100, 0, 0, 0 }, .{ 0, 0, 2, 0 }, .{ 0, 0, 0, 256 } };
-    for (invalid) |record| {
-        for (record, 0..) |v, j| std.mem.writeInt(u64, m.memory[ea + j * 8 ..][0..8], v, .little);
+    const invalid = [_][4]u64{ .{ 0, 2, 0, 0 }, .{ 100, 0, 0, 0 }, .{ 0, 0, 2, 0 }, .{ 0, 0, 0, 256 } };
+    for (invalid) |bad| {
+        for (bad, 0..) |v, j| std.mem.writeInt(u64, m.memory[ea + j * 8 ..][0..8], v, .little);
         try t.expectError(error.InvalidNumber, call(m, .snd_chip_run, &.{ ev, 1, 10, pcm, 32, 1 }));
         try t.expectEqual(@as(u64, 0), k.sigma_ymfm_time(h));
         var status: u8 = 0;
@@ -932,8 +1167,9 @@ test "worker policy refuses chip operations like PCM before dispatch" {
     var output = support.Output{};
     const m = try support.createMachine(&output);
     defer support.destroyMachine(m);
-    const operations = [_]defs.Builtin{ .snd_chip_create, .snd_chip_reset, .snd_chip_destroy, .snd_chip_write, .snd_chip_read, .snd_chip_run, .snd_chip_time, .snd_chip_state, .snd_chip_deadline };
+    const operations = [_]defs.Builtin{ .snd_chip_create, .snd_chip_reset, .snd_chip_destroy, .snd_chip_write, .snd_chip_read, .snd_chip_run, .snd_chip_time, .snd_chip_state, .snd_chip_deadline, .snd_chip_input };
     for (operations) |b| try t.expectError(error.InvalidExecutionToken, policy.checkBuiltin(m, b));
     try policy.checkBuiltin(m, .snd_chip_ym2203);
     try policy.checkBuiltin(m, .snd_chip_s16le);
+    try policy.checkBuiltin(m, .snd_chip_parts32);
 }

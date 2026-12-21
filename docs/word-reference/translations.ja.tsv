@@ -1827,12 +1827,14 @@ STDOUT-BINARY	たまっている標準出力をすべて書き出してから、
 DIAGNOSTICS-TO-STDERR	真なら、処理系の診断（エラーメッセージ、バックトレース、警告）を標準エラー出力へ出します。プログラム自身の出力先は変わりません。この間の診断は、文字列への取り込みと出力のリダイレクトを通りません。--debug-logへの記録は続けます。偽なら既定の出力先に戻します。イメージには保存しません。
 SND-CHIP-YM2203	YM2203を表すモデル定数です。 -Dymfm=trueのビルドだけで使えます。
 SND-CHIP-S16LE	符号付き16ビットのリトルエンディアンPCM形式です。 -Dymfm=trueのビルドだけで使えます。
-SND-CHIP-CREATE	音源を作ります。最大16個、channelsは1、clockとrateは1〜100000000です。空きがなければ0 -528、確保失敗は0 -265です。 -Dymfm=trueのビルドだけで使えます。
+SND-CHIP-CREATE	音源を作ります。最大16個、channelsは1、formatは1（S16LE）または2（PARTS32）、clockとrateは1〜100000000です。空きがなければ0 -528、確保失敗は0 -265です。 -Dymfm=trueのビルドだけで使えます。
 SND-CHIP-RESET	音源とFIFOを初期化し時刻を0に戻します。 -Dymfm=trueのビルドだけで使えます。
 SND-CHIP-DESTROY	音源を破棄します。 -Dymfm=trueのビルドだけで使えます。
 SND-CHIP-WRITE	絶対tickまで進め、ポート0（アドレス）か1（データ）へ0〜255を書き込みます。FIFO不足なら変更せず-528を返します。 -Dymfm=trueのビルドだけで使えます。
 SND-CHIP-READ	絶対tickまで進め、ポート0のステータスか1のデータを読みます。PCMはFIFOに保持し、不足なら変更せず0 -528を返します。 -Dymfm=trueのビルドだけで使えます。
-SND-CHIP-RUN	LE64のtick、opcode=0、port、valueからなる32バイトの列を処理します。FIFOから先にPCMを取り出し、処理件数、フレーム数、到達tick、iorを返します。容量不足なら残りを再開します。引数と範囲の重複は-24、不正番地は-9を変更前にTHROWします。 -Dymfm=trueのビルドだけで使えます。
+SND-CHIP-RUN	LE64のtick、opcode（0はバス書込み、1は外部入力）、port、valueからなる32バイトの列を処理します。FIFOから先にPCMを取り出し、処理件数、フレーム数、到達tick、iorを返します。容量不足なら残りを再開します。引数と範囲の重複は-24、不正番地は-9を変更前にTHROWします。 -Dymfm=trueのビルドだけで使えます。
 SND-CHIP-TIME	現在の絶対入力tickとiorを返します。時刻を進めません。 -Dymfm=trueのビルドだけで使えます。
 SND-CHIP-STATE	ステータス（Timer A/Bはビット0/1、BUSYはビット7）、IRQ（0/-1）、iorを返します。 -Dymfm=trueのビルドだけで使えます。
 SND-CHIP-DEADLINE	最も早いタイマー満了tickと-1、iorを返します。タイマーがなければ0 0 0です。 -Dymfm=trueのビルドだけで使えます。
+SND-CHIP-INPUT	絶対tickまで進め、SSG入力ピンの値0〜255を設定します。lineは0がA、1がB。初期値は255、FIFO不足は変更せず-528です。
+SND-CHIP-PARTS32	形式2。1フレーム16バイトで、FM、SSG A・B・CをLE符号付き32ビットでそのまま返します。

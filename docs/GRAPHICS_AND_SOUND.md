@@ -891,7 +891,7 @@ Words: [ADSR](WORD_REFERENCE.md#w-415544494f3a41445352), [`AUDIO?`](WORD_REFEREN
 
 ## Sound chips
 
-Build with `-Dymfm=true -Daudio=true` to use the eleven `SND-CHIP-*` words in AUDIO for ROM-free YM2203 synthesis. They use absolute input-clock ticks and generate mono S16LE PCM independently of the audio device. The following batch fits its output buffer; larger batches resume with the remaining events and drain the FIFO through RUN. WRITE/READ retain PCM in a 4096-frame FIFO and return -528 without effects if it would overflow.
+Build with `-Dymfm=true -Daudio=true` to use the thirteen `SND-CHIP-*` words in AUDIO for ROM-free YM2203 synthesis. They use absolute input-clock ticks and generate mono S16LE PCM independently of the audio device. The following batch fits its output buffer; larger batches resume with the remaining events and drain the FIFO through RUN. WRITE/READ/INPUT retain PCM in a 4096-frame FIFO and return -528 without effects if it would overflow.
 
 Chips survive THROW, ABORT and QUIT, until DESTROY or State teardown. SAVE and SAVESYS omit chips. After loading an image, recreate chips and replace stored handle variables before use.
 
@@ -907,3 +907,7 @@ YM SND-CHIP-DESTROY THROW
 1 1000 STREAM SND-PCM-STOP THROW DROP
 STREAM SND-PCM-CLOSE THROW
 ```
+
+SSG external input uses `SND-CHIP-INPUT`: line 0 is port A, line 1 port B; both pins reset to 255. Only input-mode register 14/15 reads use the pins; output-mode reads use the latch. INPUT, WRITE and READ at one tick take effect in call order after timers, native sample and PCM. Inputs have no effect on sound. RUN opcode 1 sets input pins (port is line); opcode 0 writes the bus.
+
+`SND-CHIP-PARTS32` (2) selects 16-byte frames: four little-endian signed 32-bit values, FM, SSG A, B, C, at raw ymfm scale with no gain or clipping. Frame timing and counts match S16LE (1); capacities and the FIFO count frames in either format. RESET keeps the format. Mixing and DC removal are left to the program.

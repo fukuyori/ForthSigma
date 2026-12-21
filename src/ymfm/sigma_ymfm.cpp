@@ -3,18 +3,20 @@
 #include <new>
 #include <algorithm>
 #include <limits>
+#include <cstring>
 // MIN fidelity: native sample each 24 input ticks. Zero-order hold to the
 // rational PCM clock. FM and each SSG output have gain 1/4, then int16 clip.
 // All phases survive batch boundaries. No host clock is consulted.
 struct sigma_ymfm : ymfm::ymfm_interface {
-    uint32_t clock, rate;
+    uint32_t clock, rate, format;
+    uint8_t pins[2]={255,255};
     uint64_t now=0, native=24, busy=0, pcm_due=0; __uint128_t pcm_index=1;
-    uint8_t fifo[8192]; size_t head=0, queued=0;
+    uint8_t fifo[4096*16]; size_t head=0, queued=0;
     uint64_t timers[2]={UINT64_MAX,UINT64_MAX};
     bool irq=false;
-    int32_t held=0;
+    int32_t held=0, parts[4]={0,0,0,0};
     ymfm::ym2203 chip;
-    sigma_ymfm(uint32_t c,uint32_t r):clock(c),rate(r),chip(*this) {
+    sigma_ymfm(uint32_t c,uint32_t r,uint32_t f):clock(c),rate(r),format(f),chip(*this) {
         chip.set_fidelity(ymfm::OPN_FIDELITY_MIN); chip.reset(); pcm_due=pcm_calc();
     }
     void ymfm_set_timer(uint32_t n,int32_t d) override {
@@ -23,11 +25,23 @@ struct sigma_ymfm : ymfm::ymfm_interface {
     void ymfm_set_busy_end(uint32_t c) override { busy=now+c; }
     bool ymfm_is_busy() override { return now<busy; }
     void ymfm_update_irq(bool v) override { irq=v; }
+    uint8_t ymfm_external_read(ymfm::access_class type,uint32_t address) override {
+        return type==ymfm::ACCESS_IO && address<2 ? pins[address] : 0;
+    }
+    size_t frame_bytes() const { return format==2 ? 16 : 2; }
+    void encode(uint8_t *out) const {
+        if(format==2) {
+            for(unsigned n=0;n<4;n++) for(unsigned b=0;b<4;b++)
+                out[n*4+b]=uint8_t(uint32_t(parts[n])>>(b*8));
+        } else {
+            out[0]=uint8_t(held); out[1]=uint8_t(uint16_t(held)>>8);
+        }
+    }
     // The tick of the next PCM frame, kept so the 128-bit division runs once a frame.
     uint64_t pcm_calc() const { return uint64_t((__uint128_t(pcm_index)*clock+rate-1)/rate); }
     uint64_t pcm_time() const { return pcm_due; }
     void advance(uint64_t end, uint8_t *out=nullptr, size_t cap=0, size_t *used=nullptr);
-    void frame() { size_t i=(head+queued)%4096; fifo[i*2]=uint8_t(held); fifo[i*2+1]=uint8_t(uint16_t(held)>>8); ++queued; }
+    void frame() { size_t i=(head+queued)%4096; encode(fifo+i*frame_bytes()); ++queued; }
 };
 static uint64_t le(const uint8_t *p) {
     uint64_t v=0; for(unsigned i=0;i<8;i++) v|=uint64_t(p[i])<<(i*8); return v;
@@ -43,25 +57,27 @@ void sigma_ymfm::advance(uint64_t end, uint8_t *out, size_t cap, size_t *used) {
         }
         if(native==t) {
             ymfm::ym2203::output_data v; chip.generate(&v);
+            for(unsigned n=0;n<4;n++) parts[n]=v.data[n];
             held=(v.data[0]+v.data[1]+v.data[2]+v.data[3])/4;
             held=std::max(-32768,std::min(32767,held)); native+=24;
         }
         while(pcm_time()==t) {
-            if(used && *used<cap) { out[*used*2]=uint8_t(held); out[*used*2+1]=uint8_t(uint16_t(held)>>8); ++*used; }
+            if(used && *used<cap) { encode(out+*used*frame_bytes()); ++*used; }
             else frame();
             ++pcm_index; pcm_due=pcm_calc();
         }
     }
     now=end;
 }
-extern "C" sigma_ymfm *sigma_ymfm_create(uint32_t m,uint32_t c,uint32_t r) {
-    if(m!=2203 || !c || !r || c>100000000 || r>100000000) return nullptr;
-    return new(std::nothrow) sigma_ymfm(c,r);
+extern "C" sigma_ymfm *sigma_ymfm_create(uint32_t m,uint32_t c,uint32_t r,uint32_t f) {
+    if((f!=1 && f!=2) || m!=2203 || !c || !r || c>100000000 || r>100000000) return nullptr;
+    return new(std::nothrow) sigma_ymfm(c,r,f);
 }
 extern "C" void sigma_ymfm_destroy(sigma_ymfm *p) { delete p; }
 extern "C" void sigma_ymfm_reset(sigma_ymfm *p) {
-    uint32_t c=p->clock,r=p->rate; p->~sigma_ymfm(); new(p) sigma_ymfm(c,r);
+    uint32_t c=p->clock,r=p->rate,f=p->format; p->~sigma_ymfm(); new(p) sigma_ymfm(c,r,f);
 }
+extern "C" uint32_t sigma_ymfm_frame_bytes(sigma_ymfm *p) { return uint32_t(p->frame_bytes()); }
 extern "C" uint64_t sigma_ymfm_time(sigma_ymfm *p) { return p->now; }
 extern "C" uint64_t sigma_ymfm_deadline(sigma_ymfm *p) { return std::min(p->timers[0],p->timers[1]); }
 extern "C" void sigma_ymfm_state(sigma_ymfm *p,uint8_t *s,uint8_t *irq) {
@@ -76,18 +92,25 @@ extern "C" int sigma_ymfm_bus(sigma_ymfm *p,uint64_t t,uint32_t port,uint32_t va
     if(read) *result=p->chip.read(port); else p->chip.write(port,uint8_t(value));
     return 0;
 }
+extern "C" int sigma_ymfm_input(sigma_ymfm *p,uint64_t t,uint32_t line,uint32_t value) {
+    if(t<p->now || t>INT64_MAX || line>1 || value>255) return 1;
+    __uint128_t total=__uint128_t(t)*p->rate/p->clock;
+    if(total-(p->pcm_index-1)>4096-p->queued) return 2;
+    p->advance(t); p->pins[line]=uint8_t(value);
+    return 0;
+}
 extern "C" int sigma_ymfm_run(sigma_ymfm *p,const uint8_t *w,size_t n,uint64_t end,uint8_t *out,size_t cap,size_t *events,size_t *frames,uint64_t *reached) {
     *events=0; *frames=0; *reached=p->now;
     if(end<p->now || end>INT64_MAX || n>SIZE_MAX/32) return 1;
     uint64_t prev=p->now;
     for(size_t i=0;i<n;i++) {
         const uint8_t *e=w+i*32; uint64_t t=le(e);
-        if(t<prev || t>end || le(e+8)!=0 || le(e+16)>1 || le(e+24)>255) return 1;
+        if(t<prev || t>end || le(e+8)>1 || le(e+16)>1 || le(e+24)>255) return 1;
         prev=t;
     }
     auto drain=[&]() {
         while(p->queued && *frames<cap) {
-            out[*frames*2]=p->fifo[p->head*2]; out[*frames*2+1]=p->fifo[p->head*2+1];
+            std::memcpy(out+*frames*p->frame_bytes(),p->fifo+p->head*p->frame_bytes(),p->frame_bytes());
             ++*frames; p->head=(p->head+1)%4096; --p->queued;
         }
     };
@@ -102,7 +125,9 @@ extern "C" int sigma_ymfm_run(sigma_ymfm *p,const uint8_t *w,size_t n,uint64_t e
         p->advance(t,out,cap,frames); drain();
         while(*events<n && le(w+*events*32)==t) {
             const uint8_t *e=w+*events*32;
-            p->chip.write(uint32_t(le(e+16)),uint8_t(le(e+24))); ++*events;
+            if(le(e+8)==1) p->pins[le(e+16)]=uint8_t(le(e+24));
+            else p->chip.write(uint32_t(le(e+16)),uint8_t(le(e+24)));
+            ++*events;
         }
     }
     *reached=p->now; return 0;
