@@ -2,9 +2,12 @@
 
 ## [Unreleased]
 
-### Changed
+## [0.15.7] - 2026-12-21
 
-- AUDIO: replace the optional YM2203 prototype words with `SND-CHIP-*`, with timed bus operations, lossless PCM buffering and resumable batches. SSG external input and raw FM/SSG PARTS32 component frames are supported. Chips survive interpreter errors; applications recreate them after image loading. YM2608 adds stereo or raw component output, user-supplied rhythm ROM and persistent 256 KiB ADPCM-B memory.
+### Added
+
+- AUDIO, optional sound chip words (Issue #12): a build made with `-Dymfm=true` has fifteen `SND-CHIP-*` words that compute a YM2203 or a YM2608 with the ymfm library (BSD-3-Clause, linked statically; the executable stays a single file). The option is off by default, and a build without it is unchanged. Time is the absolute tick of the chip's input clock. `SND-CHIP-WRITE`, `SND-CHIP-READ` and `SND-CHIP-INPUT` act at a tick, `SND-CHIP-RUN` applies a batch of timed operations and returns PCM, and a run split into parts gives the same PCM and state as one run. `SND-CHIP-STATE`, `SND-CHIP-TIME` and `SND-CHIP-DEADLINE` read the status, the IRQ line, the time and the next timer expiry. `SND-CHIP-PARTS32` gives the FM and SSG parts before mixing. `SND-CHIP-ROM` loads the YM2608 rhythm ROM, which is not included; the rhythm section is silent until one is loaded. Chips live until `SND-CHIP-DESTROY` or exit, and are not saved in images. See "Sound chips" in `docs/GRAPHICS_AND_SOUND.md`.
+- Examples: `examples/ym2203.fs` and `examples/ym2608.fs` play the two chips through a PCM stream.
 
 ## [0.15.6] - 2026-12-21
 
@@ -411,6 +414,7 @@ This release also holds the changes of 0.13.1, which was not released by itself.
 - Added an optional SDL3 host backend. Builds can still run when SDL3 is unavailable; gamepad polling then reports that the backend is unavailable.
 
 [0.13.1]: https://github.com/fukuyori/ForthSigma/commit/5623f47
+[0.15.7]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.15.7
 [0.15.6]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.15.6
 [0.15.5]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.15.5
 [0.15.4]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.15.4
