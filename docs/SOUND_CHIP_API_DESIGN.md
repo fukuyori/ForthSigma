@@ -117,3 +117,14 @@ Out of scope: CPU and complete PC-8001mkIISR emulator, machine interrupt control
 - Functional mismatch acceptance and required performance margin after measurements, before adoption.
 
 Unverified: pinned provenance of the local ymfm copy, exact internal timer/CSM/prescaler edge alignment, component gain table, cross-process handle strategy and three-OS static libc++ configuration. These are review/prototype prerequisites, not established behaviour. External links in the issue were not fetched; no repository-external data was needed for this proposal.
+
+## 11. Prototype findings (2026-12-21, tque 3420 and 3421)
+
+These results come from the prototype in the repository (`-Dymfm`, the words `SND-YMFM-*`). They replace the matching "not verified" notes above. Windows only; Linux and macOS are not tested.
+
+- Source: the files in `src/ymfm/` were fetched from upstream revision 7c14828549bcfc0fde5347aa32518eb25386d68b and are unmodified.
+- Language level: with `-std=c++14` the debug build does not link (`fm_operator<...>::EG_MAX` is undefined). The prototype compiles ymfm with `-std=c++17`, `-fno-exceptions` and `-fno-rtti`, and links Zig's libc++ statically.
+- Time: YM2203 at 4 MHz, 48 kHz mono, 300 frames (234288 samples, 700 register writes), release build, AMD Ryzen 7 7700, seven runs each. One call for everything: median 70.6 ms. One call per frame (300 calls): median 51.3 ms. The PCM byte sum is the same in all runs and in both forms.
+- Size: the executable grows from 2,634,240 to 2,800,640 bytes.
+- Differences from this proposal: the prototype uses `OPN_FIDELITY_MIN` (clock/24), not the maximum recommended in section 4; its gain is 1/4 for FM and for each SSG output; its build option is `-Dymfm`, not `-Dsound-chips`; its status word advances time and discards the PCM in between. None of these is decided.
+- Not measured: the higher fidelity settings, a comparison of PCM and state with the Forth YM2203 core, and the total with CPU and drawing.
