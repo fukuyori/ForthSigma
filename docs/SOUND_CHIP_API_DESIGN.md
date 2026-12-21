@@ -80,7 +80,7 @@ Recommend operation-scoped unwinding: a caught THROW keeps previously created va
 
 ## 6. Saved-image decision
 
-Decision (decided by the user on 2026-12-21, see [DECISIONS.md](DECISIONS.md)): SAVE, SAVESYS and LOAD work while chips are alive. Chips are not saved. After an image is loaded there are no chips, and the program creates them again with `SND-CHIP-CREATE` when it starts. A handle number from before the save stays in its variable, so the program replaces it with the new one. "Refuse with -528" below is the original proposal and was not adopted.
+Decision (decided by the user on 2026-12-21, see [DECISIONS.md](DECISIONS.md)): SAVE, SAVESYS and LOAD work while chips are alive. Chips are not saved. After a restore that replaces the dictionary and memory, and when an application made by SAVESYS starts, there are no chips, and the program creates them again with `SND-CHIP-CREATE` when it starts. A load that adds words (LOAD-DICTIONARY) does not destroy running chips. A handle number from before the save stays in its variable, so the program replaces it with the new one. "Refuse with -528" below is the original proposal and was not adopted.
 
 Options: serialize backend internals, recreate silently, or require no live chips at image boundaries. Recommend the last initially: SAVE, LOAD/full restore and SAVESYS fail with -528 while any chip is live, before file/dictionary effects. Apply the same guard to append/import LOAD paths to avoid ambiguous handle ownership. This is stricter than existing PCM SAVE behaviour and must be reviewed.
 
