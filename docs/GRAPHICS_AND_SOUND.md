@@ -891,7 +891,11 @@ Words: [ADSR](WORD_REFERENCE.md#w-415544494f3a41445352), [`AUDIO?`](WORD_REFEREN
 
 ## Sound chips
 
-Build with `-Dymfm=true -Daudio=true` to use the thirteen `SND-CHIP-*` words in AUDIO for ROM-free YM2203 synthesis. They use absolute input-clock ticks and generate mono S16LE PCM independently of the audio device. The following batch fits its output buffer; larger batches resume with the remaining events and drain the FIFO through RUN. WRITE/READ/INPUT retain PCM in a 4096-frame FIFO and return -528 without effects if it would overflow.
+Build with `-Dymfm=true -Daudio=true` to use the fifteen `SND-CHIP-*` words in AUDIO for YM2203 and YM2608 synthesis. They use absolute input-clock ticks and generate PCM (YM2203: mono S16LE) independently of the audio device. The following batch fits its output buffer; larger batches resume with the remaining events and drain the FIFO through RUN. WRITE/READ/INPUT retain PCM in a 4096-frame FIFO and return -528 without effects if it would overflow.
+
+YM2608 uses ports 0/1 as above and 2/3 for upper address/data; READ port 2 returns extended status and updates IRQ. Enable six FM channels with register 0x29 bit 7. MIN fidelity produces a native sample every 48 input ticks. Choose channels=2 with S16LE (4 bytes: left/right LE i16), or channels=1 with PARTS32 (12 bytes: raw FM left, FM right, SSG LE i32). The provisional stereo mix is clip16((FM side + SSG)/2), with integer division toward zero. Other combinations are invalid.
+
+Supply your own 8192-byte rhythm ROM: the program reads a file into VM memory and passes it to `SND-CHIP-ROM ( addr u chip -- ior )`. No ROM is shipped; until loaded it contains zeros. Rhythm played from the zero ROM is not silent: it decodes to a moving level, so load a ROM before the guest uses the rhythm section, or keep the rhythm keys off. Each chip also owns 256 KiB of initially zero ADPCM-B memory, written by the guest through registers. RESET keeps both memories, the model and format; it resets time and input pins. STATE reads port 0 status without side effects; DEADLINE covers timers only.
 
 Chips survive THROW, ABORT and QUIT, until DESTROY or State teardown. SAVE and SAVESYS omit chips. After loading an image, recreate chips and replace stored handle variables before use.
 
@@ -910,6 +914,6 @@ STREAM SND-PCM-CLOSE THROW
 
 SSG external input uses `SND-CHIP-INPUT`: line 0 is port A, line 1 port B; both pins reset to 255. Only input-mode register 14/15 reads use the pins; output-mode reads use the latch. INPUT, WRITE and READ at one tick take effect in call order after timers, native sample and PCM. Inputs have no effect on sound. RUN opcode 1 sets input pins (port is line); opcode 0 writes the bus.
 
-`SND-CHIP-PARTS32` (2) selects 16-byte frames: four little-endian signed 32-bit values, FM, SSG A, B, C, at raw ymfm scale with no gain or clipping. Frame timing and counts match S16LE (1); capacities and the FIFO count frames in either format. RESET keeps the format. Mixing and DC removal are left to the program. With all three FM channels and all three SSG channels at their loudest, the FM value ran from -32768 to 32767 (ymfm limits it to 16 bits) and each SSG value from 0 to 16382; an SSG value is never negative, so it carries a DC offset.
+For YM2203, `SND-CHIP-PARTS32` (2) selects 16-byte frames: four little-endian signed 32-bit values, FM, SSG A, B, C, at raw ymfm scale with no gain or clipping. Frame timing and counts match S16LE (1); capacities and the FIFO count frames in either format. RESET keeps the format. Mixing and DC removal are left to the program. With all three FM channels and all three SSG channels at their loudest, the FM value ran from -32768 to 32767 (ymfm limits it to 16 bits) and each SSG value from 0 to 16382; an SSG value is never negative, so it carries a DC offset.
 
 `examples/ym2203.fs` plays an FM arpeggio, an SSG arpeggio and then both, computing the chip in steps of 1/50 second and passing each step to a PCM stream.

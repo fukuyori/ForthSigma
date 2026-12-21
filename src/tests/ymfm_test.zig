@@ -1173,3 +1173,296 @@ test "worker policy refuses chip operations like PCM before dispatch" {
     try policy.checkBuiltin(m, .snd_chip_s16le);
     try policy.checkBuiltin(m, .snd_chip_parts32);
 }
+
+// YM2608 fixtures are synthetic; no copyrighted rhythm ROM is required.
+fn upper(p: *anyopaque, address: u32, value: u32) !void {
+    _ = try bus(p, 0, 2, address, false);
+    _ = try bus(p, 0, 3, value, false);
+}
+fn opnaLoad(p: *anyopaque, pan: u32, six: bool) !void {
+    try reg(p, 0, 0x29, if (six) 0x80 else 0);
+    for ([_]u32{ 0, 4, 8, 12 }) |slot_offset| {
+        try upper(p, 0x30 + slot_offset, 1);
+        try upper(p, 0x40 + slot_offset, 0);
+        try upper(p, 0x50 + slot_offset, 31);
+        try upper(p, 0x80 + slot_offset, 15);
+    }
+    try upper(p, 0xb0, 7);
+    try upper(p, 0xb4, pan);
+    try upper(p, 0xa4, 34);
+    try upper(p, 0xa0, 105);
+    try reg(p, 0, 0x28, 0xf4);
+}
+fn opnaPcm(p: *anyopaque, out: []u8, size: usize, end: u64) !void {
+    var ne: usize = 0;
+    var nf: usize = 0;
+    var reached: u64 = 0;
+    try t.expectEqual(@as(c_int, 0), k.sigma_ymfm_run(p, &.{}, 0, end, out.ptr, out.len / size, &ne, &nf, &reached));
+    try t.expectEqual(out.len / size, nf);
+    try t.expectEqual(end, reached);
+}
+test "YM2608 upper bank pan six channel gate and stereo invariant" {
+    for ([_]u32{ 0x80, 0x40, 0xc0 }) |pan| {
+        for ([_]bool{ false, true }) |six| {
+            const a = sigma_ymfm_create(2608, 7987200, 48000, 1).?;
+            defer sigma_ymfm_destroy(a);
+            const b = sigma_ymfm_create(2608, 7987200, 48000, 2).?;
+            defer sigma_ymfm_destroy(b);
+            try opnaLoad(a, pan, six);
+            try opnaLoad(b, pan, six);
+            var stereo: [4800 * 4]u8 = undefined;
+            var parts: [4800 * 12]u8 = undefined;
+            try opnaPcm(a, &stereo, 4, 798720);
+            try opnaPcm(b, &parts, 12, 798720);
+            var active = [_]bool{ false, false };
+            for (0..4800) |frame_index| {
+                const ssg = std.mem.readInt(i32, parts[frame_index * 12 + 8 ..][0..4], .little);
+                for (0..2) |side| {
+                    const fm = std.mem.readInt(i32, parts[frame_index * 12 + side * 4 ..][0..4], .little);
+                    const mixed = @max(-32768, @min(32767, @divTrunc(@as(i64, fm) + ssg, 2)));
+                    const actual = std.mem.readInt(i16, stereo[frame_index * 4 + side * 2 ..][0..2], .little);
+                    try t.expectEqual(mixed, @as(i64, actual));
+                    active[side] = active[side] or actual != 0;
+                }
+            }
+            try t.expectEqual(six and pan & 0x80 != 0, active[0]);
+            try t.expectEqual(six and pan & 0x40 != 0, active[1]);
+        }
+    }
+}
+fn adpcmSetup(p: *anyopaque, load: bool) !void {
+    try upper(p, 0, 1);
+    try upper(p, 1, 0xc2);
+    try upper(p, 2, 0);
+    try upper(p, 3, 0);
+    try upper(p, 4, 0);
+    try upper(p, 5, 0);
+    try upper(p, 9, 255);
+    try upper(p, 10, 255);
+    try upper(p, 11, 255);
+    try upper(p, 12, 255);
+    try upper(p, 13, 255);
+    try upper(p, 0x10, 0);
+    if (load) {
+        try upper(p, 0, 0x60);
+        for (0..32) |sample_index| try upper(p, 8, @intCast((sample_index * 37 + 19) % 256));
+    }
+    try upper(p, 0, 0xa0);
+}
+test "YM2608 rhythm and ADPCM memories survive reset" {
+    const a = sigma_ymfm_create(2608, 7987200, 48000, 1).?;
+    defer sigma_ymfm_destroy(a);
+    const b = sigma_ymfm_create(2608, 7987200, 48000, 1).?;
+    defer sigma_ymfm_destroy(b);
+    var rom: [8192]u8 = undefined;
+    for (&rom, 0..) |*byte, byte_index| byte.* = @truncate(byte_index * 37 + 23);
+    var zero: [4800 * 4]u8 = undefined;
+    var loaded: [4800 * 4]u8 = undefined;
+    var again: [4800 * 4]u8 = undefined;
+    try reg(a, 0, 0x11, 63);
+    try reg(a, 0, 0x18, 0xdf);
+    try reg(a, 0, 0x10, 1);
+    try opnaPcm(a, &zero, 4, 798720);
+    sigma_ymfm_reset(a);
+    // Zero ROM output is intentionally tested for determinism, not assumed silent.
+    try reg(a, 0, 0x11, 63);
+    try reg(a, 0, 0x18, 0xdf);
+    try reg(a, 0, 0x10, 1);
+    try opnaPcm(a, &again, 4, 798720);
+    try t.expectEqualSlices(u8, &zero, &again);
+    sigma_ymfm_reset(a);
+    k.sigma_ymfm_rom(a, &rom);
+    for (0..2) |pass| {
+        if (pass != 0) sigma_ymfm_reset(a);
+        try reg(a, 0, 0x11, 63);
+        try reg(a, 0, 0x18, 0xdf);
+        try reg(a, 0, 0x10, 1);
+        try opnaPcm(a, if (pass == 0) &loaded else &again, 4, 798720);
+    }
+    try t.expect(!std.mem.eql(u8, &zero, &loaded));
+    try t.expectEqualSlices(u8, &loaded, &again);
+    sigma_ymfm_reset(a);
+    try adpcmSetup(a, true);
+    const extended = try bus(a, 0, 2, 0, true);
+    try t.expect(extended & 0x20 != 0);
+    try opnaPcm(a, &loaded, 4, 798720);
+    var audible = false;
+    for (loaded) |byte| audible = audible or byte != 0;
+    try t.expect(audible);
+    sigma_ymfm_reset(a);
+    try adpcmSetup(a, false);
+    try adpcmSetup(b, true);
+    try opnaPcm(a, &again, 4, 798720);
+    try opnaPcm(b, &zero, 4, 798720);
+    try t.expectEqualSlices(u8, &loaded, &again);
+    try t.expectEqualSlices(u8, &zero, &again);
+}
+test "YM2608 VM formats ROM validation ports and worker permissions" {
+    var output = support.Output{};
+    const m = try support.createMachine(&output);
+    defer support.destroyMachine(m);
+    for ([_][3]i64{ .{ 2608, 1, 1 }, .{ 2608, 2, 2 }, .{ 2203, 2, 1 } }) |args| {
+        try t.expectError(error.InvalidNumber, call(m, .snd_chip_create, &.{ args[0], 7987200, 48000, args[1], args[2] }));
+    }
+    try call(m, .snd_chip_create, &.{ 2608, 7987200, 48000, 2, 1 });
+    try t.expectEqual(@as(i64, 0), try m.pop());
+    const id = try m.pop();
+    try t.expectError(error.InvalidNumber, call(m, .snd_chip_rom, &.{ 0, 8191, id }));
+    try t.expectError(error.InvalidAddress, call(m, .snd_chip_rom, &.{ -1, 8192, id }));
+    try call(m, .snd_chip_rom, &.{ -1, 0, 999 });
+    try t.expectEqual(@as(i64, -521), try m.pop());
+    try call(m, .snd_chip_write, &.{ 0, 3, 0, id });
+    try t.expectEqual(@as(i64, 0), try m.pop());
+    try call(m, .snd_chip_read, &.{ 2, 0, id });
+    try t.expectEqual(@as(i64, 0), try m.pop());
+    try create(m);
+    _ = try m.pop();
+    const old = try m.pop();
+    try t.expectError(error.InvalidNumber, call(m, .snd_chip_rom, &.{ 0, 8192, old }));
+    for ([_]i64{ 2, 3 }) |port_number| {
+        try t.expectError(error.InvalidNumber, call(m, .snd_chip_write, &.{ 0, port_number, 99, old }));
+        try t.expectError(error.InvalidNumber, call(m, .snd_chip_read, &.{ port_number, 99, old }));
+    }
+    try call(m, .snd_chip_time, &.{old});
+    _ = try m.pop();
+    try t.expectEqual(@as(i64, 0), try m.pop());
+    const policy = @import("../core/task_policy.zig");
+    try policy.checkBuiltin(m, .snd_chip_ym2608);
+    try t.expectError(error.InvalidExecutionToken, policy.checkBuiltin(m, .snd_chip_rom));
+}
+
+test "YM2608 exact one second frame count both formats irregular RUNs" {
+    for ([_]u32{ 1, 2 }) |format| {
+        const a = sigma_ymfm_create(2608, 7987200, 48000, format).?;
+        defer sigma_ymfm_destroy(a);
+        const size: usize = if (format == 2) 12 else 4;
+        const out = try t.allocator.alloc(u8, 48000 * size);
+        defer t.allocator.free(out);
+        const split = try t.allocator.alloc(u8, out.len);
+        defer t.allocator.free(split);
+        var ne: usize = 0;
+        var nf: usize = 0;
+        var reached: u64 = 0;
+        _ = k.sigma_ymfm_run(a, &.{}, 0, 7987200, out.ptr, 48000, &ne, &nf, &reached);
+        try t.expectEqual(@as(usize, 48000), nf);
+        try t.expectEqual(@as(u64, 7987200), reached);
+        sigma_ymfm_reset(a);
+        var total: usize = 0;
+        var i: usize = 0;
+        while (total < 48000 or reached != 7987200) : (i += 1) {
+            const end = @min(@as(u64, 7987200), k.sigma_ymfm_time(a) + 31 + (i * 97) % 3001);
+            const cap = @min(48000 - total, 1 + (i * 43) % 127);
+            _ = k.sigma_ymfm_run(a, &.{}, 0, end, split[total * size ..].ptr, cap, &ne, &nf, &reached);
+            total += nf;
+            try t.expect(i < 100000);
+        }
+        try t.expectEqual(@as(usize, 48000), total);
+        try t.expectEqualSlices(u8, out, split);
+    }
+}
+fn combinedOpna(p: *anyopaque) !void {
+    try opnaLoad(p, 0xc0, true);
+    for (writes) |entry| {
+        if (entry[0] != 0) break;
+        try reg(p, 0, @intCast(entry[1]), @intCast(entry[2]));
+    }
+    var rom: [8192]u8 = undefined;
+    for (&rom, 0..) |*byte, byte_index| byte.* = @truncate(byte_index * 71 + 11);
+    k.sigma_ymfm_rom(p, &rom);
+    try reg(p, 0, 0x11, 63);
+    try reg(p, 0, 0x18, 0xdf);
+    try reg(p, 0, 0x10, 1);
+    try adpcmSetup(p, true);
+}
+test "YM2608 combined load split tiny capacity mixed bus and FIFO atomicity" {
+    for ([_]u32{ 1, 2 }) |format| {
+        const a = sigma_ymfm_create(2608, 7987200, 48000, format).?;
+        defer sigma_ymfm_destroy(a);
+        const b = sigma_ymfm_create(2608, 7987200, 48000, format).?;
+        defer sigma_ymfm_destroy(b);
+        const size: usize = if (format == 1) 4 else 12;
+        const whole = try t.allocator.alloc(u8, 4800 * size);
+        defer t.allocator.free(whole);
+        const split = try t.allocator.alloc(u8, whole.len);
+        defer t.allocator.free(split);
+        try combinedOpna(a);
+        try opnaPcm(a, whole, size, 798720);
+        for (0..3) |style| {
+            sigma_ymfm_reset(b);
+            try combinedOpna(b);
+            var offset: usize = 0;
+            var iteration: usize = 0;
+            var reached: u64 = 0;
+            while (offset < 4800 or reached != 798720) : (iteration += 1) {
+                const end = if (style == 0) 798720 else @min(@as(u64, 798720), k.sigma_ymfm_time(b) + 79 + iteration % 2347);
+                if (style == 2) {
+                    _ = try bus(b, k.sigma_ymfm_time(b), 0, 14, false);
+                    _ = try bus(b, k.sigma_ymfm_time(b), 1, 0, true);
+                    try t.expectEqual(@as(c_int, 0), k.sigma_ymfm_input(b, k.sigma_ymfm_time(b), 0, 255));
+                }
+                const cap = @min(4800 - offset, if (style == 0) ([_]usize{ 0, 1, 3 })[iteration % 3] else 127);
+                var ne: usize = 0;
+                var nf: usize = 0;
+                try t.expectEqual(@as(c_int, 0), k.sigma_ymfm_run(b, &.{}, 0, end, split[offset * size ..].ptr, cap, &ne, &nf, &reached));
+                offset += nf;
+                try t.expect(iteration < 100000);
+            }
+            try t.expectEqualSlices(u8, whole, split);
+            try sameState(a, b);
+        }
+        sigma_ymfm_reset(a);
+        sigma_ymfm_reset(b);
+        try combinedOpna(a);
+        try combinedOpna(b);
+        var value: u8 = 0;
+        try t.expectEqual(@as(c_int, 2), k.sigma_ymfm_bus(a, 798720, 2, 0, 1, &value));
+        try sameState(a, b);
+        try opnaPcm(a, whole, size, 798720);
+        try opnaPcm(b, split, size, 798720);
+        try t.expectEqualSlices(u8, whole, split);
+    }
+}
+test "YM2608 SSG is present equally on both stereo sides" {
+    const p = sigma_ymfm_create(2608, 7987200, 48000, 1).?;
+    defer sigma_ymfm_destroy(p);
+    try reg(p, 0, 0, 80);
+    try reg(p, 0, 7, 0x3e);
+    try reg(p, 0, 8, 15);
+    var pcm: [480 * 4]u8 = undefined;
+    try opnaPcm(p, &pcm, 4, 79872);
+    var nonzero = false;
+    for (0..480) |frame_index| {
+        const left = std.mem.readInt(i16, pcm[frame_index * 4 ..][0..2], .little);
+        const right = std.mem.readInt(i16, pcm[frame_index * 4 + 2 ..][0..2], .little);
+        try t.expectEqual(left, right);
+        nonzero = nonzero or left != 0;
+    }
+    try t.expect(nonzero);
+}
+
+test "YM2608 RUN validates model-specific ranges and event ports before effects" {
+    var output = support.Output{};
+    const m = try support.createMachine(&output);
+    defer support.destroyMachine(m);
+    try m.interpretLine("CREATE OPNA-AREA 128 ALLOT OPNA-AREA");
+    const base = try m.pop();
+    const area = try m.memoryAddress(base, 128);
+    for ([_]i64{ 1, 2 }) |format| {
+        try call(m, .snd_chip_create, &.{ 2608, 7987200, 48000, if (format == 1) 2 else 1, format });
+        _ = try m.pop();
+        const id = try m.pop();
+        const address: i64 = @intCast(m.memory.len - 3);
+        try t.expectError(error.InvalidAddress, call(m, .snd_chip_run, &.{ base, 0, 0, address, 1, id }));
+        try t.expectError(error.InvalidNumber, call(m, .snd_chip_run, &.{ base, 1, 0, base + 1, 1, id }));
+        var event: [32]u8 = undefined;
+        record(&event, 0, 0, 4, 0);
+        @memcpy(m.memory[area..][0..32], &event);
+        try t.expectError(error.InvalidNumber, call(m, .snd_chip_run, &.{ base, 1, 0, base + 64, 1, id }));
+        record(&event, 0, 1, 2, 0);
+        @memcpy(m.memory[area..][0..32], &event);
+        try t.expectError(error.InvalidNumber, call(m, .snd_chip_run, &.{ base, 1, 0, base + 64, 1, id }));
+        try call(m, .snd_chip_time, &.{id});
+        _ = try m.pop();
+        try t.expectEqual(@as(i64, 0), try m.pop());
+    }
+}

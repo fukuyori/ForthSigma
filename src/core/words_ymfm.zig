@@ -2,6 +2,8 @@ const std = @import("std");
 const forth = @import("../forth.zig");
 const defs = @import("defs.zig");
 extern fn sigma_ymfm_create(u32, u32, u32, u32) ?*anyopaque;
+pub extern fn sigma_ymfm_model(*anyopaque) u32;
+pub extern fn sigma_ymfm_rom(*anyopaque, [*]const u8) void;
 extern fn sigma_ymfm_frame_bytes(*anyopaque) u32;
 pub extern fn sigma_ymfm_input(*anyopaque, u64, u32, u32) c_int;
 extern fn sigma_ymfm_destroy(*anyopaque) void;
@@ -28,6 +30,7 @@ fn range(s: *forth.State, address: forth.Cell, count: forth.Cell, size: u64) for
     return s.memoryAddress(address, @intCast(product[0]));
 }
 pub fn execute(s: *forth.State, b: defs.Builtin) forth.RuntimeError!void {
+    if (b == .snd_chip_ym2608) return s.push(2608);
     if (b == .snd_chip_ym2203) return s.push(2203);
     if (b == .snd_chip_s16le) return s.push(1);
     if (b == .snd_chip_parts32) return s.push(2);
@@ -36,7 +39,7 @@ pub fn execute(s: *forth.State, b: defs.Builtin) forth.RuntimeError!void {
     const depth: usize = switch (b) {
         .snd_chip_create => 5,
         .snd_chip_write, .snd_chip_input => 4,
-        .snd_chip_read => 3,
+        .snd_chip_read, .snd_chip_rom => 3,
         .snd_chip_run => 6,
         else => 1,
     };
@@ -52,10 +55,14 @@ pub fn execute(s: *forth.State, b: defs.Builtin) forth.RuntimeError!void {
         const model = try s.peek(4);
         const clock = try s.peek(3);
         const rate = try s.peek(2);
-        if (model != 2203 or clock <= 0 or clock > 100000000 or rate <= 0 or rate > 100000000 or try s.peek(1) != 1 or (try s.peek(0) != 1 and try s.peek(0) != 2)) return error.InvalidNumber;
+        const format = try s.peek(0);
+        const channels = try s.peek(1);
+        const valid = (model == 2203 and channels == 1 and (format == 1 or format == 2)) or
+            (model == 2608 and ((channels == 2 and format == 1) or (channels == 1 and format == 2)));
+        if (!valid or clock <= 0 or clock > 100000000 or rate <= 0 or rate > 100000000) return error.InvalidNumber;
         for (&s.ymfm_handles, 0..) |*slot, i| {
             if (slot.* == null) {
-                slot.* = sigma_ymfm_create(2203, @intCast(clock), @intCast(rate), @intCast(try s.peek(0)));
+                slot.* = sigma_ymfm_create(@intCast(model), @intCast(clock), @intCast(rate), @intCast(try s.peek(0)));
                 return result(s, depth, &.{if (slot.* != null) @intCast(i + 1) else 0}, if (slot.* != null) 0 else -265);
             }
         }
@@ -72,7 +79,7 @@ pub fn execute(s: *forth.State, b: defs.Builtin) forth.RuntimeError!void {
         tick = try s.peek(1);
         port = try s.peek(2);
         if (b == .snd_chip_write or b == .snd_chip_input) value = try s.peek(3);
-        if (tick < 0 or port < 0 or port > 1 or value < 0 or value > 255) return error.InvalidNumber;
+        if (tick < 0 or (b == .snd_chip_input and (port < 0 or port > 1)) or value < 0 or value > 255) return error.InvalidNumber;
     }
     if (b == .snd_chip_run) {
         n = try s.peek(4);
@@ -90,6 +97,14 @@ pub fn execute(s: *forth.State, b: defs.Builtin) forth.RuntimeError!void {
         else => &.{},
     }, -521);
     const chip = p.?;
+    const max_port: forth.Cell = if (sigma_ymfm_model(chip) == 2608) 3 else 1;
+    if ((b == .snd_chip_write or b == .snd_chip_read) and (port < 0 or port > max_port)) return error.InvalidNumber;
+    if (b == .snd_chip_rom) {
+        if (sigma_ymfm_model(chip) != 2608 or try s.peek(1) != 8192) return error.InvalidNumber;
+        const address = try s.memoryAddress(try s.peek(2), 8192);
+        sigma_ymfm_rom(chip, s.memory[address..].ptr);
+        return result(s, depth, &.{}, 0);
+    }
     if (b == .snd_chip_run) {
         const frame_bytes = sigma_ymfm_frame_bytes(chip);
         wa = try range(s, try s.peek(5), n, 32);
@@ -101,7 +116,7 @@ pub fn execute(s: *forth.State, b: defs.Builtin) forth.RuntimeError!void {
         for (0..@intCast(n)) |i| {
             const e = s.memory[wa + i * 32 ..][0..32];
             const t = std.mem.readInt(u64, e[0..8], .little);
-            if (t < prev or t > tick or std.mem.readInt(u64, e[8..16], .little) > 1 or std.mem.readInt(u64, e[16..24], .little) > 1 or std.mem.readInt(u64, e[24..32], .little) > 255) return error.InvalidNumber;
+            if (t < prev or t > tick or std.mem.readInt(u64, e[8..16], .little) > 1 or std.mem.readInt(u64, e[16..24], .little) > (if (std.mem.readInt(u64, e[8..16], .little) == 1) @as(u64, 1) else @as(u64, @intCast(max_port))) or std.mem.readInt(u64, e[24..32], .little) > 255) return error.InvalidNumber;
             prev = t;
         }
     }

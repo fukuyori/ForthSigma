@@ -4,7 +4,7 @@
 
 ### Changed
 
-- AUDIO: replace the optional YM2203 prototype words with `SND-CHIP-*`, with timed bus operations, lossless PCM buffering and resumable batches. SSG external input and raw FM/SSG PARTS32 component frames are supported. Chips survive interpreter errors; applications recreate them after image loading.
+- AUDIO: replace the optional YM2203 prototype words with `SND-CHIP-*`, with timed bus operations, lossless PCM buffering and resumable batches. SSG external input and raw FM/SSG PARTS32 component frames are supported. Chips survive interpreter errors; applications recreate them after image loading. YM2608 adds stereo or raw component output, user-supplied rhythm ROM and persistent 256 KiB ADPCM-B memory.
 
 ## [0.15.6] - 2026-12-21
 
