@@ -911,3 +911,5 @@ STREAM SND-PCM-CLOSE THROW
 SSG external input uses `SND-CHIP-INPUT`: line 0 is port A, line 1 port B; both pins reset to 255. Only input-mode register 14/15 reads use the pins; output-mode reads use the latch. INPUT, WRITE and READ at one tick take effect in call order after timers, native sample and PCM. Inputs have no effect on sound. RUN opcode 1 sets input pins (port is line); opcode 0 writes the bus.
 
 `SND-CHIP-PARTS32` (2) selects 16-byte frames: four little-endian signed 32-bit values, FM, SSG A, B, C, at raw ymfm scale with no gain or clipping. Frame timing and counts match S16LE (1); capacities and the FIFO count frames in either format. RESET keeps the format. Mixing and DC removal are left to the program. With all three FM channels and all three SSG channels at their loudest, the FM value ran from -32768 to 32767 (ymfm limits it to 16 bits) and each SSG value from 0 to 16382; an SSG value is never negative, so it carries a DC offset.
+
+`examples/ym2203.fs` plays an FM arpeggio, an SSG arpeggio and then both, computing the chip in steps of 1/50 second and passing each step to a PCM stream.
