@@ -70,6 +70,8 @@ Validate the entire submitted batch before draining or mutating anything. Normal
 
 ## 5. Safety, ownership and task decision
 
+Decision (decided by the user on 2026-12-21, see [DECISIONS.md](DECISIONS.md)): a chip lives until `SND-CHIP-DESTROY` or until Sigma exits. Neither a caught THROW nor an error that returns to the top level, ABORT or QUIT destroys it. "Destroy all chips of that State on an uncaught error, ABORT or QUIT" below is the original proposal and was not adopted. Refusing calls from tasks other than the main one, and -521 for an invalid handle, stay as proposed.
+
 Options: raw pointers, Forth-owned ymfm object layout, or checked runtime IDs. Recommend positive opaque IDs checked against a per-State registry, owner identity and generation; zero invalid. Never encode a host address in a Forth cell. IDs must not be reused within a process; exhaustion fails creation. Proposed registry limit: 16 chips per State. Cross-owner, stale and double-destroy operations return -521. No sharing across TASK snapshots or workers; all new words are main-State only and must be rejected by worker admission and execution checks before effects. Worker expansion is separate work, not automatic permission from pure-computation status.
 
 Use VM memoryAddress range validation and checked byte products for events and PCM; reject input/output overlap (-24), invalid VM ranges (-9), negative counts (-24), invalid opcode/order/port/value/configuration (-24). Validate stack result capacity before effects. Unaligned buffers are allowed by explicit little-endian loads/stores. Empty ranges need no address access. Borrow buffers only for the synchronous call; retain no VM address or pointer. Notify VM byte writes using existing bulk-memory conventions. Pending PCM and ymfm objects are host-owned.
@@ -78,6 +80,8 @@ Recommend operation-scoped unwinding: a caught THROW keeps previously created va
 
 ## 6. Saved-image decision
 
+Decision (decided by the user on 2026-12-21, see [DECISIONS.md](DECISIONS.md)): SAVE, SAVESYS and LOAD work while chips are alive. Chips are not saved. After an image is loaded there are no chips, and the program creates them again with `SND-CHIP-CREATE` when it starts. A handle number from before the save stays in its variable, so the program replaces it with the new one. "Refuse with -528" below is the original proposal and was not adopted.
+
 Options: serialize backend internals, recreate silently, or require no live chips at image boundaries. Recommend the last initially: SAVE, LOAD/full restore and SAVESYS fail with -528 while any chip is live, before file/dictionary effects. Apply the same guard to append/import LOAD paths to avoid ambiguous handle ownership. This is stricter than existing PCM SAVE behaviour and must be reviewed.
 
 Save ordinary Forth code, numeric configuration and user-authored register sequences only; do not serialize registry, FIFO, timers, resampler, C++ object, callback or host pointer. On fresh start registry is empty; application startup explicitly creates and initializes chips and replaces its handle variables. Arbitrary numeric copies of retired IDs can remain in VM memory; process-instance-qualified allocation must ensure they never regain authority after restart or image import. This requires a reviewed cross-process identity scheme; random IDs alone are not a proof. If that cannot be provided, typed tracked handle slots or explicit image sanitization become an implementation prerequisite. No promise of seamless emulator checkpointing.
@@ -85,6 +89,8 @@ Save ordinary Forth code, numeric configuration and user-authored register seque
 ym2203::save_restore exists in the header; it does not prove portable/version-stable Sigma serialization or coverage of wrapper timers and PCM. No native object rebuild from opaque saved bytes in version 1. Builtin/feature ABI signatures must account for the new words; test incompatible images reject cleanly rather than assume appended IDs preserve compatibility.
 
 ## 7. Error and feature decisions
+
+Decision (decided by the user on 2026-12-21, see [DECISIONS.md](DECISIONS.md)): the build option is `-Dymfm`, off by default, and it needs `-Daudio`. A build without it has no `SND-CHIP-*` words. `-Dsound-chips` and the stubs that return -275 below are the original proposal and were not adopted. The error numbers stay as proposed.
 
 Options: new error namespace or existing audio conventions. Recommend -9 invalid address, -24 number/contract error, -21 unavailable host capability, -265 backend/allocation failure, -275 feature unavailable, -28 interruption (`defs.zig:1316–1328`). Keep structural VM failures as THROW, before effects. For operational results use trailing ior like PCM: -521 invalid handle, -528 busy/resource boundary, -534 unusable/poisoned state, 0 success (`words_pcm.zig`). Numeric-result outputs are zero on operational failure without progress; RUN reports the committed prefix on runtime failure. STATE/DEADLINE are read-only.
 
@@ -99,6 +105,8 @@ Options: system shared ymfm, vendored static C++ or a subprocess. Recommend pinn
 Retain upstream copyright, conditions and disclaimer in every vendored source and preserve LICENSE. Distributions must include the BSD-3-Clause notice/conditions/disclaimer, plus notices required by the selected libc++/ABI runtime. No endorsement claim. Record revision and local changes separately; source and binary distributions both need review. No ROMs, firmware or copied proprietary register sequences are required.
 
 ## 9. Test and acceptance decision
+
+Decision (decided by the user on 2026-12-21, see [DECISIONS.md](DECISIONS.md)): the acceptance criteria of the implementation are the six under "受入れの基準" in DECISIONS.md. Comparing with the Forth implementation (item 3 below) and listening to real output are separate tasks, not part of acceptance. Speed is measured and reported, with no pass mark.
 
 Options: benchmark first or contract tests before performance adoption. Recommend the issue's five gates, with recorded inputs, expected results and independent oracles; nothing here reports a pass.
 
