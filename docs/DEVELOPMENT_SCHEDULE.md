@@ -1,5 +1,11 @@
 # FORTH/Σ Zig版 開発スケジュール
 
+## 0.15.6への版番号の更新（2026-12-21）
+
+- 利用者指定で`VERSION`を0.15.6へ更新し、README・利用者マニュアル・デバッグ文書とソースコメントの表示例を合わせた。
+- 0.15.5からの変更は、Windowsのウィンドウで F10 が`INKEY`と`KEY-HELD?`に届かなかった不具合の修正（Issue #11、`bd3123e`）と、システムがショートカットに使うキーが`INKEY`に届かないことの文書への記載（`44ae904`）。F10 は、Windows x64 では`SendInput`で送った実際のキー入力で、Linux x86_64 では Xvfb の X11 の窓に`XTestFakeKeyEvent`で送ったキー入力で、macOS arm64 では実際のキーボードで確かめた（2026-12-21）。`zig build test`は Windows x64 で確かめた。大きさと速さは測り直していない。
+- `CHANGELOG.md`の Unreleased にあった`scripts/build-zip.sh`・`scripts/sign-and-notarize-macos.sh`・macOS パッケージの2項目（`c08ed05`）は、タグ`v0.15.5`がこのコミットを指しているので、0.15.5 の節へ移した。
+
 ## 0.15.5への版番号の更新（2026-12-19）
 
 - 利用者指定で`VERSION`を0.15.5へ更新し、README・利用者マニュアル・デバッグ文書とソースコメントの表示例を合わせた。

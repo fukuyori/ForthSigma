@@ -2,10 +2,7 @@
 
 ## [Unreleased]
 
-### Changed
-
-- `scripts/build-zip.sh` and `scripts/sign-and-notarize-macos.sh` no longer compile: they package the executables `scripts/build-release.sh` builds into `dist/build`, so each is compiled once. They stop when a build is missing, is for another target, or is older than the sources. `build-release.sh` has `--platform`. The macOS ZIP and `dist/release` are now built for macOS 11.0 or later, as the package and the CI build are.
-- macOS package: for arm64 only by default (`sigma-<version>-macos-arm64.pkg`). `--arch universal` still makes the universal one, after `build-release.sh --platform macos-x86_64`.
+## [0.15.6] - 2026-12-21
 
 ### Fixed
 
@@ -18,6 +15,11 @@
 - EXTENSION: `STDOUT-BINARY` drains stdout before selecting binary/text output; `DIAGNOSTICS-TO-STDERR` directs interpreter diagnostics to stderr without changing program output.
 
 - GitHub Actions: the Release workflow makes the Debian packages with `scripts/build-deb.sh`, for amd64 and arm64, and a version tag publishes the two amd64 packages and their SHA256 files with the Linux x86_64 ZIPs. The arm64 packages remain run artifacts.
+
+### Changed
+
+- `scripts/build-zip.sh` and `scripts/sign-and-notarize-macos.sh` no longer compile: they package the executables `scripts/build-release.sh` builds into `dist/build`, so each is compiled once. They stop when a build is missing, is for another target, or is older than the sources. `build-release.sh` has `--platform`. The macOS ZIP and `dist/release` are now built for macOS 11.0 or later, as the package and the CI build are.
+- macOS package: for arm64 only by default (`sigma-<version>-macos-arm64.pkg`). `--arch universal` still makes the universal one, after `build-release.sh --platform macos-x86_64`.
 
 ## [0.15.4] - 2026-12-19
 
@@ -405,6 +407,7 @@ This release also holds the changes of 0.13.1, which was not released by itself.
 - Added an optional SDL3 host backend. Builds can still run when SDL3 is unavailable; gamepad polling then reports that the backend is unavailable.
 
 [0.13.1]: https://github.com/fukuyori/ForthSigma/commit/5623f47
+[0.15.6]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.15.6
 [0.15.5]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.15.5
 [0.15.4]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.15.4
 [0.15.3]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.15.3
