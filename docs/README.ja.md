@@ -94,6 +94,8 @@
 
 - [S-DSP native frame kernel](SNES_DSP_NATIVE_DESIGN.md): 測定不足を受けた同期・借用buffer処理の設計とレビュー判断。
 
+- [時刻付きレジスター・PCM音源共通APIの設計提案](SOUND_CHIP_API_DESIGN.ja.md)：共通語、時刻、PCM、寿命、保存画像、受け入れ条件（tque 3422、設計のみ）。
+
 ## 計算タスク
 
 G1の経路探索、T1の検索、I1の順序付きチェックサムは、

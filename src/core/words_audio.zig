@@ -25,12 +25,13 @@ const Cell = memory_map.Cell;
 const State = forth.State;
 
 /// The built-in words this file executes; executeBuiltin dispatches by this list.
-pub const words = [_]Builtin{ .snd_play, .snd_sound, .snd_beep, .snd_playing, .snd_device, .snd_plays, .snd_chip, .snd_instrument, .snd_wave, .snd_duty, .snd_adsr, .snd_ring, .snd_sync, .snd_filter, .snd_wavetable, .snd_load_sample, .snd_sample, .snd_loop_sample, .snd_sample_instrument, .snd_sfx, .snd_amiga_filter, .snd_free_samples, .snd_chips, .snd_load_mod, .snd_play_mod, .snd_stop_mod, .snd_mod_playing, .snd_style, .snd_pcm_open, .snd_pcm_write, .snd_pcm_queued, .snd_pcm_wait, .snd_pcm_stop, .snd_pcm_close, .snd_pcm_underruns, .snd_snes_frames, .snd_tone, .snd_play_tone, .snd_mod_filter, .snd_global, .snd_voice, .snd_hold };
+pub const words = [_]Builtin{ .snd_play, .snd_sound, .snd_beep, .snd_playing, .snd_device, .snd_plays, .snd_chip, .snd_instrument, .snd_wave, .snd_duty, .snd_adsr, .snd_ring, .snd_sync, .snd_filter, .snd_wavetable, .snd_load_sample, .snd_sample, .snd_loop_sample, .snd_sample_instrument, .snd_sfx, .snd_amiga_filter, .snd_free_samples, .snd_chips, .snd_load_mod, .snd_play_mod, .snd_stop_mod, .snd_mod_playing, .snd_style, .snd_pcm_open, .snd_pcm_write, .snd_pcm_queued, .snd_pcm_wait, .snd_pcm_stop, .snd_pcm_close, .snd_pcm_underruns, .snd_snes_frames, .snd_ymfm_create, .snd_ymfm_destroy, .snd_ymfm_reset, .snd_ymfm_batch, .snd_ymfm_status, .snd_tone, .snd_play_tone, .snd_mod_filter, .snd_global, .snd_voice, .snd_hold };
 
 /// The SND- words in the order REQUIRE-AUDIO appends them, right after the AUDIO
 /// vocabulary. The order is part of the dictionary that images keep: add new words at
 /// the end.
-pub const definitions = [_]struct { []const u8, Builtin }{
+const Definition = struct { []const u8, Builtin };
+pub const definitions = [_]Definition{
     .{ "SND-PLAY", .snd_play },                           .{ "SND-SOUND", .snd_sound },                 .{ "SND-BEEP", .snd_beep },
     .{ "SND-PLAYING", .snd_playing },                     .{ "SND-DEVICE", .snd_device },               .{ "SND-PLAYS", .snd_plays },
     .{ "SND-CHIP", .snd_chip },                           .{ "SND-INSTRUMENT", .snd_instrument },       .{ "SND-WAVE", .snd_wave },
@@ -45,7 +46,11 @@ pub const definitions = [_]struct { []const u8, Builtin }{
     .{ "SND-PCM-CLOSE", .snd_pcm_close },                 .{ "SND-PCM-UNDERRUNS", .snd_pcm_underruns }, .{ "SND-SNES-FRAMES", .snd_snes_frames },
     .{ "SND-TONE", .snd_tone },                           .{ "SND-PLAY-TONE", .snd_play_tone },         .{ "SND-MOD-FILTER", .snd_mod_filter },
     .{ "SND-GLOBAL", .snd_global },                       .{ "SND-VOICE", .snd_voice },                 .{ "SND-HOLD", .snd_hold },
-};
+} ++ (if (@import("build_options").ymfm) [_]Definition{
+    .{ "SND-YMFM-CREATE", .snd_ymfm_create }, .{ "SND-YMFM-DESTROY", .snd_ymfm_destroy },
+    .{ "SND-YMFM-RESET", .snd_ymfm_reset },   .{ "SND-YMFM-BATCH", .snd_ymfm_batch },
+    .{ "SND-YMFM-STATUS", .snd_ymfm_status },
+} else [_]Definition{});
 
 /// The words of the audio library that HELP describes; the help test checks that the
 /// library defines each of them.
@@ -84,6 +89,10 @@ pub fn isAudioWord(self: *const State, word: defs.Word) bool {
 
 pub fn execute(self: *State, builtin: Builtin) RuntimeError!void {
     switch (builtin) {
+        .snd_ymfm_create, .snd_ymfm_destroy, .snd_ymfm_reset, .snd_ymfm_batch, .snd_ymfm_status => {
+            if (comptime @import("build_options").ymfm) return @import("words_ymfm.zig").execute(self, builtin);
+            return error.InvalidNumber;
+        },
         .snd_snes_frames => return @import("words_snes_dsp.zig").execute(self),
         .snd_pcm_open, .snd_pcm_write, .snd_pcm_queued, .snd_pcm_wait, .snd_pcm_stop, .snd_pcm_close, .snd_pcm_underruns => return @import("words_pcm.zig").execute(self, builtin),
         .snd_play => {

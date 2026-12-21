@@ -6,11 +6,11 @@ Each entry has a stack effect and a behavior description based on runtime HELP, 
 
 Coverage assumes the full build. Feature-disabled builds omit their respective words. Load optional vocabularies with REQUIRE before adding them to the search order. Immediate/compile-only flags come from the built-in implementation; syntax forms have their own conditions in their descriptions.
 
-Entries (namespace/name pairs): **2049**. The same name in different vocabularies counts separately.
+Entries (namespace/name pairs): **2054**. The same name in different vocabularies counts separately.
 
 ## Contents
 
-- [AUDIO](#namespace-audio) (118)
+- [AUDIO](#namespace-audio) (123)
 - [EKEYS](#namespace-ekeys) (35)
 - [EXTENSION](#namespace-extension) (159)
 - [FORTH](#namespace-forth) (961)
@@ -125,6 +125,11 @@ Regenerate: `python scripts/word-reference.py`. Check only: `python scripts/word
 - [` SND-VOICE `](#w-415544494f3a534e442d564f494345)
 - [` SND-WAVE `](#w-415544494f3a534e442d57415645)
 - [` SND-WAVETABLE `](#w-415544494f3a534e442d574156455441424c45)
+- [` SND-YMFM-BATCH `](#w-415544494f3a534e442d594d464d2d4241544348)
+- [` SND-YMFM-CREATE `](#w-415544494f3a534e442d594d464d2d435245415445)
+- [` SND-YMFM-DESTROY `](#w-415544494f3a534e442d594d464d2d44455354524f59)
+- [` SND-YMFM-RESET `](#w-415544494f3a534e442d594d464d2d5245534554)
+- [` SND-YMFM-STATUS `](#w-415544494f3a534e442d594d464d2d535441545553)
 - [` SNES-FRAMES `](#w-415544494f3a534e45532d4652414d4553)
 - [` SQUARE `](#w-415544494f3a535155415245)
 - [` STOP-MOD `](#w-415544494f3a53544f502d4d4f44)
@@ -313,7 +318,7 @@ Implementation definition (private helpers may change):
 : DUTY-STEPS ( n -- )   17 SND-TONE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1754).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1759).
 
 <a id="w-415544494f3a454e56454c4f5045"></a>
 
@@ -347,7 +352,7 @@ Implementation definition (private helpers may change):
 : ENVELOPE ( addr n loop release -- )   2 SND-TONE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1738).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1743).
 
 <a id="w-415544494f3a46494c544552"></a>
 
@@ -483,7 +488,7 @@ Implementation definition (private helpers may change):
 : INSTRUMENT-PAN ( left right -- )   12 SND-TONE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1748).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1753).
 
 <a id="w-415544494f3a494e544552504f4c4154494f4e"></a>
 
@@ -517,7 +522,7 @@ Implementation definition (private helpers may change):
 : INTERPOLATION ( mode -- )   18 SND-TONE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1755).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1760).
 
 <a id="w-415544494f3a4c4f41442d4d4f44"></a>
 
@@ -653,7 +658,7 @@ Implementation definition (private helpers may change):
 : MASTER-FILTER ( mode hz stage -- )   8 SND-GLOBAL ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1761).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1766).
 
 <a id="w-415544494f3a4d41535445522d564f4c554d45"></a>
 
@@ -687,7 +692,7 @@ Implementation definition (private helpers may change):
 : MASTER-VOLUME ( ratio -- )   4 SND-GLOBAL ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1763).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1768).
 
 <a id="w-415544494f3a4d49584552"></a>
 
@@ -721,7 +726,7 @@ Implementation definition (private helpers may change):
 : MIXER ( mode -- )   6 SND-GLOBAL ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1769).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1774).
 
 <a id="w-415544494f3a4d4f442d46494c544552"></a>
 
@@ -755,7 +760,7 @@ Implementation definition (private helpers may change):
 : MOD-FILTER ( mode hz -- )   SND-MOD-FILTER ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1756).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1761).
 
 <a id="w-415544494f3a4d4f442d4f4e4c59"></a>
 
@@ -789,7 +794,7 @@ Implementation definition (private helpers may change):
 : MOD-ONLY ( flag -- )   9 SND-TONE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1745).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1750).
 
 <a id="w-415544494f3a4d4f443f"></a>
 
@@ -891,7 +896,7 @@ Implementation definition (private helpers may change):
 : NOISE-LFSR ( bits tap -- )   0 SND-TONE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1736).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1741).
 
 <a id="w-415544494f3a4e4f4953452d4d4958"></a>
 
@@ -925,7 +930,7 @@ Implementation definition (private helpers may change):
 : NOISE-MIX ( mode -- )   1 SND-TONE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1737).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1742).
 
 <a id="w-415544494f3a4e4f4953452d52415445"></a>
 
@@ -959,7 +964,7 @@ Implementation definition (private helpers may change):
 : NOISE-RATE ( hz -- )   19 SND-TONE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1764).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1769).
 
 <a id="w-415544494f3a4e4f54452d4c494d4954"></a>
 
@@ -993,7 +998,7 @@ Implementation definition (private helpers may change):
 : NOTE-LIMIT ( ms -- )   11 SND-TONE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1747).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1752).
 
 <a id="w-415544494f3a4f55545055542d42495453"></a>
 
@@ -1027,7 +1032,7 @@ Implementation definition (private helpers may change):
 : OUTPUT-BITS ( bits rate -- )   7 SND-GLOBAL ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1770).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1775).
 
 <a id="w-415544494f3a50434d2d434c4f5345"></a>
 
@@ -1285,7 +1290,7 @@ Implementation definition (private helpers may change):
 : PHASE-RESET ( flag -- )   10 SND-TONE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1746).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1751).
 
 <a id="w-415544494f3a50495443482d4d4f44"></a>
 
@@ -1319,7 +1324,7 @@ Implementation definition (private helpers may change):
 : PITCH-MOD ( voice cents -- )   7 SND-TONE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1743).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1748).
 
 <a id="w-415544494f3a50495443482d504552494f44"></a>
 
@@ -1353,7 +1358,7 @@ Implementation definition (private helpers may change):
 : PITCH-PERIOD ( clock divider offset min max -- )   14 SND-TONE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1751).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1756).
 
 <a id="w-415544494f3a50495443482d53544550"></a>
 
@@ -1387,7 +1392,7 @@ Implementation definition (private helpers may change):
 : PITCH-STEP ( clock bits -- )   15 SND-TONE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1752).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1757).
 
 <a id="w-415544494f3a50495443482d5357454550"></a>
 
@@ -1421,7 +1426,7 @@ Implementation definition (private helpers may change):
 : PITCH-SWEEP ( cents ms -- )   3 SND-TONE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1739).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1744).
 
 <a id="w-415544494f3a50495443482d53574545502d4c494d4954"></a>
 
@@ -1455,7 +1460,7 @@ Implementation definition (private helpers may change):
 : PITCH-SWEEP-LIMIT ( low-hz high-hz -- )   4 SND-TONE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1740).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1745).
 
 <a id="w-415544494f3a504c4159"></a>
 
@@ -1591,7 +1596,7 @@ Implementation definition (private helpers may change):
 : PLAY-TONE ( hz ms -- )   SND-PLAY-TONE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1735).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1740).
 
 <a id="w-415544494f3a504c415932"></a>
 
@@ -1759,7 +1764,7 @@ Implementation definition (private helpers may change):
 : PORTAMENTO ( ms -- )   5 SND-TONE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1741).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1746).
 
 <a id="w-415544494f3a50554c5345"></a>
 
@@ -1827,7 +1832,7 @@ Implementation definition (private helpers may change):
 : REVERB ( delay-ms feedback volume -- )   0 SND-GLOBAL ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1759).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1764).
 
 <a id="w-415544494f3a5245564552422d464952"></a>
 
@@ -1861,7 +1866,7 @@ Implementation definition (private helpers may change):
 : REVERB-FIR ( addr n -- )   1 SND-GLOBAL ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1760).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1765).
 
 <a id="w-415544494f3a5245564552422d53454e44"></a>
 
@@ -1895,7 +1900,7 @@ Implementation definition (private helpers may change):
 : REVERB-SEND ( ratio -- )   13 SND-TONE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1750).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1755).
 
 <a id="w-415544494f3a52494e47"></a>
 
@@ -2339,7 +2344,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1757).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1762).
 
 <a id="w-415544494f3a534e442d484f4c44"></a>
 
@@ -2367,7 +2372,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1766).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1771).
 
 <a id="w-415544494f3a534e442d494e535452554d454e54"></a>
 
@@ -2507,7 +2512,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1734).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1739).
 
 <a id="w-415544494f3a534e442d4d4f442d504c4159494e47"></a>
 
@@ -2801,7 +2806,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1733).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1738).
 
 <a id="w-415544494f3a534e442d504c4159494e47"></a>
 
@@ -2995,7 +3000,7 @@ S" include/snes-dsp-audio.fs" INCLUDED REQUIRE-AUDIO ALSO AUDIO SD-REGS SD-ARAM 
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1731).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1736).
 
 <a id="w-415544494f3a534e442d534f554e44"></a>
 
@@ -3131,7 +3136,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1732).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1737).
 
 <a id="w-415544494f3a534e442d564f494345"></a>
 
@@ -3159,7 +3164,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1758).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1763).
 
 <a id="w-415544494f3a534e442d57415645"></a>
 
@@ -3217,6 +3222,136 @@ Caution: Load and select the vocabulary first. Host display, input and sound sup
 
 Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1464).
 
+<a id="w-415544494f3a534e442d594d464d2d4241544348"></a>
+
+### ` SND-YMFM-BATCH `
+
+` ( handle writes count end pcm capacity -- samples status ) `
+
+Prototype. Writes: 24-byte records of little-endian 64-bit tick/address/data. PCM: little-endian signed 16-bit mono; capacity in samples. Times in input ticks; inclusive end. Invalid address -9; invalid arguments, order, overlap or capacity -24 before effects. MIN fidelity, zero-order hold; each FM/SSG output gain 1/4.
+
+worker: forbidden; unregistered and future words default to forbidden.
+
+Kind: builtin.
+
+` REQUIRE-AUDIO ALSO AUDIO ` loads the vocabulary and makes it searchable.
+
+Related: [Sound](GRAPHICS_AND_SOUND.md#sound).
+
+Usage example
+
+```forth
+REQUIRE-AUDIO ALSO AUDIO CREATE YM-W 0 , 8 , 15 , CREATE YM-P 96 ALLOT 2203 4000000 48000 SND-YMFM-CREATE DUP YM-W 1 4000 YM-P 48 SND-YMFM-BATCH 2DROP SND-YMFM-DESTROY
+```
+
+Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
+
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1734).
+
+<a id="w-415544494f3a534e442d594d464d2d435245415445"></a>
+
+### ` SND-YMFM-CREATE `
+
+` ( model clock rate -- handle ) `
+
+Model 2203 only; integer host-table handle. Prototype.
+
+worker: forbidden; unregistered and future words default to forbidden.
+
+Kind: builtin.
+
+` REQUIRE-AUDIO ALSO AUDIO ` loads the vocabulary and makes it searchable.
+
+Related: [Sound](GRAPHICS_AND_SOUND.md#sound).
+
+Usage example
+
+```forth
+REQUIRE-AUDIO ALSO AUDIO 2203 4000000 48000 SND-YMFM-CREATE CONSTANT YM
+```
+
+Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
+
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1731).
+
+<a id="w-415544494f3a534e442d594d464d2d44455354524f59"></a>
+
+### ` SND-YMFM-DESTROY `
+
+` ( handle -- ) `
+
+Free prototype chip.
+
+worker: forbidden; unregistered and future words default to forbidden.
+
+Kind: builtin.
+
+` REQUIRE-AUDIO ALSO AUDIO ` loads the vocabulary and makes it searchable.
+
+Related: [Sound](GRAPHICS_AND_SOUND.md#sound).
+
+Usage example
+
+```forth
+REQUIRE-AUDIO ALSO AUDIO 2203 4000000 48000 SND-YMFM-CREATE SND-YMFM-DESTROY
+```
+
+Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
+
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1732).
+
+<a id="w-415544494f3a534e442d594d464d2d5245534554"></a>
+
+### ` SND-YMFM-RESET `
+
+` ( handle -- ) `
+
+Reset chip and guest timeline to zero.
+
+worker: forbidden; unregistered and future words default to forbidden.
+
+Kind: builtin.
+
+` REQUIRE-AUDIO ALSO AUDIO ` loads the vocabulary and makes it searchable.
+
+Related: [Sound](GRAPHICS_AND_SOUND.md#sound).
+
+Usage example
+
+```forth
+REQUIRE-AUDIO ALSO AUDIO 2203 4000000 48000 SND-YMFM-CREATE DUP SND-YMFM-RESET SND-YMFM-DESTROY
+```
+
+Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
+
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1733).
+
+<a id="w-415544494f3a534e442d594d464d2d535441545553"></a>
+
+### ` SND-YMFM-STATUS `
+
+` ( handle tick -- status irq ) `
+
+Advance guest time, discarding PCM; return chip status and IRQ 0/1.
+
+worker: forbidden; unregistered and future words default to forbidden.
+
+Kind: builtin.
+
+` REQUIRE-AUDIO ALSO AUDIO ` loads the vocabulary and makes it searchable.
+
+Related: [Sound](GRAPHICS_AND_SOUND.md#sound).
+
+Usage example
+
+```forth
+REQUIRE-AUDIO ALSO AUDIO 2203 4000000 48000 SND-YMFM-CREATE DUP 1000 SND-YMFM-STATUS 2DROP SND-YMFM-DESTROY
+```
+
+Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
+
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1735).
+
 <a id="w-415544494f3a534e45532d4652414d4553"></a>
 
 ### ` SNES-FRAMES `
@@ -3247,7 +3382,7 @@ Implementation definition (private helpers may change):
 : SNES-FRAMES ( regs aram voices globals history frames layout -- ) SND-SNES-FRAMES ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1776).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1781).
 
 <a id="w-415544494f3a535155415245"></a>
 
@@ -3383,7 +3518,7 @@ Implementation definition (private helpers may change):
 : TONE-CONTROL ( bass treble -- )   3 SND-GLOBAL ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1762).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1767).
 
 <a id="w-415544494f3a545249414e474c45"></a>
 
@@ -3451,7 +3586,7 @@ Implementation definition (private helpers may change):
 : V-STEPS ( addr n -- )   20 SND-TONE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1765).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1770).
 
 <a id="w-415544494f3a5649425241544f"></a>
 
@@ -3485,7 +3620,7 @@ Implementation definition (private helpers may change):
 : VIBRATO ( cents hz delay-ms -- )   6 SND-TONE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1742).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1747).
 
 <a id="w-415544494f3a564f4943452d454e4453"></a>
 
@@ -3519,7 +3654,7 @@ Implementation definition (private helpers may change):
 : VOICE-ENDS ( voice -- n )   3 SND-VOICE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1774).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1779).
 
 <a id="w-415544494f3a564f4943452d454e56"></a>
 
@@ -3553,7 +3688,7 @@ Implementation definition (private helpers may change):
 : VOICE-ENV ( voice -- ratio )   1 SND-VOICE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1772).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1777).
 
 <a id="w-415544494f3a564f4943452d484f4c44"></a>
 
@@ -3587,7 +3722,7 @@ Implementation definition (private helpers may change):
 : VOICE-HOLD ( instrument hz volume voice -- )   SND-HOLD ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1767).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1772).
 
 <a id="w-415544494f3a564f4943452d4c494d4954"></a>
 
@@ -3621,7 +3756,7 @@ Implementation definition (private helpers may change):
 : VOICE-LIMIT ( n -- )   5 SND-GLOBAL ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1768).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1773).
 
 <a id="w-415544494f3a564f4943452d4f4e3f"></a>
 
@@ -3655,7 +3790,7 @@ Implementation definition (private helpers may change):
 : VOICE-ON? ( voice -- flag )   4 SND-VOICE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1775).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1780).
 
 <a id="w-415544494f3a564f4943452d4f5343"></a>
 
@@ -3689,7 +3824,7 @@ Implementation definition (private helpers may change):
 : VOICE-OSC ( voice -- n )   0 SND-VOICE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1771).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1776).
 
 <a id="w-415544494f3a564f4943452d50414e"></a>
 
@@ -3723,7 +3858,7 @@ Implementation definition (private helpers may change):
 : VOICE-PAN ( left right voice -- )   9 SND-GLOBAL ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1749).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1754).
 
 <a id="w-415544494f3a564f4943452d504f53"></a>
 
@@ -3757,7 +3892,7 @@ Implementation definition (private helpers may change):
 : VOICE-POS ( voice -- n )   2 SND-VOICE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1773).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1778).
 
 <a id="w-415544494f3a564f4c554d452d4d4f44"></a>
 
@@ -3791,7 +3926,7 @@ Implementation definition (private helpers may change):
 : VOLUME-MOD ( voice ratio -- )   8 SND-TONE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1744).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1749).
 
 <a id="w-415544494f3a564f4c554d452d5354455053"></a>
 
@@ -3825,7 +3960,7 @@ Implementation definition (private helpers may change):
 : VOLUME-STEPS ( addr n -- )   16 SND-TONE ;
 ```
 
-Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1753).
+Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/core/help_text.zig#L1758).
 
 <a id="w-415544494f3a574156455441424c45"></a>
 
@@ -5845,7 +5980,7 @@ REQUIRE-EXTENSION ALSO EXTENSION : TC-ECHO ; CREATE TC-OUT 32 ALLOT TASK-SNAPSHO
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1781).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1786).
 
 <a id="w-455854454e53494f4e3a5441534b2d43414e43454c4c4544"></a>
 
@@ -5871,7 +6006,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-CANCELLED .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1792).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1797).
 
 <a id="w-455854454e53494f4e3a5441534b2d44454e494544"></a>
 
@@ -5899,7 +6034,7 @@ TASK-DENIED
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1785).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1790).
 
 <a id="w-455854454e53494f4e3a5441534b2d444941474e4f53544943"></a>
 
@@ -5925,7 +6060,7 @@ REQUIRE-EXTENSION ALSO EXTENSION : TC-ECHO ; CREATE TC-OUT 32 ALLOT TASK-SNAPSHO
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1784).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1789).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d414249"></a>
 
@@ -5951,7 +6086,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-ABI .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1807).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1812).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d42555359"></a>
 
@@ -5977,7 +6112,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-BUSY .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1808).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1813).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d44454e494544"></a>
 
@@ -6003,7 +6138,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-DENIED .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1803).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1808).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d454e545259"></a>
 
@@ -6029,7 +6164,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-ENTRY .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1802).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1807).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d455848415553544544"></a>
 
@@ -6055,7 +6190,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-EXHAUSTED .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1809).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1814).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d46554c4c"></a>
 
@@ -6081,7 +6216,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-FULL .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1800).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1805).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d48414e444c45"></a>
 
@@ -6107,7 +6242,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-HANDLE .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1799).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1804).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d484f5354"></a>
 
@@ -6133,7 +6268,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-HOST .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1811).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1816).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d4c494d4954"></a>
 
@@ -6159,7 +6294,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-LIMIT .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1804).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1809).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d4e4f2d4341504142494c495459"></a>
 
@@ -6185,7 +6320,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-NO-CAPABILITY .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1810).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1815).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d4e4f542d5245414459"></a>
 
@@ -6211,7 +6346,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-NOT-READY .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1805).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1810).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d51554555452d45585049524544"></a>
 
@@ -6237,7 +6372,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-QUEUE-EXPIRED .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1812).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1817).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d53484f5254"></a>
 
@@ -6263,7 +6398,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-SHORT .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1806).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1811).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d5354414c45"></a>
 
@@ -6289,7 +6424,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-STALE .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1801).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1806).
 
 <a id="w-455854454e53494f4e3a5441534b2d452d53544f502d554e434f4e4649524d4544"></a>
 
@@ -6315,7 +6450,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-STOP-UNCONFIRMED .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1813).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1818).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d43414e43454c4c4544"></a>
 
@@ -6341,7 +6476,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-CANCELLED .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1827).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1832).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d4341504142494c4954592d4c4f5354"></a>
 
@@ -6367,7 +6502,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-CAPABILITY-LOST .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1831).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1836).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d434c4f534544"></a>
 
@@ -6393,7 +6528,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-CLOSED .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1824).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1829).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d444541444c494e45"></a>
 
@@ -6419,7 +6554,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-DEADLINE .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1829).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1834).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d454f46"></a>
 
@@ -6445,7 +6580,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-EOF .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1822).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1827).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d4641494c4544"></a>
 
@@ -6471,7 +6606,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-FAILED .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1826).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1831).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d4641494c555245"></a>
 
@@ -6497,7 +6632,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-FAILURE .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1823).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1828).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d494e505554"></a>
 
@@ -6523,7 +6658,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-INPUT .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1819).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1824).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d5041494e544544"></a>
 
@@ -6549,7 +6684,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-PAINTED .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1830).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1835).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d5245414441424c45"></a>
 
@@ -6575,7 +6710,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-READABLE .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1820).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1825).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d52454c4541534544"></a>
 
@@ -6601,7 +6736,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-RELEASED .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1828).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1833).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d535543434545444544"></a>
 
@@ -6627,7 +6762,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-SUCCEEDED .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1825).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1830).
 
 <a id="w-455854454e53494f4e3a5441534b2d4556454e542d5752495441424c45"></a>
 
@@ -6653,7 +6788,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-EVENT-WRITABLE .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1821).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1826).
 
 <a id="w-455854454e53494f4e3a5441534b2d4641494c4544"></a>
 
@@ -6679,7 +6814,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-FAILED .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1791).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1796).
 
 <a id="w-455854454e53494f4e3a5441534b2d4731"></a>
 
@@ -6705,7 +6840,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-G1 .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1793).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1798).
 
 <a id="w-455854454e53494f4e3a5441534b2d4732"></a>
 
@@ -6731,7 +6866,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-G2 .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1794).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1799).
 
 <a id="w-455854454e53494f4e3a5441534b2d4931"></a>
 
@@ -6757,7 +6892,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-I1 .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1796).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1801).
 
 <a id="w-455854454e53494f4e3a5441534b2d515545554544"></a>
 
@@ -6783,7 +6918,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-QUEUED .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1788).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1793).
 
 <a id="w-455854454e53494f4e3a5441534b2d52454c45415345"></a>
 
@@ -6809,7 +6944,7 @@ REQUIRE-EXTENSION ALSO EXTENSION : TC-ECHO ; CREATE TC-OUT 32 ALLOT TASK-SNAPSHO
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1786).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1791).
 
 <a id="w-455854454e53494f4e3a5441534b2d524553554c54"></a>
 
@@ -6835,7 +6970,7 @@ REQUIRE-EXTENSION ALSO EXTENSION : TC-ECHO ; CREATE TC-OUT 32 ALLOT TASK-SNAPSHO
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1783).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1788).
 
 <a id="w-455854454e53494f4e3a5441534b2d52554e4e494e47"></a>
 
@@ -6861,7 +6996,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-RUNNING .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1789).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1794).
 
 <a id="w-455854454e53494f4e3a5441534b2d534e415053484f54"></a>
 
@@ -6887,7 +7022,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-SNAPSHOT THROW TASK-SNAPSHOT-RELEASE THROW
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1777).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1782).
 
 <a id="w-455854454e53494f4e3a5441534b2d534e415053484f542d52454c45415345"></a>
 
@@ -6913,7 +7048,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-SNAPSHOT THROW TASK-SNAPSHOT-RELEASE THROW
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1778).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1783).
 
 <a id="w-455854454e53494f4e3a5441534b2d5354415445"></a>
 
@@ -6939,7 +7074,7 @@ REQUIRE-EXTENSION ALSO EXTENSION : TC-ECHO ; CREATE TC-OUT 32 ALLOT TASK-SNAPSHO
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1780).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1785).
 
 <a id="w-455854454e53494f4e3a5441534b2d5355424d4954"></a>
 
@@ -6965,7 +7100,7 @@ REQUIRE-EXTENSION ALSO EXTENSION : TC-ECHO ; CREATE TC-OUT 32 ALLOT TASK-SNAPSHO
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1779).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1784).
 
 <a id="w-455854454e53494f4e3a5441534b2d535543434545444544"></a>
 
@@ -6991,7 +7126,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-SUCCEEDED .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1790).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1795).
 
 <a id="w-455854454e53494f4e3a5441534b2d5431"></a>
 
@@ -7017,7 +7152,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-T1 .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1795).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1800).
 
 <a id="w-455854454e53494f4e3a5441534b2d57414954"></a>
 
@@ -7043,7 +7178,7 @@ REQUIRE-EXTENSION ALSO EXTENSION : TC-ECHO ; CREATE TC-OUT 32 ALLOT TASK-SNAPSHO
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1782).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1787).
 
 <a id="w-455854454e53494f4e3a5441534b2d574149542d43414e43454c4c4544"></a>
 
@@ -7069,7 +7204,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-WAIT-CANCELLED .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1833).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1838).
 
 <a id="w-455854454e53494f4e3a5441534b2d574149542d434c4f434b"></a>
 
@@ -7095,7 +7230,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-WAIT-CLOCK .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1817).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1822).
 
 <a id="w-455854454e53494f4e3a5441534b2d574149542d4556454e542d43454c4c53"></a>
 
@@ -7121,7 +7256,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-WAIT-EVENT-CELLS .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1798).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1803).
 
 <a id="w-455854454e53494f4e3a5441534b2d574149542d45585049524544"></a>
 
@@ -7147,7 +7282,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-WAIT-EXPIRED .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1832).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1837).
 
 <a id="w-455854454e53494f4e3a5441534b2d574149542d484f53542d4641494c4544"></a>
 
@@ -7173,7 +7308,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-WAIT-HOST-FAILED .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1835).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1840).
 
 <a id="w-455854454e53494f4e3a5441534b2d574149542d494e505554"></a>
 
@@ -7199,7 +7334,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-WAIT-INPUT .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1814).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1819).
 
 <a id="w-455854454e53494f4e3a5441534b2d574149542d494e544552525550544544"></a>
 
@@ -7225,7 +7360,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-WAIT-INTERRUPTED .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1834).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1839).
 
 <a id="w-455854454e53494f4e3a5441534b2d574149542d494f"></a>
 
@@ -7251,7 +7386,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-WAIT-IO .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1815).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1820).
 
 <a id="w-455854454e53494f4e3a5441534b2d574149542d4d414e59"></a>
 
@@ -7277,7 +7412,7 @@ REQUIRE-EXTENSION ALSO EXTENSION CREATE TC-TARGET 4 , 0 , 0 , 0 , 42 , CREATE TC
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1787).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1792).
 
 <a id="w-455854454e53494f4e3a5441534b2d574149542d5041494e54"></a>
 
@@ -7303,7 +7438,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-WAIT-PAINT .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1818).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1823).
 
 <a id="w-455854454e53494f4e3a5441534b2d574149542d5441524745542d43454c4c53"></a>
 
@@ -7329,7 +7464,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-WAIT-TARGET-CELLS .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1797).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1802).
 
 <a id="w-455854454e53494f4e3a5441534b2d574149542d5441534b"></a>
 
@@ -7355,7 +7490,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-WAIT-TASK .
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
-Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1816).
+Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP](../src/core/help_text.zig#L1821).
 
 <a id="w-455854454e53494f4e3a5445524d2d414c542d53435245454e"></a>
 

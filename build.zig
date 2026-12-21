@@ -16,6 +16,8 @@ pub fn build(b: *std.Build) void {
     const graphics = b.option(bool, "graphics", "Include REQUIRE-GRAPHICS and the GFX- words (default: on)") orelse true;
     const x11 = b.option(bool, "x11", "Enable the Linux X11/XWayland window (default: on)") orelse true;
     const audio = b.option(bool, "audio", "Include REQUIRE-AUDIO and the SND- words (default: on)") orelse true;
+    const ymfm = b.option(bool, "ymfm", "Include prototype YM2203 backend (requires audio)") orelse false;
+    if (ymfm and !audio) @panic("-Dymfm requires -Daudio");
     const extension = b.option(bool, "extension", "Include REQUIRE-EXTENSION and the EXTENSION vocabulary (default: on)") orelse true;
     const debug = b.option(bool, "debug", "Include the debugging features: the backtrace after an error, --max-steps, --trace, --profile, --debug-log, --lint, --format, --coverage, and the debugging words (DBG, BREAK:, ~~BT and others) (default: on)") orelse true;
     const FastLoop = enum { on, off };
@@ -40,6 +42,7 @@ pub fn build(b: *std.Build) void {
     options.addOption(bool, "graphics", graphics);
     options.addOption(bool, "x11", x11);
     options.addOption(bool, "audio", audio);
+    options.addOption(bool, "ymfm", ymfm);
     options.addOption(bool, "extension", extension);
     options.addOption(bool, "debug", debug);
     options.addOption(usize, "memory_mib", b.option(usize, "memory-mib", "The default size of the data area, and of the heap, in MiB (default: 32)") orelse 32);
@@ -59,6 +62,7 @@ pub fn build(b: *std.Build) void {
         }),
     });
     exe.root_module.addOptions("build_options", options);
+    if (ymfm) addYmfm(b, exe.root_module);
     exe.root_module.addCSourceFile(.{
         .file = b.path("src/host_file_stdio.c"),
         .flags = &.{"-std=gnu11"},
@@ -157,6 +161,7 @@ pub fn build(b: *std.Build) void {
         .link_libc = true,
     });
     test_module.addOptions("build_options", options);
+    if (ymfm) addYmfm(b, test_module);
     test_module.addAnonymousImport("grapheme_break_test", .{ .root_source_file = b.path("tests/data/unicode-18.0.0/GraphemeBreakTest.txt") });
     test_module.addAnonymousImport("compact_filename_cases", .{ .root_source_file = b.path("tests/data/compact-filename.json") });
     // The chip libraries (tque 1190), which audio_test loads line by line.
@@ -207,6 +212,7 @@ pub fn build(b: *std.Build) void {
     }
     // State-machine integration runs real task_job VMs alongside the host queue.
     runtime_module.addOptions("build_options", options);
+    if (ymfm) addYmfm(b, runtime_module);
     const runtime_tests = b.addTest(.{ .root_module = runtime_module });
     const runtime_check = b.step("runtime-check", "Compile and stage the shared runtime tests without running them");
     runtime_check.dependOn(&b.addInstallFile(runtime_tests.getEmittedBin(), b.fmt("runtime-tests/{s}-{s}/test{s}", .{
@@ -374,4 +380,13 @@ fn addCTime(b: *std.Build, module: *std.Build.Module, target: std.Build.Resolved
         .optimize = optimize,
     });
     module.addImport("c_time", c_time.createModule());
+}
+
+fn addYmfm(b: *std.Build, module: *std.Build.Module) void {
+    module.link_libcpp = true;
+    module.addCSourceFiles(.{
+        .root = b.path("src/ymfm"),
+        .files = &.{ "sigma_ymfm.cpp", "ymfm_opn.cpp", "ymfm_ssg.cpp", "ymfm_adpcm.cpp" },
+        .flags = &.{ "-std=c++17", "-fno-exceptions", "-fno-rtti" },
+    });
 }

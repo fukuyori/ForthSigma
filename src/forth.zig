@@ -447,6 +447,7 @@ pub const State = struct {
     audio_pool_used: u32 = 0,
     /// Nonpersistent logical ownership; never read by the audio consumer.
     audio_pcm_handle: Cell = 0,
+    ymfm_handles: if (@import("build_options").ymfm) [16]?*anyopaque else [0]?*anyopaque = @splat(null),
     /// One band of six rows of a Sixel image, as color registers (none in a build without
     /// graphics).
     gfx_band: if (defs.graphics_enabled) [6][graphics_terminal.max_sixel_width]u8 else void = undefined,
@@ -550,6 +551,7 @@ pub const State = struct {
     }
 
     pub fn deinitNative(self: *State) void {
+        if (comptime @import("build_options").ymfm) @import("core/words_ymfm.zig").deinit(self);
         @import("core/native_code.zig").deinit(self);
     }
 

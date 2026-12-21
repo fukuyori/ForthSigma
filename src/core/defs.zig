@@ -74,7 +74,8 @@ const excluded_builtins = blk: {
             (!help_enabled and help_builtins[index]) or (!tools_enabled and tool_builtins[index]) or
             (!image_enabled and image_builtins[index]) or (!graphics_enabled and graphics_builtins[index]) or
             (!audio_enabled and audio_builtins[index]) or (!extension_enabled and extension_builtins[index]) or
-            (!debug_enabled and debug_builtins[index]);
+            (!debug_enabled and debug_builtins[index]) or
+            (!build_options.ymfm and (index == @backingInt(Builtin.snd_ymfm_create) or index == @backingInt(Builtin.snd_ymfm_destroy) or index == @backingInt(Builtin.snd_ymfm_reset) or index == @backingInt(Builtin.snd_ymfm_batch) or index == @backingInt(Builtin.snd_ymfm_status)));
     }
     break :blk table;
 };
@@ -1283,6 +1284,11 @@ pub const Builtin = enum {
     deflate,
     stdout_binary,
     diagnostics_to_stderr,
+    snd_ymfm_create,
+    snd_ymfm_destroy,
+    snd_ymfm_reset,
+    snd_ymfm_batch,
+    snd_ymfm_status,
 };
 
 pub const HeapResult = union(enum) { address: Cell, no_memory, bad_pointer };

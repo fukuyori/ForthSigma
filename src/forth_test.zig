@@ -110,6 +110,7 @@ comptime {
     _ = @import("tests/gamepad_test.zig");
     _ = @import("tests/sound_test.zig");
     _ = @import("tests/audio_test.zig");
+    if (@import("build_options").ymfm) _ = @import("tests/ymfm_test.zig");
     _ = @import("tests/sound_voice_test.zig");
     _ = @import("tests/pcm_stream_test.zig");
     _ = @import("tests/pcm_words_test.zig");

@@ -94,6 +94,8 @@ For the project overview, how to build, the current features, the differences fr
 
 - [S-DSP native frame kernel](SNES_DSP_NATIVE_DESIGN.md): Design and review decisions for synchronous borrowed buffers after measured Forth shortfall.
 
+- [Common timed-register / PCM sound-chip API proposal](SOUND_CHIP_API_DESIGN.md): chip-neutral words, timing, PCM, lifetime, saved images and acceptance gates (tque 3422; design only).
+
 ## Computation tasks
 
 For interactive G1 pathfinding, T1 search and ordered I1 checksums, see the
