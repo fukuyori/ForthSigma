@@ -277,6 +277,7 @@ pub fn policy(b: defs.Builtin) Policy {
         .f_drop => .allow,
         .f_swap => .allow,
         .f_over => .allow,
+        .snd_chip_ym2203, .snd_chip_s16le => .allow,
         else => .deny,
     };
 }

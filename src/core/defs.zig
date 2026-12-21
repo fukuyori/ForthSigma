@@ -75,7 +75,7 @@ const excluded_builtins = blk: {
             (!image_enabled and image_builtins[index]) or (!graphics_enabled and graphics_builtins[index]) or
             (!audio_enabled and audio_builtins[index]) or (!extension_enabled and extension_builtins[index]) or
             (!debug_enabled and debug_builtins[index]) or
-            (!build_options.ymfm and (index == @backingInt(Builtin.snd_ymfm_create) or index == @backingInt(Builtin.snd_ymfm_destroy) or index == @backingInt(Builtin.snd_ymfm_reset) or index == @backingInt(Builtin.snd_ymfm_batch) or index == @backingInt(Builtin.snd_ymfm_status)));
+            (!build_options.ymfm and (index == @backingInt(Builtin.snd_chip_ym2203) or index == @backingInt(Builtin.snd_chip_s16le) or index == @backingInt(Builtin.snd_chip_create) or index == @backingInt(Builtin.snd_chip_reset) or index == @backingInt(Builtin.snd_chip_destroy) or index == @backingInt(Builtin.snd_chip_write) or index == @backingInt(Builtin.snd_chip_read) or index == @backingInt(Builtin.snd_chip_run) or index == @backingInt(Builtin.snd_chip_time) or index == @backingInt(Builtin.snd_chip_state) or index == @backingInt(Builtin.snd_chip_deadline)));
     }
     break :blk table;
 };
@@ -1284,11 +1284,17 @@ pub const Builtin = enum {
     deflate,
     stdout_binary,
     diagnostics_to_stderr,
-    snd_ymfm_create,
-    snd_ymfm_destroy,
-    snd_ymfm_reset,
-    snd_ymfm_batch,
-    snd_ymfm_status,
+    snd_chip_ym2203,
+    snd_chip_s16le,
+    snd_chip_create,
+    snd_chip_reset,
+    snd_chip_destroy,
+    snd_chip_write,
+    snd_chip_read,
+    snd_chip_run,
+    snd_chip_time,
+    snd_chip_state,
+    snd_chip_deadline,
 };
 
 pub const HeapResult = union(enum) { address: Cell, no_memory, bad_pointer };

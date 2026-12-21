@@ -174,7 +174,7 @@ fn isExcludedName(comptime name: []const u8) bool {
     for (words_extension.definitions) |definition| {
         if (std.mem.eql(u8, definition[0], name)) return defs.isExcludedBuiltin(definition[1]);
     }
-    if (std.mem.startsWith(u8, name, "SND-YMFM-")) return !@import("build_options").ymfm;
+    if (std.mem.startsWith(u8, name, "SND-CHIP-")) return !@import("build_options").ymfm;
     if (std.mem.eql(u8, name, "REQUIRE-AUDIO")) return !defs.audio_enabled;
     for (words_audio.library_words) |library_word| {
         if (std.mem.eql(u8, library_word, name)) return !defs.audio_enabled;

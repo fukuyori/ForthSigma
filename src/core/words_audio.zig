@@ -25,7 +25,7 @@ const Cell = memory_map.Cell;
 const State = forth.State;
 
 /// The built-in words this file executes; executeBuiltin dispatches by this list.
-pub const words = [_]Builtin{ .snd_play, .snd_sound, .snd_beep, .snd_playing, .snd_device, .snd_plays, .snd_chip, .snd_instrument, .snd_wave, .snd_duty, .snd_adsr, .snd_ring, .snd_sync, .snd_filter, .snd_wavetable, .snd_load_sample, .snd_sample, .snd_loop_sample, .snd_sample_instrument, .snd_sfx, .snd_amiga_filter, .snd_free_samples, .snd_chips, .snd_load_mod, .snd_play_mod, .snd_stop_mod, .snd_mod_playing, .snd_style, .snd_pcm_open, .snd_pcm_write, .snd_pcm_queued, .snd_pcm_wait, .snd_pcm_stop, .snd_pcm_close, .snd_pcm_underruns, .snd_snes_frames, .snd_ymfm_create, .snd_ymfm_destroy, .snd_ymfm_reset, .snd_ymfm_batch, .snd_ymfm_status, .snd_tone, .snd_play_tone, .snd_mod_filter, .snd_global, .snd_voice, .snd_hold };
+pub const words = [_]Builtin{ .snd_play, .snd_sound, .snd_beep, .snd_playing, .snd_device, .snd_plays, .snd_chip, .snd_instrument, .snd_wave, .snd_duty, .snd_adsr, .snd_ring, .snd_sync, .snd_filter, .snd_wavetable, .snd_load_sample, .snd_sample, .snd_loop_sample, .snd_sample_instrument, .snd_sfx, .snd_amiga_filter, .snd_free_samples, .snd_chips, .snd_load_mod, .snd_play_mod, .snd_stop_mod, .snd_mod_playing, .snd_style, .snd_pcm_open, .snd_pcm_write, .snd_pcm_queued, .snd_pcm_wait, .snd_pcm_stop, .snd_pcm_close, .snd_pcm_underruns, .snd_snes_frames, .snd_chip_ym2203, .snd_chip_s16le, .snd_chip_create, .snd_chip_reset, .snd_chip_destroy, .snd_chip_write, .snd_chip_read, .snd_chip_run, .snd_chip_time, .snd_chip_state, .snd_chip_deadline, .snd_tone, .snd_play_tone, .snd_mod_filter, .snd_global, .snd_voice, .snd_hold };
 
 /// The SND- words in the order REQUIRE-AUDIO appends them, right after the AUDIO
 /// vocabulary. The order is part of the dictionary that images keep: add new words at
@@ -47,9 +47,17 @@ pub const definitions = [_]Definition{
     .{ "SND-TONE", .snd_tone },                           .{ "SND-PLAY-TONE", .snd_play_tone },         .{ "SND-MOD-FILTER", .snd_mod_filter },
     .{ "SND-GLOBAL", .snd_global },                       .{ "SND-VOICE", .snd_voice },                 .{ "SND-HOLD", .snd_hold },
 } ++ (if (@import("build_options").ymfm) [_]Definition{
-    .{ "SND-YMFM-CREATE", .snd_ymfm_create }, .{ "SND-YMFM-DESTROY", .snd_ymfm_destroy },
-    .{ "SND-YMFM-RESET", .snd_ymfm_reset },   .{ "SND-YMFM-BATCH", .snd_ymfm_batch },
-    .{ "SND-YMFM-STATUS", .snd_ymfm_status },
+    .{ "SND-CHIP-YM2203", .snd_chip_ym2203 },
+    .{ "SND-CHIP-S16LE", .snd_chip_s16le },
+    .{ "SND-CHIP-CREATE", .snd_chip_create },
+    .{ "SND-CHIP-RESET", .snd_chip_reset },
+    .{ "SND-CHIP-DESTROY", .snd_chip_destroy },
+    .{ "SND-CHIP-WRITE", .snd_chip_write },
+    .{ "SND-CHIP-READ", .snd_chip_read },
+    .{ "SND-CHIP-RUN", .snd_chip_run },
+    .{ "SND-CHIP-TIME", .snd_chip_time },
+    .{ "SND-CHIP-STATE", .snd_chip_state },
+    .{ "SND-CHIP-DEADLINE", .snd_chip_deadline },
 } else [_]Definition{});
 
 /// The words of the audio library that HELP describes; the help test checks that the
@@ -89,7 +97,7 @@ pub fn isAudioWord(self: *const State, word: defs.Word) bool {
 
 pub fn execute(self: *State, builtin: Builtin) RuntimeError!void {
     switch (builtin) {
-        .snd_ymfm_create, .snd_ymfm_destroy, .snd_ymfm_reset, .snd_ymfm_batch, .snd_ymfm_status => {
+        .snd_chip_ym2203, .snd_chip_s16le, .snd_chip_create, .snd_chip_reset, .snd_chip_destroy, .snd_chip_write, .snd_chip_read, .snd_chip_run, .snd_chip_time, .snd_chip_state, .snd_chip_deadline => {
             if (comptime @import("build_options").ymfm) return @import("words_ymfm.zig").execute(self, builtin);
             return error.InvalidNumber;
         },

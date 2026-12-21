@@ -132,6 +132,8 @@ Unverified: pinned provenance of the local ymfm copy, exact internal timer/CSM/p
 
 ## 11. Prototype findings (2026-12-21, tque 3420 and 3421)
 
+The prototype words have been replaced by the decided eleven `SND-CHIP-*` words (YM2203 only). Measurements below describe the earlier prototype.
+
 These results come from the prototype in the repository (`-Dymfm`, the words `SND-YMFM-*`). They replace the matching "not verified" notes above. Windows only; Linux and macOS are not tested.
 
 - Source: the files in `src/ymfm/` were fetched from upstream revision 7c14828549bcfc0fde5347aa32518eb25386d68b and are unmodified.

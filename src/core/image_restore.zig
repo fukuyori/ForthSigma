@@ -31,6 +31,7 @@ pub fn restoreFreshWorker(state: *forth.State, image: []const u8, plan: *preflig
     try control.check(.restore_applied);
 }
 fn apply(state: *forth.State, plan: *const preflight.Plan, memory_is_fresh: bool) void {
+    if (comptime @import("build_options").ymfm) @import("words_ymfm.zig").deinit(state);
     @import("native_code.zig").invalidateAll(state);
     state.task_structure_epoch +|= 1;
     state.image_generation +%= 1;

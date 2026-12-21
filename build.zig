@@ -16,7 +16,7 @@ pub fn build(b: *std.Build) void {
     const graphics = b.option(bool, "graphics", "Include REQUIRE-GRAPHICS and the GFX- words (default: on)") orelse true;
     const x11 = b.option(bool, "x11", "Enable the Linux X11/XWayland window (default: on)") orelse true;
     const audio = b.option(bool, "audio", "Include REQUIRE-AUDIO and the SND- words (default: on)") orelse true;
-    const ymfm = b.option(bool, "ymfm", "Include prototype YM2203 backend (requires audio)") orelse false;
+    const ymfm = b.option(bool, "ymfm", "Include YM2203 sound chip backend (requires audio)") orelse false;
     if (ymfm and !audio) @panic("-Dymfm requires -Daudio");
     const extension = b.option(bool, "extension", "Include REQUIRE-EXTENSION and the EXTENSION vocabulary (default: on)") orelse true;
     const debug = b.option(bool, "debug", "Include the debugging features: the backtrace after an error, --max-steps, --trace, --profile, --debug-log, --lint, --format, --coverage, and the debugging words (DBG, BREAK:, ~~BT and others) (default: on)") orelse true;

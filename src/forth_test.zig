@@ -155,3 +155,18 @@ test {
     _ = @import("tests/native_l1_test.zig");
     _ = @import("tests/native_loops_test.zig");
 }
+
+test "optional chip words absent without ymfm while legacy chip remains" {
+    if (!@import("build_options").audio) return;
+    const std = @import("std");
+    const support = @import("tests/support.zig");
+    var output = support.Output{};
+    const m = try support.createMachine(&output);
+    defer support.destroyMachine(m);
+    try m.interpretLine("REQUIRE-AUDIO ALSO AUDIO");
+    try m.interpretLine("' SND-CHIP DROP");
+    if (!@import("build_options").ymfm) {
+        try std.testing.expectError(error.UnknownWord, m.interpretLine("SND-CHIP-CREATE"));
+        try std.testing.expectError(error.InvalidImage, @import("core/image_features.zig").validateOperation(.{ .kind = .builtin, .value = @backingInt(@import("core/defs.zig").Builtin.snd_chip_create) }));
+    } else try m.interpretLine("' SND-CHIP-CREATE DROP");
+}
