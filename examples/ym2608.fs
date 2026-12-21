@@ -4,7 +4,7 @@
 \   zig build -Dymfm=true
 \   zig-out/bin/sigma examples/ym2608.fs
 \ The rhythm section needs the chip's 8192-byte rhythm ROM, which FORTH/Sigma does not
-\ include. Put your own copy at emu/ym2608/ym2608_adpcm_rom.bin; without it the rhythm
+\ include. Put your own copy at emu/roms/ym2608/ym2608_adpcm_rom.bin; without it the rhythm
 \ part is silent and the rest plays.
 \ The chip is computed in steps of 1/50 second (159744 ticks of the 7.9872 MHz clock,
 \ 960 stereo frames at 48 kHz) and each step's PCM goes to a PCM stream.
@@ -72,7 +72,7 @@ VARIABLE NOW
 
 \ Read the rhythm ROM and give it to the chip; false when the file is missing or short.
 : LOAD-ROM ( -- flag )
-  S" emu/ym2608/ym2608_adpcm_rom.bin" R/O BIN OPEN-FILE IF DROP FALSE EXIT THEN
+  S" emu/roms/ym2608/ym2608_adpcm_rom.bin" R/O BIN OPEN-FILE IF DROP FALSE EXIT THEN
   >R  ROM-BUF 8192 R@ READ-FILE  SWAP 8192 = 0= OR  R> CLOSE-FILE DROP
   IF FALSE EXIT THEN
   ROM-BUF 8192 YM @ SND-CHIP-ROM THROW  TRUE ;
@@ -90,7 +90,7 @@ VARIABLE NOW
   779 4 64 FM1-NOTE 20 STEPS
   926 4 192 FM1-NOTE  618 5 192 FM4-NOTE  30 STEPS  FM1-OFF FM4-OFF
   119 SSG-NOTE 20 STEPS  SSG-OFF  5 STEPS
-  LOAD-ROM IF RHYTHM ELSE ." No rhythm ROM at emu/ym2608/ym2608_adpcm_rom.bin: rhythm skipped." CR THEN
+  LOAD-ROM IF RHYTHM ELSE ." No rhythm ROM at emu/roms/ym2608/ym2608_adpcm_rom.bin: rhythm skipped." CR THEN
   10 STEPS
   1 2000 STREAM @ SND-PCM-STOP THROW DROP
   STREAM @ SND-PCM-CLOSE THROW

@@ -7,4 +7,3 @@ dist/
 /.zig-global-cache/
 __pycache__/
 /emu/roms/
-/emu/ym2608/
