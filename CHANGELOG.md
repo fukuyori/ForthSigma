@@ -7,6 +7,10 @@
 - `scripts/build-zip.sh` and `scripts/sign-and-notarize-macos.sh` no longer compile: they package the executables `scripts/build-release.sh` builds into `dist/build`, so each is compiled once. They stop when a build is missing, is for another target, or is older than the sources. `build-release.sh` has `--platform`. The macOS ZIP and `dist/release` are now built for macOS 11.0 or later, as the package and the CI build are.
 - macOS package: for arm64 only by default (`sigma-<version>-macos-arm64.pkg`). `--arch universal` still makes the universal one, after `build-release.sh --platform macos-x86_64`.
 
+### Fixed
+
+- Windows: F10 reaches `INKEY` and `KEY-HELD?` in the window, as `K-F10`, also with Shift or Ctrl. Windows sends F10 as a system key, which the window did not queue, and after it the window waited for a menu key, so the next key (F11, for one) did not arrive either. Alt+F10 is left to Windows as before.
+
 ## [0.15.5] - 2026-12-19
 
 ### Added

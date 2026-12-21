@@ -357,6 +357,7 @@ const win32 = struct {
     const wm_dpi_changed = 0x02E0;
     const wm_get_dpi_scaled_size = 0x02E4;
     const wm_system_key_down = 0x0104;
+    const wm_system_key_up = 0x0105;
     const wm_system_char = 0x0106;
     const wm_set_cursor = 0x0020;
     /// Sent by fullscreen and mouseCursor: the window takes what was asked.
@@ -375,6 +376,7 @@ const win32 = struct {
     const show_window: u32 = 0x0040;
     const hit_client: usize = 1;
     const vk_return: usize = 0x0D;
+    const vk_f10: usize = 0x79;
     const button_left: usize = 0x0001;
     const button_right: usize = 0x0002;
     const button_middle: usize = 0x0010;
@@ -445,6 +447,9 @@ const win32 = struct {
     /// gives another character.
     var down: [256]u32 = @splat(0);
     var told: [256]u32 = @splat(0);
+    /// The window took the press of F10 for INKEY, so it also takes its release:
+    /// DefWindowProc would open the menu. Alt+F10 is left to DefWindowProc as before.
+    var f10_taken: bool = false;
     var mouse_x: i32 = -1;
     var mouse_y: i32 = -1;
     var mouse_buttons: u8 = 0;
@@ -718,6 +723,23 @@ const win32 = struct {
         if (key_count == keys.len) return;
         keys[(key_head + key_count) % keys.len] = key;
         key_count += 1;
+    }
+
+    /// A key that gives no character went down: queued for INKEY and held. Takes the lock.
+    fn keyDown(virtual_key: usize) void {
+        if (virtualKey(virtual_key)) |key| {
+            AcquireSRWLockExclusive(&lock);
+            pushKey(.{ .code = key, .virtual_key = virtual_key });
+            if (virtual_key < down.len) down[virtual_key] = key + 1;
+            ReleaseSRWLockExclusive(&lock);
+        }
+    }
+
+    /// The key went up: no longer held. Takes the lock.
+    fn keyUp(virtual_key: usize) void {
+        AcquireSRWLockExclusive(&lock);
+        if (virtual_key < down.len) down[virtual_key] = 0;
+        ReleaseSRWLockExclusive(&lock);
     }
 
     /// The key code of a key that gives no character (graphics_input's codes).
@@ -1240,6 +1262,7 @@ const win32 = struct {
     fn windowGone() void {
         physical_state.close();
         down = @splat(0);
+        f10_taken = false;
         releaseButtons();
         mouse_x = -1;
         mouse_y = -1;
@@ -1814,18 +1837,25 @@ const win32 = struct {
             },
             wm_erase_background => return 1,
             wm_key_down => {
-                if (virtualKey(wparam)) |key| {
+                keyDown(wparam);
+                // Consume the release only when the application took the press.
+                if (wparam == vk_f10) {
                     AcquireSRWLockExclusive(&lock);
-                    pushKey(.{ .code = key, .virtual_key = wparam });
-                    if (wparam < down.len) down[wparam] = key + 1;
+                    f10_taken = true;
                     ReleaseSRWLockExclusive(&lock);
+                    return 0;
                 }
                 return DefWindowProcW(handle, message, wparam, lparam);
             },
             wm_key_up => {
-                AcquireSRWLockExclusive(&lock);
-                if (wparam < down.len) down[wparam] = 0;
-                ReleaseSRWLockExclusive(&lock);
+                keyUp(wparam);
+                if (wparam == vk_f10) {
+                    AcquireSRWLockExclusive(&lock);
+                    const taken = f10_taken;
+                    f10_taken = false;
+                    ReleaseSRWLockExclusive(&lock);
+                    if (taken) return 0;
+                }
                 return DefWindowProcW(handle, message, wparam, lparam);
             },
             // Keys that go up while the window has not the focus do not tell it.
@@ -1849,6 +1879,7 @@ const win32 = struct {
                 AcquireSRWLockExclusive(&lock);
                 window_focused = false;
                 down = @splat(0);
+                f10_taken = false;
                 physical_state.tracker.releaseAll();
                 releaseButtons();
                 preedit_len = 0;
@@ -2033,6 +2064,21 @@ const win32 = struct {
             wm_system_key_down => {
                 const bits: usize = @bitCast(lparam);
                 const alt = bits & (1 << 29) != 0;
+                if (wparam == vk_f10) {
+                    if (!alt) {
+                        keyDown(wparam);
+                        AcquireSRWLockExclusive(&lock);
+                        f10_taken = true;
+                        ReleaseSRWLockExclusive(&lock);
+                        return 0;
+                    }
+                    // Suppress Alt repeats only for a press the application took.
+                    AcquireSRWLockExclusive(&lock);
+                    const taken = f10_taken;
+                    ReleaseSRWLockExclusive(&lock);
+                    if (taken) return 0;
+                    return DefWindowProcW(handle, message, wparam, lparam);
+                }
                 const repeat = bits & (1 << 30) != 0;
                 if (wparam == vk_return and alt and !repeat and fullscreen_on) {
                     AcquireSRWLockExclusive(&lock);
@@ -2040,6 +2086,20 @@ const win32 = struct {
                     ReleaseSRWLockExclusive(&lock);
                     applyFullscreen(handle.?);
                     return 0;
+                }
+                return DefWindowProcW(handle, message, wparam, lparam);
+            },
+            wm_system_key_up => {
+                if (wparam == vk_f10) {
+                    keyUp(wparam);
+                    AcquireSRWLockExclusive(&lock);
+                    const taken = f10_taken;
+                    f10_taken = false;
+                    ReleaseSRWLockExclusive(&lock);
+                    // Let Windows handle an Alt-held F10 release so releasing Alt
+                    // does not leave the window in menu mode.
+                    const bits: usize = @bitCast(lparam);
+                    if (taken and bits & (1 << 29) == 0) return 0;
                 }
                 return DefWindowProcW(handle, message, wparam, lparam);
             },
@@ -2297,6 +2357,27 @@ const win32 = struct {
         try std.testing.expectEqual(@as(u32, 0), down[65]);
     }
 
+    /// F10 repeats are queued and its held state is cleared on release.
+    fn testF10() !void {
+        key_head = 0;
+        key_count = 0;
+        down[vk_f10] = 0;
+        defer {
+            key_head = 0;
+            key_count = 0;
+            down[vk_f10] = 0;
+        }
+        keyDown(vk_f10);
+        keyDown(vk_f10);
+        try std.testing.expectEqual(@as(usize, 2), key_count);
+        for (keys[0..key_count]) |key| {
+            try std.testing.expectEqual(KeyEvent{ .code = 275, .virtual_key = vk_f10 }, key);
+        }
+        try std.testing.expectEqual(@as(u32, 276), down[vk_f10]);
+        keyUp(vk_f10);
+        try std.testing.expectEqual(@as(u32, 0), down[vk_f10]);
+    }
+
     /// Characters are queued whole, as Unicode scalars, and Ctrl+C comes first even when
     /// the queue is full.
     fn testCharacters() !void {
@@ -2368,6 +2449,10 @@ const win32 = struct {
         try std.testing.expectEqual(generation +% 2, ime_generation);
     }
 };
+
+test "the Windows window queues F10 including repeats and clears it on release" {
+    if (comptime builtin.os.tag == .windows) try win32.testF10() else return error.SkipZigTest;
+}
 
 test "the Windows window gives the IME's text as UTF-8 for GUI-FIELD" {
     if (comptime builtin.os.tag == .windows) try win32.testIme() else return error.SkipZigTest;
