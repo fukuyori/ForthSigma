@@ -33,7 +33,7 @@
 | SND-CHIP-READ | `( port tick chip -- value ior )` |
 | SND-CHIP-RUN | `( events event-count target pcm capacity chip -- events-done frames-done reached ior )` |
 | SND-CHIP-TIME | `( chip -- tick ior )` |
-| SND-CHIP-STATE | `( chip -- status busy timer-a timer-b csm irq ior )` |
+| SND-CHIP-STATE | `( chip -- status irq ior )` |
 | SND-CHIP-DEADLINE | `( chip -- deadline pending ior )` |
 
 初回の構成はYM2203、u32に収まる正整数の入力Hz、48000Hz、mono、S16LE。他の構成は-24とし、追加は将来の作業とする。RESETは構成・IDを保ち、時刻を0に戻してPCM・タイマー・変換履歴を消去する。DESTROYはIDを無効にする。定数は共通APIのデータとして使い、具体的な数値は実装レビューで割り当てる。
@@ -42,7 +42,9 @@ READ/WRITEは内部レジスターの直接指定ではなくチップのバス�
 
 RUNのイベント形式1は、リトルエンディアン64ビット数値セル4個の`(tick, opcode, port, value)`、32バイト。opcode=0の書込みだけを扱う。tickは現在時刻以上target以下で非減少順、valueは0..255、有効なportとする。読出しではバッチを区切りREADを使う。隠れた非同期読出し結果は設けない。RUNは先頭から処理し、処理件数、pcmへ書いたフレーム数、到達tickを返す。呼出し側が未処理の末尾を再投入する。標本ごとのForth往復を避ける構成である。capacity=0を許し、event-count=0ならeventsを参照しない。
 
-STATEはTIME時点の非進行スナップショット。生のstatus、BUSY真偽、Timer A/Bのラッチ状態（稼働中フラグではない）、CSMモード有効真偽（key-onパルスではない）、IRQ端子真偽を返す。真偽は0/-1。DEADLINEは有効なA/Bの最も早い絶対期限とpending=-1、なければ0/0を返す。YM2203に存在しないstatus IRQビットからIRQを作らない。タイマー開始・解除とCSMは時刻付き書込みで操作し、別のタイマー操作APIは設けない。他モデルは追加前に各項目の対応を明示する。
+この表のスタック契約、32バイトのイベント形式、エラーの返し方、容量不足のときに処理できた分を返す動作は、2026-12-21に利用者が決定した（[DECISIONS.md](DECISIONS.md)の「サウンド機能は Sigma の一部である」）。STATEの戻り値は、提案時の7個（status busy timer-a timer-b csm irq ior）から3個に減らした。
+
+STATEはTIME時点の非進行スナップショット。statusは実機のステータスレジスターと同じ値で、YM2203ではビット0がTimer A、ビット1がTimer Bのラッチ状態（稼働中フラグではない）、ビット7がBUSYである。irqはIRQ端子の真偽（0/-1）。CSMモードの状態は返さない。DEADLINEは有効なA/Bの最も早い絶対期限とpending=-1、なければ0/0を返す。YM2203に存在しないstatus IRQビットからIRQを作らない。タイマー開始・解除とCSMは時刻付き書込みで操作し、別のタイマー操作APIは設けない。他モデルは追加前に各項目の対応を明示する。
 
 ## 3. 時刻と順序の判断案
 

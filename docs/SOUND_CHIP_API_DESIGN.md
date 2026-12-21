@@ -33,7 +33,7 @@ Options: machine-specific words, extending MML, or a separate chip-neutral famil
 | SND-CHIP-READ | `( port tick chip -- value ior )` |
 | SND-CHIP-RUN | `( events event-count target pcm capacity chip -- events-done frames-done reached ior )` |
 | SND-CHIP-TIME | `( chip -- tick ior )` |
-| SND-CHIP-STATE | `( chip -- status busy timer-a timer-b csm irq ior )` |
+| SND-CHIP-STATE | `( chip -- status irq ior )` |
 | SND-CHIP-DEADLINE | `( chip -- deadline pending ior )` |
 
 First profile: YM2203, positive integer input clock fitting u32, 48000 Hz, one channel, S16LE. Other configurations return -24; additional profiles are future work. RESET preserves configuration and identity, resets time to zero and clears pending PCM/timers/resampler history. DESTROY invalidates identity. Constants remain model-neutral in use; actual numeric IDs must be allocated during implementation review.
@@ -42,7 +42,9 @@ READ/WRITE use chip bus ports rather than arbitrary internal register access: pr
 
 RUN event layout version 1: four little-endian 64-bit numeric cells per event `(tick, opcode, port, value)`, 32 bytes, opcode 0=write only. Inputs sorted by nondecreasing tick, from current time through target inclusive; values 0..255 and valid ports. Reads split a batch and use READ; no hidden asynchronous read results. RUN consumes a prefix only, returns its count, writes frames to pcm and returns actual reached tick. Caller resubmits the suffix. This supports bulk I/O without a per-sample Forth boundary. Zero capacity is permitted; zero events does not dereference events.
 
-STATE is a non-advancing snapshot at TIME: raw chip status; BUSY boolean; Timer A/B latched status booleans (not running flags); CSM mode-enabled boolean (not a key-on pulse); IRQ pin boolean. Booleans are 0/-1. DEADLINE returns earliest active A/B absolute expiry and pending= -1, or 0/0 if none. IRQ is not extracted from a nonexistent YM2203 status IRQ bit. Timer start/clear and CSM are controlled by timed register writes; no parallel timer-control API. Other models must define supported fields explicitly before addition.
+The stack contracts in this table, the 32-byte event format, the way errors are returned, and returning the completed part when the PCM capacity runs out were decided by the user on 2026-12-21 (see "サウンド機能は Sigma の一部である" in [DECISIONS.md](DECISIONS.md)). STATE returns three values instead of the seven first proposed (status busy timer-a timer-b csm irq ior).
+
+STATE is a non-advancing snapshot at TIME. status has the same value as the chip's status register: on the YM2203, bit 0 is the Timer A latch, bit 1 the Timer B latch (not running flags) and bit 7 is BUSY. irq is the IRQ pin as a boolean (0/-1). The CSM mode is not returned. DEADLINE returns earliest active A/B absolute expiry and pending= -1, or 0/0 if none. IRQ is not extracted from a nonexistent YM2203 status IRQ bit. Timer start/clear and CSM are controlled by timed register writes; no parallel timer-control API. Other models must define supported fields explicitly before addition.
 
 ## 3. Time and scheduling decision
 
