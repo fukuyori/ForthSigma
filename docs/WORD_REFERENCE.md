@@ -2378,7 +2378,7 @@ Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/
 
 ` ( addr u chip -- ior ) `
 
-Copy exactly 8192 bytes to YM2608 rhythm ROM without advancing time. Main task only; invalid handle -521, model/length THROW -24, range THROW -9.
+Copy exactly 8192 bytes to YM2608 rhythm ROM without advancing time. Rhythm is silent until a ROM is loaded. Main task only; invalid handle -521, model/length THROW -24, range THROW -9.
 
 worker: forbidden; unregistered and future words default to forbidden.
 

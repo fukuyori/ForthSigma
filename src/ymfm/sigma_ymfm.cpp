@@ -10,6 +10,7 @@
 struct sigma_ymfm : ymfm::ymfm_interface {
     uint32_t clock, rate, format, model;
     uint8_t *rom=nullptr, *mem=nullptr;
+    bool rom_loaded=false; uint16_t latch=0;
     uint8_t pins[2]={255,255};
     uint64_t now=0, native=24, busy=0, pcm_due=0; __uint128_t pcm_index=1;
     uint8_t fifo[4096*16]; size_t head=0, queued=0;
@@ -40,7 +41,12 @@ struct sigma_ymfm : ymfm::ymfm_interface {
         delete[] rom; delete[] mem;
     }
     void write(uint32_t port,uint8_t value) {
-        if(model==2608) chip.opna.write(port,value); else chip.opn.write(port,value);
+        if(model==2608) {
+            if(port==0) latch=value; else if(port==2) latch=uint16_t(0x100|value);
+            // Without a rhythm ROM no rhythm key goes on, so the zero bytes are never decoded.
+            if(port==1 && latch==0x10 && !rom_loaded && !(value&0x80)) value=0;
+            chip.opna.write(port,value);
+        } else chip.opn.write(port,value);
     }
     uint8_t read(uint32_t port) {
         return model==2608 ? chip.opna.read(port) : chip.opn.read(port);
@@ -131,7 +137,7 @@ extern "C" void sigma_ymfm_reset(sigma_ymfm *p) {
     p->now=0; p->native=p->model==2608 ? 48 : 24; p->busy=0;
     p->pcm_index=1; p->pcm_due=p->pcm_calc(); p->head=p->queued=0;
     p->timers[0]=p->timers[1]=UINT64_MAX; p->irq=false;
-    p->pins[0]=p->pins[1]=255; p->held=0;
+    p->pins[0]=p->pins[1]=255; p->held=0; p->latch=0;
     std::fill(p->parts,p->parts+4,0);
     if(p->model==2608) {
         new(&p->chip.opna) ymfm::ym2608(*p);
@@ -143,7 +149,7 @@ extern "C" void sigma_ymfm_reset(sigma_ymfm *p) {
 }
 extern "C" uint32_t sigma_ymfm_model(sigma_ymfm *p) { return p->model; }
 extern "C" void sigma_ymfm_rom(sigma_ymfm *p,const uint8_t *data) {
-    if(p->model==2608) std::memcpy(p->rom,data,8192);
+    if(p->model==2608) { std::memcpy(p->rom,data,8192); p->rom_loaded=true; }
 }
 extern "C" uint32_t sigma_ymfm_frame_bytes(sigma_ymfm *p) { return uint32_t(p->frame_bytes()); }
 extern "C" uint64_t sigma_ymfm_time(sigma_ymfm *p) { return p->now; }

@@ -1715,7 +1715,7 @@ pub const entries = [_]Entry{
     .{ .name = "SC-RELEASE", .stack = "( -- kind )", .text = "Physical event kind 2." },
     .{ .name = "SC-RESYNC", .stack = "( -- kind )", .text = "Physical event kind 3." },
     .{ .name = "SND-CHIP-YM2608", .stack = "( -- model )", .text = "YM2608 model identifier (2608)." },
-    .{ .name = "SND-CHIP-ROM", .stack = "( addr u chip -- ior )", .text = "Copy exactly 8192 bytes to YM2608 rhythm ROM without advancing time. Main task only; invalid handle -521, model/length THROW -24, range THROW -9." },
+    .{ .name = "SND-CHIP-ROM", .stack = "( addr u chip -- ior )", .text = "Copy exactly 8192 bytes to YM2608 rhythm ROM without advancing time. Rhythm is silent until a ROM is loaded. Main task only; invalid handle -521, model/length THROW -24, range THROW -9." },
     .{ .name = "SND-CHIP-YM2203", .stack = "( -- model )", .text = "YM2203 model identifier. -Dymfm=true only." },
     .{ .name = "SND-CHIP-S16LE", .stack = "( -- format )", .text = "Signed 16-bit little-endian PCM format. -Dymfm=true only." },
     .{ .name = "SND-CHIP-CREATE", .stack = "( model clock-hz rate channels format -- chip ior )", .text = "Create one of 16 chips; YM2203: channels=1 with S16LE/PARTS32; YM2608: channels=2 with S16LE or 1 with PARTS32, clock/rate 1..100000000. No slot: 0 -528; allocation failure: 0 -265. -Dymfm=true only. Main task only. Chips survive THROW/ABORT/QUIT; recreate after image load." },

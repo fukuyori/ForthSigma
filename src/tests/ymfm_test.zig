@@ -1263,8 +1263,9 @@ test "YM2608 rhythm and ADPCM memories survive reset" {
     try reg(a, 0, 0x18, 0xdf);
     try reg(a, 0, 0x10, 1);
     try opnaPcm(a, &zero, 4, 798720);
+    // Until a ROM is loaded the rhythm keys stay off: the output is silent.
+    for (zero) |byte| try t.expectEqual(@as(u8, 0), byte);
     sigma_ymfm_reset(a);
-    // Zero ROM output is intentionally tested for determinism, not assumed silent.
     try reg(a, 0, 0x11, 63);
     try reg(a, 0, 0x18, 0xdf);
     try reg(a, 0, 0x10, 1);

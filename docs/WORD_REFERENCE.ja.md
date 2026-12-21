@@ -2786,11 +2786,11 @@ REQUIRE-AUDIO ALSO AUDIO SND-CHIP-YM2203 4000000 48000 1 SND-CHIP-S16LE SND-CHIP
 
 ` ( addr u chip -- ior ) `
 
-VMメモリーから8192バイトをYM2608のリズムROMへコピーします。時刻は進みません。無効ハンドルは-521、モデルや長さの誤りはTHROW -24、不正番地はTHROW -9です。
+VMメモリーから8192バイトをYM2608のリズムROMへコピーします。時刻は進みません。ROMを渡すまでリズム音源は無音です。無効ハンドルは-521、モデルや長さの誤りはTHROW -24、不正番地はTHROW -9です。
 
 <details><summary>英語の説明（HELP・実装に基づく）</summary>
 
-Copy exactly 8192 bytes to YM2608 rhythm ROM without advancing time. Main task only; invalid handle -521, model/length THROW -24, range THROW -9.
+Copy exactly 8192 bytes to YM2608 rhythm ROM without advancing time. Rhythm is silent until a ROM is loaded. Main task only; invalid handle -521, model/length THROW -24, range THROW -9.
 
 </details>
 
