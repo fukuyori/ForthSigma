@@ -748,6 +748,19 @@ test "YM2203 Timer B first expiry follows the FM clock that starts at tick 0" {
         try t.expectEqual(case[1], k.sigma_ymfm_deadline(p));
     }
 }
+test "YM2203 Timer B first expiry is exact with prescaler 3" {
+    // Issue #12: with prescaler 3 the FM engine is clocked each 36 ticks, evenly, so the
+    // timer set at tick 532 after 15 FM steps expires at 532 + (16 * 255 - 15) * 36.
+    const p = sigma_ymfm_create(2203, 4000000, 48000, 2).?;
+    defer sigma_ymfm_destroy(p);
+    var v: u8 = 0;
+    try t.expectEqual(@as(c_int, 0), k.sigma_ymfm_bus(p, 14, 0, 0x2e, 0, &v));
+    try t.expectEqual(@as(c_int, 0), k.sigma_ymfm_bus(p, 496, 0, 0x26, 0, &v));
+    try t.expectEqual(@as(c_int, 0), k.sigma_ymfm_bus(p, 496, 1, 1, 0, &v));
+    try t.expectEqual(@as(c_int, 0), k.sigma_ymfm_bus(p, 532, 0, 0x27, 0, &v));
+    try t.expectEqual(@as(c_int, 0), k.sigma_ymfm_bus(p, 532, 1, 0x0a, 0, &v));
+    try t.expectEqual(@as(u64, 146872), k.sigma_ymfm_deadline(p));
+}
 test "YM2203 ROM-free FM SSG noise envelope timers IRQ BUSY and exact resumptions" {
     const a = sigma_ymfm_create(2203, 4000000, 48000, 1).?;
     defer sigma_ymfm_destroy(a);
@@ -765,7 +778,7 @@ test "YM2203 ROM-free FM SSG noise envelope timers IRQ BUSY and exact resumption
     try t.expectEqual(@as(usize, 234288), nf);
     var sum: u64 = 0;
     for (out) |v| sum += v;
-    try t.expectEqual(@as(u64, 58914516), sum);
+    try t.expectEqual(@as(u64, 58997036), sum);
     // Small inclusive RUNs, with identical events and phases.
     var ei: usize = 0;
     var offset: usize = 0;

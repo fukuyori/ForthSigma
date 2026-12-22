@@ -4,7 +4,8 @@
 #include <algorithm>
 #include <limits>
 #include <cstring>
-// MIN fidelity: YM2203 samples each 24 ticks; YM2608 each 48 ticks. The first sample is
+// MED fidelity: YM2203 samples each 12 ticks; YM2608 each 24 ticks, so the FM engine is
+// clocked at even intervals with each prescaler (6, 3 and 2). The first sample is
 // at tick 0, so the FM engine is clocked at tick 0 and Timer B's first expiry follows it.
 // Zero-order hold to the rational PCM clock; model-specific mixing below.
 // All phases survive batch boundaries. No host clock is consulted.
@@ -29,10 +30,10 @@ struct sigma_ymfm : ymfm::ymfm_interface {
             rom=new(std::nothrow) uint8_t[8192]();
             mem=new(std::nothrow) uint8_t[262144]();
             new(&chip.opna) ymfm::ym2608(*this);
-            chip.opna.set_fidelity(ymfm::OPN_FIDELITY_MIN); chip.opna.reset();
+            chip.opna.set_fidelity(ymfm::OPN_FIDELITY_MED); chip.opna.reset();
         } else {
             new(&chip.opn) ymfm::ym2203(*this);
-            chip.opn.set_fidelity(ymfm::OPN_FIDELITY_MIN); chip.opn.reset();
+            chip.opn.set_fidelity(ymfm::OPN_FIDELITY_MED); chip.opn.reset();
         }
         pcm_due=pcm_calc();
     }
@@ -106,12 +107,12 @@ void sigma_ymfm::advance(uint64_t end, uint8_t *out, size_t cap, size_t *used) {
             if(model==2608) {
                 ymfm::ym2608::output_data v; chip.opna.generate(&v);
                 for(unsigned n=0;n<3;n++) parts[n]=v.data[n];
-                native+=48;
+                native+=24;
             } else {
                 ymfm::ym2203::output_data v; chip.opn.generate(&v);
                 for(unsigned n=0;n<4;n++) parts[n]=v.data[n];
                 held=(v.data[0]+v.data[1]+v.data[2]+v.data[3])/4;
-                held=std::max(-32768,std::min(32767,held)); native+=24;
+                held=std::max(-32768,std::min(32767,held)); native+=12;
             }
         }
         while(pcm_time()==t) {
@@ -141,10 +142,10 @@ extern "C" void sigma_ymfm_reset(sigma_ymfm *p) {
     std::fill(p->parts,p->parts+4,0);
     if(p->model==2608) {
         new(&p->chip.opna) ymfm::ym2608(*p);
-        p->chip.opna.set_fidelity(ymfm::OPN_FIDELITY_MIN); p->chip.opna.reset();
+        p->chip.opna.set_fidelity(ymfm::OPN_FIDELITY_MED); p->chip.opna.reset();
     } else {
         new(&p->chip.opn) ymfm::ym2203(*p);
-        p->chip.opn.set_fidelity(ymfm::OPN_FIDELITY_MIN); p->chip.opn.reset();
+        p->chip.opn.set_fidelity(ymfm::OPN_FIDELITY_MED); p->chip.opn.reset();
     }
 }
 extern "C" uint32_t sigma_ymfm_model(sigma_ymfm *p) { return p->model; }
