@@ -12,7 +12,7 @@
 ### Fixed
 
 - Windows audio output (Issue #12): blocks of silence, 5 ms or a multiple long, were put into the sound, mostly in the first 0.3 second after the first audio word and sometimes each 50 ms for as long as the sound went on, though the PCM was accepted whole and `SND-PCM-UNDERRUNS` stayed 0. waveOut was given 40 ms of sound ahead (eight 5 ms buffers, since 0.13.0), which is too little for it. It is given 80 ms again (eight 10 ms buffers), and starts playing when all eight are queued. The sound comes out 40 ms later than before.
-- Windows audio output: the end of the sound was cut when the program ended right after it, by up to 80 ms (40 ms before the change above), because the device was reset with sound still queued. At exit the audio thread now waits until the device has played what it was given, 0.34 second at most; a program that used audio ends about 0.1 second later.
+- Audio output on Windows and on Linux with PulseAudio: the end of the sound was cut when the program ended right after it, because the device was closed with sound still queued: by up to 80 ms on Windows (40 ms before the change above), and by about 11 ms with PulseAudio. At exit the audio thread now waits until the device has played what it was given (0.34 second at most on Windows); a program that used audio ends about 0.1 second later on Windows and about 0.03 second later with PulseAudio.
 
 ## [0.15.6] - 2026-12-21
 
