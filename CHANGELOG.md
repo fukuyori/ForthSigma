@@ -9,6 +9,10 @@
 - AUDIO, sound chip words (Issue #12): fifteen `SND-CHIP-*` words compute a YM2203 or a YM2608 with the ymfm library (BSD-3-Clause, linked statically; the executable stays a single file). The build option `-Dymfm` is on by default wherever audio is included; `-Dymfm=false` leaves out the words and the library. Time is the absolute tick of the chip's input clock. A chip makes its internal samples from tick 0, right after creation and `SND-CHIP-RESET`, each 12 ticks for the YM2203 and each 24 ticks for the YM2608, so the FM engine is clocked at tick 0 and at even intervals with each prescaler, and Timer B's first expiry follows from it. `SND-CHIP-WRITE`, `SND-CHIP-READ` and `SND-CHIP-INPUT` act at a tick, `SND-CHIP-RUN` applies a batch of timed operations and returns PCM, and a run split into parts gives the same PCM and state as one run. `SND-CHIP-STATE`, `SND-CHIP-TIME` and `SND-CHIP-DEADLINE` read the status, the IRQ line, the time and the next timer expiry. `SND-CHIP-PARTS32` gives the FM and SSG parts before mixing. `SND-CHIP-ROM` loads the YM2608 rhythm ROM, which is not included; the rhythm section is silent until one is loaded. Chips live until `SND-CHIP-DESTROY` or exit, and are not saved in images. See "Sound chips" in `docs/GRAPHICS_AND_SOUND.md`.
 - Examples: `examples/ym2203.fs` and `examples/ym2608.fs` play the two chips through a PCM stream.
 
+### Fixed
+
+- Windows audio output (Issue #12): blocks of silence, 5 ms or a multiple long, were put into the sound, mostly in the first 0.3 second after the first audio word and sometimes each 50 ms for as long as the sound went on, though the PCM was accepted whole and `SND-PCM-UNDERRUNS` stayed 0. waveOut was given 40 ms of sound ahead (eight 5 ms buffers, since 0.13.0), which is too little for it. It is given 80 ms again (eight 10 ms buffers), and starts playing when all eight are queued. The sound comes out 40 ms later than before.
+
 ## [0.15.6] - 2026-12-21
 
 ### Fixed

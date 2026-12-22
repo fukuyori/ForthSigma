@@ -28,10 +28,10 @@ const is_linux = builtin.os.tag == .linux;
 const is_macos = builtin.os.tag == .macos;
 
 pub const sample_rate: u32 = 48_000;
-/// Keep eight headers: reducing their count slowed waveOut playback on Windows 11.
-/// Windows uses 5 ms blocks to halve queued PCM from 80 to 40 ms; device/OS latency
-/// is additional. Linux and macOS retain their existing 10 ms blocks.
-const buffer_frames = sample_rate / (if (is_windows) @as(u32, 200) else 100);
+/// Eight 10 ms blocks: waveOut needs about 80 ms queued. With 40 ms (eight 5 ms blocks, or
+/// four 10 ms blocks) Windows 11 put blocks of zeros between the blocks it was given,
+/// sometimes each 50 ms for the whole run (issue #12). Device/OS latency is additional.
+const buffer_frames = sample_rate / 100;
 const buffer_count = 8;
 
 var engine: Engine = undefined;
@@ -372,6 +372,8 @@ const windows = struct {
     extern "winmm" fn waveOutReset(HANDLE) callconv(.winapi) u32;
     extern "winmm" fn waveOutUnprepareHeader(HANDLE, *WaveHeader, u32) callconv(.winapi) u32;
     extern "winmm" fn waveOutClose(HANDLE) callconv(.winapi) u32;
+    extern "winmm" fn waveOutPause(HANDLE) callconv(.winapi) u32;
+    extern "winmm" fn waveOutRestart(HANDLE) callconv(.winapi) u32;
     extern "winmm" fn waveOutWrite(HANDLE, *WaveHeader, u32) callconv(.winapi) u32;
 
     const wave_mapper: u32 = 0xffff_ffff;
@@ -437,11 +439,14 @@ const windows = struct {
     /// Fills each buffer the device has finished with, in turn, until a write fails.
     fn play() void {
         _ = SetThreadPriority(GetCurrentThread(), thread_priority_time_critical);
+        // The device starts with every buffer queued, not with the first alone.
+        _ = waveOutPause(device.?);
         for (&headers, &samples) |*header, *buffer| {
             if (stop_requested.load(.acquire)) return;
             engine.render(buffer);
             if (waveOutWrite(device.?, header, @sizeOf(WaveHeader)) != 0) return;
         }
+        _ = waveOutRestart(device.?);
         var next: usize = 0;
         while (!stop_requested.load(.acquire)) {
             _ = WaitForSingleObject(event.?, 100);

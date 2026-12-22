@@ -811,7 +811,7 @@ Words: [`FILTER`](WORD_REFERENCE.md#w-415544494f3a46494c544552), [`LOAD-MOD`](WO
 
 | System | Device |
 | --- | --- |
-| Windows | waveOut, 48 kHz 16-bit stereo; eight 5 ms buffers queue up to 40 ms of PCM. Device and OS latency is additional. |
+| Windows | waveOut, 48 kHz 16-bit stereo; eight 10 ms buffers queue up to 80 ms of PCM. Device and OS latency is additional. |
 | Linux (the release builds, static) | The first of the commands `pacat`, `pw-play`, and `aplay` that starts, through a pipe (about 40 ms). |
 | Linux (a build that can load libraries) | PulseAudio, then ALSA, then the commands above. |
 | macOS | An AudioQueue of AudioToolbox on the default output device, 48 kHz 16-bit stereo (about 80 ms); the framework is loaded when the program runs. |
