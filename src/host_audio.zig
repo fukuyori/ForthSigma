@@ -374,6 +374,10 @@ const windows = struct {
     extern "winmm" fn waveOutClose(HANDLE) callconv(.winapi) u32;
     extern "winmm" fn waveOutPause(HANDLE) callconv(.winapi) u32;
     extern "winmm" fn waveOutRestart(HANDLE) callconv(.winapi) u32;
+    /// MMTIME, which mmsystem.h packs to 1 byte; only its first two fields are used.
+    const Position = extern struct { kind: u32, value: u32, rest: u32 = 0 };
+    const position_samples: u32 = 2;
+    extern "winmm" fn waveOutGetPosition(HANDLE, *Position, u32) callconv(.winapi) u32;
     extern "winmm" fn waveOutWrite(HANDLE, *WaveHeader, u32) callconv(.winapi) u32;
 
     const wave_mapper: u32 = 0xffff_ffff;
@@ -447,6 +451,8 @@ const windows = struct {
             if (waveOutWrite(device.?, header, @sizeOf(WaveHeader)) != 0) return;
         }
         _ = waveOutRestart(device.?);
+        // Frames given to the device; wraps like the device's own count.
+        var written: u32 = buffer_count * buffer_frames;
         var next: usize = 0;
         while (!stop_requested.load(.acquire)) {
             _ = WaitForSingleObject(event.?, 100);
@@ -454,9 +460,27 @@ const windows = struct {
             while (!stop_requested.load(.acquire) and @atomicLoad(u32, &headers[next].flags, .acquire) & header_done != 0) {
                 engine.render(&samples[next]);
                 if (waveOutWrite(device.?, &headers[next], @sizeOf(WaveHeader)) != 0) return;
+                written +%= buffer_frames;
                 next = (next + 1) % buffer_count;
             }
         }
+        finish(written);
+    }
+
+    /// At shutdown, waits (0.3 second at most) until the device has played the frames it
+    /// was given, since release() resets the device and would drop the rest. A buffer is
+    /// flagged done some 20 ms before its last frame is played, so the position is read.
+    fn finish(written: u32) void {
+        var waited: u32 = 0;
+        while (waited < 300) : (waited += 5) {
+            var time: Position = .{ .kind = position_samples, .value = 0 };
+            if (waveOutGetPosition(device.?, &time, @sizeOf(Position)) != 0 or time.kind != position_samples) return;
+            if (@as(i32, @bitCast(written -% time.value)) <= 0) break;
+            Sleep(5);
+        }
+        // The position runs ahead of the sound by the mixer's own buffer: up to 24 ms
+        // was still dropped without this wait (Windows 11).
+        Sleep(40);
     }
 };
 
