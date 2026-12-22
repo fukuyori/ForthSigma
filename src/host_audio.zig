@@ -647,7 +647,9 @@ const linux = struct {
         }
         if (pipe_pid > 0) {
             // First allow EOF to stop the owned player. Signals target its group.
-            if (!reapFor(100)) {
+            // The player ends by itself when it has played what the pipe held: pacat took
+            // 65 ms. It gets 0.5 second, since a signal would cut the sound's end.
+            if (!reapFor(500)) {
                 if (fixture_enabled) test_player_stage = 1;
                 _ = kill(-pipe_pid, 15);
                 if (!reapFor(100)) {
