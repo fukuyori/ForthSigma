@@ -1690,7 +1690,7 @@ Kind: library.
 
 ` REQUIRE-AUDIO ALSO AUDIO ` loads the vocabulary and makes it searchable.
 
-Related: [Playing](GRAPHICS_AND_SOUND.md#playing).
+Related: [Playing](GRAPHICS_AND_SOUND.md#playing), [The audio device](GRAPHICS_AND_SOUND.md#the-audio-device).
 
 Usage example (source excerpt; consult the link for setup and expectations)
 
@@ -3034,7 +3034,7 @@ Kind: builtin.
 
 ` REQUIRE-AUDIO ALSO AUDIO ` loads the vocabulary and makes it searchable.
 
-Related: [PCM streams](GRAPHICS_AND_SOUND.md#pcm-streams).
+Related: [PCM streams](GRAPHICS_AND_SOUND.md#pcm-streams), [The audio device](GRAPHICS_AND_SOUND.md#the-audio-device).
 
 Usage example
 

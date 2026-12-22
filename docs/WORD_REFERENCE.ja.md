@@ -1966,7 +1966,7 @@ worker: 定義による（depends on definition）。投入時に定義と到達
 
 ` REQUIRE-AUDIO ALSO AUDIO ` で読み込み、検索対象にします。
 
-関連説明：[演奏の語](GRAPHICS_AND_SOUND.ja.md#演奏の語).
+関連説明：[演奏の語](GRAPHICS_AND_SOUND.ja.md#演奏の語), [音の出力装置](GRAPHICS_AND_SOUND.ja.md#音の出力装置).
 
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
@@ -3592,7 +3592,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 ` REQUIRE-AUDIO ALSO AUDIO ` で読み込み、検索対象にします。
 
-関連説明：[PCMストリーム](GRAPHICS_AND_SOUND.ja.md#pcmストリーム).
+関連説明：[PCMストリーム](GRAPHICS_AND_SOUND.ja.md#pcmストリーム), [音の出力装置](GRAPHICS_AND_SOUND.ja.md#音の出力装置).
 
 使用例
 
