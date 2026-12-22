@@ -552,6 +552,9 @@ const linux = struct {
     var alsa_drop: AlsaEnd = undefined;
     var alsa_close: AlsaEnd = undefined;
     var alsa_wait: AlsaWait = undefined;
+    /// Set together by openAlsa; null in the test fixture, which has no device to drain.
+    var alsa_drain: ?AlsaEnd = null;
+    var alsa_nonblock: ?AlsaMode = null;
     var alsa_lib: ?std.DynLib = null;
 
     // The command's pipe.
@@ -608,6 +611,8 @@ const linux = struct {
         alsa_drop = lib.lookup(AlsaEnd, "snd_pcm_drop") orelse return false;
         alsa_close = lib.lookup(AlsaEnd, "snd_pcm_close") orelse return false;
         alsa_wait = lib.lookup(AlsaWait, "snd_pcm_wait") orelse return false;
+        alsa_drain = lib.lookup(AlsaEnd, "snd_pcm_drain");
+        alsa_nonblock = nonblock;
         var made: ?*anyopaque = null;
         if (pcm_open(&made, "default", 0, 1) < 0) return false;
         pcm = made;
@@ -825,10 +830,18 @@ const linux = struct {
                 .none => return,
             }
         }
-        // At shutdown the server plays what it was given (40 ms at most) before release()
-        // frees the stream, which would drop it.
+        // At shutdown the device plays what it was given before release() frees the
+        // stream (PulseAudio, 40 ms at most) or drops what is left (ALSA).
         if (backend == .pulse) {
             if (pulse_drain) |drain| _ = drain(pulse.?, null);
+        }
+        // ALSA drains only in blocking mode; the buffer is 50 ms.
+        if (backend == .alsa) {
+            if (alsa_drain) |drain| {
+                if (alsa_nonblock) |mode| {
+                    if (mode(pcm.?, 0) >= 0) _ = drain(pcm.?);
+                }
+            }
         }
     }
 };
