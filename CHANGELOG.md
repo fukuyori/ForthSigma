@@ -2,15 +2,11 @@
 
 ## [Unreleased]
 
-### Changed
-
-- AUDIO, sound chip words (Issue #12): a chip now makes its internal samples from tick 0, right after creation and `SND-CHIP-RESET`, instead of from tick 24 (YM2203) or 48 (YM2608). The FM engine is therefore clocked at tick 0, and Timer B's first expiry changes with it: started at tick 0 with the value 1 on a 4 MHz YM2203, it expires at tick 293688, not 293760. The PCM of a program changes by this shift. "Sound chips" in `docs/GRAPHICS_AND_SOUND.md` gives the formula.
-
 ## [0.15.7] - 2026-12-21
 
 ### Added
 
-- AUDIO, sound chip words (Issue #12): fifteen `SND-CHIP-*` words compute a YM2203 or a YM2608 with the ymfm library (BSD-3-Clause, linked statically; the executable stays a single file). The build option `-Dymfm` is on by default wherever audio is included; `-Dymfm=false` leaves out the words and the library. Time is the absolute tick of the chip's input clock. `SND-CHIP-WRITE`, `SND-CHIP-READ` and `SND-CHIP-INPUT` act at a tick, `SND-CHIP-RUN` applies a batch of timed operations and returns PCM, and a run split into parts gives the same PCM and state as one run. `SND-CHIP-STATE`, `SND-CHIP-TIME` and `SND-CHIP-DEADLINE` read the status, the IRQ line, the time and the next timer expiry. `SND-CHIP-PARTS32` gives the FM and SSG parts before mixing. `SND-CHIP-ROM` loads the YM2608 rhythm ROM, which is not included; the rhythm section is silent until one is loaded. Chips live until `SND-CHIP-DESTROY` or exit, and are not saved in images. See "Sound chips" in `docs/GRAPHICS_AND_SOUND.md`.
+- AUDIO, sound chip words (Issue #12): fifteen `SND-CHIP-*` words compute a YM2203 or a YM2608 with the ymfm library (BSD-3-Clause, linked statically; the executable stays a single file). The build option `-Dymfm` is on by default wherever audio is included; `-Dymfm=false` leaves out the words and the library. Time is the absolute tick of the chip's input clock. A chip makes its internal samples from tick 0, right after creation and `SND-CHIP-RESET`, so the FM engine is clocked at tick 0 and Timer B's first expiry follows from it. `SND-CHIP-WRITE`, `SND-CHIP-READ` and `SND-CHIP-INPUT` act at a tick, `SND-CHIP-RUN` applies a batch of timed operations and returns PCM, and a run split into parts gives the same PCM and state as one run. `SND-CHIP-STATE`, `SND-CHIP-TIME` and `SND-CHIP-DEADLINE` read the status, the IRQ line, the time and the next timer expiry. `SND-CHIP-PARTS32` gives the FM and SSG parts before mixing. `SND-CHIP-ROM` loads the YM2608 rhythm ROM, which is not included; the rhythm section is silent until one is loaded. Chips live until `SND-CHIP-DESTROY` or exit, and are not saved in images. See "Sound chips" in `docs/GRAPHICS_AND_SOUND.md`.
 - Examples: `examples/ym2203.fs` and `examples/ym2608.fs` play the two chips through a PCM stream.
 
 ## [0.15.6] - 2026-12-21
