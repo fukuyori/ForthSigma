@@ -385,6 +385,8 @@ const windows = struct {
     const header_done: u32 = 1;
     const ctrl_c_event: u32 = 0;
     const thread_priority_time_critical: c_int = 15;
+    /// Buffers of silence (10 ms each) given to the device before the engine's first.
+    const silent_start = 2;
 
     var device: ?HANDLE = null;
     var event: ?HANDLE = null;
@@ -445,9 +447,11 @@ const windows = struct {
         _ = SetThreadPriority(GetCurrentThread(), thread_priority_time_critical);
         // The device starts with every buffer queued, not with the first alone.
         _ = waveOutPause(device.?);
-        for (&headers, &samples) |*header, *buffer| {
+        for (&headers, &samples, 0..) |*header, *buffer, index| {
             if (stop_requested.load(.acquire)) return;
-            engine.render(buffer);
+            // The device starts on silence: Windows 11 sometimes puts a gap of a
+            // millisecond or two 8 ms after the start, which would cut into the sound.
+            if (index < silent_start) @memset(buffer, 0) else engine.render(buffer);
             if (waveOutWrite(device.?, header, @sizeOf(WaveHeader)) != 0) return;
         }
         _ = waveOutRestart(device.?);
@@ -479,8 +483,8 @@ const windows = struct {
             Sleep(5);
         }
         // The position runs ahead of the sound by the mixer's own buffer: up to 24 ms
-        // was still dropped without this wait (Windows 11).
-        Sleep(40);
+        // was still dropped without this wait, and up to 10 ms with 40 ms (Windows 11).
+        Sleep(100);
     }
 };
 

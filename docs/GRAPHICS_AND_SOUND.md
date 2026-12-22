@@ -811,7 +811,7 @@ Words: [`FILTER`](WORD_REFERENCE.md#w-415544494f3a46494c544552), [`LOAD-MOD`](WO
 
 | System | Device |
 | --- | --- |
-| Windows | waveOut, 48 kHz 16-bit stereo; eight 10 ms buffers queue up to 80 ms of PCM. Device and OS latency is additional. |
+| Windows | waveOut, 48 kHz 16-bit stereo; eight 10 ms buffers queue up to 80 ms of PCM. The device starts with 20 ms of silence. Device and OS latency is additional. |
 | Linux (the release builds, static) | The first of the commands `pacat`, `pw-play`, and `aplay` that starts, through a pipe (about 40 ms). |
 | Linux (a build that can load libraries) | PulseAudio, then ALSA, then the commands above. |
 | macOS | An AudioQueue of AudioToolbox on the default output device, 48 kHz 16-bit stereo (about 80 ms); the framework is loaded when the program runs. |
@@ -869,7 +869,7 @@ The example first waits for room for the whole block, copies 4096 silent stereo 
 
 This submits silence. A frame contains one sample per channel; stereo s16LE uses four bytes. WRITE copies accepted input, so its source can be reused immediately. QUEUED and drain refer to engine consumption, not device playback position. Rate conversion uses sample hold without anti-alias filtering.
 
-The engine takes the input in bursts, not evenly. When the device starts (at the first audio word) it fills every buffer it gives ahead, which is 80 ms on Windows and macOS, and later it may take several 10 ms blocks at once. A stream whose queue is shallower than that runs empty, sends silence, and counts an underrun, though every WRITE was accepted. Write about 100 ms of input before the sound must start, or begin with 100 ms of silence, and keep about that much queued. In a measurement on Windows, a stream that began with 50 ms queued counted an underrun right after its start, and one that began with 100 ms did not.
+The engine takes the input in bursts, not evenly. When the device starts (at the first audio word) it fills every buffer it gives ahead, which is 80 ms on macOS and 60 ms on Windows (after its 20 ms of silence), and later it may take several 10 ms blocks at once. A stream whose queue is shallower than that runs empty, sends silence, and counts an underrun, though every WRITE was accepted. Write about 100 ms of input before the sound must start, or begin with 100 ms of silence, and keep about that much queued. In a measurement on Windows, a stream that began with 50 ms queued counted an underrun right after its start, and one that began with 100 ms did not.
 
 WAIT/STOP timeout returns false,0; interruption throws -28. Before detach, a cancelled drain keeps accepted input writable. Once detach is published, STOP can be retried to observe acknowledgment. CLOSE returns -528 on timeout or -516 on interruption and retains a closing ID for retry. WRITE/WAIT on stopping or closing streams return -534; invalid handles return -521. Invalid numbers throw -24 and invalid memory throws -9 before side effects. Host/scope restoration failure throws -265. Capacity-sized WAIT is permitted.
 
