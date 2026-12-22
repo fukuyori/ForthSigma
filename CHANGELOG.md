@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- AUDIO, sound chip words (Issue #12): a chip now makes its internal samples from tick 0, right after creation and `SND-CHIP-RESET`, instead of from tick 24 (YM2203) or 48 (YM2608). The FM engine is therefore clocked at tick 0, and Timer B's first expiry changes with it: started at tick 0 with the value 1 on a 4 MHz YM2203, it expires at tick 293688, not 293760. The PCM of a program changes by this shift. "Sound chips" in `docs/GRAPHICS_AND_SOUND.md` gives the formula.
+
 ## [0.15.7] - 2026-12-21
 
 ### Added

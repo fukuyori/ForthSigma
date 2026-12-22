@@ -422,7 +422,7 @@
     "src/tests/text_and_numbers_test.zig": "79a692df3ce75c5ed17091798aaea527cd53e6892f49c0e97c260834aaf662c3",
     "src/tests/wordlists_test.zig": "9f93d23e2b61e60be346b53a104a124e0852794d759c416029caa10cf340221b",
     "src/tests/xchar_test.zig": "698b330da6ba271d4a5d5e5a1d9debe706c514c17ac54b5849b03d46f4e08cfc",
-    "src/tests/ymfm_test.zig": "414733f46dfae226cc45a5a7a9e33414ca9aec3896beb5f0cefeb26b62d01871",
+    "src/tests/ymfm_test.zig": "89d3b3f69789f068a980d27f7c8e5d50cf16605dd4932afb899b021216df51f6",
     "src/window_layout.zig": "a9de34adad07772704b223ad6481f8c887712f7d016289e54420ead784a85da0",
     "src/ymfm/sigma_ymfm.h": "cd601b689fe208732b2b9ac86f84fcef2d25b79463db3c2df905f79f353ae2e6",
     "src/ymfm/ymfm.h": "f5ab6fed63c8669abab8403e0e93132e1dad0ae4d8e4954e7836ab9e5b228405",

@@ -4,7 +4,8 @@
 #include <algorithm>
 #include <limits>
 #include <cstring>
-// MIN fidelity: YM2203 samples each 24 ticks; YM2608 each 48 ticks.
+// MIN fidelity: YM2203 samples each 24 ticks; YM2608 each 48 ticks. The first sample is
+// at tick 0, so the FM engine is clocked at tick 0 and Timer B's first expiry follows it.
 // Zero-order hold to the rational PCM clock; model-specific mixing below.
 // All phases survive batch boundaries. No host clock is consulted.
 struct sigma_ymfm : ymfm::ymfm_interface {
@@ -12,7 +13,7 @@ struct sigma_ymfm : ymfm::ymfm_interface {
     uint8_t *rom=nullptr, *mem=nullptr;
     bool rom_loaded=false; uint16_t latch=0;
     uint8_t pins[2]={255,255};
-    uint64_t now=0, native=24, busy=0, pcm_due=0; __uint128_t pcm_index=1;
+    uint64_t now=0, native=0, busy=0, pcm_due=0; __uint128_t pcm_index=1;
     uint8_t fifo[4096*16]; size_t head=0, queued=0;
     uint64_t timers[2]={UINT64_MAX,UINT64_MAX};
     bool irq=false;
@@ -29,7 +30,6 @@ struct sigma_ymfm : ymfm::ymfm_interface {
             mem=new(std::nothrow) uint8_t[262144]();
             new(&chip.opna) ymfm::ym2608(*this);
             chip.opna.set_fidelity(ymfm::OPN_FIDELITY_MIN); chip.opna.reset();
-            native=48;
         } else {
             new(&chip.opn) ymfm::ym2203(*this);
             chip.opn.set_fidelity(ymfm::OPN_FIDELITY_MIN); chip.opn.reset();
@@ -134,7 +134,7 @@ extern "C" void sigma_ymfm_reset(sigma_ymfm *p) {
     if(p->model==2608) {
         p->chip.opna.~ym2608();
     } else p->chip.opn.~ym2203();
-    p->now=0; p->native=p->model==2608 ? 48 : 24; p->busy=0;
+    p->now=0; p->native=0; p->busy=0;
     p->pcm_index=1; p->pcm_due=p->pcm_calc(); p->head=p->queued=0;
     p->timers[0]=p->timers[1]=UINT64_MAX; p->irq=false;
     p->pins[0]=p->pins[1]=255; p->held=0; p->latch=0;
