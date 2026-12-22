@@ -90,7 +90,7 @@ ym2203::save_restore exists in the header; it does not prove portable/version-st
 
 ## 7. Error and feature decisions
 
-Decision (decided by the user on 2026-12-21, see [DECISIONS.md](DECISIONS.md)): the build option is `-Dymfm`, off by default, and it needs `-Daudio`. A build without it has no `SND-CHIP-*` words. `-Dsound-chips` and the stubs that return -275 below are the original proposal and were not adopted. The error numbers stay as proposed.
+Decision (decided by the user on 2026-12-21, see [DECISIONS.md](DECISIONS.md)): the build option is `-Dymfm`, and it needs `-Daudio`. It was off by default at first; on 2026-12-22 the user decided that its default follows `-Daudio` (on in the full build). A build without it has no `SND-CHIP-*` words. `-Dsound-chips` and the stubs that return -275 below are the original proposal and were not adopted. The error numbers stay as proposed.
 
 Options: new error namespace or existing audio conventions. Recommend -9 invalid address, -24 number/contract error, -21 unavailable host capability, -265 backend/allocation failure, -275 feature unavailable, -28 interruption (`defs.zig:1316–1328`). Keep structural VM failures as THROW, before effects. For operational results use trailing ior like PCM: -521 invalid handle, -528 busy/resource boundary, -534 unusable/poisoned state, 0 success (`words_pcm.zig`). Numeric-result outputs are zero on operational failure without progress; RUN reports the committed prefix on runtime failure. STATE/DEADLINE are read-only.
 

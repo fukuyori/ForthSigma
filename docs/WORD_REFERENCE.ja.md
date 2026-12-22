@@ -2562,11 +2562,11 @@ REQUIRE-AUDIO ALSO AUDIO 0 ' SND-CHIP CATCH . DROP
 
 ` ( model clock-hz rate channels format -- chip ior ) `
 
-音源を作ります。最大16個、YM2203はchannels=1でS16LE/PARTS32、YM2608はchannels=2でS16LEまたはchannels=1でPARTS32、clockとrateは1〜100000000です。空きがなければ0 -528、確保失敗は0 -265です。 -Dymfm=trueのビルドだけで使えます。
+音源を作ります。最大16個、YM2203はchannels=1でS16LE/PARTS32、YM2608はchannels=2でS16LEまたはchannels=1でPARTS32、clockとrateは1〜100000000です。空きがなければ0 -528、確保失敗は0 -265です。 -Dymfm=falseのビルドにはありません。
 
 <details><summary>英語の説明（HELP・実装に基づく）</summary>
 
-Create one of 16 chips; YM2203: channels=1 with S16LE/PARTS32; YM2608: channels=2 with S16LE or 1 with PARTS32, clock/rate 1..100000000. No slot: 0 -528; allocation failure: 0 -265. -Dymfm=true only. Main task only. Chips survive THROW/ABORT/QUIT; recreate after image load.
+Create one of 16 chips; YM2203: channels=1 with S16LE/PARTS32; YM2608: channels=2 with S16LE or 1 with PARTS32, clock/rate 1..100000000. No slot: 0 -528; allocation failure: 0 -265. Absent with -Dymfm=false. Main task only. Chips survive THROW/ABORT/QUIT; recreate after image load.
 
 </details>
 
@@ -2594,11 +2594,11 @@ REQUIRE-AUDIO ALSO AUDIO SND-CHIP-YM2203 4000000 48000 1 SND-CHIP-S16LE SND-CHIP
 
 ` ( chip -- deadline pending ior ) `
 
-最も早いタイマー満了tickと-1、iorを返します。タイマーがなければ0 0 0です。 -Dymfm=trueのビルドだけで使えます。
+最も早いタイマー満了tickと-1、iorを返します。タイマーがなければ0 0 0です。 -Dymfm=falseのビルドにはありません。
 
 <details><summary>英語の説明（HELP・実装に基づく）</summary>
 
-Earliest active timer expiry and -1, or 0 0 if none. -Dymfm=true only. Main task only; invalid handle -521.
+Earliest active timer expiry and -1, or 0 0 if none. Absent with -Dymfm=false. Main task only; invalid handle -521.
 
 </details>
 
@@ -2626,11 +2626,11 @@ REQUIRE-AUDIO ALSO AUDIO SND-CHIP-YM2203 4000000 48000 1 SND-CHIP-S16LE SND-CHIP
 
 ` ( chip -- ior ) `
 
-音源を破棄します。 -Dymfm=trueのビルドだけで使えます。
+音源を破棄します。 -Dymfm=falseのビルドにはありません。
 
 <details><summary>英語の説明（HELP・実装に基づく）</summary>
 
-Destroy chip. -Dymfm=true only. Main task only; invalid handle -521.
+Destroy chip. Absent with -Dymfm=false. Main task only; invalid handle -521.
 
 </details>
 
@@ -2722,11 +2722,11 @@ REQUIRE-AUDIO ALSO AUDIO SND-CHIP-PARTS32 .
 
 ` ( port tick chip -- value ior ) `
 
-絶対tickまで進め、ポート0のステータスか1のデータを読みます。YM2608では2（IRQを更新する拡張ステータス）と3（ADPCM-Bデータ）も使えます。PCMはFIFOに保持し、不足なら変更せず0 -528を返します。 -Dymfm=trueのビルドだけで使えます。
+絶対tickまで進め、ポート0のステータスか1のデータを読みます。YM2608では2（IRQを更新する拡張ステータス）と3（ADPCM-Bデータ）も使えます。PCMはFIFOに保持し、不足なら変更せず0 -528を返します。 -Dymfm=falseのビルドにはありません。
 
 <details><summary>英語の説明（HELP・実装に基づく）</summary>
 
-Advance to tick, read port 0 (status) or 1 (data); YM2608 also 2 (extended status, updates IRQ) and 3 (ADPCM-B data). Retain PCM; FIFO overflow: 0 -528 without effects. -Dymfm=true only. Main task only; invalid handle -521.
+Advance to tick, read port 0 (status) or 1 (data); YM2608 also 2 (extended status, updates IRQ) and 3 (ADPCM-B data). Retain PCM; FIFO overflow: 0 -528 without effects. Absent with -Dymfm=false. Main task only; invalid handle -521.
 
 </details>
 
@@ -2754,11 +2754,11 @@ REQUIRE-AUDIO ALSO AUDIO SND-CHIP-YM2203 4000000 48000 1 SND-CHIP-S16LE SND-CHIP
 
 ` ( chip -- ior ) `
 
-音源とFIFOを初期化し時刻を0に戻します。 -Dymfm=trueのビルドだけで使えます。
+音源とFIFOを初期化し時刻を0に戻します。 -Dymfm=falseのビルドにはありません。
 
 <details><summary>英語の説明（HELP・実装に基づく）</summary>
 
-Reset time, chip and FIFO; keep model, format, rhythm ROM and ADPCM memory. -Dymfm=true only. Main task only; invalid handle -521.
+Reset time, chip and FIFO; keep model, format, rhythm ROM and ADPCM memory. Absent with -Dymfm=false. Main task only; invalid handle -521.
 
 </details>
 
@@ -2818,11 +2818,11 @@ REQUIRE-AUDIO ALSO AUDIO CREATE ROM 8192 ALLOT ROM 8192 ERASE SND-CHIP-YM2608 79
 
 ` ( events event-count target pcm capacity chip -- events-done frames-done reached ior ) `
 
-LE64のtick、opcode（0はバス書込み、1は外部入力）、port、valueからなる32バイトの列を処理します。FIFOから先にPCMを取り出し、処理件数、フレーム数、到達tick、iorを返します。容量不足なら残りを再開します。引数と範囲の重複は-24、不正番地は-9を変更前にTHROWします。 -Dymfm=trueのビルドだけで使えます。
+LE64のtick、opcode（0はバス書込み、1は外部入力）、port、valueからなる32バイトの列を処理します。FIFOから先にPCMを取り出し、処理件数、フレーム数、到達tick、iorを返します。容量不足なら残りを再開します。引数と範囲の重複は-24、不正番地は-9を変更前にTHROWします。 -Dymfm=falseのビルドにはありません。
 
 <details><summary>英語の説明（HELP・実装に基づく）</summary>
 
-Run 32-byte LE u64 tick/opcode/port/value (0 bus write, 1 input) records through target. Drain FIFO first; capacity counts frames. Return committed events, output frames, reached tick. Resume remaining events; drain queued PCM too. Validate entire batch and disjoint VM ranges before effects (-24/-9). Timers A/B, native sample, PCM, bus at ties. -Dymfm=true only. Main task only; invalid handle -521.
+Run 32-byte LE u64 tick/opcode/port/value (0 bus write, 1 input) records through target. Drain FIFO first; capacity counts frames. Return committed events, output frames, reached tick. Resume remaining events; drain queued PCM too. Validate entire batch and disjoint VM ranges before effects (-24/-9). Timers A/B, native sample, PCM, bus at ties. Absent with -Dymfm=false. Main task only; invalid handle -521.
 
 </details>
 
@@ -2850,11 +2850,11 @@ REQUIRE-AUDIO ALSO AUDIO CREATE EV 0 , 0 , 0 , 7 , CREATE PCM 96 ALLOT SND-CHIP-
 
 ` ( -- format ) `
 
-符号付き16ビットのリトルエンディアンPCM形式です。 -Dymfm=trueのビルドだけで使えます。
+符号付き16ビットのリトルエンディアンPCM形式です。 -Dymfm=falseのビルドにはありません。
 
 <details><summary>英語の説明（HELP・実装に基づく）</summary>
 
-Signed 16-bit little-endian PCM format. -Dymfm=true only.
+Signed 16-bit little-endian PCM format. Absent with -Dymfm=false.
 
 </details>
 
@@ -2882,11 +2882,11 @@ REQUIRE-AUDIO ALSO AUDIO SND-CHIP-S16LE .
 
 ` ( chip -- status irq ior ) `
 
-ステータス（Timer A/Bはビット0/1、BUSYはビット7）、IRQ（0/-1）、iorを返します。 -Dymfm=trueのビルドだけで使えます。
+ステータス（Timer A/Bはビット0/1、BUSYはビット7）、IRQ（0/-1）、iorを返します。 -Dymfm=falseのビルドにはありません。
 
 <details><summary>英語の説明（HELP・実装に基づく）</summary>
 
-Status bits 0/1: Timer A/B, bit 7: BUSY; IRQ 0/-1. No advance. -Dymfm=true only. Main task only; invalid handle -521.
+Status bits 0/1: Timer A/B, bit 7: BUSY; IRQ 0/-1. No advance. Absent with -Dymfm=false. Main task only; invalid handle -521.
 
 </details>
 
@@ -2914,11 +2914,11 @@ REQUIRE-AUDIO ALSO AUDIO SND-CHIP-YM2203 4000000 48000 1 SND-CHIP-S16LE SND-CHIP
 
 ` ( chip -- tick ior ) `
 
-現在の絶対入力tickとiorを返します。時刻を進めません。 -Dymfm=trueのビルドだけで使えます。
+現在の絶対入力tickとiorを返します。時刻を進めません。 -Dymfm=falseのビルドにはありません。
 
 <details><summary>英語の説明（HELP・実装に基づく）</summary>
 
-Current absolute input tick; no advance. -Dymfm=true only. Main task only; invalid handle -521.
+Current absolute input tick; no advance. Absent with -Dymfm=false. Main task only; invalid handle -521.
 
 </details>
 
@@ -2946,11 +2946,11 @@ REQUIRE-AUDIO ALSO AUDIO SND-CHIP-YM2203 4000000 48000 1 SND-CHIP-S16LE SND-CHIP
 
 ` ( value port tick chip -- ior ) `
 
-絶対tickまで進め、ポート0（アドレス）か1（データ）へ0〜255を書き込みます。YM2608では2/3（上位アドレス/データ）も使えます。FIFO不足なら変更せず-528を返します。 -Dymfm=trueのビルドだけで使えます。
+絶対tickまで進め、ポート0（アドレス）か1（データ）へ0〜255を書き込みます。YM2608では2/3（上位アドレス/データ）も使えます。FIFO不足なら変更せず-528を返します。 -Dymfm=falseのビルドにはありません。
 
 <details><summary>英語の説明（HELP・実装に基づく）</summary>
 
-Advance to absolute input tick, write value 0..255 to port 0 (address) or 1 (data); YM2608 also 2/3 (upper address/data). FIFO overflow: -528 without effects. -Dymfm=true only. Main task only; invalid handle -521.
+Advance to absolute input tick, write value 0..255 to port 0 (address) or 1 (data); YM2608 also 2/3 (upper address/data). FIFO overflow: -528 without effects. Absent with -Dymfm=false. Main task only; invalid handle -521.
 
 </details>
 
@@ -2978,11 +2978,11 @@ REQUIRE-AUDIO ALSO AUDIO SND-CHIP-YM2203 4000000 48000 1 SND-CHIP-S16LE SND-CHIP
 
 ` ( -- model ) `
 
-YM2203を表すモデル定数です。 -Dymfm=trueのビルドだけで使えます。
+YM2203を表すモデル定数です。 -Dymfm=falseのビルドにはありません。
 
 <details><summary>英語の説明（HELP・実装に基づく）</summary>
 
-YM2203 model identifier. -Dymfm=true only.
+YM2203 model identifier. Absent with -Dymfm=false.
 
 </details>
 

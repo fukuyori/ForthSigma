@@ -40,6 +40,8 @@ jobs:
       # Keep exercising the floating-point-free build, which remains available for
       # the separately signed macOS package workflow.
       - run: zig build test -Dfloat=false --summary all
+      # The sound chip words (ymfm) are on by default; keep the build without them working.
+      - run: zig build test -Dymfm=false --summary all
       # The Forth 2012 profile: keep standard word sets, leave out Sigma graphics,
       # sound, and extension vocabulary.
       - run: zig build test -Dgraphics=false -Daudio=false -Dextension=false --summary all

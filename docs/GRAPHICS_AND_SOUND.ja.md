@@ -891,7 +891,7 @@ WAIT/STOPの期限切れはfalse,0、中断はTHROW -28です。切離し前にd
 
 ## 音源チップ
 
-`-Dymfm=true -Daudio=true` でビルドすると、AUDIOの15個の `SND-CHIP-*` でYM2203とYM2608の合成ができます。時刻は入力クロックの絶対tick、YM2203のPCMはモノラルS16LEで、音声デバイスとは独立です。以下の例は出力がバッファに収まります。大きな列は未処理イベントからRUNを再開しFIFOも取り出します。WRITE/READ/INPUTは4096フレームのFIFOにPCMを保持し、不足なら変更せず-528を返します。
+AUDIOの15個の `SND-CHIP-*` でYM2203とYM2608の合成ができます。`-Dymfm=false` または `-Daudio=false` のビルド（FORTH 2012プロファイルを含む）には、これらの語がありません。時刻は入力クロックの絶対tick、YM2203のPCMはモノラルS16LEで、音声デバイスとは独立です。以下の例は出力がバッファに収まります。大きな列は未処理イベントからRUNを再開しFIFOも取り出します。WRITE/READ/INPUTは4096フレームのFIFOにPCMを保持し、不足なら変更せず-528を返します。
 
 音源はTHROW、ABORT、QUITを越えて残り、DESTROYかState終了で破棄されます。SAVEとSAVESYSは音源を保存しません。画像読込み後は音源を作り直し、保存されたハンドル変数を新しい番号で置き換えてください。
 

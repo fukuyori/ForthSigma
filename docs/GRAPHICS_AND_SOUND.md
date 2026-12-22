@@ -891,7 +891,7 @@ Words: [ADSR](WORD_REFERENCE.md#w-415544494f3a41445352), [`AUDIO?`](WORD_REFEREN
 
 ## Sound chips
 
-Build with `-Dymfm=true -Daudio=true` to use the fifteen `SND-CHIP-*` words in AUDIO for YM2203 and YM2608 synthesis. They use absolute input-clock ticks and generate PCM (YM2203: mono S16LE) independently of the audio device. The following batch fits its output buffer; larger batches resume with the remaining events and drain the FIFO through RUN. WRITE/READ/INPUT retain PCM in a 4096-frame FIFO and return -528 without effects if it would overflow.
+The fifteen `SND-CHIP-*` words in AUDIO synthesize the YM2203 and the YM2608. A build made with `-Dymfm=false` or `-Daudio=false` (the Forth 2012 profile among them) does not have these words. They use absolute input-clock ticks and generate PCM (YM2203: mono S16LE) independently of the audio device. The following batch fits its output buffer; larger batches resume with the remaining events and drain the FIFO through RUN. WRITE/READ/INPUT retain PCM in a 4096-frame FIFO and return -528 without effects if it would overflow.
 
 YM2608 uses ports 0/1 as above and 2/3 for upper address/data; READ port 2 returns extended status and updates IRQ. Enable six FM channels with register 0x29 bit 7. MIN fidelity produces a native sample every 48 input ticks. Choose channels=2 with S16LE (4 bytes: left/right LE i16), or channels=1 with PARTS32 (12 bytes: raw FM left, FM right, SSG LE i32). The provisional stereo mix is clip16((FM side + SSG)/2), with integer division toward zero. Other combinations are invalid.
 

@@ -2196,7 +2196,7 @@ Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/
 
 ` ( model clock-hz rate channels format -- chip ior ) `
 
-Create one of 16 chips; YM2203: channels=1 with S16LE/PARTS32; YM2608: channels=2 with S16LE or 1 with PARTS32, clock/rate 1..100000000. No slot: 0 -528; allocation failure: 0 -265. -Dymfm=true only. Main task only. Chips survive THROW/ABORT/QUIT; recreate after image load.
+Create one of 16 chips; YM2203: channels=1 with S16LE/PARTS32; YM2608: channels=2 with S16LE or 1 with PARTS32, clock/rate 1..100000000. No slot: 0 -528; allocation failure: 0 -265. Absent with -Dymfm=false. Main task only. Chips survive THROW/ABORT/QUIT; recreate after image load.
 
 worker: forbidden; unregistered and future words default to forbidden.
 
@@ -2222,7 +2222,7 @@ Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/
 
 ` ( chip -- deadline pending ior ) `
 
-Earliest active timer expiry and -1, or 0 0 if none. -Dymfm=true only. Main task only; invalid handle -521.
+Earliest active timer expiry and -1, or 0 0 if none. Absent with -Dymfm=false. Main task only; invalid handle -521.
 
 worker: forbidden; unregistered and future words default to forbidden.
 
@@ -2248,7 +2248,7 @@ Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/
 
 ` ( chip -- ior ) `
 
-Destroy chip. -Dymfm=true only. Main task only; invalid handle -521.
+Destroy chip. Absent with -Dymfm=false. Main task only; invalid handle -521.
 
 worker: forbidden; unregistered and future words default to forbidden.
 
@@ -2326,7 +2326,7 @@ Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/
 
 ` ( port tick chip -- value ior ) `
 
-Advance to tick, read port 0 (status) or 1 (data); YM2608 also 2 (extended status, updates IRQ) and 3 (ADPCM-B data). Retain PCM; FIFO overflow: 0 -528 without effects. -Dymfm=true only. Main task only; invalid handle -521.
+Advance to tick, read port 0 (status) or 1 (data); YM2608 also 2 (extended status, updates IRQ) and 3 (ADPCM-B data). Retain PCM; FIFO overflow: 0 -528 without effects. Absent with -Dymfm=false. Main task only; invalid handle -521.
 
 worker: forbidden; unregistered and future words default to forbidden.
 
@@ -2352,7 +2352,7 @@ Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/
 
 ` ( chip -- ior ) `
 
-Reset time, chip and FIFO; keep model, format, rhythm ROM and ADPCM memory. -Dymfm=true only. Main task only; invalid handle -521.
+Reset time, chip and FIFO; keep model, format, rhythm ROM and ADPCM memory. Absent with -Dymfm=false. Main task only; invalid handle -521.
 
 worker: forbidden; unregistered and future words default to forbidden.
 
@@ -2404,7 +2404,7 @@ Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/
 
 ` ( events event-count target pcm capacity chip -- events-done frames-done reached ior ) `
 
-Run 32-byte LE u64 tick/opcode/port/value (0 bus write, 1 input) records through target. Drain FIFO first; capacity counts frames. Return committed events, output frames, reached tick. Resume remaining events; drain queued PCM too. Validate entire batch and disjoint VM ranges before effects (-24/-9). Timers A/B, native sample, PCM, bus at ties. -Dymfm=true only. Main task only; invalid handle -521.
+Run 32-byte LE u64 tick/opcode/port/value (0 bus write, 1 input) records through target. Drain FIFO first; capacity counts frames. Return committed events, output frames, reached tick. Resume remaining events; drain queued PCM too. Validate entire batch and disjoint VM ranges before effects (-24/-9). Timers A/B, native sample, PCM, bus at ties. Absent with -Dymfm=false. Main task only; invalid handle -521.
 
 worker: forbidden; unregistered and future words default to forbidden.
 
@@ -2430,7 +2430,7 @@ Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/
 
 ` ( -- format ) `
 
-Signed 16-bit little-endian PCM format. -Dymfm=true only.
+Signed 16-bit little-endian PCM format. Absent with -Dymfm=false.
 
 worker: forbidden; unregistered and future words default to forbidden.
 
@@ -2456,7 +2456,7 @@ Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/
 
 ` ( chip -- status irq ior ) `
 
-Status bits 0/1: Timer A/B, bit 7: BUSY; IRQ 0/-1. No advance. -Dymfm=true only. Main task only; invalid handle -521.
+Status bits 0/1: Timer A/B, bit 7: BUSY; IRQ 0/-1. No advance. Absent with -Dymfm=false. Main task only; invalid handle -521.
 
 worker: forbidden; unregistered and future words default to forbidden.
 
@@ -2482,7 +2482,7 @@ Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/
 
 ` ( chip -- tick ior ) `
 
-Current absolute input tick; no advance. -Dymfm=true only. Main task only; invalid handle -521.
+Current absolute input tick; no advance. Absent with -Dymfm=false. Main task only; invalid handle -521.
 
 worker: forbidden; unregistered and future words default to forbidden.
 
@@ -2508,7 +2508,7 @@ Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/
 
 ` ( value port tick chip -- ior ) `
 
-Advance to absolute input tick, write value 0..255 to port 0 (address) or 1 (data); YM2608 also 2/3 (upper address/data). FIFO overflow: -528 without effects. -Dymfm=true only. Main task only; invalid handle -521.
+Advance to absolute input tick, write value 0..255 to port 0 (address) or 1 (data); YM2608 also 2/3 (upper address/data). FIFO overflow: -528 without effects. Absent with -Dymfm=false. Main task only; invalid handle -521.
 
 worker: forbidden; unregistered and future words default to forbidden.
 
@@ -2534,7 +2534,7 @@ Sources: [src/core/words_audio.zig](../src/core/words_audio.zig), [HELP](../src/
 
 ` ( -- model ) `
 
-YM2203 model identifier. -Dymfm=true only.
+YM2203 model identifier. Absent with -Dymfm=false.
 
 worker: forbidden; unregistered and future words default to forbidden.
 
