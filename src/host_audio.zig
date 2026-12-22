@@ -795,6 +795,10 @@ const linux = struct {
     fn play() void {
         // PosixThread.entry already blocks SIGPIPE and other async signals.
         var buffer: [buffer_frames * 2]i16 = undefined;
+        // A block the engine has made is written whole: the music's last one was
+        // left out when the program ended at once. After the stop, a device that
+        // takes nothing is waited for five times (20 ms each) and then left.
+        var late: u32 = 0;
         while (!stop_requested.load(.acquire)) {
             engine.render(&buffer);
             const bytes = std.mem.sliceAsBytes(&buffer);
@@ -802,13 +806,15 @@ const linux = struct {
                 .pulse => if (pulse_write(pulse.?, bytes.ptr, bytes.len, null) < 0) return,
                 .alsa => {
                     var done: usize = 0;
-                    while (done < buffer_frames and !stop_requested.load(.acquire)) {
+                    while (done < buffer_frames and late < 5) {
                         const written = alsa_write(pcm.?, bytes[done * 4 ..].ptr, buffer_frames - done);
                         if (written == 0 or written == -eagain or written == -eintr) {
+                            if (stop_requested.load(.acquire)) late += 1;
                             _ = alsa_wait(pcm.?, 20);
                             continue;
                         }
                         if (written < 0) {
+                            if (stop_requested.load(.acquire)) late += 1;
                             if (alsa_recover(pcm.?, @intCast(written), 1) < 0) return;
                             continue;
                         }
@@ -817,11 +823,15 @@ const linux = struct {
                 },
                 .pipe => {
                     var done: usize = 0;
-                    while (done < bytes.len and !stop_requested.load(.acquire)) {
+                    while (done < bytes.len and late < 5) {
                         const written = write(pipe_fd, bytes[done..].ptr, bytes.len - done);
                         if (written < 0) {
-                            if (std.c._errno().* == eintr) continue;
+                            if (std.c._errno().* == eintr) {
+                                if (stop_requested.load(.acquire)) late += 1;
+                                continue;
+                            }
                             if (std.c._errno().* == eagain) {
+                                if (stop_requested.load(.acquire)) late += 1;
                                 if (fixture_enabled) test_pipe_eagain.store(test_pipe_eagain.raw + 1, .release);
                                 var ready: [1]PollFd = .{.{ .fd = pipe_fd, .events = 4 }};
                                 _ = poll(&ready, 1, 20);
