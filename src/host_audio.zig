@@ -534,6 +534,8 @@ const linux = struct {
     var pulse_write: PulseWrite = undefined;
     const PulseFree = *const fn (*anyopaque) callconv(.c) void;
     var pulse_free: PulseFree = undefined;
+    const PulseDrain = *const fn (*anyopaque, ?*c_int) callconv(.c) c_int;
+    var pulse_drain: ?PulseDrain = null;
     var pulse_lib: ?std.DynLib = null;
 
     // ALSA.
@@ -584,6 +586,7 @@ const linux = struct {
         const new = lib.lookup(PulseNew, "pa_simple_new") orelse return false;
         pulse_write = lib.lookup(PulseWrite, "pa_simple_write") orelse return false;
         pulse_free = lib.lookup(PulseFree, "pa_simple_free") orelse return false;
+        pulse_drain = lib.lookup(PulseDrain, "pa_simple_drain");
         const spec: SampleSpec = .{ .format = 3, .rate = sample_rate, .channels = 2 };
         const none = std.math.maxInt(u32);
         const attr: BufferAttr = .{ .maxlength = none, .tlength = sample_rate * 4 * 40 / 1000, .prebuf = none, .minreq = none, .fragsize = none };
@@ -821,6 +824,11 @@ const linux = struct {
                 },
                 .none => return,
             }
+        }
+        // At shutdown the server plays what it was given (40 ms at most) before release()
+        // frees the stream, which would drop it.
+        if (backend == .pulse) {
+            if (pulse_drain) |drain| _ = drain(pulse.?, null);
         }
     }
 };
