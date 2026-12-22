@@ -1,6 +1,6 @@
 # Zig implementation notes
 
-Latest size and speed measurements (2026-11-17): [report](SIZE_SPEED_MEASUREMENT.md) (Japanese), [raw samples and metadata](measurements/2026-11-17-size-speed.json). Sigma at `f1d641c`, Zig 0.17.0 fast/baseline/stripped: full Windows 1,809,408 bytes; full Linux musl 1,891,456 bytes. Eight execution-interval kernels under WSL measured Sigma at 2.59 times the elapsed CPU time of normal Gforth 1.0.2 and 7.46 times that of gforth-fast, using geometric means of median-time ratios. The 2026-11-15 measurement at `50e661e` under the same conditions gave 3.50 and 10.06 ([raw data](measurements/2026-11-15-size-speed.json)). These diagnostic results do not establish general application performance; older tables below have different environments and references.
+Latest size and speed measurements (2026-12-22): [report](SIZE_SPEED_MEASUREMENT.md) (Japanese), [raw samples and metadata](measurements/2026-12-22-size-speed.json). Sigma at `0b82e77`, Zig 0.17.1 fast/baseline/stripped: full Windows 2,828,800 bytes; full Linux musl 3,083,456 bytes; full macOS arm64 2,723,944 bytes. Eighteen kernels under WSL2 measured Sigma at 1.83 times the CPU time of normal Gforth 1.0.2 and 5.72 times that of gforth-fast, using geometric means of median-time ratios. The report keeps the earlier measurements below the latest one. These diagnostic results do not establish general application performance; older tables below have different environments and references.
 
 ## Architecture
 
