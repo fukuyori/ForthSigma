@@ -776,7 +776,16 @@ const linux = struct {
         pipe_fd = fds[1];
         keep_writer = true;
         _ = fcntl(pipe_fd, f_setpipe_sz, @as(c_int, 8192));
-        sleepMilliseconds(100);
+        // pw-play (PipeWire 1.6.2) leaves out the first 1024 frames that come after
+        // its input ran empty, so it is given silence while it is watched. The read
+        // end is still open here, so a command that has ended raises no SIGPIPE.
+        if (std.mem.eql(u8, std.mem.span(argv[0].?), "pw-play")) {
+            const silence: [buffer_frames * 4]u8 = @splat(0);
+            for (0..10) |_| {
+                _ = write(pipe_fd, &silence, silence.len);
+                sleepMilliseconds(10);
+            }
+        } else sleepMilliseconds(100);
         const result = waitpid(pid, null, wnohang);
         if (result == pid) {
             pipe_pid = 0;
