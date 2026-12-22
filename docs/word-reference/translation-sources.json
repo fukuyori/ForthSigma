@@ -215,7 +215,7 @@
     "src/graphics/graphics.fs": "e8dfb2acbd1445550982008136f81ea3064c1bba4ccdaf64f37c1851f44cc193",
     "src/graphics/graphics_float.fs": "90ef953451223f299471a8a558586147c463f2a3d6864eb440d7717fc456c043",
     "src/graphics/gui.fs": "f8eab2322bb302bf6e6f4fded329a6ec05c388744b7518b7bc2e2eec3ddfd662",
-    "src/host_audio.zig": "721ed37d2e9e18d42127600020000b2f0de60ad8a81ac1ebddaa55ef7c69cc48",
+    "src/host_audio.zig": "5fa510d1391a515ec465d008b72e27ec3b3c5d776c39bfd2f6232211826466f2",
     "src/host_clock.zig": "e6c136eb04bd5f646e101ae65f291a71e573b27e24f12e3296ab6711c011277f",
     "src/host_directories.zig": "c03efb1b4d707ea8c946124a4c483090689522a230addf81561ee9d57e93390a",
     "src/host_display.zig": "49b9a9f3fdce3691ffd2d9fc99351077675365ec994282d0bd00b1ca8f3ca991",

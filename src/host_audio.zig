@@ -864,6 +864,8 @@ const macos = struct {
     const Start = *const fn (AudioQueue, ?*const anyopaque) callconv(.c) i32;
     const Stop = *const fn (AudioQueue, u8) callconv(.c) i32;
     const Dispose = *const fn (AudioQueue, u8) callconv(.c) i32;
+    const GetProperty = *const fn (AudioQueue, u32, *anyopaque, *u32) callconv(.c) i32;
+    const is_running: u32 = 0x6171_726e; // 'aqrn', kAudioQueueProperty_IsRunning
 
     const framework = "/System/Library/Frameworks/AudioToolbox.framework/AudioToolbox";
     const core_audio_framework = "/System/Library/Frameworks/CoreAudio.framework/CoreAudio";
@@ -878,6 +880,7 @@ const macos = struct {
     var start_queue: Start = undefined;
     var stop_queue: Stop = undefined;
     var dispose_queue: Dispose = undefined;
+    var queue_property: ?GetProperty = null;
     var framework_lib: ?std.DynLib = null;
     /// Set by the queue's thread when a buffer could not be queued again.
     var failed = std.atomic.Value(bool).init(false);
@@ -921,6 +924,7 @@ const macos = struct {
         start_queue = lib.lookup(Start, "AudioQueueStart") orelse return false;
         stop_queue = lib.lookup(Stop, "AudioQueueStop") orelse return false;
         dispose_queue = lib.lookup(Dispose, "AudioQueueDispose") orelse return false;
+        queue_property = lib.lookup(GetProperty, "AudioQueueGetProperty");
         failed.store(false, .release);
         const format: StreamDescription = .{
             .sample_rate = sample_rate,
@@ -976,6 +980,21 @@ const macos = struct {
         }
         if (start_queue(queue.?, null) != 0) return;
         while (!stop_requested.load(.acquire) and !failed.load(.acquire)) sleepMilliseconds(10);
+        if (!failed.load(.acquire)) finish();
+    }
+    /// At shutdown, lets the queue play the buffers it holds (80 ms at most; `refill`
+    /// queues no more) and waits, 0.3 second at most, until it has stopped by itself,
+    /// since release() stops it at once and would drop them.
+    fn finish() void {
+        const get = queue_property orelse return;
+        if (stop_queue(queue.?, 0) != 0) return;
+        var waited: u32 = 0;
+        while (waited < 300) : (waited += 5) {
+            var running: u32 = 0;
+            var size: u32 = @sizeOf(u32);
+            if (get(queue.?, is_running, &running, &size) != 0 or running == 0) return;
+            sleepMilliseconds(5);
+        }
     }
     fn release() bool {
         if (queue) |handle| {
