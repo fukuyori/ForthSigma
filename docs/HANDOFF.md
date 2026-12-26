@@ -1,5 +1,31 @@
 # ForthSigma 作業引き継ぎ
 
+## 再開時の要点（2026-12-26 夜、Issue #15 マウスの取り込み＝Windows は実装済み）
+
+### 状態
+
+- Issue #15（ウィンドウのマウスの取り込み）を Windows のネイティブウィンドウに実装し、`6ead7b8` として `main` にプッシュした。版番号は 0.15.8 のままで、CHANGELOG は Unreleased に書いた。
+- tque #3948（親 #121）は完了。Issue #15 は開いたまま。
+- 加えた語：`MOUSE-CAPTURE`、`MOUSE-CAPTURE?`、`MOUSE-DELTA`、`MOUSE-EVENT-DELTA`（基本語は `GFX-MOUSE-CAPTURE`、`GFX-MOUSE-DELTA`）。組込み語が増えたので、これより前に `SAVE` した辞書イメージは作り直す。
+- 利用者の決定（[決定事項](DECISIONS.md)の「G10の追記」）：移動量は画像の画素で、高い精度は求めない（Raw Input は使わない）。取り込み中の `MOUSE` の位置は、取り込んだ時の画素で固定する。取り込めない表示先では何もせず、`MOUSE-CAPTURE?` が偽を返す。
+
+### 次にやること
+
+1. macOS 向けのビルドとテスト。**まだ確認していない**。この Windows 機では macOS のフレームワークがなく、リンクで止まる。方法は、Release ワークフローの手動実行（プッシュだけでは動かない。手動ならリリースは公開しない。0.15.8 の時は約42分）か、Mac での `zig build test`。手動実行は利用者に伺い、回答を待っている。
+2. Linux と macOS のウィンドウの取り込み。今は `MOUSE-CAPTURE?` が偽を返すだけ。Issue #15 で続けるか、別の Issue に分けて #15 を閉じるかは、1 の後に利用者に伺う。
+
+### 実装の要点
+
+- `src/host_window.zig`：`mouseCapture` が、ウィンドウのスレッドへ `wm_capture` を送って待つ（最大1秒）。`beginCapture`・`endCapture` が始めと終わり、`holdCursor` が閉じ込めと中央への移動。解除は、フォーカスの喪失、最小化、破棄、別のウィンドウへのキャプチャの移動と、`src/main.zig` の `reportDiagnostic`（エラーで終わった時）。
+- 移動量は、各メッセージに付いた位置の差から求める（`Way`）。今のカーソルの位置を読むと、押した後の動きが、押す前の分に入ることがある。カーソルを中央へ戻すのは、離れた時で、しかもボタンのメッセージが残っていない時だけ。戻す前と後の位置を近さで見分ける方法は、速い動きで取り違えて端で止まったので、やめた。
+- 移動量はイベントごとに持ち、同じ動きは一度しか返さない（`src/core/graphics_input.zig` の `mouseDelta`）。キューがあふれて捨てたイベントの移動量は、次のイベントに足す。
+
+### 確認の方法
+
+- 自動：`python tests/scripts/verify-windows-mouse-capture.py <sigma.exe>`。実際のマウスを約10秒動かす。利用者の操作が混ざると失敗するので、8秒間操作がない時に始まり、50秒待っても始められなければ終了コード 2 で終わる。結果は [Windowsの記録](WINDOWS_NATIVE_VALIDATION.md)。
+- 手動：`tests/scripts/check-mouse-capture.fs`。操作はファイルの先頭にある。
+- `src` を変えた後は `python scripts/word-reference.py --record-reviewed-sources` で参照文書を作り直す。`--check --sigma <sigma.exe>` は約2分かかり、リポジトリの直下に `translucent.png` を残すことがある（使用例の出力なので消してよい）。
+
 ## 再開時の要点（2026-12-11、ZX Spectrum 128K の段階1〜3 が済んだ）
 
 ### 状態
