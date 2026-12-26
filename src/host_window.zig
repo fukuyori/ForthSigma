@@ -359,6 +359,8 @@ const win32 = struct {
     const wm_system_key_down = 0x0104;
     const wm_system_key_up = 0x0105;
     const wm_system_char = 0x0106;
+    const wm_system_command = 0x0112;
+    const sc_keymenu: usize = 0xF100;
     const wm_set_cursor = 0x0020;
     /// Sent by fullscreen and mouseCursor: the window takes what was asked.
     const wm_fullscreen = 0x8002;
@@ -2108,6 +2110,12 @@ const win32 = struct {
                 if (wparam == 13) return 0;
                 return DefWindowProcW(handle, message, wparam, lparam);
             },
+            // The window has no menu: a key that would open one (Alt with a character,
+            // or Alt alone) would beep or leave the window waiting for a menu key.
+            wm_system_command => {
+                if (menuKeyTaken(wparam, lparam)) return 0;
+                return DefWindowProcW(handle, message, wparam, lparam);
+            },
             wm_set_cursor => {
                 AcquireSRWLockExclusive(&lock);
                 const visible = cursor_visible;
@@ -2355,6 +2363,25 @@ const win32 = struct {
         try std.testing.expectEqual(@as(i32, -1), mouse_y);
         try std.testing.expectEqual(@as(u8, 0), mouse_buttons);
         try std.testing.expectEqual(@as(u32, 0), down[65]);
+    }
+
+    /// Whether a WM_SYSCOMMAND is a menu key the window keeps from Windows. Alt+Space
+    /// opens the window's own menu and stays with Windows. The low four bits of wparam
+    /// are used by Windows itself.
+    fn menuKeyTaken(wparam: usize, lparam: isize) bool {
+        return wparam & 0xFFF0 == sc_keymenu and lparam != ' ';
+    }
+
+    fn testMenuKey() !void {
+        try std.testing.expect(menuKeyTaken(sc_keymenu, '6'));
+        try std.testing.expect(menuKeyTaken(sc_keymenu | 3, 'a'));
+        // Alt alone, pressed and released.
+        try std.testing.expect(menuKeyTaken(sc_keymenu, 0));
+        try std.testing.expect(!menuKeyTaken(sc_keymenu, ' '));
+        // SC_CLOSE (Alt+F4), SC_MOUSEMENU and SC_MINIMIZE.
+        for ([_]usize{ 0xF060, 0xF090, 0xF020 }) |command| {
+            try std.testing.expect(!menuKeyTaken(command, 0));
+        }
     }
 
     /// F10 repeats are queued and its held state is cleared on release.

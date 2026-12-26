@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Windows: Alt pressed with a character key in the window (Alt+6, for one) no longer beeps (Issue #14). Windows took the key for a menu, which the window does not have. The window now keeps such keys, and Alt pressed alone, from the menu handling; `KEY-EVENT` and `SCAN-HELD?` tell them as before. Alt+Space still opens the window's own menu, and Alt+F4 and Alt+Enter work as before.
+
 ## [0.15.7] - 2026-12-22
 
 ### Added
