@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.15.8] - 2026-12-26
+
 ### Fixed
 
 - Windows: Alt pressed with a character key in the window (Alt+6, for one) no longer beeps (Issue #14). Windows took the key for a menu, which the window does not have. The window now keeps such keys, and Alt pressed alone, from the menu handling; `KEY-EVENT` and `SCAN-HELD?` tell them as before. Alt+Space still opens the window's own menu, and Alt+F4 and Alt+Enter work as before.
@@ -425,6 +427,7 @@ This release also holds the changes of 0.13.1, which was not released by itself.
 - Added an optional SDL3 host backend. Builds can still run when SDL3 is unavailable; gamepad polling then reports that the backend is unavailable.
 
 [0.13.1]: https://github.com/fukuyori/ForthSigma/commit/5623f47
+[0.15.8]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.15.8
 [0.15.7]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.15.7
 [0.15.6]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.15.6
 [0.15.5]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.15.5

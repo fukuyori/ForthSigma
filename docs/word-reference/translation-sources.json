@@ -37,7 +37,7 @@
     "src/core/coverage.zig": "bb6d34b14201a5b291ceb01615d98e8e8bf132d9d7d4e5cb81770033212afaaa",
     "src/core/csv.zig": "74979e890403f84687f3073cbfe84401b3d31d95155cb14b4d538b60e2498086",
     "src/core/csv_reader.zig": "1bb77051b4c958f388926d918c19c8b8a86a3b237428a11660fd24ceea316489",
-    "src/core/debug_log.zig": "45efde67713b84f5f6a8d8771b502f6cda79881779f434651f66f7ca2a8dae33",
+    "src/core/debug_log.zig": "ce6063e2e640ddf94533b09ffee6ca0c2837add60adb6d8ed9d2730f87a82f69",
     "src/core/decompiler.zig": "1230605baf57653e1b68ac1b92d7c42df7a00ccbe3540f0efb1bc9caa5ceadef",
     "src/core/definers.zig": "f3722e2d1e29f9b2a7923f8997457d5fbd4e88fe80edd37d2ec1deeff8584626",
     "src/core/defs.zig": "863c67a495d7a3f3280f195ce63de99ecfd543340e9ca6b2e2c2b297283e689b",
