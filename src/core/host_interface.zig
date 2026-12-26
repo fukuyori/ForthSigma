@@ -145,7 +145,9 @@ pub const InputEvent = union(enum) {
     /// The mouse in the window: the pixel of the image under it, the buttons held, and
     /// the wheel as above. A host gives each press and release, also when the program
     /// reads them later (MOUSE-EVENT); moves may be given only as the last place.
-    window_mouse: struct { x: i32, y: i32, buttons: MouseButtons, wheel: i8 = 0 },
+    /// While the window has captured the mouse (MOUSE-CAPTURE), x y stay where they were
+    /// and dx dy are the pixels of the image it moved since the event before.
+    window_mouse: struct { x: i32, y: i32, buttons: MouseButtons, wheel: i8 = 0, dx: i32 = 0, dy: i32 = 0 },
     /// The terminal gives single keys again after its line input: what the graphics
     /// words kept of the terminal's input before (keys not yet read, a sequence not
     /// ended, buttons held) is dropped, as the host dropped its own.
@@ -293,6 +295,10 @@ pub const Writer = struct {
     window_fullscreen_fn: ?*const fn (?*anyopaque, i8) RuntimeError!bool = null,
     /// MOUSE-CURSOR for the host's own window: whether the mouse cursor shows over it.
     window_cursor_fn: ?*const fn (?*anyopaque, bool) RuntimeError!void = null,
+    /// MOUSE-CAPTURE for the host's own window: `request` 1 captures the mouse, 0 lets it
+    /// go, -1 only asks. Gives whether it is captured now: the host refuses without a
+    /// window that has the focus, and lets the mouse go by itself when the focus goes.
+    window_capture_fn: ?*const fn (?*anyopaque, i8) bool = null,
     /// DISPLAYS: fills the snapshot (which is empty) with the displays as they are now,
     /// in physical pixels. A host without the callback, or one that leaves the snapshot
     /// empty, cannot tell the displays.

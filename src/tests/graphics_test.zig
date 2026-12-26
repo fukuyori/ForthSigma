@@ -2126,6 +2126,76 @@ test "MOUSE-EVENT gives each press, release, and notch of the wheel in order" {
     try expectStack(machine, &.{63});
 }
 
+test "MOUSE-CAPTURE gives the mouse's moves once, in order with its events" {
+    try skipWithout(&.{.graphics});
+    var output = Output{ .has_window = true, .window_focus = false };
+    const machine = try libraryMachine(&output, "8 4");
+    defer destroyMachine(machine);
+    // Without the focus the window does not take the mouse.
+    try machine.interpretLine("DISPLAY-WINDOW SHOW TRUE MOUSE-CAPTURE MOUSE-CAPTURE? MOUSE-DELTA");
+    try expectStack(machine, &.{ 0, 0, 0 });
+    machine.data_depth = 0;
+    output.window_focus = true;
+    try machine.interpretLine("5 MOUSE-CAPTURE MOUSE-CAPTURE?");
+    try expectStack(machine, &.{-1});
+    machine.data_depth = 0;
+
+    // Moved, pressed, moved, released, moved: the place stays, the moves keep their order.
+    const events = [_]forth.InputEvent{
+        .{ .window_mouse = .{ .x = 5, .y = 3, .buttons = 0, .dx = 10, .dy = -1 } },
+        .{ .window_mouse = .{ .x = 5, .y = 3, .buttons = 1, .dx = 2 } },
+        .{ .window_mouse = .{ .x = 5, .y = 3, .buttons = 0, .dx = 100, .dy = 7 } },
+        .{ .window_mouse = .{ .x = 5, .y = 3, .buttons = 0, .dx = -4, .dy = 4 } },
+    };
+    output.events = &events;
+    output.event_index = 0;
+    try machine.interpretLine("MOUSE-EVENT MOUSE-EVENT-DELTA MOUSE-EVENT MOUSE-EVENT-DELTA MOUSE-EVENT MOUSE-EVENT-DELTA MOUSE-DELTA MOUSE-DELTA");
+    try expectStack(machine, &.{ 5, 3, 1, 1, -1, 12, -1, 5, 3, 1, 2, -1, 100, 7, 0, 0, 0, -4, 4, 0, 0 });
+    machine.data_depth = 0;
+    // MOUSE-DELTA alone gives the whole way; the events are still there, without it.
+    output.event_index = 0;
+    try machine.interpretLine("MOUSE-DELTA MOUSE-EVENT MOUSE-EVENT-DELTA");
+    try expectStack(machine, &.{ 108, 10, 5, 3, 1, 1, -1, 0, 0 });
+    machine.data_depth = 0;
+    try machine.interpretLine("MOUSE-EVENT 2DROP 2DROP DROP");
+    // A way not read with its event is not lost.
+    output.event_index = 0;
+    try machine.interpretLine("MOUSE-EVENT 2DROP 2DROP DROP MOUSE-DELTA");
+    try expectStack(machine, &.{ 108, 10 });
+    machine.data_depth = 0;
+    try machine.interpretLine("MOUSE-EVENT 2DROP 2DROP DROP");
+
+    // Events dropped from a full queue leave their moves.
+    var many: [70]forth.InputEvent = undefined;
+    for (&many, 0..) |*event, index| event.* = .{ .window_mouse = .{ .x = 5, .y = 3, .buttons = if (index % 2 == 0) 1 else 0, .dx = 1 } };
+    output.events = &many;
+    output.event_index = 0;
+    try machine.interpretLine("MOUSE 2DROP DROP MOUSE-EVENT MOUSE-EVENT-DELTA MOUSE-DELTA");
+    try expectStack(machine, &.{ 5, 3, 1, 1, -1, 7, 0, 63, 0 });
+    machine.data_depth = 0;
+
+    // The window let the mouse go by itself; a new capture starts from no way.
+    output.window_captured = false;
+    output.event_index = 0;
+    try machine.interpretLine("MOUSE-CAPTURE? MOUSE 2DROP DROP TRUE MOUSE-CAPTURE MOUSE-DELTA FALSE MOUSE-CAPTURE MOUSE-CAPTURE?");
+    try expectStack(machine, &.{ 0, 0, 0, 0 });
+}
+
+test "MOUSE-CAPTURE does nothing without a window that can take the mouse" {
+    try skipWithout(&.{.graphics});
+    var output = Output{ .terminal_columns = 80, .terminal_rows = 24 };
+    const machine = try libraryMachine(&output, "8 4");
+    defer destroyMachine(machine);
+    try machine.interpretLine("DISPLAY-TERMINAL SHOW TRUE MOUSE-CAPTURE MOUSE-CAPTURE? MOUSE-DELTA MOUSE-EVENT-DELTA");
+    try expectStack(machine, &.{ 0, 0, 0, 0, 0 });
+    // The Tk window does not take it, even with a window of the host's own open.
+    var other = Output{ .has_window = true };
+    const second = try libraryMachine(&other, "8 4");
+    defer destroyMachine(second);
+    try second.interpretLine("DISPLAY-TK TRUE MOUSE-CAPTURE MOUSE-CAPTURE?");
+    try expectStack(second, &.{0});
+}
+
 test "SHOW on the terminal draws over the image it drew last when nothing was written since" {
     try skipWithout(&.{.graphics});
     var output = Output{ .terminal_columns = 80, .terminal_rows = 24 };

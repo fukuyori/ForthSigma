@@ -82,23 +82,42 @@ pub const InputState = struct {
     mouse_head: usize = 0,
     mouse_count: usize = 0,
     event_buttons: [2]u8 = .{ 0, 0 },
+    /// How far the captured mouse moved: after the newest event above (`motion`), and
+    /// before the events MOUSE-EVENT gave, not yet read (`event_motion`).
+    motion: [2]Cell = .{ 0, 0 },
+    event_motion: [2]Cell = .{ 0, 0 },
 };
 
 pub const mouse_event_capacity = 64;
 
 /// What MOUSE-EVENT gives: the pixel of the image under the mouse, the button (1 left, 2
-/// right, 4 middle; for the wheel 1 up, -1 down), and the kind.
-pub const MouseEvent = struct { x: Cell, y: Cell, button: Cell, kind: MouseEventKind };
+/// right, 4 middle; for the wheel 1 up, -1 down), and the kind. `motion` is how far the
+/// captured mouse moved between the event before and this one.
+pub const MouseEvent = struct { x: Cell, y: Cell, button: Cell, kind: MouseEventKind, motion: [2]Cell = .{ 0, 0 } };
 
 pub const MouseEventKind = enum(u8) { press = 1, release = 2, wheel = 3 };
 
 fn pushMouseEvent(input: *InputState, event: MouseEvent) void {
     if (input.mouse_count == input.mouse_events.len) {
+        // The way moved before the event dropped is kept, with the next one.
+        const dropped = input.mouse_events[input.mouse_head].motion;
         input.mouse_head = (input.mouse_head + 1) % input.mouse_events.len;
         input.mouse_count -= 1;
+        addMotion(&input.mouse_events[input.mouse_head].motion, dropped);
     }
-    input.mouse_events[(input.mouse_head + input.mouse_count) % input.mouse_events.len] = event;
+    const slot = &input.mouse_events[(input.mouse_head + input.mouse_count) % input.mouse_events.len];
+    slot.* = event;
+    slot.motion = takeMotion(&input.motion);
     input.mouse_count += 1;
+}
+
+fn addMotion(sum: *[2]Cell, more: [2]Cell) void {
+    for (sum, more) |*value, change| value.* +|= change;
+}
+
+fn takeMotion(motion: *[2]Cell) [2]Cell {
+    defer motion.* = .{ 0, 0 };
+    return motion.*;
 }
 
 /// The events of a report of the mouse from the terminal (source 0) or a window (1):
@@ -124,7 +143,39 @@ pub fn nextMouseEvent(self: *State) RuntimeError!?MouseEvent {
     const event = input.mouse_events[input.mouse_head];
     input.mouse_head = (input.mouse_head + 1) % input.mouse_events.len;
     input.mouse_count -= 1;
+    addMotion(&input.event_motion, event.motion);
     return event;
+}
+
+/// MOUSE-EVENT-DELTA (`event`): how far the captured mouse moved before the event
+/// MOUSE-EVENT gave last, as far as it was not read. MOUSE-DELTA: all of the way not yet
+/// read, also that before events still waiting. Each part of the way is given once.
+pub fn mouseDelta(self: *State, event: bool) RuntimeError![2]Cell {
+    const input = &self.gfx_input;
+    if (event) return takeMotion(&input.event_motion);
+    try readInput(self, false);
+    var sum = takeMotion(&input.event_motion);
+    for (0..input.mouse_count) |index| {
+        addMotion(&sum, takeMotion(&input.mouse_events[(input.mouse_head + index) % input.mouse_events.len].motion));
+    }
+    addMotion(&sum, takeMotion(&input.motion));
+    return sum;
+}
+
+/// MOUSE-CAPTURE (request 1 or 0) and MOUSE-CAPTURE? (-1): whether the window has the
+/// mouse now. A new capture starts from no way moved.
+pub fn capture(self: *State, request: i8) bool {
+    const capture_fn = self.writer.window_capture_fn orelse return false;
+    const before = capture_fn(self.writer.context, -1);
+    if (request < 0) return before;
+    const now_captured = capture_fn(self.writer.context, request);
+    if (now_captured and !before) {
+        const input = &self.gfx_input;
+        input.motion = .{ 0, 0 };
+        input.event_motion = .{ 0, 0 };
+        for (&input.mouse_events) |*event| event.motion = .{ 0, 0 };
+    }
+    return now_captured;
 }
 
 /// A key that is held: until its host tells it was released (`until` null: a Windows
@@ -497,7 +548,10 @@ fn readInput(self: *State, until_key: bool) RuntimeError!void {
             .key_release => |key| release(input, key, .terminal),
             .window_key_release => |key| release(input, key, .window),
             .terminal_mouse => |mouse| try apply(self, .{ .mouse = .{ .column = mouse.column, .row = mouse.row, .buttons = mouse.buttons, .wheel = mouse.wheel } }),
-            .window_mouse => |mouse| windowMouse(self, mouse.x, mouse.y, mouse.buttons, mouse.wheel),
+            .window_mouse => |mouse| {
+                addMotion(&input.motion, .{ mouse.dx, mouse.dy });
+                windowMouse(self, mouse.x, mouse.y, mouse.buttons, mouse.wheel);
+            },
         }
     }
     // A sequence not ended yet waits for its other bytes, for a while.

@@ -1122,6 +1122,8 @@ pub const Builtin = enum {
     gfx_fullscreen,
     gfx_fullscreen_query,
     gfx_mouse_cursor,
+    gfx_mouse_capture,
+    gfx_mouse_delta,
     host_os,
     term_mode_set,
     term_mode_get,

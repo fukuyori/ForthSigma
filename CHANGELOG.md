@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- GRAPHICS, capture of the mouse (Issue #15): `MOUSE-CAPTURE ( flag -- )` has Sigma's own window take the mouse, with the cursor hidden and kept in the window, and `MOUSE-CAPTURE?` tells whether it has it. `MOUSE-DELTA ( -- dx dy )` gives how far the mouse moved since it was read last, in pixels of the image, without stopping at the window's edges; `MOUSE-EVENT-DELTA` gives how far it moved before the event `MOUSE-EVENT` gave last, so moves and clicks keep their order. The window lets the mouse go when it loses the focus, is minimized or closed, or the program ends with an error. Only Windows captures the mouse so far; elsewhere, in the terminal, and in the Tk window `MOUSE-CAPTURE?` stays false. The added built-in words change the dictionary ABI; recreate older saved images.
+
 ## [0.15.8] - 2026-12-26
 
 ### Fixed

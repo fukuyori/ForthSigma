@@ -70,6 +70,10 @@ run it).
 opens fullscreen, and keys leave it, enter it again and hide the cursor (its header
 tells the keys and what to look for).
 
+`check-mouse-capture.fs` is a check by hand of `MOUSE-CAPTURE` (Windows).
+`verify-windows-mouse-capture.py` runs the same program in a real window and moves the
+mouse for about 10 seconds; leave the mouse and the keyboard alone meanwhile.
+
 `check-auto-size.fs` is a check by hand of `WINDOW-SIZE 0 0`: it shows three images in
 turn, and the window should fit the work area of its screen (its header tells what to
 look for).

@@ -64,6 +64,10 @@ python3 tests/scripts/verify-debug-outputs.py --compare tests/scripts/debug-outp
 フルスクリーンで開き、キーで解除・再びフルスクリーン・カーソルの表示切替を試せます。
 キーと見る点はファイル冒頭にあります。
 
+`check-mouse-capture.fs`は`MOUSE-CAPTURE`の手動確認です（Windows）。
+`verify-windows-mouse-capture.py`は同じプログラムを実際のウィンドウで動かし、
+マウスを約10秒動かして確かめます。その間はマウスとキーボードに触らないでください。
+
 `check-auto-size.fs`は`WINDOW-SIZE 0 0`の手動確認です。3つの画像を順に表示し、
 ウィンドウが画面の作業領域に収まることを確かめます。見る点はファイル冒頭にあります。
 

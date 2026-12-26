@@ -567,6 +567,21 @@ VARIABLE (DITHER)  0 (DITHER) !
 \ pressed, 2 released (button 1 left, 2 right, 4 middle), 3 the wheel (button 1 up, -1
 \ down), at the pixel x y of the image. 64 are kept; when more come, the oldest go.
 : MOUSE-EVENT ( -- x y button kind true | false )   GFX-MOUSE-EVENT ;
+\ True: Sigma's own window takes the mouse: its cursor is hidden and stays in the window,
+\ MOUSE and MOUSE-EVENT keep giving the pixel where it was, and how far it moves is read
+\ with MOUSE-DELTA. False: lets it go, back where it was. The window lets it go by itself
+\ when it loses the focus, is minimized or closed, or the program ends with an error, and
+\ does not take it again. It takes it only while it has the focus (WINDOW-FOCUSED?), on
+\ Windows; elsewhere, and in the Tk window and the terminal, nothing happens: ask
+\ MOUSE-CAPTURE? afterwards.
+: MOUSE-CAPTURE ( flag -- )
+   0<> (TK-SHOWN?) 0= AND  1 AND GFX-MOUSE-CAPTURE DROP ;
+: MOUSE-CAPTURE? ( -- flag )   -1 GFX-MOUSE-CAPTURE ;
+\ How far the captured mouse moved, in pixels of the image, since it was read last; and
+\ how far it moved before the event MOUSE-EVENT gave last. No part is given twice: after
+\ the last event, MOUSE-DELTA gives the rest.
+: MOUSE-DELTA ( -- dx dy )   FALSE GFX-MOUSE-DELTA ;
+: MOUSE-EVENT-DELTA ( -- dx dy )   TRUE GFX-MOUSE-DELTA ;
 
 \ FRAME waits until ms milliseconds have passed since the last FRAME, and shows the
 \ image: a loop that draws and calls FRAME runs at a steady pace. When the drawing took

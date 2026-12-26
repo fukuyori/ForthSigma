@@ -136,6 +136,12 @@ pub fn mouseCursor(context: ?*anyopaque, visible: bool) forth.RuntimeError!void 
     return error.HostUnavailable;
 }
 
+/// The host's window_capture_fn (MOUSE-CAPTURE). Only Windows takes the mouse so far.
+pub fn mouseCapture(_: ?*anyopaque, request: i8) bool {
+    if (builtin.os.tag == .windows) return win32.mouseCapture(request);
+    return false;
+}
+
 /// Closes the window and waits for its thread, before the program ends.
 pub fn close() void {
     if (builtin.os.tag == .windows) win32.close() else if (builtin.os.tag == .macos) macos_window.close() else if (linux_enabled) linux_window.close();
@@ -275,6 +281,12 @@ const win32 = struct {
     extern "kernel32" fn ReleaseSRWLockExclusive(*SrwLock) callconv(.winapi) void;
     extern "user32" fn SetCapture(?Handle) callconv(.winapi) ?Handle;
     extern "user32" fn ReleaseCapture() callconv(.winapi) i32;
+    extern "user32" fn GetQueueStatus(u32) callconv(.winapi) u32;
+    extern "user32" fn ClipCursor(?*const Rect) callconv(.winapi) i32;
+    extern "user32" fn SetCursorPos(i32, i32) callconv(.winapi) i32;
+    extern "user32" fn ClientToScreen(?Handle, *Point) callconv(.winapi) i32;
+    extern "user32" fn ScreenToClient(?Handle, *Point) callconv(.winapi) i32;
+    extern "user32" fn SendMessageTimeoutW(?Handle, u32, usize, isize, u32, u32, ?*usize) callconv(.winapi) isize;
     extern "user32" fn GetWindowRect(?Handle, *Rect) callconv(.winapi) i32;
     extern "user32" fn GetWindowPlacement(?Handle, *WindowPlacement) callconv(.winapi) i32;
     extern "user32" fn SetWindowPlacement(?Handle, *const WindowPlacement) callconv(.winapi) i32;
@@ -367,6 +379,9 @@ const win32 = struct {
     const wm_cursor = 0x8003;
     /// Sent by windowFit: the image is laid out another way.
     const wm_fit = 0x8004;
+    /// Sent by mouseCapture: the window takes the mouse (wparam 1) or lets it go (0).
+    const wm_capture = 0x8008;
+    const qs_mouse_button: u32 = 0x0004;
     /// Sent by windowPlace (WINDOW-ON): the window goes to the monitor asked for.
     const wm_place = 0x8006;
     /// Recheck after Windows has processed a display topology change.
@@ -588,15 +603,196 @@ const win32 = struct {
         };
     }
 
-    const MouseItem = struct { x: i32, y: i32, buttons: u8, wheel: i8 };
+    /// `motion` is how far the captured mouse moved since the item before.
+    const MouseItem = struct { x: i32, y: i32, buttons: u8, wheel: i8, motion: [2]i32 = .{ 0, 0 } };
 
+    /// Queues a change of the mouse with the way it moved before it.
     fn queueMouse(item: MouseItem) void {
         if (mouse_count == mouse_queue.len) {
+            const dropped = mouse_queue[mouse_head].motion;
             mouse_head = (mouse_head + 1) % mouse_queue.len;
             mouse_count -= 1;
+            for (&mouse_queue[mouse_head].motion, dropped) |*sum, more| sum.* +|= more;
         }
-        mouse_queue[(mouse_head + mouse_count) % mouse_queue.len] = item;
+        const slot = &mouse_queue[(mouse_head + mouse_count) % mouse_queue.len];
+        slot.* = item;
+        slot.motion = motion;
+        motion = .{ 0, 0 };
         mouse_count += 1;
+    }
+
+    /// MOUSE-CAPTURE, under `lock`: whether the window has the mouse, the way it moved
+    /// since the last change queued, in pixels of the image, and the parts of a pixel
+    /// left over (in 1/`motion_scale` of a pixel).
+    var captured = false;
+    var motion: [2]i32 = .{ 0, 0 };
+    var motion_rest: [2]i64 = .{ 0, 0 };
+    var motion_scale: [2]u32 = .{ 0, 0 };
+    /// Window thread only: where the cursor was before the capture, on the screen, and
+    /// the way it goes since.
+    var capture_from = Point{ .x = 0, .y = 0 };
+    var way = Way{};
+
+    /// The way of a cursor that is put back to `middle` whenever it has gone far from it.
+    /// Each message tells where the cursor was when it was made, so moves and buttons
+    /// keep their order however late they are read.
+    const Way = struct {
+        middle: Point = .{ .x = 0, .y = 0 },
+        /// How far from the middle it may go, across and down.
+        reach: [2]i32 = .{ 0, 0 },
+        last: Point = .{ .x = 0, .y = 0 },
+
+        /// How far it moved since the last place.
+        fn step(self: *Way, at: Point) [2]i32 {
+            defer self.last = at;
+            return .{ at.x - self.last.x, at.y - self.last.y };
+        }
+
+        fn far(self: *const Way) bool {
+            return @abs(self.last.x - self.middle.x) > self.reach[0] or @abs(self.last.y - self.middle.y) > self.reach[1];
+        }
+    };
+
+    /// The host's window_capture_fn. The window's thread does it before this returns; a
+    /// window that does not answer within a second is not waited for.
+    fn mouseCapture(request: i8) bool {
+        AcquireSRWLockExclusive(&lock);
+        const current = window;
+        const needed = request >= 0 and captured != (request == 1);
+        ReleaseSRWLockExclusive(&lock);
+        if (needed) if (current) |handle| {
+            _ = SendMessageTimeoutW(handle, wm_capture, @intFromBool(request == 1), 0, 0, 1000, null);
+        };
+        AcquireSRWLockExclusive(&lock);
+        defer ReleaseSRWLockExclusive(&lock);
+        return captured;
+    }
+
+    /// Takes the mouse, when the window has the focus. Window thread only.
+    fn beginCapture(handle: Handle) void {
+        AcquireSRWLockExclusive(&lock);
+        const refused = captured or !window_focused or window_minimized;
+        ReleaseSRWLockExclusive(&lock);
+        if (refused or GetCursorPos(&capture_from) == 0) return;
+        if (!holdCursor(handle)) return;
+        var place = capture_from;
+        var client = Rect{};
+        _ = ScreenToClient(handle, &place);
+        _ = GetClientRect(handle, &client);
+        AcquireSRWLockExclusive(&lock);
+        // MOUSE stays at the pixel under the cursor, or the nearest one of the image.
+        mouse_client = .{ place.x, place.y };
+        placeMouse(client.right, client.bottom);
+        keepMouseInImage();
+        mouse_changed = true;
+        motion = .{ 0, 0 };
+        motion_rest = .{ 0, 0 };
+        for (&mouse_queue) |*item| item.motion = .{ 0, 0 };
+        captured = true;
+        ReleaseSRWLockExclusive(&lock);
+        _ = SetCapture(handle);
+        _ = SetCursor(null);
+    }
+
+    /// Lets the mouse go, back where it was taken. Window thread only.
+    fn endCapture(handle: Handle) void {
+        AcquireSRWLockExclusive(&lock);
+        const was = captured;
+        captured = false;
+        const held = mouse_buttons != 0;
+        ReleaseSRWLockExclusive(&lock);
+        if (!was) return;
+        _ = ClipCursor(null);
+        _ = SetCursorPos(capture_from.x, capture_from.y);
+        // A button still held keeps the mouse until it is released, as without a capture.
+        if (!held) _ = ReleaseCapture();
+        applyCursor(handle);
+    }
+
+    /// Keeps the cursor in the part of the client area that is on the window's monitor,
+    /// and puts it in the middle of it. False when there is no such part.
+    fn holdCursor(handle: Handle) bool {
+        var client = Rect{};
+        var origin = Point{ .x = 0, .y = 0 };
+        if (GetClientRect(handle, &client) == 0 or ClientToScreen(handle, &origin) == 0) return false;
+        var area = Rect{ .left = origin.x, .top = origin.y, .right = origin.x + client.right, .bottom = origin.y + client.bottom };
+        var info = MonitorInfo{};
+        if (MonitorFromWindow(handle, monitor_default_to_nearest)) |monitor| if (GetMonitorInfoW(monitor, &info) != 0) {
+            area.left = @max(area.left, info.monitor.left);
+            area.top = @max(area.top, info.monitor.top);
+            area.right = @min(area.right, info.monitor.right);
+            area.bottom = @min(area.bottom, info.monitor.bottom);
+        };
+        if (area.right - area.left < 3 or area.bottom - area.top < 3) return false;
+        const middle = Point{ .x = area.left + @divTrunc(area.right - area.left, 2), .y = area.top + @divTrunc(area.bottom - area.top, 2) };
+        if (SetCursorPos(middle.x, middle.y) == 0) return false;
+        _ = ClipCursor(&area);
+        way = .{ .middle = middle, .reach = .{ @divTrunc(area.right - area.left, 8), @divTrunc(area.bottom - area.top, 8) }, .last = middle };
+        return true;
+    }
+
+    /// The window was moved or resized: the cursor is kept in its new place.
+    fn holdAgain(handle: Handle) void {
+        AcquireSRWLockExclusive(&lock);
+        const on = captured;
+        ReleaseSRWLockExclusive(&lock);
+        if (on and !holdCursor(handle)) endCapture(handle);
+    }
+
+    /// A message of the mouse, made with the cursor at `at` on the screen. While the window
+    /// has the mouse, takes how far it moved, and puts the cursor back when it is far from
+    /// the middle. Tells whether the window has the mouse.
+    fn capturedMoved(handle: Handle, at: Point) bool {
+        AcquireSRWLockExclusive(&lock);
+        const on = captured;
+        ReleaseSRWLockExclusive(&lock);
+        if (!on) return false;
+        var moved = way.step(at);
+        // Not while a button's message waits: its place is one from before.
+        if (way.far() and GetQueueStatus(qs_mouse_button) >> 16 == 0) {
+            var now: Point = undefined;
+            if (GetCursorPos(&now) != 0) {
+                const more = way.step(now);
+                moved = .{ moved[0] + more[0], moved[1] + more[1] };
+            }
+            if (SetCursorPos(way.middle.x, way.middle.y) != 0) way.last = way.middle;
+        }
+        if (moved[0] == 0 and moved[1] == 0) return true;
+        var client = Rect{};
+        _ = GetClientRect(handle, &client);
+        AcquireSRWLockExclusive(&lock);
+        defer ReleaseSRWLockExclusive(&lock);
+        addMotion(moved, fitted(client.right, client.bottom));
+        return true;
+    }
+
+    /// The point in a message's lparam: x in the low 16 bits, y in the high.
+    fn messagePoint(lparam: isize) Point {
+        const bits: usize = @bitCast(lparam);
+        return .{ .x = @as(i16, @bitCast(@as(u16, @truncate(bits)))), .y = @as(i16, @bitCast(@as(u16, @truncate(bits >> 16)))) };
+    }
+
+    /// Adds a move on the screen to `motion`, as the image is drawn; parts of a pixel wait
+    /// for the next move. With the lock held.
+    fn addMotion(moved: [2]i32, place: window_layout.Place) void {
+        const scale = [2]u32{ @intCast(@max(place.w, 1)), @intCast(@max(place.h, 1)) };
+        for (&motion, &motion_rest, &motion_scale, moved, scale, [2]u32{ width, height }) |*sum, *rest, *old, distance, new, pixels_across| {
+            if (old.* != new) rest.* = 0;
+            old.* = new;
+            const total = @as(i64, distance) * pixels_across + rest.*;
+            const whole = @divTrunc(total, new);
+            rest.* = total - whole * new;
+            sum.* +|= @intCast(std.math.clamp(whole, -1 << 20, 1 << 20));
+        }
+        if (motion[0] == 0 and motion[1] == 0) return;
+        mouse_changed = true;
+        paint_source.input();
+    }
+
+    /// With the lock held.
+    fn keepMouseInImage() void {
+        mouse_x = std.math.clamp(mouse_x, 0, @as(i32, @intCast(@max(width, 1))) - 1);
+        mouse_y = std.math.clamp(mouse_y, 0, @as(i32, @intCast(@max(height, 1))) - 1);
     }
 
     // Used only by the thread that runs Forth.
@@ -700,11 +896,13 @@ const win32 = struct {
             const item = mouse_queue[mouse_head];
             mouse_head = (mouse_head + 1) % mouse_queue.len;
             mouse_count -= 1;
-            return .{ .window_mouse = .{ .x = item.x, .y = item.y, .buttons = item.buttons, .wheel = item.wheel } };
+            return .{ .window_mouse = .{ .x = item.x, .y = item.y, .buttons = item.buttons, .wheel = item.wheel, .dx = item.motion[0], .dy = item.motion[1] } };
         }
         if (!mouse_changed) return null;
         mouse_changed = false;
-        return .{ .window_mouse = .{ .x = mouse_x, .y = mouse_y, .buttons = mouse_buttons } };
+        const rest = motion;
+        motion = .{ 0, 0 };
+        return .{ .window_mouse = .{ .x = mouse_x, .y = mouse_y, .buttons = mouse_buttons, .dx = rest[0], .dy = rest[1] } };
     }
 
     /// A key pressed: a key that gives no character (`text` false, graphics_input's
@@ -1216,23 +1414,27 @@ const win32 = struct {
         defer ReleaseSRWLockExclusive(&lock);
         if (mouse_client == null) return;
         const before = [2]i32{ mouse_x, mouse_y };
-        placeMouse(client.right, client.bottom);
+        // A captured mouse stays at its pixel, as far as the image still has it.
+        if (captured) keepMouseInImage() else placeMouse(client.right, client.bottom);
         if (before[0] != mouse_x or before[1] != mouse_y) mouse_changed = true;
     }
 
     /// The pixel of the image under a point of the client area, from where the image is
     /// drawn in it (outside the image: beyond its edges).
     fn mouseMoved(handle: ?Handle, wparam: usize, lparam: isize) void {
+        const point = messagePoint(lparam);
+        var on_screen = point;
+        _ = ClientToScreen(handle, &on_screen);
+        const taken = capturedMoved(handle.?, on_screen);
         var client = Rect{};
         _ = GetClientRect(handle, &client);
-        const bits: usize = @bitCast(lparam);
-        const x: i64 = @as(i16, @bitCast(@as(u16, @truncate(bits))));
-        const y: i64 = @as(i16, @bitCast(@as(u16, @truncate(bits >> 16))));
         AcquireSRWLockExclusive(&lock);
         defer ReleaseSRWLockExclusive(&lock);
         const before = .{ mouse_x, mouse_y, mouse_buttons, mouse_changed };
-        mouse_client = .{ x, y };
-        placeMouse(client.right, client.bottom);
+        if (!taken) {
+            mouse_client = .{ point.x, point.y };
+            placeMouse(client.right, client.bottom);
+        }
         var buttons: u8 = 0;
         if (wparam & button_left != 0) buttons |= 1;
         if (wparam & button_right != 0) buttons |= 2;
@@ -1551,7 +1753,7 @@ const win32 = struct {
         var point: Point = undefined;
         if (GetCursorPos(&point) == 0 or WindowFromPoint(point) != handle) return;
         AcquireSRWLockExclusive(&lock);
-        const visible = cursor_visible;
+        const visible = cursor_visible and !captured;
         ReleaseSRWLockExclusive(&lock);
         _ = SetCursor(if (visible) LoadCursorW(null, arrow_cursor) else null);
     }
@@ -1886,6 +2088,8 @@ const win32 = struct {
                 releaseButtons();
                 preedit_len = 0;
                 ReleaseSRWLockExclusive(&lock);
+                // Not taken again when the focus comes back: the program asks.
+                endCapture(handle.?);
                 return DefWindowProcW(handle, message, wparam, lparam);
             },
             // Another window took the mouse while a button was held: its release does
@@ -1898,6 +2102,7 @@ const win32 = struct {
                     AcquireSRWLockExclusive(&lock);
                     releaseButtons();
                     ReleaseSRWLockExclusive(&lock);
+                    endCapture(handle.?);
                 }
                 return 0;
             },
@@ -1935,12 +2140,14 @@ const win32 = struct {
                 }
                 // The image is laid out in the new size: the mouse's pixel moved.
                 mouseRelaid(handle.?);
+                if (wparam == size_minimized) endCapture(handle.?) else holdAgain(handle.?);
                 if (imeActive()) placeIme(handle.?);
                 return DefWindowProcW(handle, message, wparam, lparam);
             },
             // The window may be on another monitor now.
             wm_move => {
                 noteWindow(handle.?, false);
+                holdAgain(handle.?);
                 return DefWindowProcW(handle, message, wparam, lparam);
             },
             // A display was added, removed, or changed its mode.
@@ -1992,10 +2199,21 @@ const win32 = struct {
                 // While a button is held, the mouse is followed also outside the window.
                 if (wparam & (button_left | button_right | button_middle) != 0) {
                     if (message != wm_mouse_move) _ = SetCapture(handle);
-                } else _ = ReleaseCapture();
+                } else {
+                    AcquireSRWLockExclusive(&lock);
+                    const keep = captured;
+                    ReleaseSRWLockExclusive(&lock);
+                    if (!keep) _ = ReleaseCapture();
+                }
+                return 0;
+            },
+            wm_capture => {
+                if (wparam == 1) beginCapture(handle.?) else endCapture(handle.?);
                 return 0;
             },
             wm_mouse_wheel => {
+                // The wheel's messages tell the place on the screen.
+                _ = capturedMoved(handle.?, messagePoint(lparam));
                 wheelTurned(wparam);
                 return 0;
             },
@@ -2118,7 +2336,7 @@ const win32 = struct {
             },
             wm_set_cursor => {
                 AcquireSRWLockExclusive(&lock);
-                const visible = cursor_visible;
+                const visible = cursor_visible and !captured;
                 ReleaseSRWLockExclusive(&lock);
                 if (!visible and (@as(usize, @bitCast(lparam)) & 0xFFFF) == hit_client) {
                     _ = SetCursor(null);
@@ -2127,6 +2345,7 @@ const win32 = struct {
                 return DefWindowProcW(handle, message, wparam, lparam);
             },
             wm_destroy => {
+                endCapture(handle.?);
                 fullscreen_on = false;
                 restore_place_pending = false;
                 AcquireSRWLockExclusive(&lock);
@@ -2365,6 +2584,55 @@ const win32 = struct {
         try std.testing.expectEqual(@as(u32, 0), down[65]);
     }
 
+    /// Moves of a captured mouse become pixels of the image without losing parts of one,
+    /// and go with the change that comes after them.
+    fn testMotion() !void {
+        AcquireSRWLockExclusive(&lock);
+        defer ReleaseSRWLockExclusive(&lock);
+        const saved = .{ width, height };
+        defer {
+            width, height = saved;
+            motion = .{ 0, 0 };
+            motion_rest = .{ 0, 0 };
+            motion_scale = .{ 0, 0 };
+            mouse_changed = false;
+            mouse_count = 0;
+        }
+        width = 100;
+        height = 50;
+        motion = .{ 0, 0 };
+        mouse_changed = false;
+        mouse_count = 0;
+        // Drawn three times as large: three moves of 1 make a pixel.
+        const place = window_layout.Place{ .x = 0, .y = 0, .w = 300, .h = 150 };
+        addMotion(.{ 1, -1 }, place);
+        addMotion(.{ 1, -1 }, place);
+        try std.testing.expect(!mouse_changed);
+        addMotion(.{ 1, -1 }, place);
+        try std.testing.expect(mouse_changed);
+        try std.testing.expectEqual([2]i32{ 1, -1 }, motion);
+        addMotion(.{ 30, 0 }, place);
+        queueMouse(.{ .x = 5, .y = 6, .buttons = 1, .wheel = 0 });
+        try std.testing.expectEqual([2]i32{ 11, -1 }, mouse_queue[mouse_head].motion);
+        try std.testing.expectEqual([2]i32{ 0, 0 }, motion);
+        // A full queue drops its oldest change, not the way before it.
+        for (0..mouse_queue.len) |_| queueMouse(.{ .x = 5, .y = 6, .buttons = 0, .wheel = 1 });
+        try std.testing.expectEqual(mouse_queue.len, mouse_count);
+        try std.testing.expectEqual([2]i32{ 11, -1 }, mouse_queue[mouse_head].motion);
+    }
+
+    /// The way is measured from the last place, and the cursor is put back when it is far.
+    fn testWay() !void {
+        var line = Way{ .middle = .{ .x = 500, .y = 400 }, .reach = .{ 100, 80 }, .last = .{ .x = 500, .y = 400 } };
+        try std.testing.expectEqual([2]i32{ 30, -5 }, line.step(.{ .x = 530, .y = 395 }));
+        try std.testing.expect(!line.far());
+        try std.testing.expectEqual([2]i32{ 90, 0 }, line.step(.{ .x = 620, .y = 395 }));
+        try std.testing.expect(line.far());
+        line.last = line.middle;
+        try std.testing.expect(!line.far());
+        try std.testing.expectEqual([2]i32{ 120, 0 }, line.step(.{ .x = 620, .y = 400 }));
+    }
+
     /// Whether a WM_SYSCOMMAND is a menu key the window keeps from Windows. Alt+Space
     /// opens the window's own menu and stays with Windows. The low four bits of wparam
     /// are used by Windows itself.
@@ -2491,6 +2759,14 @@ test "the Windows window queues characters whole and tells Ctrl+C first" {
 
 test "the Windows window releases the mouse buttons when it loses the focus or closes" {
     if (comptime builtin.os.tag == .windows) try win32.testMouseRelease() else return error.SkipZigTest;
+}
+
+test "a captured mouse's moves become pixels of the image and keep their order" {
+    if (comptime builtin.os.tag == .windows) try win32.testMotion() else return error.SkipZigTest;
+}
+
+test "a captured mouse's way is measured from the last place" {
+    if (comptime builtin.os.tag == .windows) try win32.testWay() else return error.SkipZigTest;
 }
 
 test "the Windows window counts an image as drawn only when the whole of it was painted" {
