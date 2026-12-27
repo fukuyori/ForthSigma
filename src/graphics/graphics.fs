@@ -571,9 +571,9 @@ VARIABLE (DITHER)  0 (DITHER) !
 \ MOUSE and MOUSE-EVENT keep giving the pixel where it was, and how far it moves is read
 \ with MOUSE-DELTA. False: lets it go, back where it was. The window lets it go by itself
 \ when it loses the focus, is minimized or closed, or the program ends with an error, and
-\ does not take it again. It takes it only while it has the focus (WINDOW-FOCUSED?), on
-\ Windows; elsewhere, and in the Tk window and the terminal, nothing happens: ask
-\ MOUSE-CAPTURE? afterwards.
+\ does not take it again. It takes it only while it has the focus (WINDOW-FOCUSED?), and
+\ under XWayland only with the mouse in it. In the Tk window and the terminal nothing
+\ happens: ask MOUSE-CAPTURE? afterwards.
 : MOUSE-CAPTURE ( flag -- )
    0<> (TK-SHOWN?) 0= AND  1 AND GFX-MOUSE-CAPTURE DROP ;
 : MOUSE-CAPTURE? ( -- flag )   -1 GFX-MOUSE-CAPTURE ;

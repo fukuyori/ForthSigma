@@ -1,14 +1,17 @@
-\ Check by hand of MOUSE-CAPTURE in Sigma's own window on Windows (Issue #15).
+\ Check by hand of MOUSE-CAPTURE in Sigma's own window (Issue #15).
 \ Run from the repository root, after `zig build`:
 \   zig-out/bin/sigma tests/scripts/check-mouse-capture.fs
 \ Click in the window: it takes the mouse, whose cursor goes. Then:
-\   move          the cross follows, also when moved one way for long: it comes in again
-\                 at the other side, and never stops at an edge of the window
+\   move          the cross follows and stops at the edges of the image; the way moved goes
+\                 on being counted there (P prints it)
 \   buttons       each press and release is printed with the way moved up to it
-\   Alt+Tab       lets the mouse go, with "capture 0", and a held button is released;
+\   Alt+Tab       (macOS: Command+Tab) lets the mouse go, with "capture 0", and a held button is released;
 \                 coming back does not take it again
 \   R  let the mouse go    X  end with an error (the cursor comes back)    Q  quit
-\ verify-windows-mouse-capture.py runs the same program with moves made by a program.
+\   P  print the way moved. F5, F6 and F7 are P, R and X also while an input method takes
+\      the letters (a Mac's own keyboard may want Fn with them); Q needs it off.
+\ verify-windows-mouse-capture.py, verify-macos-mouse-capture.py and
+\ verify-linux-mouse-capture.py run the same program with moves made by a program.
 
 REQUIRE-GRAPHICS ALSO GRAPHICS
 DECIMAL
@@ -18,8 +21,8 @@ VARIABLE WAY-X     VARIABLE WAY-Y
 VARIABLE LAST-CAPTURE   0 LAST-CAPTURE !
 
 : MOVE-CROSS ( dx dy -- )
-   DUP WAY-Y +!  CROSS-Y @ + GFX-HEIGHT MOD CROSS-Y !
-   DUP WAY-X +!  CROSS-X @ + GFX-WIDTH MOD CROSS-X ! ;
+   DUP WAY-Y +!  CROSS-Y @ + 0 MAX GFX-HEIGHT 1- MIN CROSS-Y !
+   DUP WAY-X +!  CROSS-X @ + 0 MAX GFX-WIDTH 1- MIN CROSS-X ! ;
 
 : PICTURE ( -- )
    CLS 255 255 0 COLOR
@@ -51,9 +54,9 @@ VARIABLE LAST-CAPTURE   0 LAST-CAPTURE !
       EVENTS TELL
       INKEY
       DUP [CHAR] q = IF DROP EXIT THEN
-      DUP [CHAR] r = IF FALSE MOUSE-CAPTURE THEN
-      DUP [CHAR] p = IF REPORT THEN
-      [CHAR] x = IF 1 THROW THEN
+      DUP [CHAR] r = OVER K-F6 = OR IF FALSE MOUSE-CAPTURE THEN
+      DUP [CHAR] p = OVER K-F5 = OR IF REPORT THEN
+      DUP [CHAR] x = SWAP K-F7 = OR IF 1 THROW THEN
       PICTURE 10 FRAME
    AGAIN ;
 

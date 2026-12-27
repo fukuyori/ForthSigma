@@ -70,9 +70,13 @@ run it).
 opens fullscreen, and keys leave it, enter it again and hide the cursor (its header
 tells the keys and what to look for).
 
-`check-mouse-capture.fs` is a check by hand of `MOUSE-CAPTURE` (Windows).
-`verify-windows-mouse-capture.py` runs the same program in a real window and moves the
-mouse for about 10 seconds; leave the mouse and the keyboard alone meanwhile.
+`check-mouse-capture.fs` is a check by hand of `MOUSE-CAPTURE` (Windows, macOS, Linux).
+On Windows `verify-windows-mouse-capture.py` runs the same program in a real window and moves the
+mouse for about 15 seconds; leave the mouse and the keyboard alone meanwhile.
+On macOS it is `verify-macos-mouse-capture.py`, with the real window and mouse too.
+On Linux it is `verify-linux-mouse-capture.py`, in a private headless GNOME (XWayland;
+`gnome`, or `gnome2` with two monitors) or a private Xvfb (`xvfb`), so that the user's
+desktop and mouse are not used. `linux_headless_gnome.py` sets that GNOME up.
 
 `check-auto-size.fs` is a check by hand of `WINDOW-SIZE 0 0`: it shows three images in
 turn, and the window should fit the work area of its screen (its header tells what to

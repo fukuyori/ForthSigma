@@ -97,7 +97,8 @@ const appkit_path = "/System/Library/Frameworks/AppKit.framework/AppKit";
 const dispatch_path = "/usr/lib/system/libdispatch.dylib";
 pub const child_argument = "--sigma-internal-window-child-v1";
 
-const Command = union(enum) { frame: Frame, caret: ImeCaret, fullscreen: bool, cursor: bool, fit: window_layout.Fit, smooth: bool, place: u64, display_query: u64, quit };
+const Command = union(enum) { frame: Frame, caret: ImeCaret, fullscreen: bool, cursor: bool, capture: Capture, fit: window_layout.Fit, smooth: bool, place: u64, display_query: u64, quit };
+const Capture = struct { sequence: u64, on: bool };
 const Frame = struct { sequence: u64, width: u32, height: u32, requested: [2]u32, pixels: []u32 };
 const ImeCaret = struct { active: bool = false, x: i32 = 0, y: i32 = 0, height: u32 = 0 };
 
@@ -153,6 +154,18 @@ var queued_buttons: u8 = 0;
 var input_queue: [128]forth.InputEvent = undefined;
 var input_head: usize = 0;
 var input_count: usize = 0;
+/// Parent: MOUSE-CAPTURE as the child last told it, the requests and the answers, and
+/// whether a request was not answered in time, so that the child may differ.
+var captured = false;
+var capture_request: u64 = 0;
+var capture_answer: u64 = 0;
+var capture_unsure = false;
+/// Parent: the way of the captured mouse that goes with the next mouse event queued (its
+/// own event found no room, or was dropped), the last pixel told, and whether the last
+/// mouse event queued was a button or the wheel: a move after it is an event of its own.
+var carried_motion: [2]i32 = .{ 0, 0 };
+var told_mouse: [2]i32 = .{ -1, -1 };
+var queued_change = false;
 var input_line: [640]u8 = undefined;
 const ReaderLine = struct { bytes: [640]u8, len: usize, at: i64 };
 var reader_lines: [256]ReaderLine = undefined;
@@ -294,6 +307,45 @@ pub fn mouseCursor(_: ?*anyopaque, visible: bool) forth.RuntimeError!void {
     if (child_process) |child| {
         try writeAllUntil(child.to_child, if (visible) "CURSOR 1\n" else "CURSOR 0\n", monotonicNs() + std.time.ns_per_s);
     }
+}
+
+/// The host's window_capture_fn. The child does it and answers before this returns; one
+/// that does not answer within a second is not waited for, and what it says later counts.
+pub fn mouseCapture(request: i8) bool {
+    readChildInput();
+    if (request < 0) return captured;
+    const child = child_process orelse return false;
+    if (request == 0 and !captured and !capture_unsure) return false;
+    if (request == 1 and !captured) clearQueuedMotion();
+    capture_request +%= 1;
+    var buffer: [48]u8 = undefined;
+    const line = std.fmt.bufPrint(&buffer, "CAPTURE {d} {d}\n", .{ capture_request, request }) catch return captured;
+    const deadline = monotonicNs() + std.time.ns_per_s;
+    capture_unsure = true;
+    writeAllUntil(child.to_child, line, deadline) catch {
+        failChild();
+        return false;
+    };
+    while (true) {
+        readChildInput();
+        if (capture_answer == capture_request) {
+            capture_unsure = false;
+            break;
+        }
+        if (paint_input_ended or monotonicNs() >= deadline) break;
+        var delay: std.c.timespec = .{ .sec = 0, .nsec = 1_000_000 };
+        _ = std.c.nanosleep(&delay, null);
+    }
+    return captured;
+}
+
+/// A new capture starts from no way moved.
+fn clearQueuedMotion() void {
+    carried_motion = .{ 0, 0 };
+    for (&input_queue) |*event| if (event.* == .window_mouse) {
+        event.window_mouse.dx = 0;
+        event.window_mouse.dy = 0;
+    };
 }
 
 pub fn imeCaret(_: ?*anyopaque, active: bool, x: i64, y: i64, height: i64) forth.RuntimeError!void {
@@ -460,6 +512,9 @@ const WindowSize = struct {
 
     fn gone(self: *WindowSize) void {
         shown_image = .{ 0, 0 };
+        // A window that has gone has let the mouse go.
+        captured = false;
+        capture_unsure = false;
         if (self.open) self.changes +%= 1;
         self.size = .{ 0, 0 };
         self.open = false;
@@ -732,11 +787,19 @@ fn drainReaderLines() bool {
 
 pub fn poll() ?forth.InputEvent {
     readChildInput();
+    return takeQueued();
+}
+
+fn takeQueued() ?forth.InputEvent {
     if (input_count != 0) {
         const event = input_queue[input_head];
         input_head = (input_head + 1) % input_queue.len;
         input_count -= 1;
         return event;
+    }
+    if (carried_motion[0] != 0 or carried_motion[1] != 0) {
+        defer carried_motion = .{ 0, 0 };
+        return .{ .window_mouse = .{ .x = told_mouse[0], .y = told_mouse[1], .buttons = queued_buttons, .dx = carried_motion[0], .dy = carried_motion[1] } };
     }
     return null;
 }
@@ -760,6 +823,13 @@ fn enqueueInputLineAt(line: []const u8, arrived_at: i64) void {
         if (fields.next() != null or sequence == 0) return;
         display_response_id = id;
         display_response_sequence = sequence;
+        return;
+    }
+    if (std.mem.startsWith(u8, line, "CAPTURED ")) {
+        var fields = std.mem.tokenizeScalar(u8, line[9..], ' ');
+        const sequence = std.fmt.parseInt(u64, fields.next() orelse return, 10) catch return;
+        acceptCapture(&fields);
+        capture_answer = sequence;
         return;
     }
     if (physical_receiver.accept(&physical_state, line)) return;
@@ -787,6 +857,10 @@ fn enqueueInputLineAt(line: []const u8, arrived_at: i64) void {
         window_size.acceptState(&fields);
         return;
     }
+    if (std.mem.eql(u8, kind, "CAPTURE")) {
+        acceptCapture(&fields);
+        return;
+    }
     if (std.mem.eql(u8, kind, "CLOSE-ASKED")) {
         const kept = fields.next() orelse return;
         if (fields.next() != null or !(std.mem.eql(u8, kept, "0") or std.mem.eql(u8, kept, "1"))) return;
@@ -808,28 +882,54 @@ fn enqueueInputLineAt(line: []const u8, arrived_at: i64) void {
         const y = std.fmt.parseInt(i32, fields.next() orelse return, 10) catch return;
         const buttons = std.fmt.parseInt(u8, fields.next() orelse return, 10) catch return;
         const wheel = std.fmt.parseInt(i8, fields.next() orelse return, 10) catch return;
-        break :blk .{ .window_mouse = .{ .x = x, .y = y, .buttons = buttons, .wheel = wheel } };
+        // Only a captured mouse that moved tells its way.
+        const dx = if (fields.next()) |field| std.fmt.parseInt(i32, field, 10) catch return else 0;
+        const dy = if (fields.next()) |field| std.fmt.parseInt(i32, field, 10) catch return else 0;
+        break :blk .{ .window_mouse = .{ .x = x, .y = y, .buttons = buttons, .wheel = wheel, .dx = dx, .dy = dy } };
     } else return;
     queueInput(event);
+}
+
+/// The end of a CAPTURED or INPUT CAPTURE line: 1 or 0.
+fn acceptCapture(fields: anytype) void {
+    const state = fields.next() orelse return;
+    if (fields.next() != null) return;
+    if (std.mem.eql(u8, state, "1")) captured = true;
+    if (std.mem.eql(u8, state, "0")) captured = false;
+}
+
+fn addWay(sum: *[2]i32, more: [2]i32) void {
+    for (sum, more) |*value, change| value.* +|= change;
 }
 
 /// Adds an event of the child to the queue. A move of the mouse takes the place of the
 /// move before it, so that moves do not fill the queue while the program does not read.
 /// In a full queue a new key or character is dropped, but a release of a key and a
 /// change of the mouse buttons are not: the oldest event that is not a release goes.
-fn queueInput(event: forth.InputEvent) void {
+/// The way of a captured mouse is never dropped: it goes with the mouse event after it.
+fn queueInput(given: forth.InputEvent) void {
+    var event = given;
     switch (event) {
-        .window_mouse => |mouse| {
+        .window_mouse => |*mouse| {
+            told_mouse = .{ mouse.x, mouse.y };
+            addWay(&carried_motion, .{ mouse.dx, mouse.dy });
+            const moved = carried_motion[0] != 0 or carried_motion[1] != 0;
             if (mouse.wheel == 0 and input_count != 0) {
                 const last = &input_queue[(input_head + input_count - 1) % input_queue.len];
-                if (last.* == .window_mouse and last.window_mouse.wheel == 0 and last.window_mouse.buttons == mouse.buttons and mouse.buttons == queued_buttons) {
+                if (last.* == .window_mouse and last.window_mouse.wheel == 0 and last.window_mouse.buttons == mouse.buttons and mouse.buttons == queued_buttons and !(moved and queued_change)) {
+                    addWay(&carried_motion, .{ last.window_mouse.dx, last.window_mouse.dy });
+                    mouse.dx, mouse.dy = carried_motion;
+                    carried_motion = .{ 0, 0 };
                     last.* = event;
                     return;
                 }
             }
             const changed = mouse.buttons != queued_buttons or (mouse.x == -1 and mouse.y == -1);
             if (input_count == input_queue.len and !(changed and dropOldestInput())) return;
+            queued_change = mouse.buttons != queued_buttons or mouse.wheel != 0;
             queued_buttons = mouse.buttons;
+            mouse.dx, mouse.dy = carried_motion;
+            carried_motion = .{ 0, 0 };
         },
         .window_key_release => |code| {
             if (input_count == input_queue.len and !dropOldestInput()) return;
@@ -855,12 +955,23 @@ fn queueInput(event: forth.InputEvent) void {
 }
 
 /// Takes the oldest event that is not a release of a key out of a full queue; false
-/// when there is none.
+/// when there is none. The way before a mouse event dropped goes to the next one.
 fn dropOldestInput() bool {
     var index: usize = 0;
     while (index < input_count) : (index += 1) {
         if (input_queue[(input_head + index) % input_queue.len] != .window_key_release) break;
     } else return false;
+    const dropped = input_queue[(input_head + index) % input_queue.len];
+    if (dropped == .window_mouse) {
+        const way = [2]i32{ dropped.window_mouse.dx, dropped.window_mouse.dy };
+        for (index + 1..input_count) |later| {
+            const next = &input_queue[(input_head + later) % input_queue.len];
+            if (next.* != .window_mouse) continue;
+            next.window_mouse.dx +|= way[0];
+            next.window_mouse.dy +|= way[1];
+            break;
+        } else addWay(&carried_motion, way);
+    }
     while (index + 1 < input_count) : (index += 1) {
         input_queue[(input_head + index) % input_queue.len] = input_queue[(input_head + index + 1) % input_queue.len];
     }
@@ -914,7 +1025,7 @@ fn readFrameStatus(_: std.c.fd_t, expected: []const u8, deadline: u64, matched_a
             enqueueInputLineAt(line, arrived_at);
             continue;
         }
-        if (std.mem.startsWith(u8, line, "DISPLAY ")) {
+        if (std.mem.startsWith(u8, line, "DISPLAY ") or std.mem.startsWith(u8, line, "CAPTURED ")) {
             enqueueInputLineAt(line, arrived_at);
             continue;
         }
@@ -1249,7 +1360,7 @@ fn drawCalibration(_: Id, _: Sel, _: Rect) callconv(.c) void {
             child_painted_sequence = child_frame_sequence;
             var buffer: [48]u8 = undefined;
             const line = std.fmt.bufPrint(&buffer, "INPUT PAINTED {d}\n", .{child_frame_sequence}) catch return;
-            outputInput(line, true);
+            _ = outputInput(line, true);
         }
     }
 }
@@ -1462,10 +1573,11 @@ fn endTransition(now_fullscreen: bool) void {
     asked_during_transition = false;
     if (by_user and fullscreen_desired != now_fullscreen) {
         fullscreen_desired = now_fullscreen;
-        outputInput(if (now_fullscreen) "INPUT FULLSCREEN 1\n" else "INPUT FULLSCREEN 0\n", true);
+        _ = outputInput(if (now_fullscreen) "INPUT FULLSCREEN 1\n" else "INPUT FULLSCREEN 0\n", true);
     }
     // AppKit restores the window's pre-fullscreen frame. Keep that size and position;
     // resizing here would discard a user's manual resize and move.
+    holdAgain();
     reconcileFullscreen();
 }
 
@@ -1483,14 +1595,14 @@ fn windowDidFailToEnterFullScreen(_: Id, _: Sel, _: Id) callconv(.c) void {
     fullscreen_transitioning = false;
     transition_by_sigma = false;
     fullscreen_desired = false;
-    outputInput("INPUT FULLSCREEN 0\n", true);
+    _ = outputInput("INPUT FULLSCREEN 0\n", true);
 }
 
 fn windowDidFailToExitFullScreen(_: Id, _: Sel, _: Id) callconv(.c) void {
     fullscreen_transitioning = false;
     transition_by_sigma = false;
     fullscreen_desired = true;
-    outputInput("INPUT FULLSCREEN 1\n", true);
+    _ = outputInput("INPUT FULLSCREEN 1\n", true);
 }
 
 fn windowIsFullscreen(window: Id) bool {
@@ -1638,9 +1750,254 @@ fn resetCursorRects(self: Id, _: Sel) callconv(.c) void {
     add(self, selector_register("addCursorRect:cursor:"), getRect(self, selector_register("bounds")), cursor);
 }
 
+const Quartz = struct {
+    event_create: *const fn (?*anyopaque) callconv(.c) Id,
+    event_location: *const fn (Id) callconv(.c) Point,
+    release: *const fn (Id) callconv(.c) void,
+    warp: *const fn (Point) callconv(.c) i32,
+    associate: *const fn (c_uint) callconv(.c) i32,
+    main_display: *const fn () callconv(.c) u32,
+    display_bounds: *const fn (u32) callconv(.c) Rect,
+};
+fn loadQuartz(library: *std.DynLib) ?Quartz {
+    return .{
+        .event_create = library.lookup(@FieldType(Quartz, "event_create"), "CGEventCreate") orelse return null,
+        .event_location = library.lookup(@FieldType(Quartz, "event_location"), "CGEventGetLocation") orelse return null,
+        .release = library.lookup(@FieldType(Quartz, "release"), "CFRelease") orelse return null,
+        .warp = library.lookup(@FieldType(Quartz, "warp"), "CGWarpMouseCursorPosition") orelse return null,
+        .associate = library.lookup(@FieldType(Quartz, "associate"), "CGAssociateMouseAndMouseCursorPosition") orelse return null,
+        .main_display = library.lookup(@FieldType(Quartz, "main_display"), "CGMainDisplayID") orelse return null,
+        .display_bounds = library.lookup(@FieldType(Quartz, "display_bounds"), "CGDisplayBounds") orelse return null,
+    };
+}
+/// Child, for MOUSE-CAPTURE; null when the system lacks one of them: no capture then.
+var quartz: ?Quartz = null;
+
+/// Child, AppKit thread: whether the window has the mouse, where the cursor was before
+/// (in Quartz's coordinates, y downward), since when (events made before do not count),
+/// and whether the parent is still to be told that the mouse was let go.
+var child_captured = false;
+var capture_from = Point{ .x = 0, .y = 0 };
+var capture_since: f64 = 0;
+/// Child: the cursor was put elsewhere, and the next move tells that jump with its own way.
+var capture_jumped = false;
+var capture_untold = false;
+var capture_timer = false;
+var motion: Motion = .{};
+
+/// The way of the captured mouse not yet told, in pixels of the image, and the parts of a
+/// pixel left over (in 1/`shown` of a pixel).
+const Motion = struct {
+    sum: [2]i32 = .{ 0, 0 },
+    rest: [2]f64 = .{ 0, 0 },
+    shown: [2]f64 = .{ 0, 0 },
+
+    /// Adds a move in points; the image of `image` pixels is `shown` points large, so that
+    /// neither the display's scale nor the size it is drawn at changes the way.
+    fn add(self: *Motion, points: [2]f64, image: [2]u32, shown: [2]f64) void {
+        for (&self.sum, &self.rest, &self.shown, points, image, shown) |*sum, *rest, *old, distance, pixels, new| {
+            if (!(new > 0) or !std.math.isFinite(distance)) continue;
+            if (old.* != new) rest.* = 0;
+            old.* = new;
+            const total = distance * @as(f64, @floatFromInt(pixels)) + rest.*;
+            const whole = @trunc(total / new);
+            rest.* = total - whole * new;
+            sum.* +|= @intFromFloat(std.math.clamp(whole, -1 << 20, 1 << 20));
+        }
+    }
+
+    fn any(self: *const Motion) bool {
+        return self.sum[0] != 0 or self.sum[1] != 0;
+    }
+};
+
+/// A rectangle of the view on the screen, in Quartz's coordinates: from the top left of
+/// the main display, y downward.
+fn onScreen(q: Quartz, window: Id, view: Id, rect: Rect) Rect {
+    return fromCocoa(q, convertRectToScreen(window, convertRectToWindow(view, rect)));
+}
+
+fn fromCocoa(q: Quartz, rect: Rect) Rect {
+    const height = q.display_bounds(q.main_display()).size.height;
+    return .{ .origin = .{ .x = rect.origin.x, .y = height - rect.origin.y - rect.size.height }, .size = rect.size };
+}
+
+/// Where the image is drawn, in the view's points.
+fn imageInView(view: Id) Rect {
+    const bounds = convertRect(view, "convertRectToBacking:", getRect(view, selector_register("bounds")));
+    return convertRect(view, "convertRectFromBacking:", fittedRect(bounds, frame_width, frame_height, child_fit));
+}
+
+/// Keeps the cursor where the buttons reach the window: where it is, when that is well
+/// inside the part of the view that is on the window's screen, else in the middle of that
+/// part. False when there is no such part.
+fn holdCursor(q: Quartz) bool {
+    const window = active_window orelse return false;
+    const view = active_view orelse return false;
+    const screen = send_id0_global(window, selector_register("screen")) orelse return false;
+    const area = onScreen(q, window, view, getRect(view, selector_register("bounds")));
+    const limits = fromCocoa(q, getRect(screen, selector_register("frame")));
+    const left = @max(area.origin.x, limits.origin.x);
+    const top = @max(area.origin.y, limits.origin.y);
+    const right = @min(area.origin.x + area.size.width, limits.origin.x + limits.size.width);
+    const bottom = @min(area.origin.y + area.size.height, limits.origin.y + limits.size.height);
+    if (!(right - left >= 3 and bottom - top >= 3)) return false;
+    const at = cursorPlace(q) orelse return false;
+    // Not at the very edge, where a press would take hold of the window's frame.
+    const margin_x = @min(8, (right - left) / 4);
+    const margin_y = @min(8, (bottom - top) / 4);
+    if (at.x >= left + margin_x and at.x < right - margin_x and at.y >= top + margin_y and at.y < bottom - margin_y) return true;
+    if (q.warp(.{ .x = @floor((left + right) / 2), .y = @floor((top + bottom) / 2) }) != 0) return false;
+    // The deltas of the first move after this have the way from the place of the last move
+    // to the middle too (macOS 27.2); that move is not counted.
+    capture_jumped = true;
+    capture_since = uptimeSeconds();
+    return true;
+}
+
+fn cursorPlace(q: Quartz) ?Point {
+    const event = q.event_create(null) orelse return null;
+    defer q.release(event);
+    return q.event_location(event);
+}
+
+/// Takes the mouse, when the window has the keyboard. The cursor stands still in the
+/// window while the events go on telling how far the mouse moves, so there
+/// is no edge to stop at. The system undoes both when this process ends in any way.
+fn beginCapture() void {
+    const q = quartz orelse return;
+    const window = active_window orelse return;
+    const view = active_view orelse return;
+    if (child_captured or did_close or frame_width == 0 or frame_height == 0) return;
+    if (send_bool0(window, selector_register("isKeyWindow")) == 0 or send_bool0(window, selector_register("isMiniaturized")) != 0) return;
+    const cursor_class = objc_get_class.?("NSCursor") orelse return;
+    const from = cursorPlace(q) orelse return;
+    if (q.associate(0) != 0) return;
+    capture_jumped = false;
+    if (!holdCursor(q)) {
+        _ = q.warp(from);
+        _ = q.associate(1);
+        return;
+    }
+    send_void0.?(cursor_class, selector_register("hide"));
+    capture_from = from;
+    capture_since = uptimeSeconds();
+    // MOUSE stays at the pixel under the cursor, or the nearest one of the image.
+    const image = onScreen(q, window, view, imageInView(view));
+    last_mouse_x = pixelAt(from.x - image.origin.x, image.size.width, frame_width);
+    last_mouse_y = pixelAt(from.y - image.origin.y, image.size.height, frame_height);
+    motion = .{};
+    child_captured = true;
+    capture_untold = false;
+    sendMouseInput(last_mouse_x, last_mouse_y, mouse_buttons, 0);
+}
+
+fn pixelAt(distance: f64, shown: f64, pixels: u32) i32 {
+    const across: f64 = @floatFromInt(pixels);
+    return @intFromFloat(std.math.clamp(@floor(distance * across / @max(shown, 1)), 0, across - 1));
+}
+
+/// Lets the mouse go, back where it was taken, and tells the parent.
+fn endCapture() void {
+    if (!child_captured) return;
+    child_captured = false;
+    if (motion.any()) sendMouseInput(last_mouse_x, last_mouse_y, mouse_buttons, 0);
+    if (quartz) |q| {
+        // Only when it was put elsewhere: after a warp, macOS holds the cursor still for a
+        // moment (0.3 s when another program is in front by then).
+        const at = cursorPlace(q);
+        if (at == null or @abs(at.?.x - capture_from.x) >= 1 or @abs(at.?.y - capture_from.y) >= 1) _ = q.warp(capture_from);
+        _ = q.associate(1);
+    }
+    if (objc_get_class.?("NSCursor")) |cursor_class| send_void0.?(cursor_class, selector_register("unhide"));
+    applyCursor(child_cursor_visible);
+    capture_untold = true;
+    tellCapture();
+}
+
+/// The window was moved or resized: the cursor is kept in it.
+fn holdAgain() void {
+    if (!child_captured) return;
+    if (quartz) |q| if (holdCursor(q)) return;
+    endCapture();
+}
+
+/// The image has another size: the captured mouse's pixel stays in it.
+fn keepMouseInImage() void {
+    if (!child_captured) return;
+    const x = @min(last_mouse_x, @as(i32, @intCast(frame_width)) - 1);
+    const y = @min(last_mouse_y, @as(i32, @intCast(frame_height)) - 1);
+    if (x == last_mouse_x and y == last_mouse_y) return;
+    last_mouse_x = x;
+    last_mouse_y = y;
+    sendMouseInput(x, y, mouse_buttons, 0);
+}
+
+fn tellCapture() void {
+    if (outputInput(if (child_captured) "INPUT CAPTURE 1\n" else "INPUT CAPTURE 0\n", true)) capture_untold = false;
+    // Lines kept for a full pipe go out also when the user does nothing more.
+    if (capture_untold or kept_input_length != 0) captureLater();
+}
+
+/// What the captured mouse has yet to tell goes in a moment.
+fn captureLater() void {
+    if (capture_timer) return;
+    const after = dispatch_after orelse return;
+    const time = dispatch_time orelse return;
+    capture_timer = true;
+    after(time(0, 16 * std.time.ns_per_ms), main_queue, null, captureTick);
+}
+
+fn captureTick(_: ?*anyopaque) callconv(.c) void {
+    capture_timer = false;
+    if (motion.any()) {
+        last_mouse_event_ns = monotonicNs();
+        sendMouseInput(last_mouse_x, last_mouse_y, mouse_buttons, 0);
+    }
+    if (capture_untold or kept_input_length != 0) tellCapture();
+}
+
+/// The clock of NSEvent's timestamp.
+fn uptimeSeconds() f64 {
+    var now: std.c.timespec = undefined;
+    if (std.c.clock_gettime(std.c.CLOCK.UPTIME_RAW, &now) != 0) return 0;
+    return @as(f64, @floatFromInt(now.sec)) + @as(f64, @floatFromInt(now.nsec)) / std.time.ns_per_s;
+}
+
+/// An event of the mouse while the window has it: its way is kept until it is told, with
+/// the next button or wheel or, when there is none, after 16 ms at most.
+fn capturedMouse(event: Id, button: u8, wheel: i8) void {
+    switch (send_usize0(event, selector_register("type"))) {
+        // Moved, and dragged with the left, right, or another button.
+        5, 6, 7, 27 => if (send_double0(event, selector_register("timestamp")) >= capture_since) {
+            if (capture_jumped) {
+                capture_jumped = false;
+                return;
+            }
+            const view = active_view orelse return;
+            const shown = imageInView(view).size;
+            const way = [2]f64{ send_double0(event, selector_register("deltaX")), send_double0(event, selector_register("deltaY")) };
+            motion.add(way, .{ frame_width, frame_height }, .{ shown.width, shown.height });
+        },
+        else => {},
+    }
+    const now = monotonicNs();
+    if (button == 0 and wheel == 0) {
+        if (!motion.any()) return;
+        if (now -| last_mouse_event_ns < 16 * std.time.ns_per_ms) return captureLater();
+    }
+    last_mouse_event_ns = now;
+    sendMouseInput(last_mouse_x, last_mouse_y, mouse_buttons, wheel);
+}
+
+fn windowDidMove(_: Id, _: Sel, _: Id) callconv(.c) void {
+    holdAgain();
+}
+
 fn windowWillClose(_: Id, _: Sel, _: Id) callconv(.c) void {
     did_close = true;
     releaseAllInput(true);
+    endCapture();
     output("CLOSED\n");
     if (active_app) |app| send_void1(app, selector_register("stop:"), null);
 }
@@ -1663,7 +2020,7 @@ fn reportWindow(changed: bool) void {
     const height = backingLength(backing.size.height);
     var buffer: [64]u8 = undefined;
     const line = std.fmt.bufPrint(&buffer, "INPUT WINDOW {d} {d} {d}\n", .{ width, height, @intFromBool(changed) }) catch return;
-    outputInput(line, true);
+    _ = outputInput(line, true);
 }
 
 fn backingLength(value: f64) u32 {
@@ -1673,6 +2030,7 @@ fn backingLength(value: f64) u32 {
 
 fn windowDidResize(_: Id, _: Sel, _: Id) callconv(.c) void {
     reportWindow(false);
+    holdAgain();
 }
 
 fn windowDidChangeBackingProperties(_: Id, _: Sel, _: Id) callconv(.c) void {
@@ -1681,10 +2039,12 @@ fn windowDidChangeBackingProperties(_: Id, _: Sel, _: Id) callconv(.c) void {
 
 fn windowDidChangeScreen(_: Id, _: Sel, _: Id) callconv(.c) void {
     reportWindow(true);
+    holdAgain();
 }
 
 fn applicationDidChangeScreenParameters(_: Id, _: Sel, _: Id) callconv(.c) void {
     reportWindow(true);
+    holdAgain();
 }
 
 fn acceptsFirstResponder(_: Id, _: Sel) callconv(.c) i8 {
@@ -1794,7 +2154,7 @@ fn keyDown(self: Id, _: Sel, event: Id) callconv(.c) void {
     if (hardware == 3 and flags & control_command == control_command) {
         if (active_window) |window| if (windowIsFullscreen(window)) {
             fullscreen_desired = false;
-            outputInput("INPUT FULLSCREEN 0\n", true);
+            _ = outputInput("INPUT FULLSCREEN 0\n", true);
             reconcileFullscreen();
             return;
         };
@@ -1904,6 +2264,12 @@ fn scrollWheel(_: Id, _: Sel, event: Id) callconv(.c) void {
 
 fn reportMouse(event: Id, button: u8, down: bool, wheel: i8) void {
     if (frame_width == 0 or frame_height == 0) return;
+    if (child_captured) {
+        if (button != 0) {
+            if (down) mouse_buttons |= button else mouse_buttons &= ~button;
+        }
+        return capturedMouse(event, button, wheel);
+    }
     const view = active_view orelse return;
     const window_point = eventLocation(event);
     const local = convertPointFromWindow(view, window_point);
@@ -1928,10 +2294,16 @@ fn reportMouse(event: Id, button: u8, down: bool, wheel: i8) void {
 
 fn sendMouseInput(x: i32, y: i32, buttons: u8, wheel: i8) void {
     var buffer: [96]u8 = undefined;
-    const line = std.fmt.bufPrint(&buffer, "INPUT MOUSE {d} {d} {d} {d}\n", .{ x, y, buttons, wheel }) catch return;
+    const line = (if (motion.any())
+        std.fmt.bufPrint(&buffer, "INPUT MOUSE {d} {d} {d} {d} {d} {d}\n", .{ x, y, buttons, wheel, motion.sum[0], motion.sum[1] })
+    else
+        std.fmt.bufPrint(&buffer, "INPUT MOUSE {d} {d} {d} {d}\n", .{ x, y, buttons, wheel })) catch return;
     const keep = buttons != sent_buttons or (x == -1 and y == -1);
     sent_buttons = buttons;
-    outputInput(line, keep);
+    const told = outputInput(line, keep);
+    if (!motion.any()) return;
+    // A way that the full pipe did not take goes with a later line.
+    if (told) motion.sum = .{ 0, 0 } else captureLater();
 }
 
 /// The Forth thread may wait on terminal input without draining this pipe.
@@ -1958,19 +2330,21 @@ fn writeKeptInput() void {
 
 /// Tells the parent of input without waiting for it to read: the window answers the
 /// user also while the program computes. A line that the full pipe does not take is
-/// dropped, or kept for later when `keep` says that it must not be lost.
-fn outputInput(bytes: []const u8, keep: bool) void {
+/// dropped, or kept for later when `keep` says that it must not be lost. True: written or kept.
+fn outputInput(bytes: []const u8, keep: bool) bool {
     while (stdout_lock.swap(1, .acquire) != 0) std.atomic.spinLoopHint();
     defer stdout_lock.store(0, .release);
     const flags = std.c.fcntl(1, 3, @as(c_int, 0)); // F_GETFL
-    if (flags < 0 or std.c.fcntl(1, 4, flags | 4) == -1) return; // F_SETFL, O_NONBLOCK
+    if (flags < 0 or std.c.fcntl(1, 4, flags | 4) == -1) return false; // F_SETFL, O_NONBLOCK
     defer _ = std.c.fcntl(1, 4, flags);
     writeKeptInput();
-    if (kept_input_length == 0 and std.c.write(1, bytes.ptr, bytes.len) == @as(isize, @intCast(bytes.len))) return;
+    if (kept_input_length == 0 and std.c.write(1, bytes.ptr, bytes.len) == @as(isize, @intCast(bytes.len))) return true;
     if (keep and bytes.len <= kept_input.len - kept_input_length) {
         @memcpy(kept_input[kept_input_length..][0..bytes.len], bytes);
         kept_input_length += bytes.len;
+        return true;
     }
+    return false;
 }
 
 var physical_sender: physical_protocol.Sender = .{};
@@ -2047,6 +2421,8 @@ fn releaseAllInput(closed: bool) void {
 
 fn windowDidResignKey(_: Id, _: Sel, _: Id) callconv(.c) void {
     releaseAllInput(false);
+    // Not taken again when the keyboard comes back: the program asks.
+    endCapture();
     clearMarkedText();
     reportState();
 }
@@ -2058,7 +2434,7 @@ fn reportState() void {
     const window = active_window orelse return;
     const focused = send_bool0(window, selector_register("isKeyWindow")) != 0;
     const minimized = send_bool0(window, selector_register("isMiniaturized")) != 0;
-    outputInput(if (minimized) (if (focused) "INPUT STATE 1 1\n" else "INPUT STATE 0 1\n") else if (focused) "INPUT STATE 1 0\n" else "INPUT STATE 0 0\n", true);
+    _ = outputInput(if (minimized) (if (focused) "INPUT STATE 1 1\n" else "INPUT STATE 0 1\n") else if (focused) "INPUT STATE 1 0\n" else "INPUT STATE 0 0\n", true);
 }
 
 fn windowDidBecomeKey(_: Id, _: Sel, _: Id) callconv(.c) void {
@@ -2066,6 +2442,7 @@ fn windowDidBecomeKey(_: Id, _: Sel, _: Id) callconv(.c) void {
 }
 
 fn windowDidMiniaturize(_: Id, _: Sel, _: Id) callconv(.c) void {
+    endCapture();
     reportState();
 }
 
@@ -2081,11 +2458,11 @@ fn windowShouldClose(_: Id, _: Sel, _: Id) callconv(.c) i8 {
     // request before (tque 1328): a program that does not look cannot hold it open.
     if (child_keep_open.load(.acquire) and !child_close_unseen.load(.acquire)) {
         child_close_unseen.store(true, .release);
-        outputInput("INPUT CLOSE-ASKED 1\n", true);
+        _ = outputInput("INPUT CLOSE-ASKED 1\n", true);
         return 0;
     }
     child_close_unseen.store(false, .release);
-    outputInput("INPUT CLOSE-ASKED 0\n", true);
+    _ = outputInput("INPUT CLOSE-ASKED 0\n", true);
     return 1;
 }
 
@@ -2151,19 +2528,19 @@ fn specialKey(hardware: u16) ?u32 {
 fn sendInput(kind: []const u8, code: u32) void {
     var buffer: [64]u8 = undefined;
     const line = std.fmt.bufPrint(&buffer, "INPUT {s} {d}\n", .{ kind, code }) catch return;
-    outputInput(line, std.mem.eql(u8, kind, "KEYUP"));
+    _ = outputInput(line, std.mem.eql(u8, kind, "KEYUP"));
 }
 
 fn sendInputText(code_point: u21) void {
     var buffer: [64]u8 = undefined;
     const line = std.fmt.bufPrint(&buffer, "INPUT TEXT {d}\n", .{code_point}) catch return;
-    outputInput(line, false);
+    _ = outputInput(line, false);
 }
 
 fn sendInputPreedit(bytes: []const u8) void {
     const bounded = bytes[0..@min(bytes.len, 240)];
     if (bounded.len == 0) {
-        outputInput("INPUT PREEDIT -\n", false);
+        _ = outputInput("INPUT PREEDIT -\n", false);
         return;
     }
     const hex = "0123456789ABCDEF";
@@ -2176,7 +2553,7 @@ fn sendInputPreedit(bytes: []const u8) void {
     }
     const length = prefix.len + bounded.len * 2;
     buffer[length] = '\n';
-    outputInput(buffer[0 .. length + 1], false);
+    _ = outputInput(buffer[0 .. length + 1], false);
 }
 
 fn sendCurrentPreedit() void {
@@ -2207,6 +2584,7 @@ fn runCommand(context: ?*anyopaque) callconv(.c) void {
             frame_width = frame.width;
             frame_height = frame.height;
             child_frame_sequence = frame.sequence;
+            keepMouseInImage();
             if (!std.mem.eql(u32, &last_frame_size, &.{ frame.width, frame.height }) or !std.mem.eql(u32, &last_requested_size, &frame.requested)) {
                 last_frame_size = .{ frame.width, frame.height };
                 last_requested_size = frame.requested;
@@ -2236,6 +2614,12 @@ fn runCommand(context: ?*anyopaque) callconv(.c) void {
             if (active_view) |view| _ = send_bool1(view, selector_register("setNeedsDisplay:"), 1);
         },
         .cursor => |visible| applyCursor(visible),
+        .capture => |capture| {
+            if (capture.on) beginCapture() else endCapture();
+            var buffer: [64]u8 = undefined;
+            const line = std.fmt.bufPrint(&buffer, "CAPTURED {d} {d}\n", .{ capture.sequence, @intFromBool(child_captured) }) catch return;
+            output(line);
+        },
         .caret => |caret| {
             ime_caret = caret;
             if (active_view) |view| {
@@ -2353,6 +2737,13 @@ fn readParentLoop() bool {
         }
         if (std.mem.eql(u8, message, "CURSOR 1") or std.mem.eql(u8, message, "CURSOR 0")) {
             if (!queueCommand(.{ .cursor = message[7] == '1' })) return false;
+            continue;
+        }
+        if (std.mem.startsWith(u8, message, "CAPTURE ")) {
+            var fields = std.mem.tokenizeScalar(u8, message[8..], ' ');
+            const sequence = std.fmt.parseInt(u64, fields.next() orelse continue, 10) catch continue;
+            const on = fields.next() orelse continue;
+            if (!queueCommand(.{ .capture = .{ .sequence = sequence, .on = std.mem.eql(u8, on, "1") } })) return false;
             continue;
         }
         if (std.mem.startsWith(u8, message, "CARET ")) {
@@ -2524,6 +2915,7 @@ pub fn runChild() !u8 {
     // CGColorSpaceRelease and CGDataProviderRelease have the same ABI as CGImageRelease.
     cg_color_release = graphics.lookup(ReleaseQuartz, "CGColorSpaceRelease") orelse return error.AppKitSymbolUnavailable;
     cg_provider_release = graphics.lookup(ReleaseQuartz, "CGDataProviderRelease") orelse return error.AppKitSymbolUnavailable;
+    quartz = loadQuartz(&graphics);
     var dispatch_lib = try std.DynLib.open(dispatch_path);
     defer dispatch_lib.close();
     dispatch_async = dispatch_lib.lookup(DispatchAsyncF, "dispatch_async_f") orelse return error.DispatchUnavailable;
@@ -2549,6 +2941,7 @@ pub fn runChild() !u8 {
     if (class_add_method(delegate_class, selector_register("applicationDidFinishLaunching:"), @ptrCast(&applicationDidFinishLaunching), "v@:@\x00") == 0) return error.ObjcMethodRegistrationFailed;
     if (class_add_method(delegate_class, selector_register("windowDidResignKey:"), @ptrCast(&windowDidResignKey), "v@:@\x00") == 0) return error.ObjcMethodRegistrationFailed;
     if (class_add_method(delegate_class, selector_register("windowDidResize:"), @ptrCast(&windowDidResize), "v@:@\x00") == 0) return error.ObjcMethodRegistrationFailed;
+    if (class_add_method(delegate_class, selector_register("windowDidMove:"), @ptrCast(&windowDidMove), "v@:@\x00") == 0) return error.ObjcMethodRegistrationFailed;
     if (class_add_method(delegate_class, selector_register("windowDidBecomeKey:"), @ptrCast(&windowDidBecomeKey), "v@:@\x00") == 0) return error.ObjcMethodRegistrationFailed;
     if (class_add_method(delegate_class, selector_register("windowDidMiniaturize:"), @ptrCast(&windowDidMiniaturize), "v@:@\x00") == 0) return error.ObjcMethodRegistrationFailed;
     if (class_add_method(delegate_class, selector_register("windowDidDeminiaturize:"), @ptrCast(&windowDidDeminiaturize), "v@:@\x00") == 0) return error.ObjcMethodRegistrationFailed;
@@ -2774,4 +3167,80 @@ test "macOS close requests count, and reading WINDOW-CLOSES takes one kept open 
     try std.testing.expect(!close_pending);
     for ([_][]const u8{ "INPUT CLOSE-ASKED", "INPUT CLOSE-ASKED 2", "INPUT CLOSE-ASKED 1 1" }) |bad| enqueueInputLine(bad);
     try std.testing.expectEqual(@as(u64, 2), window_size.closes);
+}
+
+test "a captured mouse's moves become pixels of the image, parts of one carried over" {
+    var way: Motion = .{};
+    // 100 by 50 pixels drawn 300 by 150 points large: three moves of 1 make a pixel.
+    for (0..2) |_| way.add(.{ 1, -1 }, .{ 100, 50 }, .{ 300, 150 });
+    try std.testing.expect(!way.any());
+    way.add(.{ 1, -1 }, .{ 100, 50 }, .{ 300, 150 });
+    try std.testing.expectEqual([2]i32{ 1, -1 }, way.sum);
+    way.add(.{ 30, 0 }, .{ 100, 50 }, .{ 300, 150 });
+    try std.testing.expectEqual([2]i32{ 11, -1 }, way.sum);
+    // Back again: nothing is lost to rounding.
+    for (0..33) |_| way.add(.{ -1, 0 }, .{ 100, 50 }, .{ 300, 150 });
+    try std.testing.expectEqual([2]i32{ 0, -1 }, way.sum);
+    // Drawn smaller than it is, a point is more than a pixel, also with half points.
+    way = .{};
+    way.add(.{ 2, 1 }, .{ 640, 400 }, .{ 320.5, 200 });
+    try std.testing.expectEqual([2]i32{ 3, 2 }, way.sum);
+}
+
+test "the captured mouse's pixel is one of the image" {
+    try std.testing.expectEqual(@as(i32, 80), pixelAt(240, 960, 320));
+    try std.testing.expectEqual(@as(i32, 0), pixelAt(-5, 960, 320));
+    try std.testing.expectEqual(@as(i32, 319), pixelAt(960, 960, 320));
+}
+
+test "the queue keeps the captured mouse's way, before and after a button" {
+    const saved = .{ input_queue, input_head, input_count, queued_buttons, queued_change, carried_motion, told_mouse, held_keys, captured, capture_answer };
+    defer input_queue, input_head, input_count, queued_buttons, queued_change, carried_motion, told_mouse, held_keys, captured, capture_answer = saved;
+    input_head = 0;
+    input_count = 0;
+    queued_buttons = 0;
+    queued_change = false;
+    carried_motion = .{ 0, 0 };
+    const expectWay = struct {
+        fn check(event: forth.InputEvent, buttons: u8, way: [2]i32) !void {
+            try std.testing.expectEqual(buttons, event.window_mouse.buttons);
+            try std.testing.expectEqual(way, [2]i32{ event.window_mouse.dx, event.window_mouse.dy });
+        }
+    }.check;
+    // Moved, pressed, moved, released, moved.
+    for ([_][]const u8{
+        "INPUT MOUSE 5 6 0 0 10 0", "INPUT MOUSE 5 6 0 0 10 0", "INPUT MOUSE 5 6 1 0 3 0",
+        "INPUT MOUSE 5 6 1 0 0 7",  "INPUT MOUSE 5 6 1 0 0 7",  "INPUT MOUSE 5 6 0 0 0 1",
+        "INPUT MOUSE 5 6 0 0 -4 0", "INPUT MOUSE 5 6 0 0 1",    "INPUT MOUSE 5 6 0 1 0 2",
+    }) |line| enqueueInputLine(line);
+    try expectWay(takeQueued().?, 0, .{ 20, 0 });
+    try expectWay(takeQueued().?, 1, .{ 3, 0 });
+    try expectWay(takeQueued().?, 1, .{ 0, 14 });
+    try expectWay(takeQueued().?, 0, .{ 0, 1 });
+    try expectWay(takeQueued().?, 0, .{ -3, 0 });
+    try expectWay(takeQueued().?, 0, .{ 0, 2 });
+    try std.testing.expect(takeQueued() == null);
+
+    // A full queue: a move that finds no room goes with a later event, or by itself.
+    for (0..input_queue.len) |_| enqueueInputLine("INPUT KEY 65");
+    enqueueInputLine("INPUT MOUSE 5 6 0 0 8 0");
+    enqueueInputLine("INPUT MOUSE 5 6 0 0 8 1");
+    try std.testing.expectEqual(input_queue.len, input_count);
+    for (0..input_queue.len) |_| try std.testing.expect(takeQueued().? == .window_key);
+    const alone = takeQueued().?;
+    try expectWay(alone, 0, .{ 16, 1 });
+    try std.testing.expectEqual(@as(i32, 5), alone.window_mouse.x);
+    // Mouse events dropped for changes of the buttons leave their way to the next.
+    for (0..input_queue.len + 10) |index| enqueueInputLine(if (index % 2 == 0) "INPUT MOUSE 5 6 1 0 1 0" else "INPUT MOUSE 5 6 0 0 1 0");
+    var sum: i32 = 0;
+    while (takeQueued()) |event| sum += event.window_mouse.dx;
+    try std.testing.expectEqual(@as(i32, input_queue.len + 10), sum);
+
+    // The child lets the mouse go by itself; an answer tells the state too.
+    enqueueInputLine("CAPTURED 7 1");
+    try std.testing.expect(captured and capture_answer == 7);
+    enqueueInputLine("INPUT CAPTURE 2");
+    try std.testing.expect(captured);
+    enqueueInputLine("INPUT CAPTURE 0");
+    try std.testing.expect(!captured);
 }

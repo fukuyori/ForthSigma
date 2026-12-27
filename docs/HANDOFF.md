@@ -1,28 +1,32 @@
 # ForthSigma 作業引き継ぎ
 
-## 再開時の要点（2026-12-26 夜、Issue #15 マウスの取り込み＝Windows は実装済み）
+## 再開時の要点（2026-12-27、Issue #15 マウスの取り込み＝Windows・macOS・Linux に実装済み）
 
 ### 状態
 
-- Issue #15（ウィンドウのマウスの取り込み）を Windows のネイティブウィンドウに実装し、`6ead7b8` として `main` にプッシュした。版番号は 0.15.8 のままで、CHANGELOG は Unreleased に書いた。
-- tque #3948（親 #121）は完了。Issue #15 は開いたまま。
+- Issue #15（ウィンドウのマウスの取り込み）は、Windows のネイティブウィンドウに `6ead7b8` で実装し、2026-12-27 に macOS と Linux（X と XWayland）を加えた。この節は、その変更と同じコミットに入る。版番号は 0.15.8 のままで、CHANGELOG は Unreleased に書いた。
+- tque は親 3970、Linux が 3971、macOS が 3972。macOS の配布用ビルド2件（3969）は、Mac で確かめて完了した。
 - 加えた語：`MOUSE-CAPTURE`、`MOUSE-CAPTURE?`、`MOUSE-DELTA`、`MOUSE-EVENT-DELTA`（基本語は `GFX-MOUSE-CAPTURE`、`GFX-MOUSE-DELTA`）。組込み語が増えたので、これより前に `SAVE` した辞書イメージは作り直す。
-- 利用者の決定（[決定事項](DECISIONS.md)の「G10の追記」）：移動量は画像の画素で、高い精度は求めない（Raw Input は使わない）。取り込み中の `MOUSE` の位置は、取り込んだ時の画素で固定する。取り込めない表示先では何もせず、`MOUSE-CAPTURE?` が偽を返す。
+- 利用者の決定（[決定事項](DECISIONS.md)の「G10の追記」）：移動量は画像の画素で、高い精度は求めない（Raw Input は使わない）。取り込み中の `MOUSE` の位置は、取り込んだ時の画素で固定する。端まで動かしても取り込みは続く。取り込めない表示先では何もせず、`MOUSE-CAPTURE?` が偽を返す。
 
 ### 次にやること
 
-1. macOS の配布用ビルド2件（`macos-arm64` と `macos-arm64-forth2012`。macOS 11 以降向け、`-Doptimize=fast`）の確認。2026-12-27 に Release ワークフローを `fc7ddcb` で手動実行し（[52030671439](https://github.com/fukuyori/ForthSigma/actions/runs/52030671439)）、Windows・Linux（x86_64・ARM）・macOS のテストと、macOS 以外の配布用ビルドは全部合格した。この2件だけは、GitHub が macOS の実行機を割り当てられず、再実行を含めて2回とも、手順を1つも実行しないまま約15分で中止になった（コードのエラーではない）。時間を空けて `gh run rerun 52030671439 --failed` で再実行する。次のリリースまでに確かめる。Mac で確かめるなら `zig build -Doptimize=fast -Dtarget=aarch64-macos.11.0 --sysroot "$(xcrun --sdk macosx --show-sdk-path)" --prefix out`（FORTH 2012 版は `-Dgraphics=false -Daudio=false -Dextension=false` を足す）。
-2. Linux と macOS のウィンドウの取り込み。今は `MOUSE-CAPTURE?` が偽を返すだけ。Issue #15 で続けるか、別の Issue に分けて #15 を閉じるかは、1 の後に利用者に伺う。
+1. 利用者の手での確認：`tests/scripts/check-mouse-capture.fs` を macOS と Linux の実際の机で動かす。
+2. Linux で、カーソルを戻せないデスクトップの扱い（始めた直後だけ真を返し、2回戻せなければ解除して以後は偽）でよいかを、利用者に伺っている。
+3. Intel の Mac の疑い：x86_64 では、NSPoint と NSSize を受け取るのに `objc_msgSend_stret` を使っている（`src/host_window_macos.zig`）。16バイトの構造体はレジスターで返るはずなので、落ちるおそれがある。Intel の Mac では動かしておらず、配布もしていない。別のタスクにするかを利用者に伺っている。
 
 ### 実装の要点
 
-- `src/host_window.zig`：`mouseCapture` が、ウィンドウのスレッドへ `wm_capture` を送って待つ（最大1秒）。`beginCapture`・`endCapture` が始めと終わり、`holdCursor` が閉じ込めと中央への移動。解除は、フォーカスの喪失、最小化、破棄、別のウィンドウへのキャプチャの移動と、`src/main.zig` の `reportDiagnostic`（エラーで終わった時）。
-- 移動量は、各メッセージに付いた位置の差から求める（`Way`）。今のカーソルの位置を読むと、押した後の動きが、押す前の分に入ることがある。カーソルを中央へ戻すのは、離れた時で、しかもボタンのメッセージが残っていない時だけ。戻す前と後の位置を近さで見分ける方法は、速い動きで取り違えて端で止まったので、やめた。
-- 移動量はイベントごとに持ち、同じ動きは一度しか返さない（`src/core/graphics_input.zig` の `mouseDelta`）。キューがあふれて捨てたイベントの移動量は、次のイベントに足す。
+- 共通：移動量はイベントごとに持ち、同じ動きは一度しか返さない（`src/core/graphics_input.zig` の `mouseDelta`）。キューがあふれて捨てたイベントの移動量は、次のイベントに足す。エラーで終わった時は `src/main.zig` の `reportDiagnostic` が解除する。
+- Windows（`src/host_window.zig`）：`mouseCapture` が、ウィンドウのスレッドへ `wm_capture` を送って待つ（最大1秒）。移動量は、各メッセージに付いた位置の差から求める（`Way`）。カーソルを中央へ戻すのは、離れた時で、しかもボタンのメッセージが残っていない時だけ。戻した直後に Windows が前の位置をもう一度知らせることがあり、`Way.step` が見分ける（同じ位置で、次の1通がボタンなら取り消す）。同じ位置の通知をすべて捨てると、等しい速さの動きが3分の1に減るので、してはいけない。
+- macOS（`src/host_window_macos.zig`）：カーソルをその場で止め、イベントの移動量を使う。親と子のプロセスは `CAPTURE`・`CAPTURED`・`INPUT CAPTURE` の行でやり取りする。
+- Linux（`src/host_window_linux.zig`）：空のカーソルで XGrabPointer し、WarpPointer で中央へ戻す。戻す前と後は、イベントに付く要求の番号で見分ける。XWayland では、カーソルを隠していないと戻せず、始める時にマウスがウィンドウの中になければ取り込めない。
 
 ### 確認の方法
 
-- 自動：`python tests/scripts/verify-windows-mouse-capture.py <sigma.exe>`。実際のマウスを約10秒動かす。利用者の操作が混ざると失敗するので、8秒間操作がない時に始まり、50秒待っても始められなければ終了コード 2 で終わる。結果は [Windowsの記録](WINDOWS_NATIVE_VALIDATION.md)。
+- Windows：`python tests/scripts/verify-windows-mouse-capture.py <sigma.exe>`。実際のマウスを約15秒動かす。8秒間操作がない時に始まり、50秒待っても始められないか、人の操作が混ざった時は終了コード 2。合格でも、一方向の4つの値がそろっているかを見る。結果は [Windowsの記録](WINDOWS_NATIVE_VALIDATION.md)。
+- macOS：`python3 tests/scripts/verify-macos-mouse-capture.py`。結果は [macOSの記録](MACOS_MOUSE_CAPTURE_VALIDATION.md)。
+- Linux：`python3 tests/scripts/verify-linux-mouse-capture.py gnome|gnome2|xvfb <sigma>`。利用者のデスクトップは使わない。結果は [Linuxの記録](LINUX_NATIVE_VALIDATION.md)の末尾。
 - 手動：`tests/scripts/check-mouse-capture.fs`。操作はファイルの先頭にある。
 - `src` を変えた後は `python scripts/word-reference.py --record-reviewed-sources` で参照文書を作り直す。`--check --sigma <sigma.exe>` は約2分かかり、リポジトリの直下に `translucent.png` を残すことがある（使用例の出力なので消してよい）。
 

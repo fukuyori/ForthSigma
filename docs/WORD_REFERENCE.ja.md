@@ -53219,11 +53219,11 @@ MOUSE
 
 ` ( flag -- ) `
 
-真ならSigma自身のウィンドウがマウスを取り込みます。カーソルを隠してウィンドウの中に留め、動いた量はMOUSE-DELTAで読みます。偽ならやめます。取り込めるのはWindowsで、ウィンドウがフォーカスを持つ間だけです。実行後にMOUSE-CAPTURE?で確かめます。フォーカスを失うか、エラーで終わると解除します。
+真ならSigma自身のウィンドウがマウスを取り込みます。カーソルを隠してウィンドウの中に留め、動いた量はMOUSE-DELTAで読みます。偽ならやめます。取り込めるのは、ウィンドウがフォーカスを持つ間だけです（LinuxではXかXWayland）。実行後にMOUSE-CAPTURE?で確かめます。フォーカスを失うか、エラーで終わると解除します。
 
 <details><summary>英語の説明（HELP・実装に基づく）</summary>
 
-Have Sigma's own window take the mouse (true): the cursor is hidden and kept in the window, and MOUSE-DELTA tells how far it moves; or let it go (false). Only a window with the focus takes it, on Windows; ask MOUSE-CAPTURE? afterwards. Losing the focus or an error lets it go (FORTH/Sigma graphics).
+Have Sigma's own window take the mouse (true): the cursor is hidden and kept in the window, and MOUSE-DELTA tells how far it moves; or let it go (false). Only a window with the focus takes it (on Linux, under X or XWayland); ask MOUSE-CAPTURE? afterwards. Losing the focus or an error lets it go (FORTH/Sigma graphics).
 
 </details>
 

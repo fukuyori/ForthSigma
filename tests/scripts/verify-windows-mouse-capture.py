@@ -1,9 +1,9 @@
 """MOUSE-CAPTURE in a real window (Issue #15): python verify-windows-mouse-capture.py SIGMA
 
-Moves the desktop's own mouse and clicks in the window for about 10 seconds: leave the
+Moves the desktop's own mouse and clicks in the window for about 15 seconds: leave the
 mouse and the keyboard alone meanwhile. It starts when they were not used for 8 seconds,
-and gives up (exit code 2) when that does not come within 50 seconds. Only the Sigma
-process it started is stopped.
+and gives up (exit code 2) when that does not come within 50 seconds, or when a hand moved
+the mouse meanwhile. Only the Sigma process it started is stopped.
 """
 import ctypes
 from ctypes import wintypes
@@ -71,6 +71,14 @@ class Sigma:
             time.sleep(0.01)
         raise AssertionError('no "%s" in %r' % (pattern, self.lines[self.seen:]))
 
+    def wait_both(self, one, other):
+        """Both lines from the last one found on, whichever is first."""
+        start = self.seen
+        self.wait(one)
+        after, self.seen = self.seen, start
+        self.wait(other)
+        self.seen = max(self.seen, after)
+
     def window(self):
         found = []
 
@@ -117,6 +125,40 @@ def wait_idle(seconds=8, limit=50):
     return False
 
 
+class HandMoves(threading.Thread):
+    """Counts the mouse events that no program made: with one of them a result tells nothing."""
+
+    class Event(ctypes.Structure):
+        _fields_ = [('at', wintypes.POINT), ('data', wintypes.DWORD), ('flags', wintypes.DWORD),
+                    ('time', wintypes.DWORD), ('extra', ctypes.c_void_p)]
+
+    def __init__(self):
+        super().__init__(daemon=True)
+        self.count = 0
+        self.ready = threading.Event()
+        self.start()
+        assert self.ready.wait(5) and self.hook, 'the mouse cannot be watched'
+
+    def run(self):
+        kind = ctypes.WINFUNCTYPE(ctypes.c_ssize_t, ctypes.c_int, wintypes.WPARAM, wintypes.LPARAM)
+        dll = ctypes.WinDLL('user32')
+        dll.SetWindowsHookExW.argtypes = (ctypes.c_int, kind, wintypes.HINSTANCE, wintypes.DWORD)
+        dll.SetWindowsHookExW.restype = ctypes.c_void_p
+        dll.CallNextHookEx.argtypes = (ctypes.c_void_p, ctypes.c_int, wintypes.WPARAM, wintypes.LPARAM)
+        dll.CallNextHookEx.restype = ctypes.c_ssize_t
+
+        def seen(code, message, event):
+            if code >= 0 and not self.Event.from_address(event).flags & 1:  # LLMHF_INJECTED
+                self.count += 1
+            return dll.CallNextHookEx(None, code, message, event)
+        self.callback = kind(seen)
+        self.hook = dll.SetWindowsHookExW(14, self.callback, None, 0)  # WH_MOUSE_LL
+        self.ready.set()
+        message = wintypes.MSG()
+        while dll.GetMessageW(ctypes.byref(message), None, 0, 0) > 0:
+            pass
+
+
 def client(handle):
     area, origin = wintypes.RECT(), wintypes.POINT(0, 0)
     user.GetClientRect(handle, ctypes.byref(area))
@@ -141,6 +183,20 @@ def main():
     if not wait_idle():
         print('SKIPPED: the mouse or the keyboard is in use')
         sys.exit(2)
+    hand = HandMoves()
+    try:
+        check()
+    except AssertionError:
+        if not hand.count:
+            print('no mouse event came from a hand')
+            raise
+    if hand.count:
+        print('INVALID: %d mouse events came from a hand meanwhile' % hand.count)
+        sys.exit(2)
+    print('PASS')
+
+
+def check():
     sigma = Sigma(str(Path(sys.argv[1]).resolve()))
     start = cursor()[0]
     held = False
@@ -169,7 +225,8 @@ def main():
             parts.append(dx)
             assert dy == 0 and still == [mouse_x, mouse_y], (dy, still)
         assert min(parts) > 160 and sum(parts) > 640, parts
-        assert max(parts) - min(parts) <= max(parts) // 5, parts
+        # Even steps: a part of them lost or counted twice shows.
+        assert max(parts) - min(parts) <= max(parts) // 30, parts
         print('one way, image pixels in four equal parts:', parts)
         # Slow moves are not lost to rounding: 60 single steps and back.
         move(1, 0, 60)
@@ -201,13 +258,27 @@ def main():
         assert first[0] > 0 and first[1] == 0 and second[0] == first[0] and second[1] > 0, (first, second)
         print('the same at once:', first, second)
 
+        # Clicks together with moves that have the cursor put back: Windows may take it back
+        # to where it was, which must not count as a move.
+        sigma.way(handle)
+        ways = []
+        for turn in range(24):
+            step = 20 if turn % 2 == 0 else -20
+            for flags, dx, dy in ((MOVE, step, 0), (DOWN, 0, 0), (MOVE, 0, step), (UP, 0, 0)):
+                user.mouse_event(flags, dx, dy, 0, 0)
+            ways.append([abs(value) for value in sigma.way(handle)[:2]])
+        for each in zip(*ways):
+            assert min(each) > 0 and max(each) - min(each) <= 4, ways
+        print('24 clicks while moving, the least and the most:', min(ways), max(ways))
+        sigma.seen = len(sigma.lines)
+
         # A held button and the mouse are let go when the window loses the focus.
         user.mouse_event(DOWN, 0, 0, 0, 0)
         held = True
         sigma.wait('kind 1')
         user.ShowWindow(handle, 6)
-        sigma.wait('kind 2')
-        sigma.wait('capture 0')
+        # The program may read that the capture ended before the release is queued.
+        sigma.wait_both('kind 2', 'capture 0')
         user.mouse_event(UP, 0, 0, 0, 0)
         held = False
         assert clip() == free and cursor()[0] == at, (clip(), cursor(), at)
@@ -232,10 +303,11 @@ def main():
         assert sigma.process.poll() is None, sigma.lines[-5:]
         assert clip() == free and cursor() == (at, True), (clip(), cursor(), at)
         print('let go by the program, and after an error: cursor back')
-        print('PASS')
     finally:
         if held:
             user.mouse_event(UP, 0, 0, 0, 0)
+        if sys.exc_info()[0]:
+            print('all lines:', sigma.lines)
         sigma.process.kill()
         sigma.process.wait()
         user.SetCursorPos(*start)

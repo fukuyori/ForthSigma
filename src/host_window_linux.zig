@@ -68,6 +68,148 @@ pub fn fullscreen(_: ?*anyopaque, request: i8) forth.RuntimeError!bool {
     }
     return fullscreen_wanted;
 }
+/// MOUSE-CAPTURE, under the lock: whether the window has the mouse, what was asked last
+/// (`capture_asked` counts the requests, `capture_done` is the last one the window thread
+/// has served), the way the mouse moved since the last change queued, in pixels of the
+/// image, and the parts of a pixel left over (in 1/`motion_scale` of a pixel).
+var captured = false;
+var capture_wanted = false;
+var capture_asked: u32 = 0;
+var capture_done: u32 = 0;
+var motion: [2]i32 = .{ 0, 0 };
+var motion_rest: [2]i64 = .{ 0, 0 };
+var motion_scale: [2]u32 = .{ 0, 0 };
+
+/// The host's window_capture_fn: request 1 or 0 asks, -1 only tells; whether the window
+/// has the mouse now. The window thread serves it before this returns; one that does not
+/// answer within a second is not waited for, and does not take the mouse later either.
+pub fn mouseCapture(request: i8) bool {
+    lock();
+    defer unlock();
+    if (request < 0 or !running or !shared.open or captured == (request == 1)) return captured;
+    capture_wanted = request == 1;
+    capture_asked +%= 1;
+    const mine = capture_asked;
+    wakeLocked();
+    const deadline = x.now() + 1000;
+    while (capture_done != mine and running) {
+        if (x.now() >= deadline) {
+            capture_wanted = false;
+            capture_asked +%= 1;
+            return false;
+        }
+        unlock();
+        _ = c.usleep(500);
+        lock();
+    }
+    return captured;
+}
+
+/// Adds a move of the captured mouse to `motion`, in pixels of an image of `image` pixels
+/// drawn `shown` pixels large; parts of a pixel wait for the next move. With the lock held.
+fn addMotion(moved: [2]i32, image: [2]u32, shown: [2]u32) void {
+    var changed = false;
+    for (&motion, &motion_rest, &motion_scale, moved, image, shown) |*sum, *rest, *old, distance, across, size| {
+        const scale = @max(size, 1);
+        if (old.* != scale) rest.* = 0;
+        old.* = scale;
+        const total = @as(i64, distance) * across + rest.*;
+        const whole = @divTrunc(total, scale);
+        rest.* = total - whole * scale;
+        sum.* +|= @intCast(std.math.clamp(whole, -1 << 20, 1 << 20));
+        if (whole != 0) changed = true;
+    }
+    if (!changed) return;
+    mouse_dirty = true;
+    paint_source.input();
+}
+
+/// Queues a change of the mouse with the way it moved before it. A full queue drops its
+/// oldest change, but not the way before that. With the lock held.
+fn queueMouse(event: forth.InputEvent) void {
+    if (mouse_count == mouse_queue.len) {
+        const dropped = mouse_queue[mouse_head].window_mouse;
+        mouse_head = (mouse_head + 1) % mouse_queue.len;
+        mouse_count -= 1;
+        const following = &mouse_queue[mouse_head].window_mouse;
+        following.dx +|= dropped.dx;
+        following.dy +|= dropped.dy;
+    }
+    mouse_queue[(mouse_head + mouse_count) % mouse_queue.len] = withMotion(event);
+    mouse_count += 1;
+}
+fn withMotion(event: forth.InputEvent) forth.InputEvent {
+    var result = event;
+    result.window_mouse.dx = motion[0];
+    result.window_mouse.dy = motion[1];
+    motion = .{ 0, 0 };
+    return result;
+}
+
+/// The way of a cursor that is put back to `middle` whenever it has gone far from it.
+/// An event tells the last request the server had done when it was made, so it is known
+/// for each event whether the cursor was put back before it.
+const Way = struct {
+    /// Where the cursor was before the capture, in the X screen: it goes back there.
+    from: [2]i32,
+    /// The window's place and size the rest was reckoned for.
+    window: [4]i32,
+    middle: [2]i32,
+    /// How far from the middle it may go, across and down.
+    reach: [2]i32,
+    last: [2]i32,
+    /// The size of the last move.
+    speed: u32 = 0,
+    /// The request that puts the cursor back, until an event made after it comes.
+    warp: ?u16 = null,
+    /// Where the cursor was put back from, while it is not known whether that worked.
+    left: ?[2]i32 = null,
+    failures: u8 = 0,
+
+    fn distance(a: [2]i32, b: [2]i32) u32 {
+        return @max(@abs(a[0] - b[0]), @abs(a[1] - b[1]));
+    }
+    fn far(self: *const Way) bool {
+        return @abs(self.last[0] - self.middle[0]) > self.reach[0] or @abs(self.last[1] - self.middle[1]) > self.reach[1];
+    }
+    /// The cursor is being put back by request `sequence`.
+    fn putBack(self: *Way, sequence: u16) void {
+        self.warp = sequence;
+        // Only a slow mouse shows whether it works: a fast one may be as far from the
+        // middle again with one move.
+        self.left = if (self.speed * 4 < distance(self.last, self.middle)) self.last else null;
+    }
+    /// How far the cursor moved up to an event at `at`.
+    fn step(self: *Way, sequence: u16, at: [2]i32) [2]i32 {
+        if (self.warp) |warp| if (reached(sequence, warp)) {
+            self.warp = null;
+            self.last = self.middle;
+        };
+        const moved = [2]i32{ at[0] - self.last[0], at[1] - self.last[1] };
+        if (moved[0] == 0 and moved[1] == 0) return moved;
+        self.speed = distance(at, self.last);
+        if (self.warp == null) if (self.left) |left| {
+            self.left = null;
+            // Slow until now, and then in one move back to where it was put back from:
+            // the server moved its cursor, but the mouse itself did not follow.
+            if (distance(at, left) * 4 < distance(left, self.middle)) {
+                self.failures += 1;
+                self.speed = distance(at, left);
+            } else self.failures = 0;
+        };
+        self.last = at;
+        return moved;
+    }
+    /// Putting the cursor back did not move the mouse, twice in a row.
+    fn fails(self: *const Way) bool {
+        return self.failures >= 2;
+    }
+};
+/// Whether an event's sequence number is that of request `request` or a later one.
+fn reached(sequence: u16, request: u16) bool {
+    return @as(i16, @bitCast(sequence -% request)) >= 0;
+}
+
 /// The host's window_cursor_fn.
 pub fn mouseCursor(_: ?*anyopaque, visible: bool) forth.RuntimeError!void {
     lock();
@@ -421,7 +563,7 @@ pub fn poll() ?forth.InputEvent {
     }
     if (mouse_dirty) {
         mouse_dirty = false;
-        return mouse_latest;
+        return withMotion(mouse_latest);
     }
     return null;
 }
@@ -465,6 +607,8 @@ fn entry(_: ?*anyopaque) callconv(.c) ?*anyopaque {
         status = .idle;
     } else if (result) |value| status = value;
     running = false;
+    captured = false;
+    capture_done = capture_asked;
     physical_state.close();
     unlock();
     return null;
@@ -491,6 +635,18 @@ const Window = struct {
         deadline: i64,
     } = null,
     blank_cursor: u32 = 0,
+    /// MOUSE-CAPTURE: the way of the captured mouse, the pixel MOUSE stays at, and the
+    /// request that ended the last capture until the events made before it have come.
+    way: ?Way = null,
+    held_pixel: [2]i32 = .{ 0, 0 },
+    capture_end: ?u16 = null,
+    /// A button held when the capture ended keeps the mouse until it is released.
+    button_grab: bool = false,
+    /// The server is XWayland, which moves the mouse only while it is in our window;
+    /// whether it is there; and that putting it back was seen not to work here.
+    xwayland: bool = false,
+    inside: bool = false,
+    capture_fails: bool = false,
     /// A window opened fullscreen asks for the keys once mapped.
     activate_pending: bool = false,
     /// _NET_WM_STATE and _NET_WM_STATE_FULLSCREEN, and whether the window manager
@@ -770,6 +926,10 @@ const Window = struct {
         self.geometry_dirty = true;
         self.on_monitor = null;
         self.pointer = null;
+        self.way = null;
+        self.capture_end = null;
+        self.button_grab = false;
+        self.inside = false;
         lock();
         const open_fullscreen = fullscreen_wanted;
         fullscreen_dirty = open_fullscreen;
@@ -969,7 +1129,7 @@ const Window = struct {
                     if (self.wantsIme()) method.forward(bytes) catch self.dropIme();
                 }
             },
-            4, 5, 6, 7, 8 => self.mouse(bytes),
+            4, 5, 6, 7, 8 => try self.mouse(bytes),
             9 => {
                 if (bytes[8] != 0 and bytes[8] != 3 or bytes[1] >= 5) return;
                 self.has_focus = true;
@@ -984,6 +1144,9 @@ const Window = struct {
                 self.physical_down = @splat(false);
                 self.buttons = 0;
                 releaseFocus();
+                // Not taken again when the focus comes back: the program asks.
+                try self.endCapture();
+                try self.endButtonGrab();
                 if (self.input_method) |*method| {
                     method.conn.deadline = self.conn.deadline;
                     method.focus(false) catch self.dropIme();
@@ -1005,6 +1168,8 @@ const Window = struct {
                     self.gc = 0;
                 }
                 self.id = 0;
+                self.buttons = 0;
+                try self.endCapture();
                 if (self.input_method) |*method| method.close();
                 self.input_method = null;
                 setPreedit("");
@@ -1038,6 +1203,7 @@ const Window = struct {
                 // The user's closing (the window manager's close button or key): counted,
                 // and with WINDOW-KEEP-OPEN the window stays.
                 if (!closeAsked()) return;
+                try self.endCapture();
                 var id: [4]u8 = undefined;
                 x.put32(&id, 0, self.id);
                 _ = try self.conn.request(4, 0, &id);
@@ -1181,47 +1347,224 @@ const Window = struct {
             try self.rootMessage(try self.conn.atom("_NET_ACTIVE_WINDOW"), .{ 1, 0, 0, 0, 0 });
         }
         if (cursor_changed) {
-            if (!visible and self.blank_cursor == 0) {
-                // A 1 by 1 cursor whose mask shows nothing.
-                const pixmap = try self.conn.resource();
-                var make_pixmap: [12]u8 = @splat(0);
-                x.put32(&make_pixmap, 0, pixmap);
-                x.put32(&make_pixmap, 4, self.id);
-                x.put16(&make_pixmap, 8, 1);
-                x.put16(&make_pixmap, 10, 1);
-                _ = try self.conn.request(53, 1, &make_pixmap);
-                // A new pixmap's bits are undefined: clear them, so the mask shows nothing.
-                const clear_gc = try self.conn.resource();
-                var make_gc: [16]u8 = @splat(0);
-                x.put32(&make_gc, 0, clear_gc);
-                x.put32(&make_gc, 4, pixmap);
-                x.put32(&make_gc, 8, 1 << 2); // GCForeground
-                x.put32(&make_gc, 12, 0);
-                _ = try self.conn.request(55, 0, &make_gc);
-                var fill: [16]u8 = @splat(0);
-                x.put32(&fill, 0, pixmap);
-                x.put32(&fill, 4, clear_gc);
-                x.put16(&fill, 12, 1);
-                x.put16(&fill, 14, 1);
-                _ = try self.conn.request(70, 0, &fill);
-                var free_gc: [4]u8 = undefined;
-                x.put32(&free_gc, 0, clear_gc);
-                _ = try self.conn.request(60, 0, &free_gc);
-                self.blank_cursor = try self.conn.resource();
-                var cursor: [28]u8 = @splat(0);
-                x.put32(&cursor, 0, self.blank_cursor);
-                x.put32(&cursor, 4, pixmap);
-                x.put32(&cursor, 8, pixmap);
-                _ = try self.conn.request(93, 0, &cursor);
-                var free_pixmap: [4]u8 = undefined;
-                x.put32(&free_pixmap, 0, pixmap);
-                _ = try self.conn.request(54, 0, &free_pixmap);
+            if (!visible) try self.makeBlankCursor();
+            try self.setCursor(if (visible) 0 else self.blank_cursor);
+        }
+    }
+    /// The window's cursor; 0 for the desktop's own.
+    fn setCursor(self: *Window, cursor: u32) x.Error!void {
+        var attributes: [12]u8 = @splat(0);
+        x.put32(&attributes, 0, self.id);
+        x.put32(&attributes, 4, 1 << 14); // CWCursor
+        x.put32(&attributes, 8, cursor);
+        _ = try self.conn.request(2, 0, &attributes);
+    }
+    fn makeBlankCursor(self: *Window) x.Error!void {
+        if (self.blank_cursor != 0) return;
+        // A 1 by 1 cursor whose mask shows nothing.
+        const pixmap = try self.conn.resource();
+        var make_pixmap: [12]u8 = @splat(0);
+        x.put32(&make_pixmap, 0, pixmap);
+        x.put32(&make_pixmap, 4, self.id);
+        x.put16(&make_pixmap, 8, 1);
+        x.put16(&make_pixmap, 10, 1);
+        _ = try self.conn.request(53, 1, &make_pixmap);
+        // A new pixmap's bits are undefined: clear them, so the mask shows nothing.
+        const clear_gc = try self.conn.resource();
+        var make_gc: [16]u8 = @splat(0);
+        x.put32(&make_gc, 0, clear_gc);
+        x.put32(&make_gc, 4, pixmap);
+        x.put32(&make_gc, 8, 1 << 2); // GCForeground
+        x.put32(&make_gc, 12, 0);
+        _ = try self.conn.request(55, 0, &make_gc);
+        var fill: [16]u8 = @splat(0);
+        x.put32(&fill, 0, pixmap);
+        x.put32(&fill, 4, clear_gc);
+        x.put16(&fill, 12, 1);
+        x.put16(&fill, 14, 1);
+        _ = try self.conn.request(70, 0, &fill);
+        var free_gc: [4]u8 = undefined;
+        x.put32(&free_gc, 0, clear_gc);
+        _ = try self.conn.request(60, 0, &free_gc);
+        self.blank_cursor = try self.conn.resource();
+        var cursor: [28]u8 = @splat(0);
+        x.put32(&cursor, 0, self.blank_cursor);
+        x.put32(&cursor, 4, pixmap);
+        x.put32(&cursor, 8, pixmap);
+        _ = try self.conn.request(93, 0, &cursor);
+        var free_pixmap: [4]u8 = undefined;
+        x.put32(&free_pixmap, 0, pixmap);
+        _ = try self.conn.request(54, 0, &free_pixmap);
+    }
+    /// Does what MOUSE-CAPTURE asked, and looks after a capture: ended when the window was
+    /// minimized, and kept in the window's new place. Not from within event(): it waits for
+    /// the server's answers.
+    fn serveCapture(self: *Window) x.Error!void {
+        lock();
+        const asked = capture_asked;
+        const waiting = asked != capture_done;
+        const wanted = capture_wanted;
+        unlock();
+        if (waiting) {
+            if (wanted) {
+                try self.beginCapture();
+            } else if (self.way != null) {
+                // The way moved until now still counts.
+                try self.conn.sync();
+                try self.drainSaved();
+                // As without a capture, a button still held keeps the mouse.
+                const held = self.buttons != 0;
+                try self.endCapture();
+                if (held and self.id != 0 and self.has_focus) self.button_grab = try self.grabPointer(0, 0);
             }
-            var attributes: [12]u8 = @splat(0);
-            x.put32(&attributes, 0, self.id);
-            x.put32(&attributes, 4, 1 << 14); // CWCursor
-            x.put32(&attributes, 8, if (visible) 0 else self.blank_cursor);
-            _ = try self.conn.request(2, 0, &attributes);
+        }
+        if (self.way) |way| {
+            if (self.iconic or self.hidden) {
+                try self.endCapture();
+            } else if (!std.mem.eql(i32, &way.window, &self.placeNow())) {
+                // What came before the window moved is reckoned from the old place.
+                try self.conn.sync();
+                try self.drainSaved();
+                if (self.way != null) {
+                    if (try self.captureArea()) |area| {
+                        try self.holdCursor(area);
+                    } else try self.endCapture();
+                }
+            }
+            if (self.way != null) self.keepPixel();
+        }
+        if (self.capture_end != null) {
+            // The events made before the end come before the answer.
+            try self.conn.sync();
+            try self.drainSaved();
+            self.capture_end = null;
+        }
+        if (waiting) {
+            lock();
+            capture_done = asked;
+            unlock();
+        }
+    }
+    fn placeNow(self: *const Window) [4]i32 {
+        return .{ self.origin[0], self.origin[1], @intCast(self.width), @intCast(self.height) };
+    }
+    /// The part of the window that is on its monitor, as left, top, right, bottom in the X
+    /// screen; null when it is too small to move in.
+    fn captureArea(self: *Window) x.Error!?[4]i32 {
+        const place = self.placeNow();
+        var bounds = [4]i32{ 0, 0, self.conn.screen_width, self.conn.screen_height };
+        if (try self.monitor()) |on| bounds = .{ @intCast(on.x), @intCast(on.y), @intCast(on.x + on.w), @intCast(on.y + on.h) };
+        const area = [4]i32{ @max(place[0], bounds[0]), @max(place[1], bounds[1]), @min(place[0] + place[2], bounds[2]), @min(place[1] + place[3], bounds[3]) };
+        return if (area[2] - area[0] < 3 or area[3] - area[1] < 3) null else area;
+    }
+    /// Takes the mouse for the window, with the cursor given (0: the window's own), kept
+    /// in the window `confine` (0: anywhere). Whether the server gave it.
+    fn grabPointer(self: *Window, confine: u32, cursor: u32) x.Error!bool {
+        var body: [20]u8 = @splat(0);
+        x.put32(&body, 0, self.id);
+        x.put16(&body, 4, 4 | 8 | 16 | 32 | 64); // the buttons, enter and leave, motion
+        body[6] = 1; // The events of the mouse and of the keys go on as they come.
+        body[7] = 1;
+        x.put32(&body, 8, confine);
+        x.put32(&body, 12, cursor);
+        const answer = try self.conn.reply(try self.conn.request(26, 0, &body));
+        return answer[1] == 0;
+    }
+    fn ungrabPointer(self: *Window) x.Error!void {
+        _ = try self.conn.request(27, 0, &.{ 0, 0, 0, 0 });
+    }
+    fn endButtonGrab(self: *Window) x.Error!void {
+        if (!self.button_grab) return;
+        self.button_grab = false;
+        try self.ungrabPointer();
+    }
+    /// Puts the cursor at a place in the X screen; the request's sequence number.
+    fn warpPointer(self: *Window, at: [2]i32) x.Error!u16 {
+        var body: [20]u8 = @splat(0);
+        x.put32(&body, 4, self.conn.root);
+        x.put16(&body, 16, @bitCast(@as(i16, @intCast(std.math.clamp(at[0], -32768, 32767)))));
+        x.put16(&body, 18, @bitCast(@as(i16, @intCast(std.math.clamp(at[1], -32768, 32767)))));
+        return self.conn.request(41, 0, &body);
+    }
+    /// Takes the mouse when the window has the focus. The cursor is blank by the grab, not
+    /// by the window's own cursor, which MOUSE-CURSOR may change meanwhile. XWayland holds
+    /// the real mouse only for a client that hides the cursor and moves it itself.
+    fn beginCapture(self: *Window) x.Error!void {
+        if (self.way != null or self.id == 0 or !self.mapped or !self.has_focus or self.iconic or self.hidden or self.capture_fails) return;
+        if (self.xwayland and !self.inside) return;
+        const area = (try self.captureArea()) orelse return;
+        try self.makeBlankCursor();
+        if (!try self.grabPointer(self.id, self.blank_cursor)) return;
+        self.button_grab = false;
+        var body: [4]u8 = undefined;
+        x.put32(&body, 0, self.id);
+        const at = try self.conn.reply(try self.conn.request(38, 0, &body));
+        const from = [2]i32{ @as(i16, @bitCast(x.get16(at, 16))), @as(i16, @bitCast(x.get16(at, 18))) };
+        const place = [2]i32{ @as(i16, @bitCast(x.get16(at, 20))), @as(i16, @bitCast(x.get16(at, 22))) };
+        // What came before is still without a capture; it may take the focus or the window.
+        try self.drainSaved();
+        const frame = self.frame orelse return self.ungrabPointer();
+        if (self.id == 0 or !self.has_focus) return self.ungrabPointer();
+        lock();
+        const given_up = !capture_wanted;
+        unlock();
+        if (given_up) return self.ungrabPointer();
+        self.pointer = place;
+        self.held_pixel = imagePosition(self.fit, frame, self.width, self.height, place[0], place[1]);
+        self.way = .{ .from = from, .window = undefined, .middle = undefined, .reach = undefined, .last = from };
+        lock();
+        motion = .{ 0, 0 };
+        motion_rest = .{ 0, 0 };
+        for (0..mouse_count) |index| {
+            const queued = &mouse_queue[(mouse_head + index) % mouse_queue.len].window_mouse;
+            queued.dx = 0;
+            queued.dy = 0;
+        }
+        captured = true;
+        unlock();
+        self.keepPixel();
+        try self.holdCursor(area);
+    }
+    /// Puts the captured cursor in the middle of `area`, where it is kept from now on.
+    fn holdCursor(self: *Window, area: [4]i32) x.Error!void {
+        const way = &self.way.?;
+        way.window = self.placeNow();
+        way.middle = .{ area[0] + @divTrunc(area[2] - area[0], 2), area[1] + @divTrunc(area[3] - area[1], 2) };
+        way.reach = .{ @divTrunc(area[2] - area[0], 8), @divTrunc(area[3] - area[1], 8) };
+        way.putBack(try self.warpPointer(way.middle));
+        // It may be near the middle already, which tells nothing.
+        if (!way.far()) way.left = null;
+    }
+    /// MOUSE stays at the pixel where the mouse was taken, or the nearest one the image has.
+    fn keepPixel(self: *Window) void {
+        const frame = self.frame orelse return;
+        self.held_pixel = .{ std.math.clamp(self.held_pixel[0], 0, @as(i32, @intCast(frame.width)) - 1), std.math.clamp(self.held_pixel[1], 0, @as(i32, @intCast(frame.height)) - 1) };
+        lock();
+        defer unlock();
+        const latest = &mouse_latest.window_mouse;
+        if (latest.x == self.held_pixel[0] and latest.y == self.held_pixel[1]) return;
+        latest.x = self.held_pixel[0];
+        latest.y = self.held_pixel[1];
+        mouse_dirty = true;
+        paint_source.input();
+    }
+    /// Lets the mouse go, back where it was taken. Waits for no answer, so event() may
+    /// call it.
+    fn endCapture(self: *Window) x.Error!void {
+        const way = self.way orelse return;
+        self.way = null;
+        lock();
+        captured = false;
+        const visible = cursor_visible;
+        unlock();
+        self.capture_end = try self.warpPointer(way.from);
+        // XWayland lets the real mouse go when the cursor shows: with MOUSE-CURSOR off it
+        // shows for a moment.
+        if (!visible and self.id != 0) try self.setCursor(0);
+        try self.ungrabPointer();
+        if (!visible and self.id != 0) {
+            try self.makeBlankCursor();
+            try self.setCursor(self.blank_cursor);
         }
     }
     /// Restore the old normal client before resizing/moving it, and reenter
@@ -1470,7 +1813,8 @@ const Window = struct {
         self.smooth = smooth;
         // The image is elsewhere now: MOUSE tells the pixel under the pointer again,
         // without the pointer moving (as Windows does).
-        if (relaid) if (self.pointer) |place| if (self.frame) |frame| {
+        // A captured mouse stays at its pixel (serveCapture).
+        if (relaid and self.way == null) if (self.pointer) |place| if (self.frame) |frame| {
             const position = imagePosition(self.fit, frame, self.width, self.height, place[0], place[1]);
             lock();
             defer unlock();
@@ -1528,7 +1872,7 @@ const Window = struct {
         }
         return keysym(symbol);
     }
-    fn mouse(self: *Window, bytes: []const u8) void {
+    fn mouse(self: *Window, bytes: []const u8) x.Error!void {
         const kind = bytes[0] & 127;
         const button = bytes[1];
         const old = self.buttons;
@@ -1540,24 +1884,42 @@ const Window = struct {
         };
         if (kind == 4) self.buttons |= mask else if (kind == 5) self.buttons &= ~mask;
         const wheel: i8 = if (kind == 4 and button == 4) 1 else if (kind == 4 and button == 5) -1 else 0;
+        // A leave because another client takes the mouse (mode 1) does not move it.
+        if (kind != 8) self.inside = true else if (bytes[30] != 1) self.inside = false;
+        // Moves made before the end of a capture came late: MOUSE is still at its pixel.
+        const late = if (self.capture_end) |end| !reached(x.get16(bytes, 2), end) else false;
         const px: i32 = @as(i16, @bitCast(x.get16(bytes, 24)));
         const py: i32 = @as(i16, @bitCast(x.get16(bytes, 26)));
-        self.pointer = .{ px, py };
-        const position = if (self.frame) |frame| imagePosition(self.fit, frame, self.width, self.height, px, py) else [2]i32{ -1, -1 };
+        var moved = [2]i32{ 0, 0 };
+        if (self.way) |*way| {
+            moved = way.step(x.get16(bytes, 2), .{ @as(i16, @bitCast(x.get16(bytes, 20))), @as(i16, @bitCast(x.get16(bytes, 22))) });
+        } else if (!late) self.pointer = .{ px, py };
+        const position = if (self.way != null or late) self.held_pixel else if (self.frame) |frame| imagePosition(self.fit, frame, self.width, self.height, px, py) else [2]i32{ -1, -1 };
         const event_: forth.InputEvent = .{ .window_mouse = .{ .x = position[0], .y = position[1], .buttons = self.buttons, .wheel = wheel } };
+        self.tellMouse(event_, moved, old != self.buttons or wheel != 0);
+        if (self.button_grab and self.buttons == 0) try self.endButtonGrab();
+        if (self.way) |*way| {
+            if (way.fails()) {
+                // The desktop does not let the mouse be put back: no capture here.
+                self.capture_fails = true;
+                try self.endCapture();
+            } else if (way.warp == null and way.far()) way.putBack(try self.warpPointer(way.middle));
+        }
+    }
+    fn tellMouse(self: *Window, event_: forth.InputEvent, moved: [2]i32, change: bool) void {
+        const now = event_.window_mouse;
         lock();
         defer unlock();
-        if (mouse_latest.window_mouse.x != position[0] or mouse_latest.window_mouse.y != position[1] or mouse_latest.window_mouse.buttons != self.buttons or !mouse_dirty) paint_source.input();
-        mouse_latest = .{ .window_mouse = .{ .x = position[0], .y = position[1], .buttons = self.buttons } };
+        if (mouse_latest.window_mouse.x != now.x or mouse_latest.window_mouse.y != now.y or mouse_latest.window_mouse.buttons != self.buttons or !mouse_dirty) paint_source.input();
+        mouse_latest = .{ .window_mouse = .{ .x = now.x, .y = now.y, .buttons = self.buttons } };
         mouse_dirty = true;
-        if (old != self.buttons or wheel != 0) {
+        if (self.frame) |frame| if (moved[0] != 0 or moved[1] != 0) {
+            const rect = layout(self.fit, frame.width, frame.height, self.width, self.height);
+            addMotion(moved, .{ frame.width, frame.height }, .{ rect[2], rect[3] });
+        };
+        if (change) {
             paint_source.input();
-            if (mouse_count == mouse_queue.len) {
-                mouse_head = (mouse_head + 1) % mouse_queue.len;
-                mouse_count -= 1;
-            }
-            mouse_queue[(mouse_head + mouse_count) % mouse_queue.len] = event_;
-            mouse_count += 1;
+            queueMouse(event_);
         }
     }
     /// Draws the image; true when the whole of it was drawn (not cut short by a new
@@ -1824,6 +2186,10 @@ fn run() x.Error!void {
     try window.keymap();
     _ = try conn.enableDetectableRepeat();
     try window.physicalNames();
+    var extension: [12]u8 = @splat(0);
+    x.put16(&extension, 0, 8);
+    @memcpy(extension[4..], "XWAYLAND");
+    window.xwayland = (try conn.reply(try conn.request(98, 0, &extension)))[8] != 0;
     while (!stop.load(.acquire)) {
         conn.deadline = x.now() + 5000;
         if (take()) |frame| {
@@ -1889,6 +2255,7 @@ fn run() x.Error!void {
         window.publish();
         // Events that came while the server was asked are handled before newer ones.
         try window.drainSaved();
+        try window.serveCapture();
         if (window.pending_release) |release| {
             window.pending_release = null;
             window.key(&release);
@@ -1910,6 +2277,74 @@ fn run() x.Error!void {
         var bytes: [128]u8 = undefined;
         while (c.read(wake[0], &bytes, bytes.len) > 0) {}
     }
+    if (window.way != null) {
+        // The cursor is back before the connection, and with it the capture, ends.
+        conn.deadline = x.now() + 1000;
+        try window.endCapture();
+        try conn.sync();
+    }
+}
+
+test "X11 captured mouse: moves become image pixels, and go with the next change" {
+    lock();
+    defer unlock();
+    const reset = struct {
+        fn all() void {
+            motion = .{ 0, 0 };
+            motion_rest = .{ 0, 0 };
+            motion_scale = .{ 0, 0 };
+            mouse_dirty = false;
+            mouse_count = 0;
+        }
+    }.all;
+    reset();
+    defer reset();
+    // Drawn three times as large: three moves of 1 make a pixel.
+    const image = [2]u32{ 100, 50 };
+    const shown = [2]u32{ 300, 150 };
+    addMotion(.{ 1, -1 }, image, shown);
+    addMotion(.{ 1, -1 }, image, shown);
+    try std.testing.expect(!mouse_dirty);
+    addMotion(.{ 1, -1 }, image, shown);
+    try std.testing.expect(mouse_dirty);
+    try std.testing.expectEqual([2]i32{ 1, -1 }, motion);
+    addMotion(.{ 30, 0 }, image, shown);
+    const press: forth.InputEvent = .{ .window_mouse = .{ .x = 5, .y = 6, .buttons = 1 } };
+    queueMouse(press);
+    try std.testing.expectEqual([2]i32{ 0, 0 }, motion);
+    // A full queue drops its oldest change, not the way before it.
+    for (0..mouse_queue.len) |_| queueMouse(press);
+    try std.testing.expectEqual(mouse_queue.len, mouse_count);
+    try std.testing.expectEqual(@as(i32, 11), mouse_queue[mouse_head].window_mouse.dx);
+    try std.testing.expectEqual(@as(i32, -1), mouse_queue[mouse_head].window_mouse.dy);
+}
+
+test "X11 captured mouse: the way across putting the cursor back" {
+    var way = Way{ .from = .{ 0, 0 }, .window = .{ 0, 0, 800, 400 }, .middle = .{ 400, 200 }, .reach = .{ 100, 50 }, .last = .{ 495, 200 } };
+    try std.testing.expectEqual([2]i32{ 10, 0 }, way.step(65530, .{ 505, 200 }));
+    try std.testing.expect(way.far());
+    // Put back by request 3, past the end of the 16 bits: moves made before still count
+    // from the old place, the later ones from the middle.
+    way.putBack(3);
+    try std.testing.expectEqual([2]i32{ 5, 1 }, way.step(2, .{ 510, 201 }));
+    try std.testing.expectEqual([2]i32{ 0, 0 }, way.step(3, .{ 400, 200 }));
+    try std.testing.expectEqual([2]i32{ 7, 0 }, way.step(9, .{ 407, 200 }));
+    try std.testing.expect(!way.fails());
+    // A fast mouse that is as far again with each move is no failure.
+    for (0..5) |index| {
+        try std.testing.expectEqual([2]i32{ if (index == 0) 113 else 120, 0 }, way.step(20, .{ 520, 200 }));
+        way.putBack(20);
+    }
+    try std.testing.expect(!way.fails());
+    // A mouse that does not follow comes back to where it was, twice.
+    _ = way.step(21, .{ 498, 200 });
+    _ = way.step(21, .{ 502, 200 });
+    way.putBack(22);
+    _ = way.step(22, .{ 504, 200 });
+    try std.testing.expect(!way.fails());
+    way.putBack(23);
+    _ = way.step(23, .{ 507, 200 });
+    try std.testing.expect(way.fails());
 }
 
 test "X11 letterbox coordinates preserve outside and nearest sampling" {

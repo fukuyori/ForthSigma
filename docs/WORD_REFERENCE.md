@@ -43997,7 +43997,7 @@ Sources: [src/core/words_graphics.zig](../src/core/words_graphics.zig), [HELP](.
 
 ` ( flag -- ) `
 
-Have Sigma's own window take the mouse (true): the cursor is hidden and kept in the window, and MOUSE-DELTA tells how far it moves; or let it go (false). Only a window with the focus takes it, on Windows; ask MOUSE-CAPTURE? afterwards. Losing the focus or an error lets it go (FORTH/Sigma graphics).
+Have Sigma's own window take the mouse (true): the cursor is hidden and kept in the window, and MOUSE-DELTA tells how far it moves; or let it go (false). Only a window with the focus takes it (on Linux, under X or XWayland); ask MOUSE-CAPTURE? afterwards. Losing the focus or an error lets it go (FORTH/Sigma graphics).
 
 worker: depends on definition; admission checks the definition and reachable operations.
 

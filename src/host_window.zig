@@ -136,9 +136,11 @@ pub fn mouseCursor(context: ?*anyopaque, visible: bool) forth.RuntimeError!void 
     return error.HostUnavailable;
 }
 
-/// The host's window_capture_fn (MOUSE-CAPTURE). Only Windows takes the mouse so far.
+/// The host's window_capture_fn (MOUSE-CAPTURE). The windows of Windows, macOS, and X take it.
 pub fn mouseCapture(_: ?*anyopaque, request: i8) bool {
     if (builtin.os.tag == .windows) return win32.mouseCapture(request);
+    if (builtin.os.tag == .macos) return macos_window.mouseCapture(request);
+    if (linux_enabled) return linux_window.mouseCapture(request);
     return false;
 }
 
@@ -641,11 +643,45 @@ const win32 = struct {
         /// How far from the middle it may go, across and down.
         reach: [2]i32 = .{ 0, 0 },
         last: Point = .{ .x = 0, .y = 0 },
+        /// Where it was put back from, until the next message, and the size of the last move
+        /// before that.
+        left: ?Point = null,
+        speed: u32 = 0,
+        /// The move of the last message, when it may be none (see step).
+        doubt: ?[2]i32 = null,
 
-        /// How far it moved since the last place.
-        fn step(self: *Way, at: Point) [2]i32 {
-            defer self.last = at;
-            return .{ at.x - self.last.x, at.y - self.last.y };
+        fn distance(a: Point, b: Point) u32 {
+            return @max(@abs(a.x - b.x), @abs(a.y - b.y));
+        }
+
+        /// How far it moved since the last place. The message after the cursor was put back
+        /// tells of the middle, or of a move from there. But now and then Windows tells of
+        /// the place before once more, or of a move from there (seen on Windows 11): only
+        /// what is beyond that place is a move then. A slow mouse shows it at once. A fast
+        /// one may well be at the same place again; it was none when the very next message
+        /// is a button's (`button`), whose press or release made Windows tell the place.
+        fn step(self: *Way, at: Point, button: bool) [2]i32 {
+            if (self.left == null and !button and distance(at, self.last) == 0) return .{ 0, 0 };
+            const taken_back = if (button) self.doubt orelse [2]i32{ 0, 0 } else [2]i32{ 0, 0 };
+            self.doubt = null;
+            if (self.left) |left| {
+                self.left = null;
+                const size = distance(left, self.middle);
+                const off = distance(at, left);
+                if ((off == 0 and button) or (self.speed * 4 < size and off * 4 < size)) {
+                    self.last = left;
+                } else if (off == 0) self.doubt = .{ at.x - self.last.x, at.y - self.last.y };
+            }
+            const moved = [2]i32{ at.x - self.last.x, at.y - self.last.y };
+            if (moved[0] != 0 or moved[1] != 0) self.speed = distance(at, self.last);
+            self.last = at;
+            return .{ moved[0] - taken_back[0], moved[1] - taken_back[1] };
+        }
+
+        /// The cursor was put back in the middle.
+        fn putBack(self: *Way) void {
+            self.left = self.last;
+            self.last = self.middle;
         }
 
         fn far(self: *const Way) bool {
@@ -725,9 +761,11 @@ const win32 = struct {
         };
         if (area.right - area.left < 3 or area.bottom - area.top < 3) return false;
         const middle = Point{ .x = area.left + @divTrunc(area.right - area.left, 2), .y = area.top + @divTrunc(area.bottom - area.top, 2) };
+        var before = middle;
+        _ = GetCursorPos(&before);
         if (SetCursorPos(middle.x, middle.y) == 0) return false;
         _ = ClipCursor(&area);
-        way = .{ .middle = middle, .reach = .{ @divTrunc(area.right - area.left, 8), @divTrunc(area.bottom - area.top, 8) }, .last = middle };
+        way = .{ .middle = middle, .reach = .{ @divTrunc(area.right - area.left, 8), @divTrunc(area.bottom - area.top, 8) }, .last = middle, .left = before };
         return true;
     }
 
@@ -741,21 +779,22 @@ const win32 = struct {
 
     /// A message of the mouse, made with the cursor at `at` on the screen. While the window
     /// has the mouse, takes how far it moved, and puts the cursor back when it is far from
-    /// the middle. Tells whether the window has the mouse.
-    fn capturedMoved(handle: Handle, at: Point) bool {
+    /// the middle. `button`: the message is a button's or the wheel's, not a move's. Tells
+    /// whether the window has the mouse.
+    fn capturedMoved(handle: Handle, at: Point, button: bool) bool {
         AcquireSRWLockExclusive(&lock);
         const on = captured;
         ReleaseSRWLockExclusive(&lock);
         if (!on) return false;
-        var moved = way.step(at);
+        var moved = way.step(at, button);
         // Not while a button's message waits: its place is one from before.
         if (way.far() and GetQueueStatus(qs_mouse_button) >> 16 == 0) {
             var now: Point = undefined;
             if (GetCursorPos(&now) != 0) {
-                const more = way.step(now);
+                const more = way.step(now, false);
                 moved = .{ moved[0] + more[0], moved[1] + more[1] };
             }
-            if (SetCursorPos(way.middle.x, way.middle.y) != 0) way.last = way.middle;
+            if (SetCursorPos(way.middle.x, way.middle.y) != 0) way.putBack();
         }
         if (moved[0] == 0 and moved[1] == 0) return true;
         var client = Rect{};
@@ -1421,11 +1460,11 @@ const win32 = struct {
 
     /// The pixel of the image under a point of the client area, from where the image is
     /// drawn in it (outside the image: beyond its edges).
-    fn mouseMoved(handle: ?Handle, wparam: usize, lparam: isize) void {
+    fn mouseMoved(handle: ?Handle, wparam: usize, lparam: isize, button: bool) void {
         const point = messagePoint(lparam);
         var on_screen = point;
         _ = ClientToScreen(handle, &on_screen);
-        const taken = capturedMoved(handle.?, on_screen);
+        const taken = capturedMoved(handle.?, on_screen, button);
         var client = Rect{};
         _ = GetClientRect(handle, &client);
         AcquireSRWLockExclusive(&lock);
@@ -2195,7 +2234,7 @@ const win32 = struct {
                 return 0;
             },
             wm_mouse_move...wm_middle_up => {
-                mouseMoved(handle, wparam, lparam);
+                mouseMoved(handle, wparam, lparam, message != wm_mouse_move);
                 // While a button is held, the mouse is followed also outside the window.
                 if (wparam & (button_left | button_right | button_middle) != 0) {
                     if (message != wm_mouse_move) _ = SetCapture(handle);
@@ -2213,7 +2252,7 @@ const win32 = struct {
             },
             wm_mouse_wheel => {
                 // The wheel's messages tell the place on the screen.
-                _ = capturedMoved(handle.?, messagePoint(lparam));
+                _ = capturedMoved(handle.?, messagePoint(lparam), true);
                 wheelTurned(wparam);
                 return 0;
             },
@@ -2623,14 +2662,53 @@ const win32 = struct {
 
     /// The way is measured from the last place, and the cursor is put back when it is far.
     fn testWay() !void {
-        var line = Way{ .middle = .{ .x = 500, .y = 400 }, .reach = .{ 100, 80 }, .last = .{ .x = 500, .y = 400 } };
-        try std.testing.expectEqual([2]i32{ 30, -5 }, line.step(.{ .x = 530, .y = 395 }));
+        const middle = Point{ .x = 500, .y = 400 };
+        var line = Way{ .middle = middle, .reach = .{ 100, 80 }, .last = middle };
+        try std.testing.expectEqual([2]i32{ 30, -5 }, line.step(.{ .x = 530, .y = 395 }, false));
         try std.testing.expect(!line.far());
-        try std.testing.expectEqual([2]i32{ 90, 0 }, line.step(.{ .x = 620, .y = 395 }));
+        try std.testing.expectEqual([2]i32{ 90, 0 }, line.step(.{ .x = 620, .y = 395 }, false));
         try std.testing.expect(line.far());
-        line.last = line.middle;
-        try std.testing.expect(!line.far());
-        try std.testing.expectEqual([2]i32{ 120, 0 }, line.step(.{ .x = 620, .y = 400 }));
+        // Put back: a mouse that moves on as before is at the same place again.
+        for (0..3) |_| {
+            line.putBack();
+            try std.testing.expect(!line.far());
+            try std.testing.expectEqual([2]i32{ 0, 0 }, line.step(middle, false));
+            try std.testing.expectEqual([2]i32{ 120, 0 }, line.step(.{ .x = 620, .y = 400 }, false));
+        }
+        // Also when the middle was not told; a button that comes later changes nothing.
+        line.putBack();
+        try std.testing.expectEqual([2]i32{ 120, 0 }, line.step(.{ .x = 620, .y = 400 }, false));
+        line.putBack();
+        try std.testing.expectEqual([2]i32{ 0, 0 }, line.step(middle, false));
+        try std.testing.expectEqual([2]i32{ 0, 0 }, line.step(middle, true));
+        // The same place told once more because of a button, whose message is the next: none.
+        // The cursor may have been put back again in between.
+        for ([_]Point{ middle, .{ .x = 620, .y = 400 } }) |place| {
+            line.last = .{ .x = 620, .y = 400 };
+            line.putBack();
+            try std.testing.expectEqual([2]i32{ 120, 0 }, line.step(.{ .x = 620, .y = 400 }, false));
+            try std.testing.expectEqual([2]i32{ 0, 0 }, line.step(.{ .x = 620, .y = 400 }, false));
+            if (place.x == middle.x) line.putBack();
+            try std.testing.expectEqual([2]i32{ -120, 0 }, line.step(place, true));
+            try std.testing.expectEqual([2]i32{ 0, 0 }, line.step(place, true));
+        }
+        // Or told by the button's message itself.
+        line.last = .{ .x = 620, .y = 400 };
+        line.putBack();
+        try std.testing.expectEqual([2]i32{ 0, 0 }, line.step(.{ .x = 620, .y = 400 }, true));
+        try std.testing.expect(line.far());
+        // A slow mouse that moved on from there: only that counts.
+        line.speed = 7;
+        line.putBack();
+        try std.testing.expectEqual([2]i32{ 7, 1 }, line.step(.{ .x = 627, .y = 401 }, false));
+        // One that moved on from the middle.
+        line.putBack();
+        try std.testing.expectEqual([2]i32{ 8, 0 }, line.step(.{ .x = 508, .y = 400 }, false));
+        // A fast one, near that place but not at it, came from the middle.
+        line.speed = 120;
+        line.last = .{ .x = 620, .y = 400 };
+        line.putBack();
+        try std.testing.expectEqual([2]i32{ 118, 0 }, line.step(.{ .x = 618, .y = 400 }, false));
     }
 
     /// Whether a WM_SYSCOMMAND is a menu key the window keeps from Windows. Alt+Space
