@@ -47,17 +47,13 @@ const SendIdClass = *const fn (Id, Sel, Id) callconv(.c) i8;
 const SendCString0 = *const fn (Id, Sel) callconv(.c) ?[*:0]const u8;
 const SendDouble0 = *const fn (Id, Sel) callconv(.c) f64;
 const SendPoint0 = *const fn (Id, Sel) callconv(.c) Point;
-const SendPoint0Stret = *const fn (*Point, Id, Sel) callconv(.c) void;
 const SendPointFromView = *const fn (Id, Sel, Point, Id) callconv(.c) Point;
 const SendPointTransform = *const fn (Id, Sel, Point) callconv(.c) Point;
-const SendPointTransformStret = *const fn (*Point, Id, Sel, Point) callconv(.c) void;
-const SendPointFromViewStret = *const fn (*Point, Id, Sel, Point, Id) callconv(.c) void;
 const SendInitWindow = *const fn (Id, Sel, Rect, usize, usize, i8) callconv(.c) Id;
 const SendInitView = *const fn (Id, Sel, Rect) callconv(.c) Id;
 const SendSize1 = *const fn (Id, Sel, Size) callconv(.c) void;
 const SendSetFrame = *const fn (Id, Sel, Rect, i8, i8) callconv(.c) void;
 const SendSizeReturn = *const fn (Id, Sel, Size) callconv(.c) Size;
-const SendSizeStret = *const fn (*Size, Id, Sel, Size) callconv(.c) void;
 const SendRect0 = *const fn (Id, Sel) callconv(.c) Rect;
 const SendRectStret = *const fn (*Rect, Id, Sel) callconv(.c) void;
 const SendRect1 = *const fn (Id, Sel, Rect) callconv(.c) Rect;
@@ -122,11 +118,8 @@ var send_is_kind: SendIdClass = undefined;
 var current_hardware_key: usize = std.math.maxInt(usize);
 var send_double0: SendDouble0 = undefined;
 var send_point0: ?SendPoint0 = null;
-var send_point0_stret: ?SendPoint0Stret = null;
 var send_point_from_view: ?SendPointFromView = null;
 var send_point_transform: ?SendPointTransform = null;
-var send_point_from_view_stret: ?SendPointFromViewStret = null;
-var send_point_transform_stret: ?SendPointTransformStret = null;
 var send_other_event: SendOtherEvent = undefined;
 var post_event: PostEvent = undefined;
 var dispatch_async: DispatchAsyncF = undefined;
@@ -267,7 +260,6 @@ var child_close_unseen = std.atomic.Value(bool).init(false);
 var smoother: window_layout.Smooth = .{};
 var send_size1: SendSize1 = undefined;
 var send_size_return: ?SendSizeReturn = null;
-var send_size_stret: ?SendSizeStret = null;
 var send_rect0: ?SendRect0 = null;
 var send_rect_stret: ?SendRectStret = null;
 var send_rect1: ?SendRect1 = null;
@@ -1410,6 +1402,8 @@ test "fittedRect lays out by WINDOW-FIT as window_layout.placeFit, y upward" {
     try std.testing.expectEqual(Rect{ .origin = .{ .x = 50, .y = 71 }, .size = .{ .width = 600, .height = 360 } }, odd);
 }
 
+/// On an Intel Mac a Rect, of 32 bytes, comes back in memory, by objc_msgSend_stret. A
+/// Point and a Size, of 16, come back in registers, by objc_msgSend as everywhere.
 fn getRect(object: Id, selector: Sel) Rect {
     if (@import("builtin").cpu.arch == .x86_64) {
         var result: Rect = undefined;
@@ -1451,11 +1445,6 @@ fn convertRectToScreen(window: Id, rect: Rect) Rect {
 
 fn convertSizeFromBacking(window: Id, size: Size) Size {
     const selector = selector_register("convertSizeFromBacking:");
-    if (@import("builtin").cpu.arch == .x86_64) {
-        var result: Size = undefined;
-        send_size_stret.?(&result, window, selector, size);
-        return result;
-    }
     return send_size_return.?(window, selector, size);
 }
 
@@ -2468,29 +2457,14 @@ fn windowShouldClose(_: Id, _: Sel, _: Id) callconv(.c) i8 {
 
 fn eventLocation(event: Id) Point {
     const selector = selector_register("locationInWindow");
-    if (@import("builtin").cpu.arch == .x86_64) {
-        var result: Point = undefined;
-        send_point0_stret.?(&result, event, selector);
-        return result;
-    }
     return send_point0.?(event, selector);
 }
 
 fn convertPointFromWindow(view: Id, point: Point) Point {
-    if (@import("builtin").cpu.arch == .x86_64) {
-        var result: Point = undefined;
-        send_point_from_view_stret.?(&result, view, selector_register("convertPoint:fromView:"), point, null);
-        return result;
-    }
     return send_point_from_view.?(view, selector_register("convertPoint:fromView:"), point, null);
 }
 
 fn convertPointToBacking(view: Id, point: Point) Point {
-    if (@import("builtin").cpu.arch == .x86_64) {
-        var result: Point = undefined;
-        send_point_transform_stret.?(&result, view, selector_register("convertPointToBacking:"), point);
-        return result;
-    }
     return send_point_transform.?(view, selector_register("convertPointToBacking:"), point);
 }
 
@@ -2867,27 +2841,20 @@ pub fn runChild() !u8 {
         send_rect_stret = objc.lookup(SendRectStret, "objc_msgSend_stret") orelse return error.ObjcRuntimeUnavailable;
         send_rect1_stret = objc.lookup(SendRect1Stret, "objc_msgSend_stret") orelse return error.ObjcRuntimeUnavailable;
         send_rect_to_view_stret = objc.lookup(SendRectToViewStret, "objc_msgSend_stret") orelse return error.ObjcRuntimeUnavailable;
-        send_size_stret = objc.lookup(SendSizeStret, "objc_msgSend_stret") orelse return error.ObjcRuntimeUnavailable;
     } else {
         send_rect0 = objc.lookup(SendRect0, "objc_msgSend") orelse return error.ObjcRuntimeUnavailable;
         send_rect1 = objc.lookup(SendRect1, "objc_msgSend") orelse return error.ObjcRuntimeUnavailable;
         send_rect_to_view = objc.lookup(SendRectToView, "objc_msgSend") orelse return error.ObjcRuntimeUnavailable;
-        send_size_return = objc.lookup(SendSizeReturn, "objc_msgSend") orelse return error.ObjcRuntimeUnavailable;
     }
+    send_size_return = objc.lookup(SendSizeReturn, "objc_msgSend") orelse return error.ObjcRuntimeUnavailable;
     send_bool1 = objc.lookup(SendBool1, "objc_msgSend") orelse return error.ObjcRuntimeUnavailable;
     send_bool0 = objc.lookup(SendBool0, "objc_msgSend") orelse return error.ObjcRuntimeUnavailable;
     send_id_index = objc.lookup(SendIdIndex, "objc_msgSend");
     send_keycode = objc.lookup(SendU16, "objc_msgSend") orelse return error.ObjcRuntimeUnavailable;
     send_double0 = objc.lookup(SendDouble0, "objc_msgSend") orelse return error.ObjcRuntimeUnavailable;
-    if (@import("builtin").cpu.arch == .x86_64) {
-        send_point0_stret = objc.lookup(SendPoint0Stret, "objc_msgSend_stret") orelse return error.ObjcRuntimeUnavailable;
-        send_point_from_view_stret = objc.lookup(SendPointFromViewStret, "objc_msgSend_stret") orelse return error.ObjcRuntimeUnavailable;
-        send_point_transform_stret = objc.lookup(SendPointTransformStret, "objc_msgSend_stret") orelse return error.ObjcRuntimeUnavailable;
-    } else {
-        send_point0 = objc.lookup(SendPoint0, "objc_msgSend") orelse return error.ObjcRuntimeUnavailable;
-        send_point_from_view = objc.lookup(SendPointFromView, "objc_msgSend") orelse return error.ObjcRuntimeUnavailable;
-        send_point_transform = objc.lookup(SendPointTransform, "objc_msgSend") orelse return error.ObjcRuntimeUnavailable;
-    }
+    send_point0 = objc.lookup(SendPoint0, "objc_msgSend") orelse return error.ObjcRuntimeUnavailable;
+    send_point_from_view = objc.lookup(SendPointFromView, "objc_msgSend") orelse return error.ObjcRuntimeUnavailable;
+    send_point_transform = objc.lookup(SendPointTransform, "objc_msgSend") orelse return error.ObjcRuntimeUnavailable;
     send_utf8 = objc.lookup(SendCString0, "objc_msgSend") orelse return error.ObjcRuntimeUnavailable;
     send_string_from_utf8 = objc.lookup(SendString, "objc_msgSend") orelse return error.ObjcRuntimeUnavailable;
     send_is_kind = objc.lookup(SendIdClass, "objc_msgSend") orelse return error.ObjcRuntimeUnavailable;

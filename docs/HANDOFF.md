@@ -11,9 +11,9 @@
 
 ### 次にやること
 
-1. 利用者の手での確認：`tests/scripts/check-mouse-capture.fs` を macOS と Linux の実際の机で動かす。
-2. Linux で、カーソルを戻せないデスクトップの扱い（始めた直後だけ真を返し、2回戻せなければ解除して以後は偽）でよいかを、利用者に伺っている。
-3. Intel の Mac の疑い：x86_64 では、NSPoint と NSSize を受け取るのに `objc_msgSend_stret` を使っている（`src/host_window_macos.zig`）。16バイトの構造体はレジスターで返るはずなので、落ちるおそれがある。Intel の Mac では動かしておらず、配布もしていない。別のタスクにするかを利用者に伺っている。
+1. 利用者の手での確認は、macOS（トラックパッドとマウス）と Linux で済んだ（2026-12-27、問題なし）。Linux の Xorg、GNOME 以外、倍率1.0以外の画面は tque 3976。
+2. Linux で、カーソルを戻せないデスクトップの扱いは、今のまま（始めた直後だけ真を返し、2回戻せなければ解除して以後は偽）と利用者が決めた（2026-12-27）。
+3. Intel の Mac（tque 3973）：位置（NSPoint）と大きさ（NSSize）を受け取るのに `objc_msgSend_stret` を使っていたので、`objc_msgSend` に直した（`src/host_window_macos.zig`）。16バイトの構造体はレジスターで返る。Intel 向けはビルドの成功だけで、動かしていない。利用者の決定（2026-12-27）により、Rosetta 2 は入れず、Intel の Mac での動作の確認も行わない。することは残っていない。
 
 ### 実装の要点
 
