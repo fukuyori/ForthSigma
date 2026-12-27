@@ -1,19 +1,22 @@
 # ForthSigma 作業引き継ぎ
 
-## 再開時の要点（2026-12-27、Issue #15 マウスの取り込み＝Windows・macOS・Linux に実装済み）
+## 再開時の要点（2026-12-27、v0.15.10 を公開。マウスの取り込みとウィンドウの題名）
 
 ### 状態
 
-- Issue #15（ウィンドウのマウスの取り込み）は、Windows のネイティブウィンドウに `6ead7b8` で実装し、2026-12-27 に macOS と Linux（X と XWayland）を加えた。この節は、その変更と同じコミットに入る。0.15.9 に入る。
-- tque は親 3970、Linux が 3971、macOS が 3972。macOS の配布用ビルド2件（3969）は、Mac で確かめて完了した。
+- v0.15.10（`5a6ade5`）を 2026-12-27 に公開した。CI 52068410258 は全部成功。リリースには Windows の4つ（署名付き）、macOS の PKG 2つ（公証済み）、Linux の4つがあり、利用者がインストールを確認した。v0.15.9（`c5d6284`）は Linux 版だけのまま残す（利用者の決定）。
+- Issue #15（ウィンドウのマウスの取り込み）は v0.15.9 から入り、閉じた。コミットは `6ead7b8`（Windows）、`54fb8d9`（macOS と、Linux の X・XWayland）、`5784fa4`。
+- `WINDOW-TITLE ( addr u -- )`（ウィンドウの題名、tque 3977、完了）は v0.15.10 から入った。基本語は `GFX-WINDOW-TITLE`。
 - 加えた語：`MOUSE-CAPTURE`、`MOUSE-CAPTURE?`、`MOUSE-DELTA`、`MOUSE-EVENT-DELTA`（基本語は `GFX-MOUSE-CAPTURE`、`GFX-MOUSE-DELTA`）。組込み語が増えたので、これより前に `SAVE` した辞書イメージは作り直す。
 - 利用者の決定（[決定事項](DECISIONS.md)の「G10の追記」）：移動量は画像の画素で、高い精度は求めない（Raw Input は使わない）。取り込み中の `MOUSE` の位置は、取り込んだ時の画素で固定する。端まで動かしても取り込みは続く。取り込めない表示先では何もせず、`MOUSE-CAPTURE?` が偽を返す。
 
-### 次にやること
+### 残っていること
 
-1. 利用者の手での確認は、macOS（トラックパッドとマウス）と Linux で済んだ（2026-12-27、問題なし）。Linux の Xorg、GNOME 以外、倍率1.0以外の画面は確かめていない。
-2. Linux で、カーソルを戻せないデスクトップの扱いは、今のまま（始めた直後だけ真を返し、2回戻せなければ解除して以後は偽）と利用者が決めた（2026-12-27）。
-3. Intel の Mac（tque 3973）：位置（NSPoint）と大きさ（NSSize）を受け取るのに `objc_msgSend_stret` を使っていたので、`objc_msgSend` に直した（`src/host_window_macos.zig`）。16バイトの構造体はレジスターで返る。Intel 向けはビルドの成功だけで、動かしていない。利用者の決定（2026-12-27）により、Rosetta 2 は入れず、Intel の Mac での動作の確認も行わない。することは残っていない。
+決まっている次の作業はない。確かめていないことは次の3つ。
+
+1. マウスの取り込み：Linux の実際の Xorg のセッション、GNOME 以外、倍率1.0以外の画面。Linux でカーソルを戻せないデスクトップの扱いは、始めた直後だけ真を返し、2回戻せなければ解除して以後は偽（利用者の決定）。
+2. Intel の Mac：位置と大きさを `objc_msgSend` で受け取るように直した（16バイトの構造体はレジスターで返る。32バイトの四角形は `objc_msgSend_stret` のまま）。ビルドの成功だけで、動かしていない。利用者の決定により、Rosetta 2 は入れず、動作の確認も行わない。
+3. macOS 付属の古い wish（8.5）：起動の直後に終わり、Tk の `SHOW` が `HOST FUNCTION ERROR !` になる。原因は調べていない。wish 9.1 では動く。
 
 ### 実装の要点
 
@@ -21,6 +24,10 @@
 - Windows（`src/host_window.zig`）：`mouseCapture` が、ウィンドウのスレッドへ `wm_capture` を送って待つ（最大1秒）。移動量は、各メッセージに付いた位置の差から求める（`Way`）。カーソルを中央へ戻すのは、離れた時で、しかもボタンのメッセージが残っていない時だけ。戻した直後に Windows が前の位置をもう一度知らせることがあり、`Way.step` が見分ける（同じ位置で、次の1通がボタンなら取り消す）。同じ位置の通知をすべて捨てると、等しい速さの動きが3分の1に減るので、してはいけない。
 - macOS（`src/host_window_macos.zig`）：カーソルをその場で止め、イベントの移動量を使う。親と子のプロセスは `CAPTURE`・`CAPTURED`・`INPUT CAPTURE` の行でやり取りする。
 - Linux（`src/host_window_linux.zig`）：空のカーソルで XGrabPointer し、WarpPointer で中央へ戻す。戻す前と後は、イベントに付く要求の番号で見分ける。XWayland では、カーソルを隠していないと戻せず、始める時にマウスがウィンドウの中になければ取り込めない。
+- 題名：文字列は `src/window_layout.zig` の `Title` が持つ（255バイトまで、空なら初めの題名）。制御文字を空白にするのと、誤りの検査は `src/core/words_graphics.zig` の `gfx_window_title`。
+  - Windows は `wm_title` でウィンドウのスレッドに伝える。macOS は `TITLE <文字>` の行で子へ送る。Linux は `takeTitle` が `_NET_WM_NAME` と `WM_NAME` に書く。利用者が閉じた後は `id` が 0 なので、書いてはいけない（X のエラーでスレッドが終わる）。
+  - Tk は16進で送る。`WINDOW-TITLE` は `sigma_title` で必ず題名を変え、`SHOW` は `sigma_show_title` で、スクリプトが `wm title` で付けた題名を残す。
+- macOS で閉じた直後の `SHOW`：子の `CLOSED` は、`INKEY` などが `SHOW` より先に読むことがある。どこで読んでも `child_said_closed` に覚え、`SHOW` はその子の終わりを待って新しい子を始める。印を消すのは、新しい子を始めた時だけ。
 
 ### 確認の方法
 
@@ -28,6 +35,8 @@
 - macOS：`python3 tests/scripts/verify-macos-mouse-capture.py`。結果は [macOSの記録](MACOS_MOUSE_CAPTURE_VALIDATION.md)。
 - Linux：`python3 tests/scripts/verify-linux-mouse-capture.py gnome|gnome2|xvfb <sigma>`。利用者のデスクトップは使わない。結果は [Linuxの記録](LINUX_NATIVE_VALIDATION.md)の末尾。
 - 手動：`tests/scripts/check-mouse-capture.fs`。操作はファイルの先頭にある。
+- 題名：`verify-windows-title.py <sigma.exe>`、`verify-macos-title.py <sigma>`（アクセシビリティの権限が要る）、`verify-linux-title.py xvfb|gnome <sigma>`。どれも `tests/scripts` にあり、数秒で終わる。マウスとキーボードは使わない。
+- macOS で閉じた直後の `SHOW` を自動で確かめるスクリプトは、リポジトリにない。手順は、`SHOW` → 閉じるボタン → 待たずに `INKEY DROP SHOW` を1行で送り、ウィンドウが開くことを見る。
 - `src` を変えた後は `python scripts/word-reference.py --record-reviewed-sources` で参照文書を作り直す。`--check --sigma <sigma.exe>` は約2分かかり、リポジトリの直下に `translucent.png` を残すことがある（使用例の出力なので消してよい）。
 
 ## 再開時の要点（2026-12-11、ZX Spectrum 128K の段階1〜3 が済んだ）
