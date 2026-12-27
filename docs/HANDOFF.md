@@ -11,7 +11,7 @@
 
 ### 次にやること
 
-1. macOS 向けのビルドとテスト。**まだ確認していない**。この Windows 機では macOS のフレームワークがなく、リンクで止まる。方法は、Release ワークフローの手動実行（プッシュだけでは動かない。手動ならリリースは公開しない。0.15.8 の時は約42分）か、Mac での `zig build test`。手動実行は利用者に伺い、回答を待っている。
+1. macOS の配布用ビルド2件（`macos-arm64` と `macos-arm64-forth2012`。macOS 11 以降向け、`-Doptimize=fast`）の確認。2026-12-27 に Release ワークフローを `fc7ddcb` で手動実行し（[52030671439](https://github.com/fukuyori/ForthSigma/actions/runs/52030671439)）、Windows・Linux（x86_64・ARM）・macOS のテストと、macOS 以外の配布用ビルドは全部合格した。この2件だけは、GitHub が macOS の実行機を割り当てられず、再実行を含めて2回とも、手順を1つも実行しないまま約15分で中止になった（コードのエラーではない）。時間を空けて `gh run rerun 52030671439 --failed` で再実行する。次のリリースまでに確かめる。Mac で確かめるなら `zig build -Doptimize=fast -Dtarget=aarch64-macos.11.0 --sysroot "$(xcrun --sdk macosx --show-sdk-path)" --prefix out`（FORTH 2012 版は `-Dgraphics=false -Daudio=false -Dextension=false` を足す）。
 2. Linux と macOS のウィンドウの取り込み。今は `MOUSE-CAPTURE?` が偽を返すだけ。Issue #15 で続けるか、別の Issue に分けて #15 を閉じるかは、1 の後に利用者に伺う。
 
 ### 実装の要点
