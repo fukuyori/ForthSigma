@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.15.9] - 2026-12-27
+
 ### Added
 
 - GRAPHICS, capture of the mouse (Issue #15): `MOUSE-CAPTURE ( flag -- )` has Sigma's own window take the mouse, with the cursor hidden and kept in the window, and `MOUSE-CAPTURE?` tells whether it has it. `MOUSE-DELTA ( -- dx dy )` gives how far the mouse moved since it was read last, in pixels of the image, without stopping at the window's edges; `MOUSE-EVENT-DELTA` gives how far it moved before the event `MOUSE-EVENT` gave last, so moves and clicks keep their order. The window lets the mouse go when it loses the focus, is minimized or closed, or the program ends with an error. It works in Sigma's own window on Windows, macOS, and Linux (X and XWayland); in the terminal and in the Tk window `MOUSE-CAPTURE?` stays false. The added built-in words change the dictionary ABI; recreate older saved images.
@@ -435,6 +437,7 @@ This release also holds the changes of 0.13.1, which was not released by itself.
 - Added an optional SDL3 host backend. Builds can still run when SDL3 is unavailable; gamepad polling then reports that the backend is unavailable.
 
 [0.13.1]: https://github.com/fukuyori/ForthSigma/commit/5623f47
+[0.15.9]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.15.9
 [0.15.8]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.15.8
 [0.15.7]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.15.7
 [0.15.6]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.15.6
