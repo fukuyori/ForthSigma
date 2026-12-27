@@ -70,6 +70,12 @@ run it).
 opens fullscreen, and keys leave it, enter it again and hide the cursor (its header
 tells the keys and what to look for).
 
+`verify-windows-title.py` reads the title bars that `WINDOW-TITLE` gives, of the own window and the
+Tk window, in a few seconds; it does not take the mouse or the keyboard. On macOS it is
+`verify-macos-title.py`, which needs the permission for Accessibility. On Linux it is
+`verify-linux-title.py`, which reads them from X in a private Xvfb (`xvfb`) or a private headless
+GNOME (`gnome`).
+
 `check-mouse-capture.fs` is a check by hand of `MOUSE-CAPTURE` (Windows, macOS, Linux).
 On Windows `verify-windows-mouse-capture.py` runs the same program in a real window and moves the
 mouse for about 15 seconds; leave the mouse and the keyboard alone meanwhile.

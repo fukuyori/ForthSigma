@@ -1280,6 +1280,8 @@ pub const Builtin = enum {
     gfx_save_png_alpha,
     // The display the host's own window opens on, or moves to (tque 1039).
     gfx_window_on,
+    // The title of the window's title bar (tque 3977).
+    gfx_window_title,
     // Compressed data in memory, for the ZIP words (tque 1706).
     crc32,
     inflate,

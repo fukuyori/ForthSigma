@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+## [0.15.10] - 2026-12-27
+
+### Added
+
+- GRAPHICS: `WINDOW-TITLE ( addr u -- )` sets the text of the window's title bar, UTF-8 of at most 255 bytes, for the open window and those opened later; an empty text gives back "FORTH/Sigma graphics". It holds for Sigma's own window on Windows, macOS, and Linux under X, and for the Tk window. The dictionary has new built-in words, so dictionary images saved before need to be made again.
+
+### Fixed
+
+- macOS: a `SHOW` right after the user closed the window could leave no window open, because the image went to the window that was ending.
+
 ## [0.15.9] - 2026-12-27
 
 ### Added
@@ -437,6 +447,7 @@ This release also holds the changes of 0.13.1, which was not released by itself.
 - Added an optional SDL3 host backend. Builds can still run when SDL3 is unavailable; gamepad polling then reports that the backend is unavailable.
 
 [0.13.1]: https://github.com/fukuyori/ForthSigma/commit/5623f47
+[0.15.10]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.15.10
 [0.15.9]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.15.9
 [0.15.8]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.15.8
 [0.15.7]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.15.7

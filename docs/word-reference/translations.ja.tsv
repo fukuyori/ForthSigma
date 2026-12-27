@@ -1381,6 +1381,8 @@ GRAPHICS:(TK-RECT-ASK)	内部語です。Tkに画像の位置と大きさ、ラ�
 GRAPHICS:(TK-IMAGE-RECT)	内部語です。Tkのウィンドウでの WINDOW-IMAGE-RECT を物理ピクセルで返します。表示していない間は0が4つです。
 WINDOW-SMOOTH	ホスト自身のウィンドウが画像を拡大・縮小して表示するとき、各画素をそれが覆う画像の部分の平均にする（真。遅くなります）か、その位置が入る1画素を使う（偽、初めの値）かを決めます。整数倍では同じ表示です。
 GFX-WINDOW-SMOOTH	WINDOW-SMOOTHのホスト基本語です。
+WINDOW-TITLE	ウィンドウのタイトルバーの文字を決めます。UTF-8で255バイトまでで、あとで開くウィンドウにも効きます。空の文字列で初めの題名に戻ります。
+GFX-WINDOW-TITLE	WINDOW-TITLEのホスト基本語です。
 GFX-WINDOW-ON	WINDOW-ONのホスト基本語です。
 GFX-WINDOW-FIT	WINDOW-FITのホスト基本語です。
 GFX-WINDOW-VIEW	WINDOW-IMAGE-RECTのホスト基本語です。

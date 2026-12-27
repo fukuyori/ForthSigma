@@ -64,6 +64,12 @@ python3 tests/scripts/verify-debug-outputs.py --compare tests/scripts/debug-outp
 フルスクリーンで開き、キーで解除・再びフルスクリーン・カーソルの表示切替を試せます。
 キーと見る点はファイル冒頭にあります。
 
+`verify-windows-title.py`は、`WINDOW-TITLE`で決めたタイトルバーの文字を、自身のウィンドウとTkのウィンドウから
+読んで確かめます。数秒で終わり、マウスとキーボードは使いません。
+macOSでは`verify-macos-title.py`を使います（アクセシビリティの権限が要ります）。
+Linuxは`verify-linux-title.py`です。専用のXvfb（`xvfb`）か専用のheadless GNOME（`gnome`）で、
+Xから読みます。
+
 `check-mouse-capture.fs`は`MOUSE-CAPTURE`の手動確認です（Windows、macOS、Linux）。
 Windowsの`verify-windows-mouse-capture.py`は同じプログラムを実際のウィンドウで動かし、
 マウスを約15秒動かして確かめます。その間はマウスとキーボードに触らないでください。

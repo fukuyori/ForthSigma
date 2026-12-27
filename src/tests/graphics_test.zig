@@ -638,6 +638,72 @@ test "WINDOW-SMOOTH tells the host how to draw an image larger or smaller than i
     try std.testing.expect(!machine.gfx_window_smooth);
 }
 
+const FakeTitle = struct {
+    var last: [255]u8 = undefined;
+    var length: usize = 0;
+    var calls: usize = 0;
+
+    fn set(_: ?*anyopaque, text: []const u8) void {
+        @memcpy(last[0..text.len], text);
+        length = text.len;
+        calls += 1;
+    }
+};
+
+test "WINDOW-TITLE tells the host the text of the title bar" {
+    try skipWithout(&.{.graphics});
+    var output = Output{};
+    const machine = try createMachine(&output);
+    defer destroyMachine(machine);
+    try machine.interpretLine("REQUIRE-GRAPHICS ALSO GRAPHICS");
+    // A host without such a window: the wish is kept, and wish is not started.
+    try machine.interpretLine("S\" My Game\" WINDOW-TITLE");
+    try std.testing.expectEqualStrings("My Game", machine.gfx_window_title[0..machine.gfx_window_title_length]);
+    try std.testing.expectEqual(@as(usize, 0), output.process_starts);
+    FakeTitle.calls = 0;
+    machine.writer.window_title_fn = FakeTitle.set;
+    try machine.interpretLine("S\" 題名 {[$x\\\" WINDOW-TITLE");
+    try std.testing.expectEqualStrings("題名 {[$x\\", FakeTitle.last[0..FakeTitle.length]);
+    // Control characters become spaces.
+    try machine.interpretLine("CREATE CONTROLS 65 C, 10 C, 0 C, 127 C, 66 C, CONTROLS 5 WINDOW-TITLE");
+    try std.testing.expectEqualStrings("A   B", FakeTitle.last[0..FakeTitle.length]);
+    // Also U+0080 and U+009F, but not U+00A0 or U+00E9.
+    try machine.interpretLine("CREATE MORE $C2 C, $80 C, $C2 C, $9F C, $C2 C, $A0 C, $C3 C, $A9 C, MORE 8 WINDOW-TITLE");
+    try std.testing.expectEqualStrings("  \u{a0}\u{e9}", FakeTitle.last[0..FakeTitle.length]);
+    // The longest text, and texts that are refused: nothing changes, and the host is not told.
+    try machine.interpretLine("CREATE LONG 256 ALLOT LONG 256 CHAR x FILL LONG 255 WINDOW-TITLE DEPTH");
+    try expectStack(machine, &.{0});
+    machine.data_depth = 0;
+    try std.testing.expectEqual(@as(usize, 4), FakeTitle.calls);
+    try std.testing.expectError(error.StringTooLong, machine.interpretLine("LONG 256 WINDOW-TITLE"));
+    machine.data_depth = 0;
+    try std.testing.expectError(error.InvalidNumber, machine.interpretLine("255 LONG C! LONG 1 WINDOW-TITLE"));
+    machine.data_depth = 0;
+    try std.testing.expectEqual(@as(usize, 4), FakeTitle.calls);
+    try std.testing.expectEqual(@as(u8, 255), machine.gfx_window_title_length);
+    // Empty: the host's default title.
+    try machine.interpretLine("S\" \" WINDOW-TITLE");
+    try std.testing.expectEqual(@as(usize, 5), FakeTitle.calls);
+    try std.testing.expectEqual(@as(usize, 0), FakeTitle.length);
+}
+
+test "WINDOW-TITLE goes to the Tk window with the next image, or at once when wish runs" {
+    if (comptime !@import("build_options").graphics) return error.SkipZigTest;
+    try skipWithout(&.{.graphics});
+    var output = Output{};
+    const machine = try libraryMachine(&output, "4 2");
+    defer destroyMachine(machine);
+    output.process_replies = "R 0 0\nR 0 0\nR 0 0\nR 0 0\n";
+    try machine.interpretLine("DISPLAY-TK S\" A}\" WINDOW-TITLE");
+    try std.testing.expectEqual(@as(usize, 0), output.process_starts);
+    try machine.interpretLine("SHOW");
+    try std.testing.expect(std.mem.indexOf(u8, output.processWritten(), "\nsigma_show_title {417d}; sigma_show 0 0 0 1 0 ") != null);
+    try machine.interpretLine("S\" 題\" WINDOW-TITLE");
+    try std.testing.expect(std.mem.endsWith(u8, output.processWritten(), "20\nsigma_title {e9a18c}"));
+    try machine.interpretLine("S\" \" WINDOW-TITLE");
+    try std.testing.expect(std.mem.endsWith(u8, output.processWritten(), "14\nsigma_title {}"));
+}
+
 test "WINDOW-FIT tells the host how to lay the image out, and WINDOW-IMAGE-RECT where it is" {
     try skipWithout(&.{.graphics});
     var output = Output{};
@@ -3444,7 +3510,7 @@ test "display support runtime state survives in-place restore but is absent in a
     try source.interpretLine(
         "VARIABLE ACCEPT-IMAGE REQUIRE-GRAPHICS ALSO GRAPHICS " ++
             "4 4 GFX-INIT 1 1 2 2 CLIP! 2 2 NEW-IMAGE ACCEPT-IMAGE ! " ++
-            "1 WINDOW-FIT TRUE WINDOW-SMOOTH TRUE WINDOW-KEEP-OPEN " ++
+            "1 WINDOW-FIT TRUE WINDOW-SMOOTH TRUE WINDOW-KEEP-OPEN S\" saved\" WINDOW-TITLE " ++
             "4 IMAGE-MODE 127 IMAGE-ALPHA TRUE IMAGE-SMOOTH TRUE IMAGE-KEEP-ALPHA",
     );
     source.gfx_displays.add(.{ .id = 11, .primary = true });
@@ -3495,6 +3561,7 @@ test "display support runtime state survives in-place restore but is absent in a
     try fresh.restoreFreshImage(image);
     try std.testing.expectEqual(@as(u8, 0), fresh.gfx_window_fit);
     try std.testing.expect(!fresh.gfx_window_smooth and !fresh.gfx_window_keep_open);
+    try std.testing.expectEqual(@as(u8, 0), fresh.gfx_window_title_length);
     try std.testing.expectEqual(@as(usize, 0), fresh.gfx_displays.count);
     try std.testing.expectEqual(@as(usize, 0), fresh.gfx_pixels.len);
     try std.testing.expectEqual(@as(usize, 0), fresh.gfx_images_bytes);

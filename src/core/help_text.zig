@@ -1215,6 +1215,8 @@ pub const entries = [_]Entry{
     .{ .name = "GFX-WINDOW-CLOSES", .stack = "( -- n )", .text = "Host primitive for WINDOW-CLOSES: the count, which the host takes as read by the program in the same step (FORTH/Sigma)." },
     .{ .name = "WINDOW-SMOOTH", .stack = "( flag -- )", .text = "Make the host's own window show an image larger or smaller than it is with each pixel the mean of what it covers (true; slower), or the one pixel it falls in (false, at first); the same by whole factors Unsupported by the current Tk display path, which uses integer nearest-neighbor copies (FORTH/Sigma graphics)." },
     .{ .name = "GFX-WINDOW-SMOOTH", .stack = "( flag -- )", .text = "Host primitive for WINDOW-SMOOTH (FORTH/Sigma)." },
+    .{ .name = "WINDOW-TITLE", .stack = "( addr u -- )", .text = "Set the text of the window's title bar, UTF-8 of at most 255 bytes, also for windows opened later; an empty text gives the default title again (FORTH/Sigma graphics)." },
+    .{ .name = "GFX-WINDOW-TITLE", .stack = "( addr u -- )", .text = "Host primitive for WINDOW-TITLE (FORTH/Sigma)." },
     .{ .name = "GFX-WINDOW-ON", .stack = "( i -- )", .text = "Host primitive for WINDOW-ON (FORTH/Sigma)." },
     .{ .name = "GFX-WINDOW-FIT", .stack = "( n -- )", .text = "Host primitive for WINDOW-FIT (FORTH/Sigma)." },
     .{ .name = "GFX-WINDOW-VIEW", .stack = "( -- x y w h )", .text = "Host primitive for WINDOW-IMAGE-RECT (FORTH/Sigma)." },

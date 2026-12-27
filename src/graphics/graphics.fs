@@ -436,6 +436,9 @@ VARIABLE (TK-RECT^)
 \ keeps something of every pixel; it is slower. By a whole factor both are the same.
 \ IMAGE-SMOOTH is another thing: how COPY-ROTATED-RECT reads its source.
 : WINDOW-SMOOTH ( flag -- )   GFX-WINDOW-SMOOTH ;
+\ WINDOW-TITLE: the text of the window's title bar, UTF-8 of at most 255 bytes, for the
+\ window open now and those opened later; an empty text gives the default title again.
+: WINDOW-TITLE ( addr u -- )   GFX-WINDOW-TITLE ;
 : WINDOW-IMAGE-RECT ( -- x y w h )   (TK-SHOWN?) IF (TK-IMAGE-RECT) EXIT THEN  GFX-WINDOW-VIEW ;
 \ SHOW gives the image to the host's own window and returns; the window draws it soon
 \ after, and when images come faster than it draws, only the latest. WINDOW-FRAMES is

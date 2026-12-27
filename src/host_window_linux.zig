@@ -364,6 +364,18 @@ pub fn windowSmooth(on: bool) void {
     layout_dirty = true;
 }
 
+/// WINDOW-TITLE as last asked (tque 3977), under the lock; kept when the window goes.
+var title: window_layout.Title = .{};
+var title_dirty = false;
+
+/// The host's window_title_fn.
+pub fn windowTitle(text: []const u8) void {
+    lock();
+    defer unlock();
+    title.set(text);
+    title_dirty = true;
+}
+
 /// The host's window_state_fn.
 pub fn windowState() display_info.WindowState {
     lock();
@@ -684,6 +696,9 @@ const Window = struct {
     /// The pointer's last place in the window, so that MOUSE tells the image's pixel
     /// under it again when WINDOW-FIT changes; null before it was in the window.
     pointer: ?[2]i32 = null,
+    /// _NET_WM_NAME and UTF8_STRING, for the title.
+    net_name_atom: u32 = 0,
+    utf8_atom: u32 = 0,
     /// WINDOW-FIT and WINDOW-SMOOTH as the window draws now, and the memory to make
     /// the rows of the image at the size it is shown: the image's column for each
     /// column shown, one row, and what the smooth drawing needs.
@@ -892,7 +907,9 @@ const Window = struct {
         var protocol: [4]u8 = undefined;
         x.put32(&protocol, 0, self.delete);
         try self.property(self.protocols, 4, 32, &protocol);
-        try self.property(39, 31, 8, "FORTH/Sigma graphics");
+        self.net_name_atom = try self.conn.atom("_NET_WM_NAME");
+        self.utf8_atom = try self.conn.atom("UTF8_STRING");
+        try self.putTitle();
         try self.property(67, 31, 8, "sigma\x00Sigma\x00"); // WM_CLASS
         var owner_pid: [4]u8 = undefined;
         x.put32(&owner_pid, 0, @intCast(c.getpid()));
@@ -1053,8 +1070,31 @@ const Window = struct {
         return area;
     }
 
+    /// The title as last asked, in _NET_WM_NAME, and in WM_NAME for window managers that
+    /// read only that: its type STRING holds no more than Latin-1.
+    fn putTitle(self: *Window) x.Error!void {
+        lock();
+        title_dirty = false;
+        const wanted = title;
+        unlock();
+        const text = wanted.slice();
+        const ascii = for (text) |byte| {
+            if (byte >= 128) break false;
+        } else true;
+        try self.property(39, if (ascii) 31 else self.utf8_atom, 8, text);
+        try self.property(self.net_name_atom, self.utf8_atom, 8, text);
+    }
+    fn takeTitle(self: *Window) x.Error!void {
+        // Closed by the user: the thread goes on without a window, and create() puts the title.
+        if (self.id == 0) return;
+        lock();
+        const dirty = title_dirty;
+        unlock();
+        if (dirty) try self.putTitle();
+    }
+
     fn property(self: *Window, atom: u32, kind: u32, bits: u8, value: []const u8) x.Error!void {
-        var body: [256]u8 = @splat(0);
+        var body: [276]u8 = @splat(0);
         if (value.len > body.len - 20) return error.Failed;
         x.put32(&body, 0, self.id);
         x.put32(&body, 4, atom);
@@ -2252,6 +2292,7 @@ fn run() x.Error!void {
         try window.applyModes();
         try window.applyPlace();
         window.takeLayout();
+        try window.takeTitle();
         window.publish();
         // Events that came while the server was asked are handled before newer ones.
         try window.drainSaved();

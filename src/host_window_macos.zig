@@ -93,7 +93,7 @@ const appkit_path = "/System/Library/Frameworks/AppKit.framework/AppKit";
 const dispatch_path = "/usr/lib/system/libdispatch.dylib";
 pub const child_argument = "--sigma-internal-window-child-v1";
 
-const Command = union(enum) { frame: Frame, caret: ImeCaret, fullscreen: bool, cursor: bool, capture: Capture, fit: window_layout.Fit, smooth: bool, place: u64, display_query: u64, quit };
+const Command = union(enum) { frame: Frame, caret: ImeCaret, fullscreen: bool, cursor: bool, capture: Capture, fit: window_layout.Fit, smooth: bool, title: window_layout.Title, place: u64, display_query: u64, quit };
 const Capture = struct { sequence: u64, on: bool };
 const Frame = struct { sequence: u64, width: u32, height: u32, requested: [2]u32, pixels: []u32 };
 const ImeCaret = struct { active: bool = false, x: i32 = 0, y: i32 = 0, height: u32 = 0 };
@@ -138,7 +138,7 @@ var display_response_sequence: u64 = 0;
 var display_response_id: u64 = 0;
 var window_was_ready = false;
 var frame_sequence: u64 = 0;
-/// The child said CLOSED or EXIT 0 where the answer to a frame was expected.
+/// The child there is now said CLOSED or EXIT 0: it ends, and shows no more images.
 var child_said_closed = false;
 /// The keys the window holds, as the child told, for their release when it ends.
 var held_keys: [16]u32 = @splat(0);
@@ -178,6 +178,8 @@ var window_size: WindowSize = .{};
 /// window's size as they are when asked, as on Linux. Parent's thread only.
 var parent_fit: window_layout.Fit = .aspect;
 var parent_smooth = false;
+/// WINDOW-TITLE as last asked (tque 3977), sent to each child that starts.
+var parent_title: window_layout.Title = .{};
 /// WINDOW-ON as last asked (tque 1039): the display's displayKey, 0 for none; sent to
 /// each child that starts, before fullscreen, so that a fullscreen window covers it.
 var parent_place: u64 = 0;
@@ -449,6 +451,23 @@ pub fn windowSmooth(on: bool) void {
     writeAllUntil(child.to_child, if (on) "SMOOTH 1\n" else "SMOOTH 0\n", monotonicNs() + std.time.ns_per_s) catch failChild();
 }
 
+/// The host's window_title_fn on macOS (tque 3977): kept, and sent to the child when
+/// there is one; a child that starts later is told at its start.
+pub fn windowTitle(text: []const u8) void {
+    parent_title.set(text);
+    readChildInput();
+    const child = child_process orelse return;
+    sendTitle(child.to_child, monotonicNs() + std.time.ns_per_s) catch failChild();
+}
+
+/// A line: the title has no control characters.
+fn sendTitle(to_child: c_int, deadline: @TypeOf(monotonicNs())) !void {
+    var buffer: [title_line_max + 1]u8 = undefined;
+    try writeAllUntil(to_child, std.fmt.bufPrint(&buffer, "TITLE {s}\n", .{parent_title.slice()}) catch unreachable, deadline);
+}
+
+const title_line_max = "TITLE ".len + window_layout.Title.max;
+
 /// The host's window_fit_fn on macOS (tque 1286): kept, and sent to the child when there
 /// is one; a child that starts later is told at its start.
 pub fn windowFit(fit: u8) void {
@@ -539,6 +558,10 @@ pub fn show(_: ?*anyopaque, pixels: []const u32, width: u32, height: u32, mode: 
     if (width == 0 or height == 0 or width > 16384 or height > 16384 or @as(u64, width) * height != pixels.len) return error.HostFailed;
     var retried = false;
     while (true) {
+        // A word before this SHOW may have read CLOSED already: the child still takes an
+        // image while it ends, and the image would go with it.
+        readChildInput();
+        if (child_process != null and child_said_closed and !childClosedNormally()) failChild();
         if (child_process) |child| {
             var status: c_int = 0;
             const result = waitpid(child.pid, &status, 1); // WNOHANG
@@ -554,7 +577,6 @@ pub fn show(_: ?*anyopaque, pixels: []const u32, width: u32, height: u32, mode: 
         if (child_process == null) startChild() catch |err| {
             return if (window_was_ready) error.HostFailed else err;
         };
-        child_said_closed = false;
         shown_image = .{ width, height };
         sendFrame(pixels, width, height, mode, size) catch |err| {
             if (err == error.HostFailed and !retried and childClosedNormally()) {
@@ -805,6 +827,7 @@ fn enqueueInputLineAt(line: []const u8, arrived_at: i64) void {
         paint_source.input();
     }
     if (std.mem.eql(u8, line, "CLOSED") or std.mem.eql(u8, line, "EXIT 0")) {
+        child_said_closed = true;
         physical_state.close();
         window_size.gone();
     }
@@ -1197,8 +1220,10 @@ fn startChild() forth.RuntimeError!void {
     try writeAllUntil(child.to_child, std.fmt.bufPrint(&fit_buffer, "FIT {d}\n", .{@backingInt(parent_fit)}) catch return error.HostFailed, startup_deadline);
     try writeAllUntil(child.to_child, if (parent_smooth) "SMOOTH 1\n" else "SMOOTH 0\n", startup_deadline);
     try writeAllUntil(child.to_child, if (parent_keep_open) "KEEP-OPEN 1\n" else "KEEP-OPEN 0\n", startup_deadline);
+    try sendTitle(child.to_child, startup_deadline);
     close_pending = false;
     child_process = child;
+    child_said_closed = false;
     paint_input_ended = false;
     lockReader();
     reader_head = 0;
@@ -2587,6 +2612,7 @@ fn runCommand(context: ?*anyopaque) callconv(.c) void {
             child_smooth = on;
             if (active_view) |view| _ = send_bool1(view, selector_register("setNeedsDisplay:"), 1);
         },
+        .title => |title| applyTitle(&title),
         .cursor => |visible| applyCursor(visible),
         .capture => |capture| {
             if (capture.on) beginCapture() else endCapture();
@@ -2625,6 +2651,13 @@ fn windowDisplayId() u64 {
     return screenKey(screen);
 }
 
+/// WINDOW-TITLE in the child, on the main thread.
+fn applyTitle(title: *const window_layout.Title) void {
+    const window = active_window orelse return;
+    const text = send_string_from_utf8(objc_get_class.?("NSString") orelse return, selector_register("stringWithUTF8String:"), title.slice().ptr) orelse return;
+    _ = send_id1(window, selector_register("setTitle:"), text);
+}
+
 fn queueCommand(command: Command) bool {
     const owned = std.heap.page_allocator.create(Command) catch return false;
     owned.* = command;
@@ -2641,7 +2674,7 @@ fn readParentCommands() void {
 
 /// True when the parent sent QUIT and it was queued.
 fn readParentLoop() bool {
-    var line: [128]u8 = undefined;
+    var line: [title_line_max]u8 = undefined;
     var used: usize = 0;
     while (true) {
         physicalFlush();
@@ -2694,6 +2727,12 @@ fn readParentLoop() bool {
         }
         if (std.mem.eql(u8, message, "CLOSES-SEEN")) {
             child_close_unseen.store(false, .release);
+            continue;
+        }
+        if (std.mem.startsWith(u8, message, "TITLE ")) {
+            var title = window_layout.Title{};
+            title.set(message[6..]);
+            if (!queueCommand(.{ .title = title })) return false;
             continue;
         }
         if (std.mem.startsWith(u8, message, "PLACE ")) {
@@ -2967,7 +3006,7 @@ pub fn runChild() !u8 {
     const window = send_window(allocated_window, selector_register("initWithContentRect:styleMask:backing:defer:"), .{ .origin = .{ .x = 120, .y = 120 }, .size = .{ .width = 640, .height = 480 } }, 15, 2, 0) orelse return error.AppKitInitializationFailed;
     active_window = window;
     const string_class = get_class("NSString") orelse return error.AppKitClassUnavailable;
-    const title = (objc.lookup(SendString, "objc_msgSend") orelse return error.ObjcRuntimeUnavailable)(string_class, selector_register("stringWithUTF8String:"), "FORTH/Sigma graphics\x00") orelse return error.AppKitInitializationFailed;
+    const title = (objc.lookup(SendString, "objc_msgSend") orelse return error.ObjcRuntimeUnavailable)(string_class, selector_register("stringWithUTF8String:"), window_layout.Title.default) orelse return error.AppKitInitializationFailed;
     _ = send_id1(window, selector_register("setTitle:"), title);
     _ = send_id1(window, selector_register("setDelegate:"), delegate);
     // The window may become a fullscreen Space (NSWindowCollectionBehaviorFullScreenPrimary).

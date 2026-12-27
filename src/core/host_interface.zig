@@ -338,6 +338,10 @@ pub const Writer = struct {
     /// WINDOW-SMOOTH for the host's own window: whether an image shown larger or
     /// smaller than it is has its pixels mixed (true) or taken as they are (false).
     window_smooth_fn: ?*const fn (?*anyopaque, bool) void = null,
+    /// WINDOW-TITLE for the host's own window: the text of its title bar, valid UTF-8 of
+    /// at most 255 bytes without control characters; empty for the host's default title.
+    /// The host copies it, and keeps it for the windows it opens later.
+    window_title_fn: ?*const fn (?*anyopaque, []const u8) void = null,
     /// WINDOW-PAINT-WAIT and VSYNC-WAIT for the host's own window. Kind 0 waits, at most the
     /// milliseconds given, until the window has drawn the image the last SHOW gave it,
     /// and tells whether it has; without a window it tells false at once. Kind 1 waits

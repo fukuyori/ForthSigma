@@ -117,6 +117,14 @@ pub fn windowSmooth(_: ?*anyopaque, on: bool) void {
     if (linux_enabled) linux_window.windowSmooth(on);
 }
 
+/// The host's window_title_fn: WINDOW-TITLE for the host's own window, on Windows, Linux
+/// under X, and macOS.
+pub fn windowTitle(_: ?*anyopaque, text: []const u8) void {
+    if (builtin.os.tag == .windows) win32.windowTitle(text);
+    if (builtin.os.tag == .macos) macos_window.windowTitle(text);
+    if (linux_enabled) linux_window.windowTitle(text);
+}
+
 /// The host's window_wait_fn: WINDOW-PAINT-WAIT (kind 0) and VSYNC-WAIT (kind 1). Windows
 /// waits for both, Linux under X and macOS for WINDOW-PAINT-WAIT; elsewhere they tell
 /// false at once.
@@ -261,6 +269,7 @@ const win32 = struct {
     extern "user32" fn PostQuitMessage(i32) callconv(.winapi) void;
     extern "user32" fn PostMessageW(?Handle, u32, usize, isize) callconv(.winapi) i32;
     extern "user32" fn ShowWindow(?Handle, i32) callconv(.winapi) i32;
+    extern "user32" fn SetWindowTextW(?Handle, [*:0]const u16) callconv(.winapi) i32;
     extern "user32" fn InvalidateRect(?Handle, ?*const Rect, i32) callconv(.winapi) i32;
     extern "user32" fn BeginPaint(?Handle, *PaintStruct) callconv(.winapi) ?Handle;
     extern "user32" fn EndPaint(?Handle, *const PaintStruct) callconv(.winapi) i32;
@@ -381,6 +390,8 @@ const win32 = struct {
     const wm_cursor = 0x8003;
     /// Sent by windowFit: the image is laid out another way.
     const wm_fit = 0x8004;
+    /// Sent by windowTitle: the title bar shows another text.
+    const wm_title = 0x8009;
     /// Sent by mouseCapture: the window takes the mouse (wparam 1) or lets it go (0).
     const wm_capture = 0x8008;
     const qs_mouse_button: u32 = 0x0004;
@@ -417,7 +428,7 @@ const win32 = struct {
     const wait_object_0: u32 = 0;
 
     const class_name = std.unicode.utf8ToUtf16LeStringLiteral("SigmaGraphicsWindow");
-    const title = std.unicode.utf8ToUtf16LeStringLiteral("FORTH/Sigma graphics");
+    const default_title = std.unicode.utf8ToUtf16LeStringLiteral(window_layout.Title.default);
 
     // What the window shows, kept under `lock`, which both threads take.
     var lock = SrwLock{};
@@ -1389,6 +1400,30 @@ const win32 = struct {
         };
     }
 
+    /// WINDOW-TITLE, under `lock`: kept when the window is closed.
+    var title = window_layout.Title{};
+
+    /// The host's window_title_fn: an open window takes it now.
+    fn windowTitle(text: []const u8) void {
+        AcquireSRWLockExclusive(&lock);
+        title.set(text);
+        const handle = window;
+        ReleaseSRWLockExclusive(&lock);
+        if (handle) |open_window| _ = PostMessageW(open_window, wm_title, 0, 0);
+    }
+
+    /// The window's thread puts the title as last asked in the title bar.
+    fn applyTitle(handle: Handle) void {
+        AcquireSRWLockExclusive(&lock);
+        const wanted = title;
+        ReleaseSRWLockExclusive(&lock);
+        // UTF-16 takes at most as many units as UTF-8 takes bytes.
+        var text: [window_layout.Title.max + 1]u16 = undefined;
+        const length = std.unicode.utf8ToUtf16Le(text[0..window_layout.Title.max], wanted.slice()) catch return;
+        text[length] = 0;
+        _ = SetWindowTextW(handle, text[0..length :0]);
+    }
+
     /// The image drawn at the size it is shown, a band of rows at a time, by the
     /// nearest-neighbour rule (or, with WINDOW-SMOOTH, by area), so that GDI copies it pixel for pixel. The band holds at
     /// most band_pixels pixels (4 MB) however large the window is; used only by the
@@ -1940,7 +1975,7 @@ const win32 = struct {
             class_registered = RegisterClassExW(&class) != 0;
         }
         // Made hidden at the default place, then sized at the DPI of the monitor it is on.
-        const handle = CreateWindowExW(0, class_name, title, overlapped_window, use_default, use_default, use_default, use_default, null, null, instance, null) orelse {
+        const handle = CreateWindowExW(0, class_name, default_title, overlapped_window, use_default, use_default, use_default, use_default, null, null, instance, null) orelse {
             AcquireSRWLockExclusive(&lock);
             if (start == .waiting) start = .failed;
             ReleaseSRWLockExclusive(&lock);
@@ -1979,6 +2014,8 @@ const win32 = struct {
             _ = DestroyWindow(handle);
             return 1;
         }
+        // After `window` is set, so that a title asked for meanwhile is not lost.
+        applyTitle(handle);
         // The console keeps the keyboard, so typing goes on there. A window opened
         // while fullscreen is wanted covers its screen at once, and takes the keys.
         _ = ShowWindow(handle, show_no_activate);
@@ -2309,6 +2346,10 @@ const win32 = struct {
             },
             wm_place => {
                 placeOn(handle.?);
+                return 0;
+            },
+            wm_title => {
+                applyTitle(handle.?);
                 return 0;
             },
             wm_fit => {

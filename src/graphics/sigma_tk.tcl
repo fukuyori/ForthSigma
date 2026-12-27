@@ -88,6 +88,25 @@ proc sigma_keep_open {on} {
     if {!$on} { set ::sigma_close_pending 0 }
 }
 
+# WINDOW-TITLE: the title in hexadecimal digits of UTF-8, empty for the default one.
+set sigma_title "FORTH/Sigma graphics"
+proc sigma_title {hex} {
+    if {$hex eq ""} {
+        set title "FORTH/Sigma graphics"
+    } else {
+        set title [encoding convertfrom utf-8 [binary format H* $hex]]
+    }
+    set ::sigma_title $title
+    set ::sigma_title_hex $hex
+    if {[winfo exists .sigma]} { wm title . $title }
+}
+# The same with each image: a wish started after WINDOW-TITLE learns the title so. One it
+# knows is left alone, so that a title a script gave by "wm title" stays.
+set sigma_title_hex ""
+proc sigma_show_title {hex} {
+    if {$hex ne $::sigma_title_hex} { sigma_title $hex }
+}
+
 proc sigma_window_closes {} {
     set ::sigma_close_pending 0
     return [sigma_window_state]
@@ -196,7 +215,7 @@ proc sigma_show {w h fullscreen cursor keep_open data} {
         bind . <<TkEndIMEMarkedText>> {set ::sigma_marking 0}
         bind . <<TkClearIMEMarkedText>> {set ::sigma_preedit ""}
         wm protocol . WM_DELETE_WINDOW sigma_window_close_request
-        wm title . "FORTH/Sigma graphics"
+        wm title . $::sigma_title
     }
     sigma_image configure -data $data -format png
     set image_size "[image width sigma_image] [image height sigma_image]"

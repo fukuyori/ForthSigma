@@ -432,6 +432,24 @@ pub fn windowKeepOpen(self: *State) RuntimeError!void {
     };
 }
 
+/// WINDOW-TITLE for the Tk window, when wish runs; showImage tells a wish started later.
+pub fn windowTitle(self: *State) RuntimeError!void {
+    if (!self.tcl.running) return;
+    var buffer: [title_command_max]u8 = undefined;
+    const command = titleCommand(self, "sigma_title", &buffer);
+    _ = request(self, &.{command}, command.len, null, true) catch |err| switch (err) {
+        error.HostFailed, error.HostUnavailable => return,
+        else => return err,
+    };
+}
+
+const title_command_max = "sigma_show_title {}".len + 2 * 255;
+
+/// The title goes in hexadecimal digits, so that nothing in it is Tcl's syntax.
+fn titleCommand(self: *const State, comptime name: []const u8, buffer: *[title_command_max]u8) []const u8 {
+    return std.fmt.bufPrint(buffer, name ++ " {{{x}}}", .{self.gfx_window_title[0..self.gfx_window_title_length]}) catch unreachable;
+}
+
 fn windowStateCommand(self: *State, command: []const u8) RuntimeError![4]Cell {
     if (!self.tcl.running) return noWindow(self);
     const message = request(self, &.{command}, command.len, null, true) catch |err| switch (err) {
@@ -595,6 +613,11 @@ pub fn showImage(self: *State) RuntimeError!void {
     // whether a window opened now covers its screen (FULLSCREEN).
     var buffer: [48]u8 = undefined;
     const command = std.fmt.bufPrint(&buffer, "sigma_show {d} {d} {d} {d} {d} ", .{ self.gfx_window_size[0], self.gfx_window_size[1], @intFromBool(self.gfx_fullscreen), @intFromBool(self.gfx_cursor_visible), @intFromBool(self.gfx_window_keep_open) }) catch unreachable;
-    if (command.len + base64 > max_message) return error.InvalidNumber;
-    if (try run(self, &.{command}, @intCast(command.len + base64), writeImage)) return error.TclFailed;
+    // WINDOW-TITLE, for a window opened now.
+    var title_buffer: [title_command_max]u8 = undefined;
+    const title: []const u8 = if (self.gfx_window_title_length != 0) titleCommand(self, "sigma_show_title", &title_buffer) else "";
+    const separator: []const u8 = if (title.len != 0) "; " else "";
+    const length = title.len + separator.len + command.len + base64;
+    if (length > max_message) return error.InvalidNumber;
+    if (try run(self, &.{ title, separator, command }, @intCast(length), writeImage)) return error.TclFailed;
 }

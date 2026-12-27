@@ -3,6 +3,39 @@
 
 const std = @import("std");
 
+/// The title of a window's title bar (WINDOW-TITLE), in UTF-8 and ended by a 0; at
+/// first, and for an empty text, the default one.
+pub const Title = struct {
+    pub const default = "FORTH/Sigma graphics";
+    /// The most bytes WINDOW-TITLE takes.
+    pub const max = 255;
+
+    bytes: [max:0]u8 = (default ++ @as([max - default.len]u8, @splat(0))).*,
+    length: u8 = default.len,
+
+    pub fn set(title: *Title, text: []const u8) void {
+        const kept = if (text.len == 0) default else text[0..@min(text.len, max)];
+        title.bytes = @splat(0);
+        @memcpy(title.bytes[0..kept.len], kept);
+        title.length = @intCast(kept.len);
+    }
+
+    pub fn slice(title: *const Title) [:0]const u8 {
+        return title.bytes[0..title.length :0];
+    }
+};
+
+test "Title keeps a text, and the default one for an empty text" {
+    var title = Title{};
+    try std.testing.expectEqualStrings("FORTH/Sigma graphics", title.slice());
+    title.set("題名");
+    try std.testing.expectEqualStrings("題名", title.slice());
+    title.set(&@as([Title.max]u8, @splat(0x78)));
+    try std.testing.expectEqual(@as(usize, 255), title.slice().len);
+    title.set("");
+    try std.testing.expectEqualStrings("FORTH/Sigma graphics", title.slice());
+}
+
 /// The largest client area `WINDOW-SIZE 0 0` gives, in the backend's raster pixels.
 pub const auto_max_width = 1600;
 pub const auto_max_height = 1200;
