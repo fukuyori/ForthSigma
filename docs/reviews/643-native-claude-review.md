@@ -53,9 +53,9 @@
 - **再試行**
   - `destroy` の再試行は、POSIX では `pid=0`、stream は NULL 化済みのため、二重 close になりません。
 
-### 仮説(未確認・優先度は低め)
+### 仮説(優先度は低め)
 
-- **Linux の代替ループが遅くなる可能性**(`:224-230`): `close_limit` は `rlim_max` と `/proc` の最大値のうち大きいほうを使います。カーネル 5.9 未満で `rlim_max` が 2^20〜2^30 だと、代替の close ループが非常に遅くなるおそれがあります。
+- **Linux の代替ループが遅くなる可能性**(`:224-230`): `close_limit` は `rlim_max` と `/proc` の最大値のうち大きいほうを使います。カーネル 5.9 未満で `rlim_max` が 2^20〜2^30 だと、代替の close ループが非常に遅くなるおそれがあります。2026-12-31 に確認：`close_range` を使えなくし、上限を約 2^30 にすると、25秒待っても子の起動が終わりませんでした。`/proc/self/fd` にある番号だけを閉じるように直しました。
 - **Windows の継承モード**: 継承(mode 1)で `GetStdHandle` が NULL を返すと(GUI subsystem で起動した場合など)、EBADF になります。Sigma の subsystem はコンソール（3）です。親が標準ハンドルを NULL にして起動すると、mode 1 の `PROC-START` は -521（EBADF）を返し、mode 2 なら起動できます（2026-12-31 に確認）。
 - **macOS の build**: SDK 26 では `addchdir_np` が deprecated です。warning を error にする build 設定だと build が止まる可能性があります。
 - **macOS の waitid**: macOS の `waitid(WNOWAIT)` が `si_status` を正しく返すかどうかは、1101 の実機で確認が必要です。

@@ -6,6 +6,8 @@
 
 - On Windows, an empty entry in the `PATH` (`;;`, or a `;` at its start) made a program that uses Tk run a `wish.exe` lying in the current directory. Empty entries are now left out of the search.
 - After `MOVE`, `CMOVE`, or `CMOVE>` had copied a string variable or another typed address to a local variable, `SAVE`, `SAVESYS`, and `LOAD-DICTIONARY` failed with `INVALID MEMORY ADDRESS !` for the rest of the session.
+- On Windows, a `TASK-WAIT-MANY` for terminal input that came before any other use of the keyboard did not wake for a key: it returned only at its time limit, or never without one.
+- On Linux before 5.9, which has no `close_range`, `PROC-START` and the other words that start a program did not come to an end when the hard limit of open files was very large (about 2^30). Only the descriptors that are open are now closed.
 
 ## [0.15.10] - 2026-12-27
 

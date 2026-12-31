@@ -211,9 +211,31 @@ pub fn retainWaitRecords() @import("core/runtime_base.zig").Error!bool {
     if (windows.GetNumberOfConsoleInputEvents(windows.input.?, &count) == 0) return error.HostFailed;
     return count != 0 or windows.record_len != 0;
 }
+/// The console a wait sleeps on. A wait gathers it before the first key is read, when
+/// `enter` has not kept the handle yet.
 pub fn waitConsole() ?*anyopaque {
     if (!is_windows or !input_is_terminal) return null;
-    return windows.input;
+    return windows.input orelse windows.handle(-10);
+}
+
+test "Windows: a wait has the console to sleep on before any key was read" {
+    if (comptime !is_windows) return error.SkipZigTest;
+    const saved_terminal = input_is_terminal;
+    const saved_input = windows.input;
+    const saved_handle = windows.handle(-10);
+    defer {
+        input_is_terminal = saved_terminal;
+        windows.input = saved_input;
+        _ = windows.SetStdHandle(@bitCast(@as(i32, -10)), saved_handle);
+    }
+    // Only its identity is compared: no native call uses this handle.
+    const console: windows.Handle = @ptrFromInt(0x1234);
+    if (windows.SetStdHandle(@bitCast(@as(i32, -10)), console) == 0) return error.SkipZigTest;
+    windows.input = null;
+    input_is_terminal = true;
+    try std.testing.expectEqual(@as(?*anyopaque, console), waitConsole());
+    input_is_terminal = false;
+    try std.testing.expectEqual(@as(?*anyopaque, null), waitConsole());
 }
 
 /// The next event from the terminal without waiting, or null.
@@ -515,6 +537,7 @@ const windows = struct {
     const ScreenInfo = extern struct { size: Coord, cursor: Coord, attributes: u16, window: [4]i16, maximum_size: Coord };
     const InputRecord = extern struct { event_type: u16, padding: u16, data: [16]u8 };
     extern "kernel32" fn GetStdHandle(u32) callconv(.winapi) ?Handle;
+    extern "kernel32" fn SetStdHandle(u32, ?Handle) callconv(.winapi) c_int;
     extern "kernel32" fn WriteFile(Handle, [*]const u8, u32, *u32, ?*anyopaque) callconv(.winapi) c_int;
     extern "kernel32" fn GetConsoleMode(Handle, *u32) callconv(.winapi) c_int;
     extern "kernel32" fn SetConsoleMode(Handle, u32) callconv(.winapi) c_int;

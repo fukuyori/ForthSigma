@@ -356,6 +356,35 @@ static void child_error(int fd, int error) {
     }
     _exit(127);
 }
+/* Before Linux 5.9 there is no close_range. The open descriptors are taken from /proc,
+ * since closing every number up to a limit of 2^30 would not come to an end. Runs between
+ * fork and exec: system calls only. */
+struct listed_entry { uint64_t inode; int64_t offset; unsigned short size; unsigned char type; char name[]; };
+static int close_listed_fds(int except) {
+    int directory = open("/proc/self/fd", O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    if (directory < 0) return 0;
+    int closed;
+    do {
+        _Alignas(struct listed_entry) char buffer[4096];
+        long size;
+        closed = 0;
+        if (lseek(directory, 0, SEEK_SET) < 0) { close(directory); return 0; }
+        while ((size = syscall(SYS_getdents64, directory, buffer, sizeof(buffer))) > 0) {
+            for (long at = 0; at < size; at += ((struct listed_entry *)(buffer + at))->size) {
+                const char *digit = ((struct listed_entry *)(buffer + at))->name;
+                int fd = 0;
+                if (*digit < '0' || *digit > '9') continue;
+                for (; *digit >= '0' && *digit <= '9'; ++digit) fd = fd * 10 + (*digit - '0');
+                if (fd < 3 || fd == except || fd == directory) continue;
+                if (!close(fd)) closed = 1;
+            }
+        }
+        if (size < 0) { close(directory); return 0; }
+        /* Closing entries can move the others: read again until none is left. */
+    } while (closed);
+    close(directory);
+    return 1;
+}
 static void close_other_fds(int except, unsigned limit) {
     int fallback = 0;
 #ifdef SYS_close_range
@@ -364,7 +393,7 @@ static void close_other_fds(int except, unsigned limit) {
 #else
     fallback = 1;
 #endif
-    if (fallback) for (unsigned fd = 3; fd < limit; ++fd) if (fd != (unsigned)except) close((int)fd);
+    if (fallback && !close_listed_fds(except)) for (unsigned fd = 3; fd < limit; ++fd) if (fd != (unsigned)except) close((int)fd);
 }
 #endif
 int sigma_proc_start_posix(struct sigma_process *p, const char *exe, char *const *argv, char *const *environment, const char *cwd, const int modes[3]) {

@@ -1,8 +1,35 @@
 #!/usr/bin/env python3
 """Exercise the native C backend with owned children, before Forth integration."""
-import argparse,ctypes,errno,json,os,signal,subprocess,sys,tempfile,threading,time
+import argparse,ctypes,errno,json,os,platform,signal,subprocess,sys,tempfile,threading,time
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
+# Runs in a process of its own: the refusal of close_range cannot be taken back.
+OLD_LINUX="""
+import ctypes,errno,os,resource,struct,sys
+api=ctypes.CDLL(sys.argv[1]);libc=ctypes.CDLL(None,use_errno=True);P=ctypes.c_void_p
+api.sigma_proc_new.restype=P;api.sigma_proc_abort.argtypes=[P,ctypes.c_uint]
+api.sigma_proc_test_read.argtypes=[P,ctypes.c_uint,P,ctypes.c_size_t];api.sigma_proc_test_read.restype=ctypes.c_ssize_t
+api.sigma_proc_start_posix.argtypes=[P,ctypes.c_char_p,P,P,ctypes.c_char_p,P]
+limit=resource.getrlimit(resource.RLIMIT_NOFILE)[1]
+if os.geteuid()==0:limit=min(1<<30,int(open('/proc/sys/fs/nr_open').read()))
+resource.setrlimit(resource.RLIMIT_NOFILE,(min(1024,limit),limit))
+# Enough descriptors for more than one read of the directory.
+for _ in range(400):os.set_inheritable(os.open('/dev/null',os.O_RDONLY),True)
+code=struct.pack('HBBI'*4,0x20,0,0,0, 0x15,0,1,436, 0x06,0,0,0x00050000|errno.ENOSYS, 0x06,0,0,0x7fff0000)
+class Filter(ctypes.Structure):_fields_=[('length',ctypes.c_ushort),('code',ctypes.c_char_p)]
+assert libc.prctl(38,1,0,0,0)==0
+assert libc.prctl(22,2,ctypes.byref(Filter(4,code)),0,0)==0
+assert libc.syscall(436,1000000,1000000,0)==-1 and ctypes.get_errno()==errno.ENOSYS
+strings=lambda *a:(ctypes.c_char_p*(len(a)+1))(*a,None)
+p=api.sigma_proc_new()
+error=api.sigma_proc_start_posix(p,b'/bin/ls',strings(b'ls',b'/proc/self/fd'),strings(b'LC_ALL=C'),b'/',(ctypes.c_int*3)(2,0,2));assert error==0,error
+text=b'';buffer=ctypes.create_string_buffer(65536)
+while (n:=api.sigma_proc_test_read(p,1,buffer,65536))>0:text+=buffer.raw[:n]
+assert api.sigma_proc_abort(p,3000)==0
+# 3 is the directory that ls itself reads.
+assert text.split()==[b'0',b'1',b'2',b'3'],text[:300]
+print(limit)
+"""
 
 def run(library):
  api=ctypes.CDLL(str(library.resolve()));P=ctypes.c_void_p;U=ctypes.c_uint32;I=ctypes.c_int
@@ -133,6 +160,12 @@ def run(library):
      assert p.start([sys.executable,'-c',code])==0;out,err=p.communicate();assert p.wait()==(2,0),(out,err)
    finally:os.close(marker);os.close(reading);os.close(writing)
   reports.append({'case':'inheritable-parent-resource-excluded','passed':True})
+  # Linux before 5.9 has no close_range. As root the limit is raised far beyond what a loop
+  # over every number could close in time.
+  if sys.platform=='linux' and platform.machine()=='x86_64':
+   done=subprocess.run([sys.executable,'-c',OLD_LINUX,str(library.resolve())],capture_output=True,text=True,timeout=20)
+   assert done.returncode==0,(done.stdout,done.stderr)
+   reports.append({'case':'descriptors-closed-without-close-range','passed':True,'limit':int(done.stdout)})
   # Root termination is observed without relinquishing its group/job descendants.
   saved_subreaper=I()
   if sys.platform=='linux':
