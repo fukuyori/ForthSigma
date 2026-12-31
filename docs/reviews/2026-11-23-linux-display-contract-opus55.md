@@ -36,7 +36,9 @@ Claude Code CLIに`--model claude-opus-5-5 --tools Read,Grep,Glob`を指定。�
   - ホスト状態の保持を示すなら、`FakeWindow.asked` の不変に加えて、`window_fit_fn`/`window_smooth_fn`/`window_close_fn` のフェイクが restore 中に呼ばれないことを確認する方が意味があります。
 - 3319 の `expectError` の後に `data_depth = 0` がありませんが、無害です。
 
-## カバレッジの不足（tque 1047 の範囲内、実害は未確認）
+## カバレッジの不足（tque 1047 の範囲内、実害はこの時点では確かめていない）
+
+（2026-12-31 追記：既存 VM への復元は、窓の大きさ、自動表示の選択、全画面、カーソル、色の設定を保ち、フォントだけを組み込みに戻す。`(DISPLAY)` と `gfx_auto_display` の16通りで、SHOW の表示先が正しいことを試験で確かめた。窓は偽のホストを使った。）
 
 - **no-x11 のエラー契約**: `DISPLAY-WINDOW` → -21 と、`(DISPLAY)=2` での `SHOW` → -265（`graphics.fs:264, 486`）が未テストです。また `DISPLAY-TERMINAL TRUE FULLSCREEN` → -21 は Zig 単体テストにしかありません。
 - **Tk 行（67-75）**: `focused`/`minimized`/`closes` が未アサートです。`rows[3]`（WINDOW-CLOSE 後）でも Tk が生きていること（`tcl==-1`）を確認していません。

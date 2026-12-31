@@ -63,7 +63,7 @@
   - DESIGN_DECISIONS 16行
   - PLAN 4・59・176・220行
   - tque の依存（1056の先行条件を900から1064へ）
-- Gforthに同等の語や環境問い合わせがあるかは未確認です。名前を確定する前に、WSLのgforthで確認することを推奨します。
+- Gforthに同等の語や環境問い合わせがあるかは、この時点では確かめていません（2026-12-31 に確認：gforth 1.0.2 に `HOST-OS` はなく、近いものは環境問い合わせの `os-class`（例：`unix`）と `os-type`（例：`linux-gnu`））。名前を確定する前に、WSLのgforthで確認することを推奨します。
 
 ### 8. 【低】HELP・ライブラリ・ビルド構成の取りこぼし
 - `defs.zig` に `extension_builtins` を追加し、`excluded_builtins` に含めます。

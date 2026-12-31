@@ -1,6 +1,6 @@
 # 998 PCMストリーム設計提案（docs/PCM_STREAM_DESIGN_PROPOSAL.md）レビュー報告
 
-これは静的レビューです。ファイルの読取り（Read/Glob/Grep）だけで行いました。ビルド、テスト、git コマンド、実機での確認はしていないので、以下に「実行結果」はありません。ファイルも書いていません。tque への登録も未実施です（書込み禁止の指示に従いました）。外部 API の挙動（waveOut、ALSA、Pulse、AudioQueue）は公式文書と照合しておらず、すべて**未確認**です。
+これは静的レビューです。ファイルの読取り（Read/Glob/Grep）だけで行いました。ビルド、テスト、git コマンド、実機での確認はしていないので、以下に「実行結果」はありません。ファイルも書いていません。tque への登録もしていません（書込み禁止の指示に従いました）。外部 API の挙動（waveOut、ALSA、Pulse、AudioQueue）は公式文書と照合していません（2026-12-31 に照合した。結果は末尾の一覧に書いた）。
 
 ## 1. 指摘（High）
 
@@ -148,8 +148,8 @@ Pulse の async 移行は前提にしません。abandon が実際に起きる�
 6. **998-f Mac 実機**（c、d に依存）：Stop/Dispose の後にコールバックが来ないこと。
 7. **（任意）Pulse の async 移行**（e で abandon が観測された場合だけ）
 
-**実装前に公式文書で確認する外部 API の挙動（未確認）**
-- `waveOutReset` がすぐに戻り、すべての header を完了扱いにすること
-- `snd_pcm_nonblock` と `snd_pcm_wait` の意味
-- `pa_simple_write` が止まる時間の上限
-- 同期の `AudioQueueStop` と `AudioQueueDispose` の後にコールバックが来ないこと
+**実装前に公式文書で確認する外部 API の挙動（2026-12-31 に公式文書で確認）**
+- `waveOutReset` がすぐに戻り、すべての header を完了扱いにすること → 再生を止め、待っているバッファーをすべて `WHDR_DONE` にして返す。戻るまでの時間は書かれていない
+- `snd_pcm_nonblock` と `snd_pcm_wait` の意味 → `snd_pcm_nonblock` は 0 が待つ、1 が待たない、2 が中断。`snd_pcm_wait` はミリ秒の上限付きで待ち、1（読み書きできる）、0（時間切れ）、負（xrun など）を返す
+- `pa_simple_write` が止まる時間の上限 → 常にブロックし、上限は定められていない
+- 同期の `AudioQueueStop` と `AudioQueueDispose` の後にコールバックが来ないこと → `Dispose` の後は来ない。同期の停止では、止まるまで来ることがある

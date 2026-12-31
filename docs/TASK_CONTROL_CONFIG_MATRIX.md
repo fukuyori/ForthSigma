@@ -57,7 +57,7 @@
 | ResourceTable | taskを含む資源種別と型付き台帳がある。RuntimeのinitTableは呼出し側が用意したOwnedTableの記憶域を初期化し、Runtimeへの参照と固定アドレスを結び付け、関連付けた台帳数を加算する。台帳の記憶域はRuntimeが所有するものではない（`src/core/runtime_base.zig:67`、`src/core/runtime_base.zig:73`、`src/host_runtime.zig:88`〜`src/host_runtime.zig:94`、`src/host_runtime.zig:98`〜`src/host_runtime.zig:103`） | 台帳更新は所有ホストへ戻す。別所有者・古い世代・別種ID・満杯・解放競合を検査する |
 | 652 | execution状態はdebugで型が変わり、activeもdebugなしではfalseである。counted経路の選択もdebug条件下にある（`src/forth.zig:330`、`src/core/execution_control.zig:20`、`src/forth.zig:1877`） | debug=falseでもタスク取消しを成立させる。debug=trueでは予算と取消しが相互に消費・解除されないことを確認する |
 
-ホストの起動処理はRuntimeを初期化してHostContextへ渡す。独立Runtime試験はForth辞書・UIなしでRuntime等をimportし、build_optionsを追加せず構築する（`src/main.zig:3732`、`src/main.zig:3748`、`src/runtime_test.zig:1`、`build.zig:178`）。したがってE=0を内部Runtimeの不存在と同一視しない。ただし実行体に残る全コード量や、将来のTaskManagerの配置は未確認である。
+ホストの起動処理はRuntimeを初期化してHostContextへ渡す。独立Runtime試験はForth辞書・UIなしでRuntime等をimportし、build_optionsを追加せず構築する（`src/main.zig:3732`、`src/main.zig:3748`、`src/runtime_test.zig:1`、`build.zig:178`）。したがってE=0を内部Runtimeの不存在と同一視しない。E=0の実行体（0.15.10、Windows x86_64、fast）には、タスク関連のソースの機械語が約17.5 KB残る（E=1では約114 KB。残るのは終了処理と待ち行列の確認で、語の実行部は残らない。2026-12-31に確認）。将来のTaskManagerの配置は決まっていない。
 
 タスク側への接続は今後の提案である。タスク台帳をワーカーから直接変更せず、タスク固有の取消しと全体終了を分ける設計に従う（`docs/TASK_CONTROL_DETAILED_PLAN.md:168`、`docs/TASK_CONTROL_DETAILED_PLAN.md:173`）。Stateの値コピーは禁止であり、専用Writerと許可語検査が必要である。構成が有効でもUI・音・メインファイルの権限をワーカーへ与える理由にはならない（`docs/CORE_EXTENSION_WORKER_STATE_AUDIT.md:6`、`docs/CORE_EXTENSION_WORKER_STATE_AUDIT.md:14`、`docs/TASK_CONTROL_DETAILED_PLAN.md:139`、`docs/TASK_CONTROL_DETAILED_PLAN.md:194`）。
 

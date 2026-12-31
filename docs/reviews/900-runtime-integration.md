@@ -118,8 +118,8 @@ POSIX の通知集約(`pending`)で、通知が永久に失われる経路は見
 - main の defer の順序: profile/lint の表示 → `beginShutdown` → 従来の資源の解放 → `runtime.deinit` → Storage の解放
 - `beginShutdown` の後に Forth のコードが動く経路がない点
 
-**未確認の事項**:
-- 統合前の音の待機(POSIX)と NS の実装との差分: Git 操作をしない条件のため比べていません。`host_audio.zig:174, 202` に、使われていない `SetConsoleCtrlHandler` と `ctrl_c_event` の宣言が残っています。
+**この時点で確かめていない事項**:
+- 統合前の音の待機(POSIX)と NS の実装との差分: Git 操作をしない条件のため比べていません（2026-12-31 に確認：Ctrl+C の結果（-28）は統合の前後で同じ。信号の設定と復元の失敗を報告するようになった）。`host_audio.zig:174, 202` に、使われていない `SetConsoleCtrlHandler` と `ctrl_c_event` の宣言が残っています。
 - `resize_scope.end` が何をするか
 
 ---

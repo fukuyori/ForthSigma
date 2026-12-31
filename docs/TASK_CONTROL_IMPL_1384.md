@@ -259,7 +259,7 @@ W1はBEGIN AGAIN、入れ子colon、inline/specialize、既存worker内の再入
 - State配置を維持するために採ったthreadlocalとスタックContextを受け入れるか。通常入口に残る検索、入れ子時の親検索、所有スレッドで実行する契約、両経路を残した際のコードサイズを判断材料とする。
 - executeWordの再入用判定とTaskCancelledの通常CATCH非捕捉判定を残した改良を受け入れるか。完全削除が必要なら、外側callbackからのworker起動と取消し伝播を別契約として再設計する必要がある。
 - CLIだけではworker経路が除去されるため、補助比較の差分も含めて判断する。サイズの増減から速度改善・退行・費用ゼロを推定しない。追加の速度・時間測定は行っていない。
-- Linuxはクロスビルドと静的生成コードの確認までである。Linuxでの実行試験、macOS、ReleaseSafe、strip=true、他CPU・他Zig版は未確認である。
+- Linuxはクロスビルドと静的生成コードの確認までである。ReleaseSafeは2026-12-31に確かめ、取消しの定期確認はworkerの実体だけにあり、通常の実行ループには入らない（Windows・Linuxのx86_64、Zig 0.17.1）。Linuxでの実行試験、macOS、strip=true、他CPUは、この報告では扱っていない。Zigの対応版は0.17.1で、ほかの版では確かめていない。
 - 新規VM＋Storage.allocate/State.initを基準とする決定を変更していない。全State再利用、Snapshot失効・寿命、複数workerとメインUIの並行隔離、native内部の停止上限、終端競合、回収の実装・受け入れは本タスクの証拠に含まれない。
 - bench-1356/main.zigは旧フィールドworker_cancellationの型・値を直接参照するため、改良後のAPIとは互換でない。指定どおり変更も実行もしていない。将来この旧ハーネスを使う場合の更新は別作業である。
 

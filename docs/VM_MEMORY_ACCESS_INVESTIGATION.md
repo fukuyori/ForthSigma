@@ -8,7 +8,7 @@ State.memoryAddressは負アドレス・memory長超過と、lengthが残り範�
 
 C!はアドレス検査後に値をpopして書き込み、writtenを呼ぶ。written側はlength==0または登録0で即returnする。一方!はアドレスと値のpop後にwriteCellで範囲を検査する。検査とpopの順が違うため、容量/範囲の失敗を含む実装変更でこの順序をそろえることはしない。
 
-+!と1+!/1-!はreadCellとwriteCellの両方を呼ぶ。ソース上ではmemoryAddressが2回になるが、最適化後の実際の検査分岐数は未確認。ソースの呼出し数から費用を推定しない。
++!と1+!/1-!はreadCellとwriteCellの両方を呼ぶ。ソース上ではmemoryAddressが2回になるが、Windowsの最適化ビルドでは、どの語も番地の検査が1組にまとまり、読み書きは1命令になる（2026-12-31、0.15.10）。ソースの呼出し数から費用を推定しない。
 
 address_registry.writtenは登録がある場合も常に全件走査とは限らない。index_dirtyかつstable_writes<32では線形通知、その後はensureIndexとmemory_orderの探索へ進む。登録更新の頻度・件数・通知範囲が費用を左右し得るが、実例での動的回数は未計測。
 
@@ -69,7 +69,7 @@ readCellの入口はpinball-logicで5,281,651回、klondike-renderで6,643,852�
 
 ## レビュー対応と最終確認
 
-[レビュー原文](VM_MEMORY_ACCESS_CLAUDE_REVIEW.md)の索引状態の記述を訂正した。3対照のindex再構築1は記録にあるが、global計数のため最初のWORKLOAD通知で起きたとまでは断定しない。+!以外の1+!/1-!生成コードは未確認。MOVE/CMOVEの登録0時はwriteCell/writtenを通らず、char localや別幅書込み等もwriteCell入口に含まれないため、全書込みや全検査を数えたとは扱わない。
+[レビュー原文](VM_MEMORY_ACCESS_CLAUDE_REVIEW.md)の索引状態の記述を訂正した。3対照のindex再構築1は記録にあるが、global計数のため最初のWORKLOAD通知で起きたとまでは断定しない。1+!/1-!の生成コードも、番地の検査は1組にまとまる（2026-12-31、Windows、0.15.10）。MOVE/CMOVEの登録0時はwriteCell/writtenを通らず、char localや別幅書込み等もwriteCell入口に含まれないため、全書込みや全検査を数えたとは扱わない。
 
 初回テストでは診断global値の持越しが出力に見えていたが、CLI計測は各別プロセスとresetで区切っている。レビュー後、追加profile行を専用reset引数使用時だけに出すgateを追加し、core全体を戻してWindows Debugフル試験を実行。core 1,012成功/5skip、host 59/5skip、全21/21ステップが成功した（計1,071成功/10skip）。新しいgateを含むバイナリで6対照・6実例を再実行し、全ての出力・命令別回数・nativeカウンターが前版と一致した。元の失敗記録、counter-only 3テストの直接実行名、両バイナリSHAも保存している。
 

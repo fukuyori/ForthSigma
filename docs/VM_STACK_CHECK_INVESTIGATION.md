@@ -26,7 +26,7 @@ State.requireDepthは必要深さを一度確認する。popとpeekは個別にu
 
 2R@は先頭のreturn_depth<2とdata空き<2に加え、1回目push後にも容量cmp/jeが残っていた。試作は先頭2検査を維持し、base=data_depthの2セルへ順に格納して最後にdata_depth=base+2とする。Storage.allocateではdata/returnを別々に確保しており、通常の有効なStorageを前提に確認する。新しいState容量・割当て・語タグや呼出し経路の変更はない。
 
-Linux生成コードでは後続容量分岐が消えた。Callgrindの100/200反復差で、2R@自身はIr30→26、Dr14→12、Dw5→4。カーネルには2>R・2R>・算術・LOOPも含み、全体は546→542命令/反復。DNEGATE対照は160命令/反復で変わらない。これは実行命令と参照回数の計数で、時間短縮率ではない。Windows生成コード・countedの生成コードは未確認。
+Linux生成コードでは後続容量分岐が消えた。Callgrindの100/200反復差で、2R@自身はIr30→26、Dr14→12、Dw5→4。カーネルには2>R・2R>・算術・LOOPも含み、全体は546→542命令/反復。DNEGATE対照は160命令/反復で変わらない。これは実行命令と参照回数の計数で、時間短縮率ではない。2026-12-31 に、Windowsの最適化ビルドでも後続容量分岐が消え、28命令から24命令に減ること、countedも同じ関数を使うことを確かめた。
 
 基準版と試作版に同じ境界テスト1件を追加した。組合せは128通りで、directではkeep_countingが経路を変えないため独立条件は96通り。Windows Debugのbuild testは両版とも21/21ステップ成功。キャッシュされたhostを含む生成済み2テスト実行体も両版で直接実行し、core 1,012成功/5skip、host 59成功/5skipを各確認した。return深さ0/1/2/5、data空き0/1/2/5、direct/compiled、keep_counting false/true、pending出力エラー有無を確認。成功時の順序とprefix・return全内容、失敗時の深さと内容、エラー優先、compiled失敗PCとフレーム復元を検査した。
 
@@ -66,7 +66,7 @@ Linux Debug/fastはクロス実行元のWindowsコマンドがexit 1になるた
 | 2R> | 先頭return深さ・data空き検査に加え、1回目push後に容量cmp/jeが1回。既存カーネル中の当該関数自己計数Ir32 | 先頭2検査とreturn_depth減少の順序を維持し、2セルを順に格納して最後にdata_depthを2増やす | 予備。2R@と類似する局所案だが、実時間と実利用頻度は未確認 |
 | DNEGATE | 先頭requireDepth(2)が1回、popDouble内の個別pop検査は除去済み。pushDouble内の容量cmp/jeが2回残る。自己計数Ir30 | requireDepth(2)後、既存cellsDouble/doubleCellsと0 -%によって元の2セルを置換し、data_depthを変えない | 予備。共有popDouble/pushDouble全体は変更しない |
 
-これらは採用版のLinux fast/baseline CPU・非counted経路の確認で、Windowsとcountedの生成コードは未確認。関数自己計数は異なる語同士の速度比較に使わない。試作後の削減命令数も未測定である。
+これらは採用版のLinux fast/baseline CPU・非counted経路の確認で、2026-12-31 に、Windowsの最適化ビルド（0.15.10）でも同じ検査が残り、countedも同じ関数を使うことを確かめた。関数自己計数は異なる語同士の速度比較に使わない。試作後の削減命令数も未測定である。
 
 通常の有効なStorageで、初期data深さをd、容量をLとする。2R>は先頭検査通過後d<=L-2なので2回のpushは容量不足にならない。return深さ不足とdata満杯が重なるとreturn不足が先で、どちらの失敗でも格納とreturn_depth減少は起きない。この優先と状態を新案でも維持する必要がある。
 

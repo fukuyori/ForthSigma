@@ -84,7 +84,7 @@ Warning: this sign-in may have ended between 2026-11-16 and 2026-11-19. If reque
 5. **Windows で起動できるプログラムの条件が変わった**
    - SIGMA_WISH / TCL-PROGRAM について、argv[0] に `"` を含むものと、.bat/.cmd を拒否します。
    - Job への割り当てが失敗すると、起動失敗になります。
-   - 旧挙動との差は未確認です。
+   - 旧挙動との差（2026-12-31 に確認）：以前は .bat・.cmd や、現在のディレクトリだけにある名前でも起動できたが、今は -265 になる。Job への割り当てに失敗した場合も -265 で、子を動かさない。
 6. **Windows では TERM も KILL と同じ強制終了になる**
    - TERM は TerminateJobObject(143) です。契約どおりで、待ってから KILL するので実害はありません。
 7. **内部 ID の消費が利用者から見える**
@@ -155,10 +155,10 @@ Warning: this sign-in may have ended between 2026-11-16 and 2026-11-19. If reque
 4. **到達しない確認が残っている**（`host_process.zig:229`）
    - `on_path > buffer.len` は成り立ちません。`on_path < found.len`（512）で、`buffer` も 512 だからです。害はありません。
 
-## 未確認
+## この時点で確かめていない事項
 
 - ビルドとテストの結果
-- Windows の `SearchPathW` の安全探索モードの設定と、実際の探索順序
-- 実機での終了時の子孫回収（Windows の Job、POSIX の process group）
+- Windows の `SearchPathW` の安全探索モードの設定と、実際の探索順序（2026-12-31 に確認：PATH の値だけを順に見て、Sigma のフォルダーは見ない。PATH の空の要素は現在のディレクトリとして扱われたので、79d8fb0 で除くようにした）
+- 実機での終了時の子孫回収（Windows の Job、POSIX の process group）（後に `643-review-response.md` で Windows と Linux の確認を記録）
 
 判断が必要な点 1〜3 と GFX-TCL-STOP の説明文について、修正するか記録に残すかを指示してください。

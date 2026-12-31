@@ -35,7 +35,7 @@
     - たとえば`handleError`が再スローした場合です（1809-1812）。
   - `halted`経路（1829-1833）では`resumeCatch`後に`push(0)`するだけです。
     - `returnToCaller`（1684-1688）と違い、`backtrace_suppression`の復元と`call_depth`の置換がありません。
-    - `runOperations`のdeferが最終的に`backtrace_suppression`を戻すため、実害があるかは未確認です。
+    - `runOperations`のdeferが最終的に`backtrace_suppression`を戻すため、実害があるかはこの時点では確かめていません（2026-12-31 に、BYE の後に抑止が残らないことを試験で確かめた。`resumeOperations` の defer が戻す）。
   - これらはAの対象外なので、「挙動を変えない」の基準にしてください。
 
 ### A-2【高】Aの効果が出る前提が、計画の「ローカルコピー」では成立しにくい（計画63行目）

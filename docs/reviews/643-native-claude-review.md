@@ -56,7 +56,7 @@
 ### 仮説(未確認・優先度は低め)
 
 - **Linux の代替ループが遅くなる可能性**(`:224-230`): `close_limit` は `rlim_max` と `/proc` の最大値のうち大きいほうを使います。カーネル 5.9 未満で `rlim_max` が 2^20〜2^30 だと、代替の close ループが非常に遅くなるおそれがあります。
-- **Windows の継承モード**: 継承(mode 1)で `GetStdHandle` が NULL を返すと(GUI subsystem で起動した場合など)、EBADF になります。Sigma の subsystem は未確認です。
+- **Windows の継承モード**: 継承(mode 1)で `GetStdHandle` が NULL を返すと(GUI subsystem で起動した場合など)、EBADF になります。Sigma の subsystem はコンソール（3）です。親が標準ハンドルを NULL にして起動すると、mode 1 の `PROC-START` は -521（EBADF）を返し、mode 2 なら起動できます（2026-12-31 に確認）。
 - **macOS の build**: SDK 26 では `addchdir_np` が deprecated です。warning を error にする build 設定だと build が止まる可能性があります。
 - **macOS の waitid**: macOS の `waitid(WNOWAIT)` が `si_status` を正しく返すかどうかは、1101 の実機で確認が必要です。
 - **軽微**:
@@ -111,7 +111,7 @@
   - close_range が使えない場合の代替ループが遅くなる可能性があります。
   - macOS の `addchdir_np` deprecated と、`waitid` の `si_status`。
 - **Zig 側の cwd**: `currentDirectory` は `config.cwd` が絶対パスでも先に呼ばれます。そのため、Sigma の現在のディレクトリが削除されていると、不要な失敗になります(POSIX の getcwd が ENOENT を返すため)。
-- **Zig 側の drive-relative cwd**: Windows で `D:foo` のような cwd を指定した場合、`fs.path.resolve` の解決結果は Windows のドライブ別カレントの意味と異なる可能性があります。挙動は未確認です。
+- **Zig 側の drive-relative cwd**: Windows で `D:foo` のような cwd を指定した場合、`fs.path.resolve` の解決結果は Windows のドライブ別カレントの意味と異なる可能性があります。Sigma の現在のドライブが D: なら、その現在のディレクトリを基準に解決します。別のドライブなら `PROC-START` が -534 または -514 を返し、起動しません（2026-12-31 に確認）。
 - **`=X:` の key**: `environment.put(&drive, cwd)` の `drive` はブロック内の stack 配列です(`.zig:145-146`)。`Environ.Map.put` が key を複製するかどうかは、std のソースを探しましたが見つからず未確認です。複製しない場合は、`windowsBlock` で使う時点で dangling になります。
 - **macOS の checkpoint**: 4 箇所あり、実機テストは未確認です。
 

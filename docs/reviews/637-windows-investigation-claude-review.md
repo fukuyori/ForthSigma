@@ -44,7 +44,7 @@ Windows cooked input regression investigation. Read src/host_wait.zig and src/ma
 
 1. `host_wait.zig` の `onControl` から I/O の取り消しを外し、`interrupted` を立てるだけにする。`cancelConsoleRead`、`read_thread`、`read_generation` と、`main.zig` の `fill` から呼んでいる `beginConsoleRead`／`endConsoleRead` も不要になります。
    - 実際の Ctrl+C では、conhost が read を終わらせます。`ReadConsoleW` が 0 を返すか read 数 0 で戻った後、`inputInterrupted()` で -28 にする流れは今のコード（`main.zig:1167-1171`）のままで成り立ちます。
-   - kernelbase がこのとき「成功、読み取り 0、`ERROR_OPERATION_ABORTED`」を返すかどうかは未確認です。修正時に `GetLastError` をログに出して確かめる必要があります。
+   - kernelbase がこのとき「成功、読み取り 0、`ERROR_OPERATION_ABORTED`」を返すかどうかは、この時点では確かめていません（2026-12-31 に、Windows 11 10.0.26300 の ConPTY でこのとおりの値を返すことを確かめた）。修正時に `GetLastError` をログに出して確かめる必要があります。
 2. テストは本物の入力経路を通るように変える。ConPTY（`CreatePseudoConsole`）の入力パイプに `\x03` を書く方法が、実際のキー入力に一番近いと考えます。`WriteConsoleInputW` に Ctrl+C のレコード（vk `0x43`、char `0x03`、`LEFT_CTRL_PRESSED`）を書く方法で入力処理を通るかは未確認なので、先に probe で確かめる必要があります。
 3. 外部から生成された CTRL_C（`GenerateConsoleCtrlEvent`）では、cooked read を途中で止めない。次の行が入力された時点で -28 にする、という仕様にして文書に書く。cooked の待ちを安全に取り消す公開 API は見当たらないので、これが健全だと考えます。
 

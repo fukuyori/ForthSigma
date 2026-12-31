@@ -154,7 +154,7 @@ R13 を書くとエンベロープは最初からやり直す。
 ### SOUND reg, val [WIKI-SOUND][RB]
 
 - R14、R15、R7 の上位2ビットは変えられない（R7 の bit7/6 は I/O 保護のため常に 10 に強制）。
-- 範囲: R0/2/4 0〜255、R1/3/5 0〜15、R6 0〜31、R7 128〜191、R8〜10 0〜16（16 でエンベロープ）、R11/R12 0〜255、R13 0〜15。範囲外のときのエラーは未確認。
+- 範囲: R0/2/4 0〜255、R1/3/5 0〜15、R6 0〜31、R7 128〜191、R8〜10 0〜16（16 でエンベロープ）、R11/R12 0〜255、R13 0〜15。番号が14以上か値が255を超えると `Illegal function call` になる。レジスターごとの範囲は検査されず、R7 の上位2ビットだけが 10 に直される（2026-12-31、ROM の逆アセンブル資料と Red Book で確認）。
 - 初期化（GICINI）: R0 = 55h、R7 = B8h、R11 = 0Bh、ほかは0 [TH]。
 
 ### BEEP [RB][WIKI-BEEP]
@@ -182,7 +182,7 @@ R13 を書くとエンベロープは最初からやり直す。
 | =変数; | 数値の引数に変数 | | |
 
 - 小文字は大文字にする。表にない文字は Illegal function call。数値に式は書けない。
-- 引数を省略したときの値は出典で食い違う（1 / 既定値 / 前回の値、未確認）。
+- 引数を省略すると、前回の値ではなく固定の既定値（`O4` `L4` `T120` `V8` `R4` `M255` `S1`）になる。`N` は省略できない（2026-12-31、ROM の逆アセンブル資料と Red Book で確認）。Sigma の `S` の省略は `S0` だが、形0〜3は同じなので音は変わらない。
 - V と S は同じバイトに書き、後に書いた方が有効。S のときは音符ごとに R13 を書き直す（エンベロープが音符ごとにやり直す）。
 - 音の高さ: O1 の約数 C = 3421、C+ = 3228、D = 3047、D+ = 2876、E = 2715、F = 2562、F+ = 2419、G = 2283、G+ = 2155、A = 2034、A+ = 1920、B = 1812 をオクターブごとに半分にする [RB]。O4 の A = 254（約440.4 Hz）[TH]。
 - 長さ: ticks = 12000 / (L × T)、付点ごとに × 1.5、5未満は5。L4・T120 で25 ticks = 50 Hz で0.5秒 [RB]（UK 版の ROM）。60 Hz の日本版の ROM では定数が14400で、L4・T120 は30 ticks = 60 Hz で0.5秒となり、長さは同じである（2026-11-17にROMの7754hの定数で確認）。
@@ -251,7 +251,7 @@ reSID 系（GPL）はコメントにある動作と数値だけを参照し、�
 - 波形（12ビット）[YAN][R-WAVE]:
   - のこぎり波: 上位12ビット。
   - 三角波: MSB が1なら下位11ビットを反転し、左へ1ビットシフト。
-  - パルス: 上位12ビットを PW と比べて全0か全1（比べる向きは未確認）。
+  - パルス: 上位12ビットを PW と比べて全0か全1（比べる向きは資料で分かれる。reSID は上位12ビット ≥ PW で全1、逆に書く解説もある。Sigma は reSID と同じ向きを宣言値とした。実機の測定はない）。
   - ノイズ: 23ビット LFSR（bit22 XOR bit17 → bit0、左シフト）[OXY]。アキュムレーターの bit19 でクロック [R-WAVE]。出力に使う8ビットの番号は出典で2ずれている（[R-WAVE] 22,20,16,13,11,7,4,2 / [OXY] 20,18,14,11,9,5,2,0、未確認）。
 - TEST: アキュムレーターを0に保つ。戻すと LFSR は 0x7FFFF8 [R-WAVE]。
 - ハードシンク: 相手の MSB が 0→1 になったサイクルで自分を0にする [R-WAVE]。
@@ -284,7 +284,7 @@ reSID 系（GPL）はコメントにある動作と数値だけを参照し、�
 - 指数近似の分周: エンベロープ値 255 で1、93 で2、54 で4、26 で8、14 で16、6 で30、0 で1。
 - Sustain: 16段で、実効のレベルは $00, $11, …, $FF。
 - 0 に達すると止まり、Attack へ移るまで動かない。
-- ADSR バグ: レートカウンター（15ビット。旧版の記述では16ビット）は状態が変わってもリセットされず、新しい周期より大きい値にいると 0x8000 まで数えて戻る。最大約33 ms エンベロープが動かない。回避策は「ハードリスタート」（具体的な手順は未確認）。
+- ADSR バグ: レートカウンター（15ビット。旧版の記述では16ビット）は状態が変わってもリセットされず、新しい周期より大きい値にいると 0x8000 まで数えて戻る。最大約33 ms エンベロープが動かない。回避策は「ハードリスタート」（次の音の約2フレーム前にゲートを切り、ADSR を $0000 か $0F00 にして、音の始めに本来の値を書く。最初のフレームに $09 を書いて発振器も戻す再生ルーチンもある。2026-12-31 に資料で確認）。
 
 ### フィルター [DS][YAN][R-FLT][WP]
 
@@ -311,9 +311,9 @@ reSID 系（GPL）はコメントにある動作と数値だけを参照し、�
 
 - 見出しはビッグエンディアン。magicID、version（1〜4）、dataOffset、load/init/play のアドレス、曲数、開始の曲、speed、name/author/released（各32バイト）、flags（クロック PAL/NTSC、SID のモデル）。6502 のコードを含むので、再生には CPU のエミュレーションが必要（参考のみ）。
 
-### 未確認・食い違い
+### 資料で決まらない点・食い違い
 
-ノイズの出力ビット、レートカウンターの幅、フィルターの範囲、TEST 中のパルスの値（DC か 0xFFF か）、パルスの比較の向き、波形 × エンベロープの式、ハードリスタートの手順、C64 Programmer's Reference Guide は参照していない。
+ノイズの出力ビット、レートカウンターの幅、フィルターの範囲、パルスの比較の向き、波形 × エンベロープの式は、資料が食い違うか、実機の測定が要る。ハードリスタートの手順と、TEST 中のパルスの値（0xFFF、reSID の注釈による）は、2026-12-31 に資料で分かった。C64 Programmer's Reference Guide は参照していない。
 
 ## NES / ファミコン（2A03 NTSC / 2A07 PAL）の APU
 
@@ -355,7 +355,7 @@ APU サイクル = 2 CPU サイクル。
 - デューティ（出力順8ステップ）: 0 = `01000000`（12.5%）、1 = `01100000`（25%）、2 = `01111000`（50%）、3 = `10011111`（75%）。
 - 無音になる条件: シーケンサーの出力0、スイープの目標周期 > $7FF、長さカウンター0、t < 8。
 - エンベロープ（https://www.nesdev.org/wiki/APU_Envelope）: クオーターフレーム（約240 Hz NTSC）で動く。開始時に減衰レベル15、V+1 回ごとに1減る。0 で L=1 なら15へ戻る。C=1 なら V がそのまま音量。
-- スイープ（https://www.nesdev.org/wiki/APU_Sweep）: 変化量 = 周期 >> S。反転は Pulse1 が1の補数（−c−1）、Pulse2 が2の補数（−c）。ハーフフレームで更新。目標 > $7FF でミュート（E=0 でも）。PAL のハーフフレームを「96 Hz」とする記述の根拠は未確認（計算では約100 Hz）。
+- スイープ（https://www.nesdev.org/wiki/APU_Sweep）: 変化量 = 周期 >> S。反転は Pulse1 が1の補数（−c−1）、Pulse2 が2の補数（−c）。ハーフフレームで更新。目標 > $7FF でミュート（E=0 でも）。PAL のハーフフレームを「96 Hz」とする記述には根拠が書かれていない。同じ Wiki の周期の表から計算すると、4-step で約100 Hz、5-step で約80 Hz になる。
 - 長さカウンター（ハーフフレームで1減る）の表:
 
 | idx | 値 | idx | 値 | idx | 値 | idx | 値 |
@@ -403,8 +403,8 @@ NTSC の R=F は約33.1 kHz、R=0 は約4.18 kHz。
 
 - Q（クオーター）= エンベロープとリニアカウンター、H（ハーフ）= 長さカウンターとスイープ。
 - 4-step（NTSC、APU サイクル）: 3728.5 Q / 7456.5 Q+H / 11185.5 Q / 14914.5 Q+H と IRQ。IRQ の周期は29830 CPU サイクル（PAL 33254）。
-- 5-step: 3728 Q / 7456 Q+H / 11185 Q / 14914 なし / 18640 Q+H、IRQ なし。
-- .5 の表記は取得結果の要約で一部落ちている可能性あり（未確認）。
+- 5-step: 3728.5 Q / 7456.5 Q+H / 11185.5 Q / 14914.5 なし / 18640.5 Q+H、IRQ なし。
+- .5 は、今の Wiki では APU サイクルの後半（PUT）と書かれている（2026-12-31 に確認）。5-step は CPU サイクルでは 7457・14913・22371・29829・37281 で、`include/nes-apu.fs` と合う。
 
 ### ミキサー（https://www.nesdev.org/wiki/APU_Mixer）
 
@@ -471,7 +471,7 @@ NTSC の R=F は約33.1 kHz、R=0 は約4.18 kHz。
 | ハイパス | 約5.1 Hz（A500）、5.3 Hz（A1200） | |
 
 - LED フィルターは電源 LED の明るさの制御と共通のビットで切り替え、MOD の E0x がこれを使う [A]。
-- 補間をせず、サンプルを周期の間そのまま保つ（ゼロ次ホールド）。一次資料での明示は未確認。
+- 補間をせず、サンプルを周期の間そのまま保つ（ゼロ次ホールド）。Amiga Hardware Reference Manual 5章は、周期ごとに次のサンプルを取り出し、次の値が来るまで D/A の出力に前の値が残ると書いている（「ゼロ次ホールド」の語はない。2026-12-31 に確認）。
 
 ### MOD 形式 [H][I]
 
@@ -516,8 +516,8 @@ NTSC の R=F は約33.1 kHz、R=0 は約4.18 kHz。
 
 - `waveOutOpen`（`WAVE_MAPPER`）→ `waveOutPrepareHeader` → `waveOutWrite`。通知は `CALLBACK_EVENT` を自前のスレッドで待つ形が素直（https://learn.microsoft.com/en-us/windows/win32/api/mmeapi/nf-mmeapi-waveoutopen）。
 - `CALLBACK_FUNCTION` の中で他の wave 関数を呼ぶとデッドロックする（https://learn.microsoft.com/en-us/previous-versions/dd743869(v=vs.85)）。
-- 装置がない: `waveOutGetNumDevs` が0、`waveOutOpen` は `MMSYSERR_BADDEVICEID` / `MMSYSERR_NODRIVER` など（実際にどれが返るかは未確認）。
-- 形式: 16ビット PCM が最も安全。float は `WAVEFORMATEXTENSIBLE` で指定できるが waveOut で受け付けられるかは未確認。
+- 装置がない: `waveOutGetNumDevs` が0、`waveOutOpen` は `MMSYSERR_BADDEVICEID` / `MMSYSERR_NODRIVER` など（装置がない時にどれが返るかは、公式文書では1つに決まらない。Sigma は 0 以外をすべて失敗として扱う）。
+- 形式: 16ビット PCM が最も安全。float は `WAVEFORMATEXTENSIBLE` で指定できるが waveOut も受け付ける（2026-12-31、Windows 11 の `WAVE_FORMAT_QUERY` で確認。`WAVEFORMATEX` でもよい）。
 - 遅れ: 公式の値はない。体験談では20〜50 ms 程度（未確認）。Vista 以降、MME は共有モードのオーディオエンジンの上で動く。
 
 ### Windows: WASAPI（共有モード、イベント駆動）
@@ -533,7 +533,7 @@ NTSC の R=F は約33.1 kHz、R=0 は約4.18 kHz。
 - ALSA（libasound.so.2）: `snd_pcm_open` → `snd_pcm_set_params`（全体の遅れを µs で指定）→ `snd_pcm_writei`、アンダーランは `snd_pcm_recover`（https://www.alsa-project.org/alsa-doc/alsa-lib/group___p_c_m.html）。
 - PulseAudio Simple API（libpulse-simple.so.0）: `pa_simple_new` → `pa_simple_write`（ブロックする）。自前のスレッドで回す設計に合う（https://freedesktop.org/software/pulseaudio/doxygen/simple.html）。
 - WSLg は PulseAudio のサーバーを動かし、`PULSE_SERVER` を設定済み（https://github.com/microsoft/wslg）。WSLg では ALSA の `default` がないという報告があり、確実なのは PulseAudio の経路。
-- PipeWire: `pw-play` は標準入力の raw を読める（既定 48000 Hz、2 ch、s16）。pipewire-pulse の互換性の公式の記述は未確認。
+- PipeWire: `pw-play` は標準入力の raw を読める（既定 48000 Hz、2 ch、s16）。pipewire-pulse は、PulseAudio のデーモンとそのまま置き換えられるものと公式に説明されている（https://docs.pipewire.org/page_man_pipewire-pulse_1.html ）。
 - 静的リンクの musl 版（dlopen できない）: (a) 外部のコマンド `pacat` / `pw-play` / `aplay` へパイプで送る（依存なし、実装は小さい）、(b) PulseAudio のネイティブのプロトコルを自前で実装（仕様書がなく作業量が大きい）、(c) OSS `/dev/dsp`（既定では使えないことが多いと推測）。
 
 ### SDL3 と小さいライブラリ
