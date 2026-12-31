@@ -57,7 +57,7 @@
 - 仕様書104行目の「初回と同じtoneA-only設定の実聴PCM」は、どの PCM と照合したかが分かりにくい表現です。JSON の `comparison_reference` を見ると、照合先は Windows 128K 準備時の profile です。
 
 ## 残る制約（指摘ではありません）
-- Linux は WSL2/RDPSink での確認で、物理 Linux や ALSA 直結は未確認です。
+- Linux は WSL2/RDPSink での確認で、物理 Linux や ALSA 直結は、この時点では確かめていません（2026-12-31 に確認：Linux の実機で、ALSA から USB の音の装置を直接使い、48K と 128K の音を利用者が聞いた。説明どおりで、underrun は 0）。
 - 待機区間の外で Ctrl+C を押すと、プロセスが終了し得ます。native 側の捕捉範囲は変えていません。この件が tque に登録されているかは、この時点では確かめていません（2026-12-31 に確認：tque には登録していない。待機の外の Ctrl+C でプロセスが終わるのは決めた仕様で、`DECISIONS.md` と `USER_MANUAL.ja.md` に書いてある）。
 - 元の重い設定では、物理 Ctrl+C の成功は得られていません。
 - 中断したストリームの underrun は調べていません。

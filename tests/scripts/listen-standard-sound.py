@@ -44,6 +44,11 @@ def sample_bytes():
     return out
 
 
+def saw_bytes():
+    """0.4 s of a decaying 220 Hz saw at 8000 Hz, signed 8-bit: overtones for a filter to take away."""
+    return [int((2 * ((i * 220 / 8000) % 1) - 1) * 110 * math.exp(-i / 2400)) for i in range(3200)]
+
+
 def forth_bytes(name, values):
     lines = [' '.join(f'{v} C,' for v in values[i:i + 32]) for i in range(0, len(values), 32)]
     return f'CREATE {name}\n' + '\n'.join(lines) + '\n'
@@ -173,8 +178,8 @@ def cases(mod_path):
          forth_bytes('SW', [int(round(90 * math.sin(2 * math.pi * i / 32) + 35 * math.sin(4 * math.pi * i / 32))) for i in range(32)])
          + 'REQUIRE chips.fs SCC-SOUND SW 1 SCC-WAVE\n'
          + ' '.join(f'S" T60 @1 V12 O{o} L1 {n}"' for o, n in [(3, 'C'), (4, 'C'), (4, 'E'), (4, 'G'), (5, 'C')]) + ' 5 PLAYS WAIT-PLAY'),
-        (28, 'AMIGA-SOUND: the ping of case 16 as an instrument on C E G C through the A500 low-pass, then the same with AMIGA-FILTER on (the LED filter after it: duller)',
-         forth_bytes('PING', sample_bytes())
+        (28, 'AMIGA-SOUND: a decaying saw as an instrument on C E G C through the A500 low-pass, then the same with AMIGA-FILTER on (the LED filter after it: a little duller); both on the left only',
+         forth_bytes('PING', saw_bytes())
          + 'REQUIRE chips.fs AMIGA-SOUND PING 3200 8000 0 SAMPLE 1 INSTRUMENT 0 SAMPLE-INSTRUMENT\n'
          'S" T120 @1 O4 L4 CEG>C" 2DUP PLAY WAIT-PLAY TRUE AMIGA-FILTER PLAY WAIT-PLAY'),
         (29, 'SOUND, a tone: voice 1 at about 440 Hz (period 254) at full volume for 1 s, then at level 10 (quieter) for 0.5 s, then silent',

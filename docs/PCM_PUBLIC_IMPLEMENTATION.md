@@ -75,7 +75,7 @@ WAITはscope/pollを含む。これを装置遅延や前版/Gforthとの速度�
 
 ## 未確認と次の作業
 
-すべての公開process試験は無音フレームであり、実際に聞こえる音・物理キーは未確認。Linuxの実PulseAudio/ALSA装置は未確認。MacのAudioQueue実行・生成アプリ・混合・待機中断・停止/再開・資源回収は1130で確認した（下記）。埋込みhostがCLOSEせずStateを破棄する場合の所有規則は1053の監査対象として残す。
+すべての公開process試験は無音フレームであり、実際に聞こえる音・物理キーと、Linuxの実PulseAudio/ALSA装置は、この時点では確かめていない（音と物理キー、PulseAudioは、その後に確認した。ALSAは2026-12-31 に確認：Linuxの実機で、ALSAからUSBの音の装置を直接使い、PCMで送る合成の試作とZX Spectrumの音を利用者が聞いた。どちらも説明どおりで、underrunは0）。MacのAudioQueue実行・生成アプリ・混合・待機中断・停止/再開・資源回収は1130で確認した（下記）。埋込みhostがCLOSEせずStateを破棄する場合の所有規則は1053の監査対象として残す。
 
 ## Mac実機受け入れ（1130）
 
@@ -108,4 +108,4 @@ ReleaseFast / cpu=baseline / strip=trueで11構成を作った。audio有効の7
 6. SAVESYSで作った保存アプリから523Hz→784Hzを再生、status0。
 7. PCM-WAITで鳴り続ける550HzをCtrl+Cで中断：`CATCH= -28 CLOSE= 0`、音が停止、続く`ACCEPT`で`hello`を受け取りstatus0、その後のシェルの`echo`も正常。
 
-物理キーボードからの入力はCtrl+Cと`hello`のみ。LinuxのPulseAudio/ALSA実装置とWindows waveOutでの実聴は引き続き未確認で、tque 1133に登録した。
+物理キーボードからの入力はCtrl+Cと`hello`のみ。LinuxのPulseAudio/ALSA実装置とWindows waveOutでの実聴は、この時点では確かめておらず、tque 1133に登録した（その後に確認した。ALSAの実装置は 2026-12-31）。

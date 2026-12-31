@@ -7,7 +7,7 @@
 ### 状態
 
 - 下の不具合 1 と 2 を直し、試験を加えた（tque 4562）。`CHANGELOG.md` の Unreleased に書いた。
-- tque 4439（禁止語の分類と一覧の作成）は、一覧ができた。`.work/4439/` にある（ファイル名は `*一覧.md`、Git 管理外）。確かめ終えた62行は、文書に結果を書いた（tque 4617）。4619 の5行は、4行を書き、Tk の窓が前面に出るか（1081）だけが画面の確認を待つ。ほかの行はまだ直していない。
+- tque 4439（禁止語の分類と一覧の作成）は、一覧ができた。`.work/4439/` にある（ファイル名は `*一覧.md`、Git 管理外）。確かめ終えた62行は、文書に結果を書いた（tque 4617）。4619 の5行は、4行を書き、Tk の窓が前面に出るか（1081）だけが画面の確認を待つ。4620 の16行は、音を Windows・Linux・Mac で利用者が聞いて確かめ、残りは確認を省略した。ほかの行はまだ直していない。
 - tque 4445（自動でできる56行の確認。4438 を含む）は、確かめ終えた。結果は `.work/4439/checked-s1.md`〜`checked-s4.md`。`G`・`T` は gforth と同じ意味で、負の数は Sigma だけがエラーにする。残りの作業は tque 4445 の下に登録した。速度の測定（4623）は、利用者の開始の指示を待つ。
 - Issue #17 を登録した（大きな `-m` で動かすプログラムから `TASK-SUBMIT` を使えない）。急がない。並行処理したい計算が決まった時に検討する。
 
@@ -910,7 +910,7 @@ Windowsの実機確認をLinuxの実行結果やクロスコンパイルだけ�
 - Windows1295の実機確認待ちで止めず、Tkの共通実装をLinuxで先行。公開の4語はTk選択中はTk、それ以外はnativeを問い合わせる。聞くだけではwishを起動しない。
 - closeは従来のwithdrawのまま。絶対回数のW制御と内部状態応答は固定バッファで、ヒープ枯渇・partial SAVE/復元・利用者のTCL結果の寿命を検証。受信済み回数はstop/restartをまたぎ、新しいStateと保存アプリでは0。stopは通常の入力を取り込まず上限内のWだけ記録し、cleanup失敗は次回再試行する。
 - XWaylandでTkの最小化キャッシュが更新されないことを実機で再現し、X11入りでは祖先WM_STATEを優先する受け口を追加。取得不能ならTkの値。毎回のX接続には全体2秒・祖先32段の上限がある。
-- `verify-linux-tk-state.py`は23段階と実際のSAVESYS初期化が成功。通常イベントキュー満杯、IME用focus、最小化・復帰、フルスクリーンclose/reopen、backend切替えを含む。合成の操作で、物理ボタン・実際のIME変換は未確認。
+- `verify-linux-tk-state.py`は23段階と実際のSAVESYS初期化が成功。通常イベントキュー満杯、IME用focus、最小化・復帰、フルスクリーンclose/reopen、backend切替えを含む。合成の操作で、物理ボタン・実際のIME変換は対象外（確認は省略。2026-12-31、利用者の判断）。
 - WINDOW-CLOSE/KEEP-OPEN、CHANGES、FRAMES/PAINT-WAITはnativeのまま。Windows1295とmacOS1299の実機確認、Tkのclose制御1326とフレーム1303は残す。内部Builtin追加で古い保存イメージは作り直す。
 - 最終確認：通常・X11なし・graphicsなしの回帰テスト成功（25/25・24/24・22/22ステップ）、文書チェック指摘0。GUIは通常構成で23段階を実機確認。Windows x86_64 GNU・macOS arm64のクロスビルド成功は、実行確認とは区別する。
 - [検証記録](measurements/2026-11-23-linux-tk-state.json)、[レビュー対応](reviews/2026-11-23-tk-state-response.md)。この節の変更は未コミット。
@@ -937,7 +937,7 @@ Windowsの実機確認をLinuxの実行結果やクロスコンパイルだけ�
 
 - Ubuntu実機、Linux 7.0.0-43-generic / x86_64、Wayland / MutterのXWayland `:0`、Zig 0.17.1。基準は`23b00de`。この節の実装・検証記録は`80aa871`にコミット済み。速度は測っていない。
 - 1331完了：ICCCMの`WM_CHANGE_STATE`（IconicState）と`_NET_ACTIVE_WINDOW`で最小化・復帰を要求し、`WINDOW-MINIMIZED?`が0→-1→0、`WINDOW-OPEN?`が-1のままであることを確認。物理ボタン操作は試していない。
-- 1287完了：Tkの`WINDOW-PIXELS`と`WINDOW-IMAGE-RECT`が0だったため、Linuxの`window_size_fn`にXの`GetGeometry`を実装。別接続で2秒以内、無効ID・破棄後は0 0。`verify-linux-tk-window.py`で3サイズ×3設定の9件、SHOW前、withdraw時、無効IDと破棄後を確認。Tkの整数倍配置は`WINDOW-FIT`によらず同じ。物理ディスプレイ倍率とMOUSEは未確認。
+- 1287完了：Tkの`WINDOW-PIXELS`と`WINDOW-IMAGE-RECT`が0だったため、Linuxの`window_size_fn`にXの`GetGeometry`を実装。別接続で2秒以内、無効ID・破棄後は0 0。`verify-linux-tk-window.py`で3サイズ×3設定の9件、SHOW前、withdraw時、無効IDと破棄後を確認。Tkの整数倍配置は`WINDOW-FIT`によらず同じ。物理ディスプレイ倍率とMOUSEは対象外（確認は省略。2026-12-31、利用者の判断）。
 - 通常ビルド成功。変更前の`zig build test`は1357成功・27 skip。変更後も25/25ステップ成功（ホスト181成功・17 skip、coreはキャッシュ）。`-Dx11=false`のビルドも12/12成功。
 - 残件1332を追加：ネイティブウィンドウの最小化・復帰の確認で、`WINDOW-FRAMES`が1 0のまま、`2000 WINDOW-PAINT-WAIT`が偽だった。遮蔽などの環境条件か実装の問題かは未判定。この実行をフレーム待機の受け入れ成功とはしない。
 - [結果・再現用ソース](measurements/2026-11-23-linux-window-acceptance.json)。Tkの再実行は`python3 tests/scripts/verify-linux-tk-window.py`。状態通知1298とフレーム提示1303はTkの先行実装待ちで未完了を維持。
