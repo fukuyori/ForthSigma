@@ -94,11 +94,11 @@ Warning: this sign-in may have ended between 2026-11-16 and 2026-11-19. If reque
    - `process_native.available` が false の OS では、Tcl が -21 になります。
    - そうした OS で graphics ビルドがあるかは未確認です。
 
-## 未確認
+## この時点で確かめていないこと
 
 - ビルドとテストの結果（実行していません）
 - 旧コードの stderr、プロセスグループ、探索の挙動
-- 移行後の GUI の前面表示
+- 移行後の GUI の前面表示（2026-12-31 に確認：Windows で `DISPLAY-TK` を選んで `SHOW` を実行すると、Tk のウィンドウがほかのウィンドウより前に出た。利用者が画面で見た）
 
 1〜3 を修正するか、選択事項として記録するかを指示してください。
 
