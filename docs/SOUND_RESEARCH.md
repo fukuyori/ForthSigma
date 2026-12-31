@@ -551,7 +551,7 @@ NTSC の R=F は約33.1 kHz、R=0 は約4.18 kHz。
 | ALSA（dlopen） | 指定できる | libasound | 不可 | 小〜中 |
 | PulseAudio Simple（dlopen） | サーバー次第 | libpulse-simple | 不可 | 小 |
 | 外部コマンドへのパイプ | パイプ + サーバー（未確認） | コマンドの存在 | 可 | 小 |
-| SDL3（dlopen） | 未確認 | SDL3 | 不可 | 小 |
+| SDL3（dlopen） | 確認は省略（2026-12-31、利用者の判断。SDL3は使っていない） | SDL3 | 不可 | 小 |
 
 ### スレッドと合成
 

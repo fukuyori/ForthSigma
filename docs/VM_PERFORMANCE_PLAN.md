@@ -22,7 +22,7 @@
 
 2026-11-16 実例調査：[6ケースのcompiled命令頻度](VM_WORKLOAD_OPERATION_PROFILE.md)を確認。対象局所語は0または最大0.019%で、追加試作は後回しにする。メモリーprimitiveは命令数の2.496〜14.407%だったため、次は[検査・通知経路の調査](VM_MEMORY_ACCESS_INVESTIGATION.md)を優先する。頻度は時間比ではない。[基準版の長短診断](VM_TIMING_REASSESSMENT.md)は長条件で相対的な範囲が小さかったが、校正通過や候補の速度改善を示す結果ではない。
 
-2026-11-16 追加選定：2R>/DNEGATEには残存容量検査を確認したが、両語の実利用頻度と速度効果は未確認のため[予備候補](VM_STACK_CHECK_INVESTIGATION.md)へ残す。新たな局所試作より先に[計時条件整備](VM_TIMING_REASSESSMENT.md)と実利用側の負担調査を進める。既存A/A40標本はCPU一次値とkernel+user、主スレッドCPUの一致を再確認したが、校正差の原因は未特定。
+2026-11-16 追加選定：2R>/DNEGATEには残存容量検査を確認したが、両語の実利用頻度と速度効果は、この時点では確かめていないため（頻度は後に実例で0と確認した。速度効果は、確認は省略（2026-12-31、利用者の判断。案を採用していない））[予備候補](VM_STACK_CHECK_INVESTIGATION.md)へ残す。新たな局所試作より先に[計時条件整備](VM_TIMING_REASSESSMENT.md)と実利用側の負担調査を進める。既存A/A40標本はCPU一次値とkernel+user、主スレッドCPUの一致を再確認したが、校正差の原因は未特定。
 
 2026-11-16 スタック検査続報：[popDouble/2R@の生成コード調査](VM_STACK_CHECK_INVESTIGATION.md)で、確認したpopDouble経路のpop検査は除去済み、2R@は後続容量検査が残ることを確認。2R@単独試作はLinuxで30→26命令、構成別Windows/Linux回帰とCLI補完を通過した。専用Windows A/A差2.632%が上限を超えたため候補速度未測定・採用保留。本体は採用済み版のまま。
 
