@@ -505,7 +505,7 @@ CATCH-NOBTの所属は`words_diagnostics.words`である（`src/core/words_diagn
 | `f_over` (`src/core/defs.zig:1412`) | specialize / primitive対応 / inline | 固定builtin：許可 | 可：同名Builtinの3節判定へ還元 | `src/forth.zig:2117` |
 | `execute` (`src/core/defs.zig:1413`) | specialize / primitive対応（inline除外） | 動的xt：不許可 | 不可：実行先を検査。初期は拒否 | `src/forth.zig:2075` |
 
-LEAVEの行先はOpのoperandではなくloop_stack最上位のframe.exit_pcであり、pcだけを変更して現在のend_pcを変更しない（`src/forth.zig:2197`）。CallFrameはloop_depthを保存せず（`src/forth.zig:1640`）、frameWithLoopPCsもloop_depthを検査せず、フレームのコピーとpc/end_pcの更新だけである（`src/forth.zig:1918`）。EXITとreturnToCallerにもループ深さの復元・照合はない（`src/forth.zig:2241`, `src/forth.zig:1771`）。そのためDO内でEXITした後の残留フレーム、またはUNLOOPで露出した外側のフレーム（`src/core/words_compiling.zig:80`）をLEAVEが使うと、別定義のexit_pcへ現在のend_pcを保持したまま跳び得る。これはソース上の経路確認であり、実行試験は未実施である。
+LEAVEの行先はOpのoperandではなくloop_stack最上位のframe.exit_pcであり、pcだけを変更して現在のend_pcを変更しない（`src/forth.zig:2197`）。CallFrameはloop_depthを保存せず（`src/forth.zig:1640`）、frameWithLoopPCsもloop_depthを検査せず、フレームのコピーとpc/end_pcの更新だけである（`src/forth.zig:1918`）。EXITとreturnToCallerにもループ深さの復元・照合はない（`src/forth.zig:2241`, `src/forth.zig:1771`）。そのためDO内でEXITした後の残留フレーム、またはUNLOOPで露出した外側のフレーム（`src/core/words_compiling.zig:80`）をLEAVEが使うと、別定義のexit_pcへ現在のend_pcを保持したまま跳び得る。これはソース上の経路確認であり、この時点では実行していない（2026-12-31に公開版で確認：`UNLOOP`なしに`EXIT`した後の`LEAVE`は、記述のとおり内側の語のループの後へ飛んだ。高速ループの有無で結果は同じで、異常終了はしない。`EXIT`の前に`UNLOOP`が要ることは[利用者マニュアル](USER_MANUAL.ja.md)にある）。
 
 提案として、呼出し単位にloop_depthの下限とフレーム所有境界を保持し、UNLOOP・LEAVE・LOOP系による境界越えを拒否し、復帰時の残留ループを検査する必要がある。LEAVEでは所有するループのexit_pcと現在のコード範囲の整合も実行時に検査する。境界の実装・検証前はLEAVEとUNLOOPの許可候補を実許可へ移さない。
 

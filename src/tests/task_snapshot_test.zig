@@ -374,6 +374,73 @@ test "snapshot manager counts versions through final admitted reference" {
     replacement.release();
 }
 
+const CaptureRace = struct {
+    const threads = 4;
+    const rounds = 64;
+    manager: snapshot.Manager = .{},
+    arrived: std.atomic.Value(usize) = .init(0),
+    captured: [rounds]std.atomic.Value(usize) = @splat(.init(0)),
+    limited: [rounds]std.atomic.Value(usize) = @splat(.init(0)),
+    unexpected: std.atomic.Value(usize) = .init(0),
+    ids: [threads][rounds]u64 = @splat(@splat(0)),
+
+    /// Every thread waits here until all have arrived at the same step.
+    fn meet(self: *CaptureRace, step: usize) void {
+        _ = self.arrived.fetchAdd(1, .acq_rel);
+        while (self.arrived.load(.acquire) < step * threads) std.Thread.yield() catch {};
+    }
+
+    fn run(self: *CaptureRace, main: *@import("../forth.zig").State, index: usize) void {
+        for (0..rounds) |round| {
+            self.meet(round * 3 + 1);
+            const held: ?*snapshot.Snapshot = self.manager.capture(a, main) catch |err| failed: {
+                const counter = if (err == error.VersionLimit) &self.limited[round] else &self.unexpected;
+                _ = counter.fetchAdd(1, .monotonic);
+                break :failed null;
+            };
+            if (held) |version| {
+                _ = self.captured[round].fetchAdd(1, .monotonic);
+                self.ids[index][round] = version.id;
+            }
+            // Hold every version until all threads have tried, then release together.
+            self.meet(round * 3 + 2);
+            if (held) |version| version.release();
+            self.meet(round * 3 + 3);
+        }
+    }
+};
+
+test "snapshot manager keeps its version limit when threads capture at the same time" {
+    var race = CaptureRace{};
+    var outputs: [CaptureRace.threads]support.Output = @splat(.{});
+    var machines: [CaptureRace.threads]*@import("../forth.zig").State = undefined;
+    var made: usize = 0;
+    defer for (machines[0..made]) |machine| support.destroyMachine(machine);
+    for (&machines, &outputs) |*machine, *output| {
+        machine.* = try support.createMachine(output);
+        made += 1;
+    }
+    var workers: [CaptureRace.threads - 1]std.Thread = undefined;
+    for (&workers, machines[1..], 1..) |*worker, machine, index|
+        worker.* = std.Thread.spawn(.{}, CaptureRace.run, .{ &race, machine, index }) catch @panic("cannot start a thread");
+    race.run(machines[0], 0);
+    for (workers) |worker| worker.join();
+
+    try std.testing.expectEqual(@as(usize, 0), race.unexpected.load(.acquire));
+    for (&race.captured, &race.limited) |*captured, *limited| {
+        try std.testing.expectEqual(race.manager.max_versions, captured.load(.acquire));
+        try std.testing.expectEqual(CaptureRace.threads - race.manager.max_versions, limited.load(.acquire));
+    }
+    try std.testing.expectEqual(@as(usize, 0), race.manager.live_versions.load(.acquire));
+    var seen = std.AutoHashMap(u64, void).init(a);
+    defer seen.deinit();
+    for (race.ids) |ids| for (ids) |id| {
+        if (id == 0) continue;
+        try std.testing.expect(!(try seen.getOrPut(id)).found_existing);
+    };
+    try std.testing.expectEqual(race.manager.max_versions * CaptureRace.rounds, seen.count());
+}
+
 test "snapshot capture rejects open quotation and compile-only state at input boundaries" {
     inline for (.{ ": OPEN 1", "[: 1", ": OPEN [ ]", "'" }) |source| {
         var manager = snapshot.Manager{};

@@ -8016,7 +8016,7 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-E-STALE .
 
 ` ( -- ior ) `
 
-EXTENSIONのタスク定数-314であり、worker: 不可である。ホスト初期化、借用、所有参照の消費や解放はない。スタック超過は既存のTHROWとする。extension=falseで除外し、help=falseはHELPのみ除く。WORD\_REFERENCE.ja.mdを参照する。 停止未確認の回収診断であり、物理停止確認まで資源を保持する。 この値だけで自動的にTHROWはしない。
+EXTENSIONのタスク定数-314であり、worker: 不可である。ホスト初期化、借用、所有参照の消費や解放はない。スタック超過は既存のTHROWとする。extension=falseで除外し、help=falseはHELPのみ除く。WORD\_REFERENCE.ja.mdを参照する。 停止を確かめられない場合の回収診断であり、物理停止確認まで資源を保持する。 この値だけで自動的にTHROWはしない。
 
 <details><summary>英語の説明（HELP・実装に基づく）</summary>
 

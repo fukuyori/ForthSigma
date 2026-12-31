@@ -51,4 +51,4 @@ E=0の検査は既定検索順の`[DEFINED]`だけである。隠れたbuiltin�
 
 各JSON行にはplatform/OS、arch、Zig/Pythonの版、DISPLAY/WAYLAND_DISPLAY/TERM、プロセスのTTY状態、キャッシュパス、runtime成功・skip・失敗件数を記録する。
 
-実測した成否と未実施項目は[1381報告書](TASK_CONTROL_IMPL_1381.md)に記載する。
+実測した成否と残った項目は[1381報告書](TASK_CONTROL_IMPL_1381.md)に記載する。

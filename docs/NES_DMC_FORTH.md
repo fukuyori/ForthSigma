@@ -4,11 +4,11 @@
 
 ## Linux実聴1151の受け入れ完了（2026-11-20）
 
-レモンがWSL上のLinux版→pacat→WSLg PulseAudio RDPSinkで、4声デモ約3秒、17byte DMC単独ブザー、4声＋DMCを聞いて確認。物理Ctrl+C後の停止と約3秒の再再生も確認し、CATCH=-28/handle=0、REPLAY-OK handle=0、code0、underrun0を記録した。1151と親1132を完了。[環境と全結果](measurements/2026-11-20-linux-audio-listening.json)。Linux実機ALSA・実機NES/ROM互換の確認ではない。以下のLinux未確認は履歴。
+レモンがWSL上のLinux版→pacat→WSLg PulseAudio RDPSinkで、4声デモ約3秒、17byte DMC単独ブザー、4声＋DMCを聞いて確認。物理Ctrl+C後の停止と約3秒の再再生も確認し、CATCH=-28/handle=0、REPLAY-OK handle=0、code0、underrun0を記録した。1151と親1132を完了。[環境と全結果](measurements/2026-11-20-linux-audio-listening.json)。Linux実機ALSA・実機NES/ROM互換の確認ではない。以下の、Linuxではまだ確かめていないという記述は当時の履歴。
 
 ## Windows実聴1150の受け入れ完了（2026-11-20）
 
-レモンがWindows11 Pro 10.0.26300、waveOut既定出力で4声デモ約3秒、DMC単独ブザー約3秒、4声＋DMC約3秒を順に聞いて確認した。DMCは独自17byte loop（FF×8、00×9）、rate15、DAC0で、単独音と4声へ重ねた違いを確認した。連続再生を前面PowerShellの物理Ctrl+Cで止め、CATCH=-28/handle=0、その後約3秒の再再生とREPLAY-OK handle=0を確認。全processはcode0、各回underrun0。親Pythonは中断中も維持し実行結果を保存した。[全ソース・コマンドと実聴記録](measurements/2026-11-20-nes-sid-windows-listening.json)。1150を完了し、Linux1151は未完了に残す。以下のWindows未確認はこの受け入れ前の履歴。実機DMA/ROM互換は対象外。
+レモンがWindows11 Pro 10.0.26300、waveOut既定出力で4声デモ約3秒、DMC単独ブザー約3秒、4声＋DMC約3秒を順に聞いて確認した。DMCは独自17byte loop（FF×8、00×9）、rate15、DAC0で、単独音と4声へ重ねた違いを確認した。連続再生を前面PowerShellの物理Ctrl+Cで止め、CATCH=-28/handle=0、その後約3秒の再再生とREPLAY-OK handle=0を確認。全processはcode0、各回underrun0。親Pythonは中断中も維持し実行結果を保存した。[全ソース・コマンドと実聴記録](measurements/2026-11-20-nes-sid-windows-listening.json)。1150を完了し、Linux1151は未完了に残す。以下の、Windowsではまだ確かめていないという記述はこの受け入れ前の履歴。実機DMA/ROM互換は対象外。
 
 現行タスク状態（2026-11-20更新）：Mac受け入れ1144は合格。Windows/Linuxの実聴1150/1151を1132の子に置いたため、親1132は未完了。結果は下のMac実機受け入れ節を参照。Mac確認前の未完了・進捗表示は当時の記録として保持する。
 
@@ -59,7 +59,7 @@ DMC=0なら1134の4声の表と値が一致する。変更前の測定値・指�
 python tests/scripts/verify-nes-dmc.py zig-out/bin/sigma --benchmark
 ```
 
-サンプルは独自のbyte[i]=(37i+11)&255で、市販ROMや第三者の音声を使用しない。PCM自動試験は5声を合成した後で0を渡す。生成波形の実聴、実機DMA、Macでの新しい例の実行は未確認。既存PCM基盤のMac1130は完了済み。（追記：Mac実行と実聴は[1144](#mac実機受け入れ1144)で確認。）
+サンプルは独自のbyte[i]=(37i+11)&255で、市販ROMや第三者の音声を使用しない。PCM自動試験は5声を合成した後で0を渡す。生成波形の実聴、実機DMA、Macでの新しい例の実行は、この時点では確かめていない（Windows・Linuxの実聴は1150・1151で完了。実機DMAは範囲外）。既存PCM基盤のMac1130は完了済み。（追記：Mac実行と実聴は[1144](#mac実機受け入れ1144)で確認。）
 
 ### 測定の比較条件
 
@@ -109,7 +109,7 @@ CPU/PPUやDMAの停止、アナログfilter、装置遅延を含むNES全体の�
 | windows-no-debug | 0.311 | 8192 | -1 |
 | linux-no-debug | 0.815 | 8192 | 0 |
 
-LinuxのAUDIO?=0は無音の消費で、実音声装置の確認ではない。生成波形を実際に聞く確認とMac上のこの例の実行は未確認として残す。（追記：Macは1144で確認済み、Windows/Linuxの実聴はtque 1150（Windows）・1151（Linux）。）
+LinuxのAUDIO?=0は無音の消費で、実音声装置の確認ではない。生成波形を実際に聞く確認とMac上のこの例の実行は、この時点では確かめていない。（追記：Macは1144、Windows/Linuxの実聴は1150・1151で確認済み。）
 
 ## レビュー
 
@@ -140,4 +140,4 @@ LinuxのAUDIO?=0は無音の消費で、実音声装置の確認ではない。�
 
 Ctrl+Cの扱い：PS-SENDはPCM-WAITと合成を交互に行う。Macで300blockを測ると3.18秒中1.02秒が合成で、待機中に届いたCtrl+Cは`-28`で捕捉されhandleを解放する。合成中に届いた場合は[既存の規則](USER_MANUAL.ja.md)どおり確認点のない計算としてOSが終了させる（SIGINTを無作為な時刻に20回送り、13回-28・7回シグナル終了）。例の不具合ではなく、現行の中断規則による。全機能版（extensionとdebugを含む）では、合成の呼出しをEXEC-LIMITED（予算0）で包めば合成中のCtrl+Cも-28で捕捉できる。ただし実行制御の記録どおり包んだ中の計算は約2.8倍遅くなり、Macでの試算ではSIDデモが約1.3倍、Windowsでは約0.9倍と実時間を下回るため、例には組み込まない（2026-11-20に試作し、全機能版で20回中20回-28を確認した後に取り消した）。
 
-Windows/Linuxでの生成波形の実聴は未確認（tque 1150（Windows）・1151（Linux））。実機DMA・ROM互換は範囲外のまま。
+Windows/Linuxでの生成波形の実聴は、この時点では確かめていない（後に1150（Windows）・1151（Linux）で完了）。実機DMA・ROM互換は範囲外のまま。

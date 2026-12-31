@@ -4,11 +4,11 @@
 
 ## Linux実聴1156の受け入れ完了（2026-11-20）
 
-レモンがWSL上のLinux版→pacat→WSLg PulseAudio RDPSinkで、4声stereo約3秒、DMACON=6/9による左だけ→右だけ各約1.5秒を確認。物理Ctrl+C後の停止と約3秒の再再生も確認し、CATCH=-28/handle=0、REPLAY-OK handle=0、code0、underrun0を記録。1156と親1137を完了。[環境と全結果](measurements/2026-11-20-linux-audio-listening.json)。Linux実機ALSA・実機Amiga互換の確認ではない。以下のLinux未確認は履歴。
+レモンがWSL上のLinux版→pacat→WSLg PulseAudio RDPSinkで、4声stereo約3秒、DMACON=6/9による左だけ→右だけ各約1.5秒を確認。物理Ctrl+C後の停止と約3秒の再再生も確認し、CATCH=-28/handle=0、REPLAY-OK handle=0、code0、underrun0を記録。1156と親1137を完了。[環境と全結果](measurements/2026-11-20-linux-audio-listening.json)。Linux実機ALSA・実機Amiga互換の確認ではない。以下の、Linuxではまだ確かめていないという記述は当時の履歴。
 
 ## Windows実聴1155の受け入れ完了（2026-11-20）
 
-レモンがWindows11 Pro 10.0.26300、waveOut既定出力でPA-DEMO-MEMORY/PA-DEMO-SETUPの4声stereo約3秒と停止を確認した。DMACONへ6（ch1/2停止）、9（ch0/3停止）を書き、左だけ→右だけを各約1.5秒聞いて分離を確認。連続再生を前面PowerShellの物理Ctrl+Cで止め、音の停止、CATCH=-28/handle=0、その後約3秒の再再生とREPLAY-OK handle=0を確認した。全processはcode0、記録したunderrunは0。[全コマンド・ソースと実聴記録](measurements/2026-11-20-paula-ym-windows-listening.json)。1155を完了しLinux1156は未完了。以下のWindows未確認はこの受け入れ以前の履歴。実機Amiga互換は対象外。
+レモンがWindows11 Pro 10.0.26300、waveOut既定出力でPA-DEMO-MEMORY/PA-DEMO-SETUPの4声stereo約3秒と停止を確認した。DMACONへ6（ch1/2停止）、9（ch0/3停止）を書き、左だけ→右だけを各約1.5秒聞いて分離を確認。連続再生を前面PowerShellの物理Ctrl+Cで止め、音の停止、CATCH=-28/handle=0、その後約3秒の再再生とREPLAY-OK handle=0を確認した。全processはcode0、記録したunderrunは0。[全コマンド・ソースと実聴記録](measurements/2026-11-20-paula-ym-windows-listening.json)。1155を完了しLinux1156は未完了。以下の、Windowsではまだ確かめていないという記述はこの受け入れ以前の履歴。実機Amiga互換は対象外。
 
 2026-11-20、基点main1f1a67c。実装1145・Windows/Linux検証/測定1146を完了した。親1137は未完了・auto66%。Mac受け入れ1147も同日に合格し（[下記](#mac実機受け入れ1147)）た。Windows/Linuxの実聴1155/1156が1137の子として残るため、親1137は未完了。既存AMIGA-SOUND/Builtinは変更しない。
 
@@ -126,4 +126,4 @@ Mac受け入れ1147は下記で合格した。既存PCM基盤のMac1130完了と
 
 レモンがGhosttyで実際に聞いた（`.work/1147-mac/paula.fs`）。4声stereo約3秒、左だけ・右だけが正しく分かれて聞こえた。連続再生中のCtrl+Cで`CATCH= -28 handle=0`、その後の再再生、`ACCEPT`での入力。各回underrun0、fd13は不変、thread8→7。1回目のCtrl+Cは合成中に届いてOS終了となり、2回目で上記を確認した。NES/SIDと同じく、確認点のない計算中のCtrl+Cは既存の中断規則でOS終了になる。全機能版（extensionとdebugを含む）では、合成の呼出しをEXEC-LIMITED（予算0）で包めば合成中のCtrl+Cも-28で捕捉できる。ただし実行制御の記録どおり包んだ中の計算は約2.8倍遅くなり、Macでの試算ではSIDデモが約1.3倍、Windowsでは約0.9倍と実時間を下回るため、例には組み込まない（2026-11-20に試作し、全機能版で20回中20回-28を確認した後に取り消した）。
 
-Windows/Linuxでの生成波形の実聴は未確認（tque 1155（Windows）・1156（Linux））。Agnus bus・analog filter・実機Amiga互換は範囲外のまま。
+Windows/Linuxでの生成波形の実聴は、この時点では確かめていない（後に1155（Windows）・1156（Linux）で完了）。Agnus bus・analog filter・実機Amiga互換は範囲外のまま。

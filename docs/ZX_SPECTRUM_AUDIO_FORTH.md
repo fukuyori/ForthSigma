@@ -32,7 +32,7 @@ main `c205820`、macOS 27.2.1 / Apple M5 / Zig 0.17.1。Zigソースは53ebe81�
 
 ## 最新の受け入れ状況
 
-Windows1170は実聴・物理Ctrl+C後の停止/再再生まで完了。Linux1171は再試験でCATCH=-28/handle0、replay underrun0/DEPTH0/code0となり、レモンが実聴確認し1171も完了。初回のSIGINT exit=-2は失敗として別記録に保持し、プログラム注入の診断と物理再試験を区別した。Mac1172は未確認で、親1168は未完了を維持する。
+Windows1170は実聴・物理Ctrl+C後の停止/再再生まで完了。Linux1171は再試験でCATCH=-28/handle0、replay underrun0/DEPTH0/code0となり、レモンが実聴確認し1171も完了。初回のSIGINT exit=-2は失敗として別記録に保持し、プログラム注入の診断と物理再試験を区別した。Mac1172は、この時点では確かめておらず、親1168は未完了を維持する（Mac1172は同日に完了）。
 
 Linuxの再試験だけ非可聴B/Cとnoiseの周期を延ばした。全PCM/状態を独立モデルと照合し、旧試験の可聴PCMとも一致することを確認した。捕捉は待機scope内だけで、描画中等のCtrl+Cをcatchする変更は加えていない。LinuxのSigma/pacatは残っておらず、保持用owned sleep1800もcmdline確認後に停止した。
 

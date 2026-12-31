@@ -40,7 +40,7 @@
 | 同追加部 | 001＋files=false、001＋debug=false、111＋files/debug=false、001＋files/debug/float/image/x11=false。基本部と合わせて12構成である | `tests/scripts/verify-extension-matrix.py:49` |
 | 同読込み・復元 | E=1でHOST-OSとMARKER後の再読込み。001で保存したextensionイメージを000へ読み込み、失敗時に辞書が維持されることを検査する | `tests/scripts/verify-extension-matrix.py:75`、`tests/scripts/verify-extension-matrix.py:84` |
 | `verify-feature-matrix.py` | float/files/help/tools/image/graphics/audio/extension/debugをそれぞれ単独でfalseにする既定9構成。任意の直積ではない。LinuxをWindowsから指定した場合はcross build後にWSLでcore/host/runtimeを実行する | `tests/scripts/verify-feature-matrix.py:12`、`tests/scripts/verify-feature-matrix.py:33`、`tests/scripts/verify-feature-matrix.py:39`、`tests/scripts/verify-feature-matrix.py:45`、`tests/scripts/verify-feature-matrix.py:51`、`tests/scripts/verify-feature-matrix.py:61` |
-| release workflow | testジョブのOSはwindows-latest、ubuntu-latest、ubuntu-24.04-arm、macos-latestである。通常、float=false、000、float/files/help/tools/image/graphics/debug=falseは全OSで実行する定義である。最後の構成はaudioとextensionを指定していないためA/G/E=101であり、000と101はmacOSも対象である。baselineとbaseline＋optimize=fastの2実行だけはrunner.archがX64の場合に限る。実行結果は未確認である | `.github/workflows/release.yml:25`、`.github/workflows/release.yml:32`、`.github/workflows/release.yml:35`、`.github/workflows/release.yml:36`、`.github/workflows/release.yml:37`、`.github/workflows/release.yml:38`、`.github/workflows/release.yml:41`、`.github/workflows/release.yml:44`、`.github/workflows/release.yml:46` |
+| release workflow | testジョブのOSはwindows-latest、ubuntu-latest、ubuntu-24.04-arm、macos-latestである。通常、float=false、000、float/files/help/tools/image/graphics/debug=falseは全OSで実行する定義である。最後の構成はaudioとextensionを指定していないためA/G/E=101であり、000と101はmacOSも対象である。baselineとbaseline＋optimize=fastの2実行だけはrunner.archがX64の場合に限る。実行結果は、この時点では確かめていない（後にrelease workflowの試験を4つのOSのCIで実行し合格。[引継ぎ](HANDOFF.md)） | `.github/workflows/release.yml:25`、`.github/workflows/release.yml:32`、`.github/workflows/release.yml:35`、`.github/workflows/release.yml:36`、`.github/workflows/release.yml:37`、`.github/workflows/release.yml:38`、`.github/workflows/release.yml:41`、`.github/workflows/release.yml:44`、`.github/workflows/release.yml:46` |
 | Zigの`test` step | 選択された同一optionsでcore/hostを試験する。独立Runtime試験とCortex-M0+ freestandingコンパイルも含む。全組合せの生成はこのstep自体では行わない | `build.zig:135`、`build.zig:161`、`build.zig:164`、`build.zig:171`、`build.zig:178`、`build.zig:191`、`build.zig:203` |
 
 上表の件数は付録の静的集計による。各入口の件数を足して独立した構成総数とはしない。設定の重複があるためである。feature matrixは引数で対象群を変更できる（`tests/scripts/verify-feature-matrix.py:12`）。release workflowにextension matrix全体の実行は記載されていない（`.github/workflows/release.yml:32`〜`.github/workflows/release.yml:46`）。
@@ -99,7 +99,7 @@ Runtime欄の「接続」はタスク機能からClock/WakeOps/Cancellation/Reso
 
 これらは詳細計画の必須検証、通常ビルド・構成・OS境界を具体化した提案である（`docs/TASK_CONTROL_DETAILED_PLAN.md:419`、`docs/TASK_CONTROL_DETAILED_PLAN.md:425`、`docs/TASK_CONTROL_DETAILED_PLAN.md:439`、`docs/TASK_CONTROL_DETAILED_PLAN.md:441`）。Windows・Linux・macOSの実行範囲を別々に残し、cross buildだけを実機成功と扱わない（`docs/TASK_CONTROL_DETAILED_PLAN.md:442`）。freestandingも既存のcore/OS境界を保つ確認として継続する（`build.zig:191`）。
 
-## 6. 未確認事項と判断事項
+## 6. この時点で確かめていないことと判断事項
 
 | 区分 | 内容・確定先 |
 |---|---|

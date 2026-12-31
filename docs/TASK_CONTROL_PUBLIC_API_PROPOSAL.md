@@ -18,7 +18,7 @@
 | `src/core/task_ledger.zig`、`task_results.zig`、`task_queue.zig`、`task_cancel.zig` | 外部有効性と内部参照、終端不変、非消費コピー、キュー期限、取消し要求と実際の停止を分ける |
 | `src/core/task_schedule.zig`、`task_schedule_host.zig` | 用途・streamによる差替えと逆圧、所有者検査、結果依存の拒否、段階的な結果公開。公開ラッパーへ用途情報を渡す必要がある |
 | `src/core/task_wait.zig`、`task_paint.zig`、`src/host_task_wait.zig` | 全成立集合、単一期限、世代・対象寿命、入力/I/O/タスク/時計と別の描画条件。Zig enumの序数は公開しない |
-| `src/core/task_reap.zig`、`src/host_task_reap.zig`、`src/host_task_stop.zig` | 所有者終了、QUIT/BYE、復元、停止未確認時の保持と診断。RELEASEを同期joinにしない |
+| `src/core/task_reap.zig`、`src/host_task_reap.zig`、`src/host_task_stop.zig` | 所有者終了、QUIT/BYE、復元、停止を確かめられない時の保持と診断。RELEASEを同期joinにしない |
 | `src/core/runtime_base.zig` | 内部Handleはepochとserialの各u64。公開セル表現は2.1節で決定した |
 | `src/core/help_text.zig`、`words_process.zig`、`words_files.zig`、`memory_map.zig`、`defs.zig` | PROC-STATUS/WAIT/FREEの命名・ior、論理アドレス、errno由来ior、既存THROW表 |
 | [全語リファレンス](WORD_REFERENCE.md)、[日本語版](WORD_REFERENCE.ja.md)、[表記ガイド](WORD_REFERENCE_GUIDE.md) | 左がスタック下部、1セル8バイト、addr uはバイト列。旧登録も残した全登録の一覧と、公開語・内部補助語の区別 |
@@ -42,7 +42,7 @@ Snapshotを `snap`、タスクを `task` とし、それぞれ1セルの不透�
 | 失敗 | 4 | TASK-FAILED | 実行失敗等が確定した |
 | 取消し | 5 | TASK-CANCELLED | 未実行の排他的な取消し、または取消し専用帰還が確定した |
 
-定数は `( -- state )` とする。値を明記してZig enumから独立させる。created、待機登録、回収中、停止未確認、RELEASE済みは追加状態にしない。取消し要求は別の `flag`（偽0、真-1）で返す。
+定数は `( -- state )` とする。値を明記してZig enumから独立させる。created、待機登録、回収中、停止を確かめられない状態、RELEASE済みは追加状態にしない。取消し要求は別の `flag`（偽0、真-1）で返す。
 
 ### 2.2 iorとTHROW
 
@@ -66,7 +66,7 @@ Snapshotを `snap`、タスクを `task` とし、それぞれ1セルの不透�
 | -311 | TASK-E-NO-CAPABILITY | 描画待機能力や必要な対象がない |
 | -312 | TASK-E-HOST | 時計・通知・OS処理・登録解除等の障害 |
 | -313 | TASK-E-QUEUE-EXPIRED | キュー滞留期限超過の診断値 |
-| -314 | TASK-E-STOP-UNCONFIRMED | 停止未確認の回収診断値 |
+| -314 | TASK-E-STOP-UNCONFIRMED | 停止を確かめられない場合の回収診断値 |
 
 各記号定数は `( -- ior )` とする。実行時に生じたABI違反・上限超過・キュー期限超過はfailed終端と主診断へ記録し、後日のSTATE成功を非0にしない。取消し自体の数値例外は公開しない。
 

@@ -4,11 +4,11 @@
 
 ## Linux実聴1158の受け入れ完了（2026-11-20）
 
-レモンがWSL上のLinux版→pacat→WSLg PulseAudio RDPSinkで、3声デモ約4秒と停止、物理Ctrl+C後の停止と約4秒の再再生を確認。CATCH=-28/handle=0、REPLAY-OK handle=0、code0、underrun0を記録し、1158と親1136を完了。[環境と全結果](measurements/2026-11-20-linux-audio-listening.json)。Linux実機ALSA・実機SID/ROM互換の確認ではない。以下のLinux未確認は履歴。
+レモンがWSL上のLinux版→pacat→WSLg PulseAudio RDPSinkで、3声デモ約4秒と停止、物理Ctrl+C後の停止と約4秒の再再生を確認。CATCH=-28/handle=0、REPLAY-OK handle=0、code0、underrun0を記録し、1158と親1136を完了。[環境と全結果](measurements/2026-11-20-linux-audio-listening.json)。Linux実機ALSA・実機SID/ROM互換の確認ではない。以下の、Linuxではまだ確かめていないという記述は当時の履歴。
 
 ## Windows実聴1157の受け入れ完了（2026-11-20）
 
-レモンがWindows11 Pro 10.0.26300、waveOut既定出力でSI-DEMO-SETUPの3声デモ約4秒と終了後の停止を確認した。続いて前面PowerShellで連続再生中に物理Ctrl+Cを押し、音の停止、CATCH=-28/handle=0、その後約4秒の再再生とREPLAY-OK handle=0を確認。全processはcode0、各回underrun0。[全ソース・コマンドと実聴記録](measurements/2026-11-20-nes-sid-windows-listening.json)。1157を完了し、Linux1158は未完了に残す。以下のWindows未確認はこの受け入れ前の履歴。6581/8580実機・ROM互換は対象外。
+レモンがWindows11 Pro 10.0.26300、waveOut既定出力でSI-DEMO-SETUPの3声デモ約4秒と終了後の停止を確認した。続いて前面PowerShellで連続再生中に物理Ctrl+Cを押し、音の停止、CATCH=-28/handle=0、その後約4秒の再再生とREPLAY-OK handle=0を確認。全processはcode0、各回underrun0。[全ソース・コマンドと実聴記録](measurements/2026-11-20-nes-sid-windows-listening.json)。1157を完了し、Linux1158は未完了に残す。以下の、Windowsではまだ確かめていないという記述はこの受け入れ前の履歴。6581/8580実機・ROM互換は対象外。
 
 現行タスク状態（2026-11-20更新）：Mac受け入れ1143は合格し、親1136も完了。結果は下のMac実機受け入れ節を参照。Mac確認前の未完了・進捗表示は当時の記録として保持する。
 
@@ -68,11 +68,11 @@ Q16のstate-variable近似を1標本に2回、同じ入力で進める。alpha[F
 
 各substepはhp=input*65536-lp-floor(damping*bp/65536)、bp=clamp(bp+floor(alpha*hp/65536))、lp=clamp(lp+floor(alpha*bp/65536))。bp/lpはQ16で±8589934592に制限し、SI-FILTER-LIMITSへ加算する。選択LP/BP/HPを加算後floor(/65536)。符号付き除算のfloorをこの処理系で検証する。6581/8580の測定係数ではない。
 
-声はfloor((wave12-2048)*envelope/255)で正規化する。D417の声別bitでフィルターへ送り、EXTは0入力。mode=0のrouted出力は0。3OFFは直接経路の声3だけを消し、フィルター側は残す。混合後floor((direct+filtered)*VOL/3)をs16へ制限しSI-CLIPSへ加算する。D418の電圧オフセット/デジ再生は含めず、無選択時のコンデンサー減衰、合成波形の結合、ノイズlockup、bus decay、OSC/ENV read pipeline、sync suppression、帯域制限も含めない。NTSCや実機の個体差、ROM互換・実聴は未確認。
+声はfloor((wave12-2048)*envelope/255)で正規化する。D417の声別bitでフィルターへ送り、EXTは0入力。mode=0のrouted出力は0。3OFFは直接経路の声3だけを消し、フィルター側は残す。混合後floor((direct+filtered)*VOL/3)をs16へ制限しSI-CLIPSへ加算する。D418の電圧オフセット/デジ再生は含めず、無選択時のコンデンサー減衰、合成波形の結合、ノイズlockup、bus decay、OSC/ENV read pipeline、sync suppression、帯域制限も含めない。実聴は後に3つのOSで完了した（1143・1157・1158）。NTSCや実機の個体差、ROM互換は対象外で、確かめていない。
 
 ## 検証と測定
 
-実行結果・負荷・採否は以下に記録する。既存PCMのMac1130は完了済みだが、このSID例のMac実行は未確認として残す（追記：[1143](#mac実機受け入れ1143)で確認）。Windows自動試験は生成後にゼロをPCMへ送るため、実聴確認ではない。
+実行結果・負荷・採否は以下に記録する。既存PCMのMac1130は完了済みだが、このSID例のMac実行は、この時点では確かめていない（追記：[1143](#mac実機受け入れ1143)で確認）。Windows自動試験は生成後にゼロをPCMへ送るため、実聴確認ではない。
 
 ## 実行結果と採否（2026-11-20）
 
@@ -96,7 +96,7 @@ Windows GNUとWSL Linux muslで通常版、debug/graphics/extension除外版、�
 
 本体のZigソースは変更せず、PCM1128のソース指紋を全項目照合した既存ReleaseFast/cpu=baseline/strip=true実行体を使った。通常版の実行ファイルのサイズ増加は0。Windows通常版でHEREの差は41688byte（読込み前122880、後164568）。これは論理辞書領域であり、RSSではない。主な固定表は2048cellの係数と3072cellの予定表である。audio/graphics/extension=falseでも純粋な合成例をWindows/Linuxで実行でき、512frame後は10509clock・stack深さ0だった。
 
-Windows通常版はAUDIO?=-1、WSL LinuxはAUDIO?=0の無音consumerであり、Linux実装置の検証ではない。自動PCM試験は8192frameを合成後ゼロ化してopen/write/wait/drain/closeし、時刻overflowで中断した場合もhandleを解放した。生成音の実聴、SID例のMac実行、実機/ROMとの一致は未確認（追記：Mac実行と実聴は1143で確認、Windows/Linuxの実聴はtque 1157（Windows）・1158（Linux））。既存PCMのMac1130完了とは別に残す。親999の他機種と対象照合も継続する。
+Windows通常版はAUDIO?=-1、WSL LinuxはAUDIO?=0の無音consumerであり、Linux実装置の検証ではない。自動PCM試験は8192frameを合成後ゼロ化してopen/write/wait/drain/closeし、時刻overflowで中断した場合もhandleを解放した。生成音の実聴、SID例のMac実行、実機/ROMとの一致は、この時点では確かめていない（追記：Mac実行と実聴は1143、Windows/Linuxの実聴は1157・1158で確認。実機/ROMとの一致は範囲外）。既存PCMのMac1130完了とは別に残す。親999の他機種と対象照合も継続する。
 
 [設計・実装・追加・最終レビューと採否](reviews/1136-review-response.md)を保存した。実装Medium3件と追加N1を解決し、最終ClaudeレビューはHigh/Mediumなし。レビューは読取りだけで、ここに記録した実行結果はロクによる。
 
@@ -126,4 +126,4 @@ clipping数（0/2594/8525/5737）とfilter制限0はWindows/Linuxと同じ。重
 
 Ctrl+Cの扱い：PS-SENDはPCM-WAITと合成を交互に行う。Macで300blockを測ると3.18秒中1.02秒が合成で、待機中に届いたCtrl+Cは`-28`で捕捉されhandleを解放する。合成中に届いた場合は[既存の規則](USER_MANUAL.ja.md)どおり確認点のない計算としてOSが終了させる（SIGINTを無作為な時刻に20回送り、13回-28・7回シグナル終了）。例の不具合ではなく、現行の中断規則による。全機能版（extensionとdebugを含む）では、合成の呼出しをEXEC-LIMITED（予算0）で包めば合成中のCtrl+Cも-28で捕捉できる。ただし実行制御の記録どおり包んだ中の計算は約2.8倍遅くなり、Macでの試算ではSIDデモが約1.3倍、Windowsでは約0.9倍と実時間を下回るため、例には組み込まない（2026-11-20に試作し、全機能版で20回中20回-28を確認した後に取り消した）。
 
-Windows/Linuxでの生成波形の実聴は未確認（tque 1157（Windows）・1158（Linux））。6581/8580実機・ROM互換は範囲外のまま。
+Windows/Linuxでの生成波形の実聴は、この時点では確かめていない（後に1157（Windows）・1158（Linux）で完了）。6581/8580実機・ROM互換は範囲外のまま。

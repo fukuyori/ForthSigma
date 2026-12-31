@@ -76,11 +76,11 @@ Windows/Linuxの実PCM経路で各8192frameをFALSE指定で送出し、AUDIO?=-
 
 Windows fullのHEREは122880→218632（増分95752byte、HEREのlogical領域のみでRSSや全allocator使用量ではない）。再生wrapperの初回16384byte/通常2048byteは別。native332ソースの指紋が一致する既検証8構成を再利用し、native binaryの増加は0。[全結果/ソースと来歴](measurements/2026-11-20-snes-dsp-audio.json)、[レビュー評価](reviews/1174-review-response.md)に保存した。
 
-1174は最終レビューHigh/Mediumなしで完了。1175/1176は初回測定後の再評価中、1177は未実施で、Mac1177を完了するまで親1173は未完了のまま。全標準機のbit一致やCPU/ROM実行、微細slotの互換を確認した主張ではない。
+1174は最終レビューHigh/Mediumなしで完了。1175/1176は初回測定後の再評価中、1177はこの時点では行っておらず（2026-11-22に完了）、Mac1177を完了するまで親1173は未完了のまま。全標準機のbit一致やCPU/ROM実行、微細slotの互換を確認した主張ではない。
 
 最終Low対応後も8構成×19モデル検査と6構成×19RAM検査を再実行し成功した。全8モデルreportで保存HTMLからの別抽出が実行されたこととcurrent source hashを確認した。親1173は未完了・auto25%。
 
-1175/1176の測定準備では6負荷各16384frameを両OSで計時せず照合し、全PCM/状態/ARAMと初期ARAM resetも一致した。[準備データ](measurements/2026-11-20-snes-dsp-os-preparation.json)、[計画レビュー](reviews/1175-1176-review-response.md)を参照。これは初回測定前の準備記録で、現在の測定結果と候補検証は次節を参照。生成音の実聴は未実施。
+1175/1176の測定準備では6負荷各16384frameを両OSで計時せず照合し、全PCM/状態/ARAMと初期ARAM resetも一致した。[準備データ](measurements/2026-11-20-snes-dsp-os-preparation.json)、[計画レビュー](reviews/1175-1176-review-response.md)を参照。これは初回測定前の準備記録で、現在の測定結果と候補検証は次節を参照。生成音の実聴は、この時点では行っていない（後に1175〜1177で完了）。
 
 
 ## 1175/1176初回測定とARSHIFT候補
@@ -175,7 +175,7 @@ Windows11 build26300/x86_64の通常/no-debug/no-float/no-audioで機能/サイ�
 
 Ubuntu26.04.1/WSL2のPulse情報取得で初回は接続拒否、直後はPulseServer socketなし。owned接続保持中のログでsocket生成とWSLg RDPSink初回接続失敗→接続成功を確認し、その後はPulseAudio17/RDPSinkへ接続できた。元の失敗は別記録に保持。追加の同一process無音試験では前後AUDIO?=-1、各98304frame/handle0/underrun0/DEPTH0/code0。実際のpacat sink inputもs16le/2ch/48000Hz・front-left/right・balance0で記録した。OS/音声設定は変更していない。
 
-左右の全PCM/state/ARAM proof、無音結果と全ソースhashを確認する--check-readyも成功。generated Linux音と物理Ctrl+Cは未実施で、開始確認待ち。WSLg経由の結果を物理LinuxハードウェアやALSAの合格に外挿しない。keepaliveは.work/1175-1176に両OSのPIDを記録したowned sleep1800で、Linux完了後に本人確認して回収する。[失敗/環境/同一process装置確認/準備](measurements/2026-11-20-snes-dsp-os-acceptance.json)のlinux_acceptance_preparation。
+左右の全PCM/state/ARAM proof、無音結果と全ソースhashを確認する--check-readyも成功。generated Linux音と物理Ctrl+Cは、この時点では行っておらず、開始確認待ち（後に1176で完了）。WSLg経由の結果を物理LinuxハードウェアやALSAの合格に外挿しない。keepaliveは.work/1175-1176に両OSのPIDを記録したowned sleep1800で、Linux完了後に本人確認して回収する。[失敗/環境/同一process装置確認/準備](measurements/2026-11-20-snes-dsp-os-acceptance.json)のlinux_acceptance_preparation。
 
 ## Linux1176の受け入れ完了（2026-11-20）
 

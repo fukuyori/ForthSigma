@@ -411,7 +411,7 @@
     "src/tests/task_results_test.zig": "418e8cc62b9fb60e5e58b6acbc279df1c3f0e107f30a8605b69d8e4a94c43b8f",
     "src/tests/task_schedule_host_test.zig": "a88fb825226589a409b59ff452260bc1575ae389188d540ed5c86cfb7a9a96fe",
     "src/tests/task_schedule_test.zig": "d15c38d363f2c20cd038ab8e594b508cb0d4231991b0288fe28f3921710947ed",
-    "src/tests/task_snapshot_test.zig": "b601b73ecc2977403e134506afebb32985605fcee101f16558c94f9897a23c71",
+    "src/tests/task_snapshot_test.zig": "8955b82406b784c09f0a41add27b0166e5947703d98b386863f75db759341ee3",
     "src/tests/task_state_machine_test.zig": "689e6d1eb99efe411a4e3c43717d893b20d2e052d6b682b5cbd645ef27403757",
     "src/tests/task_transfer_test.zig": "ab7e9743181f324556c7ec68c4dbd9a5064f2c641e3d120c3fd07e1bd7765b8b",
     "src/tests/task_wait_host_test.zig": "742c9d60023bccc4b0c139c3c5c1fe6494ebe4d030266e64a2d50ec657034f9e",
