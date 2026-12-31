@@ -21,7 +21,7 @@
 ## 一次資料の確認（2026-11-20）
 
 - [PulseAudio Simple API](https://www.freedesktop.org/software/pulseaudio/doxygen/simple.html)：read/writeはblocking。これだけを根拠に別threadからfreeして安全に中断できるとは言えない。
-- [PulseAudio mainloop](https://www.freedesktop.org/software/pulseaudio/doxygen/mainloop_8h.html)：iterateのblock=0でイベント待ちを行わず処理できる。async streamとの組合せを移行案として比較する。実装・装置での停止時間は未確認。
+- [PulseAudio mainloop](https://www.freedesktop.org/software/pulseaudio/doxygen/mainloop_8h.html)：iterateのblock=0でイベント待ちを行わず処理できる。async streamとの組合せを移行案として比較する。この案は採用しておらず、停止時間も測っていない（2026-12-31 に確認：`src/host_audio.zig`が使うのはSimple APIの`pa_simple_*`だけ）。
 - [ALSA PCM interface](https://www.alsa-project.org/alsa-doc/alsa-lib/group___p_c_m.html)：SND_PCM_NONBLOCK、snd_pcm_nonblock、snd_pcm_dropを提供。現在のopen flags=0とblocking writeを維持したままstop flagだけ足しても待機解除にはならない。
 - [Microsoft waveOutReset](https://learn.microsoft.com/en-us/windows/win32/api/mmeapi/nf-mmeapi-waveoutreset)と[装置のclose](https://learn.microsoft.com/en-us/windows/win32/multimedia/devices-and-data-types)：pending bufferを返してからunprepare/closeする。closeだけで再生中bufferを安全に回収できる前提にしない。
 - [Apple AudioQueueDispose](https://developer.apple.com/documentation/audiotoolbox/audioqueuedispose(_:_:))：inImmediate=trueで同期dispose。以後queue/callbackへアクセスしない。実機でcallback終了・解放順を別に検証する。
