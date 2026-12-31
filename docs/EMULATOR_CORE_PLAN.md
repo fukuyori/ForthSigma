@@ -110,7 +110,7 @@ Mac1167/1172が合格し、CHIP-8の親1163とZX Spectrumの親1168を完了に�
 
 レモンがLinux物理再試験の停止→低音再生を確認し、最終追レビューHigh/Mediumなしで1171を完了。Windows1170も完了。[仕様・結果](ZX_SPECTRUM_AUDIO_FORTH.md)、[全値/ログ/ソース](measurements/2026-11-20-zx-spectrum-os-acceptance.json)、[最終レビュー評価](reviews/1170-1171-review-response.md)。
 
-Linux物理は2回中、試験用の非可聴B/C/noise周期を変えた2回目で成功。初回exit=-2とcleanup未確認を保存。プログラムSIGINT診断は物理受け入れに数えず、NativeScope外のCtrl+Cは終了し得る制約を維持した。Linuxの残留Sigma/pacatなし、owned keepaliveはcmdline確認後停止済み。再生wrapperの初回最大4096frame供給修正は6構成×19RAM検査成功、純粋core/native不変・速度再測定なし。
+Linux物理は2回中、試験用の非可聴B/C/noise周期を変えた2回目で成功。初回exit=-2とcleanupを確かめていないことを保存（初回の後始末は、確認できない（当時のプロセスは終わっていて、再現できない））。プログラムSIGINT診断は物理受け入れに数えず、NativeScope外のCtrl+Cは終了し得る制約を維持した。Linuxの残留Sigma/pacatなし、owned keepaliveはcmdline確認後停止済み。再生wrapperの初回最大4096frame供給修正は6構成×19RAM検査成功、純粋core/native不変・速度再測定なし。
 
 1169/1170/1171完了、Mac1172未完了のため親1168は未完了auto75%、999は未完了auto68%。次はSNES1174。標準S-DSPの8声/BRR、envelope/noise、pitch modulation、echo/8tap FIRを対象とし、SPC700 CPUは別扱いとする案をレモンが承認済み。既存資料 `.work/1139/snes.pdf/.txt` のDSP register表とBRR章を確認したが、SDK/ROM/他実装コードはコピーせず、補間/境界/時刻とモデル範囲は資料とClaudeレビューで設計する。SNES実装には未着手。この範囲のコミット・プッシュ依頼を受領した。公開結果はGitの状態で確認する。以下は各作業時点の記録。
 

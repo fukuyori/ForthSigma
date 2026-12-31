@@ -14,7 +14,7 @@ Windows最初の実聴は確認されたがunderrun2。無音でも再現した�
 
 ## Linux初回失敗・診断・物理再試験
 
-物理初回はREADYのみ、SIGINT exit=-2でCATCH/cleanup/再再生は未確認。source/JSONを保持した。[診断レビュー](1171-interrupt-diagnosis-claude-review.md)はNativeScope内だけSIGINTを捕捉する説明と非可聴回路の試験設定変更を妥当とし、物理捕捉の確実性は保証していない。正確な失敗命令位置は特定していない。
+物理初回はREADYのみ、SIGINT exit=-2でCATCH/cleanup/再再生は、確認できない（当時のプロセスは終わっていて、再現できない）。source/JSONを保持した。[診断レビュー](1171-interrupt-diagnosis-claude-review.md)はNativeScope内だけSIGINTを捕捉する説明と非可聴回路の試験設定変更を妥当とし、物理捕捉の確実性は保証していない。正確な失敗命令位置は特定していない。
 
 無音診断はSigCgt確認→SIGSTOPで固定→SIGINT/SIGCONT注入。捕捉なしでexit=-2、捕捉ありでCATCH=-28/handle0→replay underrun0/DEPTH0/code0。これはプログラム診断であり、物理受け入れではない。
 

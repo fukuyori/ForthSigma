@@ -1194,7 +1194,7 @@ ARSHIFT後も最重BRRはWindows0.496倍/Linux0.556倍で実時間不足だっ�
 
 レモンがLinux物理再試験の停止→低音再生を確認し、最終追レビューHigh/Mediumなしで1171を完了。Windows1170も完了。[仕様・結果](ZX_SPECTRUM_AUDIO_FORTH.md)、[全値/ログ/ソース](measurements/2026-11-20-zx-spectrum-os-acceptance.json)、[最終レビュー評価](reviews/1170-1171-review-response.md)。
 
-Linux物理は2回中、試験用の非可聴B/C/noise周期を変えた2回目で成功。初回exit=-2とcleanup未確認を保存。プログラムSIGINT診断は物理受け入れに数えず、NativeScope外のCtrl+Cは終了し得る制約を維持した。Linuxの残留Sigma/pacatなし、owned keepaliveはcmdline確認後停止済み。再生wrapperの初回最大4096frame供給修正は6構成×19RAM検査成功、純粋core/native不変・速度再測定なし。
+Linux物理は2回中、試験用の非可聴B/C/noise周期を変えた2回目で成功。初回exit=-2とcleanupを確かめていないことを保存（初回の後始末は、確認できない（当時のプロセスは終わっていて、再現できない））。プログラムSIGINT診断は物理受け入れに数えず、NativeScope外のCtrl+Cは終了し得る制約を維持した。Linuxの残留Sigma/pacatなし、owned keepaliveはcmdline確認後停止済み。再生wrapperの初回最大4096frame供給修正は6構成×19RAM検査成功、純粋core/native不変・速度再測定なし。
 
 1169/1170/1171完了、Mac1172未完了のため親1168は未完了auto75%、999は未完了auto68%。次はSNES1174。標準S-DSPの8声/BRR、envelope/noise、pitch modulation、echo/8tap FIRを対象とし、SPC700 CPUは別扱いとする案をレモンが承認済み。既存資料 `.work/1139/snes.pdf/.txt` のDSP register表とBRR章を確認したが、SDK/ROM/他実装コードはコピーせず、補間/境界/時刻とモデル範囲は資料とClaudeレビューで設計する。SNES実装には未着手。この範囲のコミット・プッシュ依頼を受領した。公開結果はGitの状態で確認する。以下は各作業時点の記録。
 
@@ -1387,7 +1387,7 @@ mainは8eff166（NES/DMCと対象修正までpush済み）。今回のSID差分�
 
 [SIDの契約・制限・実測](SID_FORTH.md)、[レビュー評価と原文](reviews/1136-review-response.md)、[全測定・ソース本文](measurements/2026-11-20-sid.json)を参照。Windows/Linuxの通常・debug/graphics/extension除外・floatも除外した6構成で各12検査群成功。5負荷すべて32768frameの全PCM/終了状態をPythonと照合し、7processずつ測定した。最終ClaudeレビューはHigh/Mediumなし。Windows通常約2.53倍、重い混在約1.03倍。単独音源でも余裕が小さく、C64全体の実時間性を立証していない。辞書増加41688byte、本体実行ファイルの増加0。
 
-Mac上のSID例、生成波形の実聴、実機/ROM照合は未確認として残す。既存PCMのMac1130は完了済み。次はAmiga Paula1137の再現範囲・DMA/IRQ契約を資料と照合し、既存近似を調べてForth側の試作へ進む。Atari ST1138、対象一覧の先行照合1139、依存付き最終採否1140も未完了。以下の28%等とSID未着手は各時点の履歴。
+Mac上のSID例、生成波形の実聴、実機/ROM照合は、この時点では確かめていない（実行と実聴は後に確認した。実機/ROM照合は、確認は省略（2026-12-31、利用者の判断。宣言したモデルで確定と決めた））。既存PCMのMac1130は完了済み。次はAmiga Paula1137の再現範囲・DMA/IRQ契約を資料と照合し、既存近似を調べてForth側の試作へ進む。Atari ST1138、対象一覧の先行照合1139、依存付き最終採否1140も未完了。以下の28%等とSID未着手は各時点の履歴。
 
 ## 最新追記：DMCと5声モデル・採否1135/1132完了（2026-11-20）
 
@@ -1415,7 +1415,7 @@ NESを最初に進める指示は、他機種を対象外にする決定では�
 
 [仕様・資料・測定と採否](NES_APU_FORTH.md)、[レビュー採否](reviews/1134-review-response.md)、[原データ](measurements/2026-11-20-nes-apu.json)を参照。4構成各12検査群が成功。1クロック版/まとめ処理版/Pythonの出力・状態を照合し、累計1024件で止まった予定表を未処理1024件と領域回収へ直した。Claudeの実装・文書再レビューまで反映し、High/Mediumの残件なし。
 
-定義したNTSC 4声の範囲はForthに維持し、本体への追加は行わない。DMC/DMA、CPU/PPUの実行やバス競合、実機/ROM互換、生成波形の実聴、analog filteringは未確認・未実装として分ける。この結果をNES全体の実時間性能と扱わない。再開時はGit/tqueとJSONのソース指紋を照合する。以下は各時点の履歴。
+定義したNTSC 4声の範囲はForthに維持し、本体への追加は行わない。DMC/DMA、CPU/PPUの実行やバス競合、実機/ROM互換、生成波形の実聴、analog filteringは、この時点では確かめておらず、実装もしていないものとして分ける（DMCと実聴は後に確認した。残りは、確認は省略（2026-12-31、利用者の判断。宣言したモデルで確定と決めた））。この結果をNES全体の実時間性能と扱わない。再開時はGit/tqueとJSONのソース指紋を照合する。以下は各時点の履歴。
 
 ## 最新追記：PCMのMac実機受け入れ1130（2026-11-20）
 
@@ -1474,7 +1474,7 @@ NESを最初に進める指示は、他機種を対象外にする決定では�
    - Tkのウィンドウ：`zig-out/bin/sigma -e "REQUIRE-GRAPHICS ALSO GRAPHICS DISPLAY-TK" tests/scripts/check-fullscreen.fs`
    - 期待：起動するとフルスクリーンのSpaceになり、端末に`fullscreen: 1`。Control+Command+Fで元のウィンドウに戻り`fullscreen: 0`、`key ...`の行は出ない。`F`で再びフルスクリーン、`W`でウィンドウへ、Enterだけではフルスクリーンのまま（`key 13`）、`C`で画像の上のカーソルが消える（タイトルバーの上では消えない）・もう一度で戻る、`Q`で終了。
    - あわせて：緑のボタンで入る・出ると`fullscreen:`の表示が変わること、フルスクリーン中にウィンドウを閉じると次の画像で再びフルスクリーンで開くこと、Command+Tab・Dockとの切り替え。
-   - 見つかりやすい問題の候補（未確認）：フルスクリーンで開くとき一度通常のウィンドウを経由すること、Control+Command+Fがシステムの操作に先に取られること、透明なカーソルが表示されること。
+   - 見つかりやすい問題の候補（確認は省略（2026-12-31、利用者の判断。Macの画面とキーは対象外と決めた））：フルスクリーンで開くとき一度通常のウィンドウを経由すること、Control+Command+Fがシステムの操作に先に取られること、透明なカーソルが表示されること。
 2. **`WINDOW-SIZE 0 0`の作業領域（tque「0 0の作業領域制限の確認（macOS）」、#1023の子）**
    - `zig-out/bin/sigma tests/scripts/check-auto-size.fs`
    - 期待：320×200・1600×1200・4000×1000の画像が順に4秒ずつ出る。どれもウィンドウ（タイトルバーと枠を含む）がメニューバーとDockを避けて画面に収まり、円が丸いまま。

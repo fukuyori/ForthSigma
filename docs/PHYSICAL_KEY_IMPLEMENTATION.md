@@ -85,7 +85,7 @@ pure Tracker9件、IPC Sender/Receiver4件、変換表1件、公開語7件。短
 
 利用者から物理配列はUSとの回答を得た。Windows APIの入力レイアウトハンドルと、実際のキーの物理配列は別に記録する。回答は`.work/1087/windows-user-report.json`に保存した。
 
-第2段階の操作報告を受け、左右Ctrl（224/228）、左Alt（226）、矢印4方向（82/81/80/79）、通常Enter（40）とテンキーEnter（88）のpress/releaseを確認した。各キーの押下数と解放数は一致し、stderrは空。右矢印は複数回記録されたが、操作回数の追加かどうかは未確認なので、指示した順序と完全一致したとは記載しない。
+第2段階の操作報告を受け、左右Ctrl（224/228）、左Alt（226）、矢印4方向（82/81/80/79）、通常Enter（40）とテンキーEnter（88）のpress/releaseを確認した。各キーの押下数と解放数は一致し、stderrは空。右矢印は複数回記録されたが、操作回数の追加かどうかは確認できない（記録が残っていない）ので、指示した順序と完全一致したとは記載しない。
 
 右Alt（230）はこの範囲のログにない。キーの有無、OS／メニュー等による配送、入力側のどこに原因があるかはまだ特定していない。まず右Altだけを再操作してもらい確認する。記録は`.work/1087/windows-observations-02.json`。なお、行末のmodifier表示はイベント発生時のsnapshotではなく読取り時の最新状態なので、短い押下のpress行に0が表示されたことだけでは失敗と判断しない。
 
@@ -117,7 +117,7 @@ OSは`Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.43`、DISPLAY�
 
 利用者の画像では、タスクバーのプレビューは灰色のプレースホルダーだけで、黄色い枠が表示されていなかった。所有PIDのX11 drawableをGetGeometry/GetImageで読み取り、480×160・depth24、黒75524画素／黄1276画素（枠の周長と一致）を確認した。画像は`.work/1087/linux-owned-x11-drawable.png`、計数は同名json。これはLinux側の描画を取得したもので、アクセス拒否されたWindowsのmsrdc画面取得とは別である。
 
-`wsl --version`はWSL2.7.11.0、WSLg1.0.73.2、MSRDC1.2.7214。Microsoftの[openvmm#4274](https://github.com/microsoft/openvmm/issues/4274)には同じWSL/WSLg版でWARN:COPY MODE、タスクバーだけ現れる、ウィンドウが空になる症状が報告されている。Westonのrdprail.cでも、共有メモリー描画のuse_gfxredirがfalseの場合にこの警告タイトルを付けることを確認した。ただし、この環境で共有メモリーがEIOになっているかは未確認。原因をWSLgと断定せず、表示経路の問題を疑っている。
+`wsl --version`はWSL2.7.11.0、WSLg1.0.73.2、MSRDC1.2.7214。Microsoftの[openvmm#4274](https://github.com/microsoft/openvmm/issues/4274)には同じWSL/WSLg版でWARN:COPY MODE、タスクバーだけ現れる、ウィンドウが空になる症状が報告されている。Westonのrdprail.cでも、共有メモリー描画のuse_gfxredirがfalseの場合にこの警告タイトルを付けることを確認した。ただし、この環境で共有メモリーがEIOになっているかは、確認できない（当時の環境の状態は再現できない）。原因をWSLgと断定せず、表示経路の問題を疑っている。
 
 リポジトリ外の`/mnt/wslg/weston.log`等は未読。利用者提示のAGENTS.mdはリポジトリ外のファイル読取りに事前許可を要求するため、ログ読取りを確認してから継続する。WSL全体の停止・更新・マウント変更は行っていない。診断記録は`.work/1087/wslg-display-diagnosis.json`。
 
@@ -173,7 +173,7 @@ Mac実機1082は従来のまま未完了。旧1087のWindows/Linux共通範囲�
 
 ### 1089 Windows JIS固有キーの実操作
 
-利用者が指定順に実キーを操作した。ろ135・円137・無変換139・変換138は各press/releaseを1組取得。カタカナ／ひらがな136はpressのみ。半角／全角53はpress10回・release9回で最後のreleaseなし。Qでexit0、stderrは空。キー解放が記録されなかった原因は未特定のため1089は未完了。Windows APIのkeyboard type/subtypeは7/2（先行US時4/0）、機種名は未確認。実行体hashは先行Windows USと一致。記録は`.work/1089/windows-session.json`、`windows-keyboard.log`、`windows-jis-observations-01.json`。
+利用者が指定順に実キーを操作した。ろ135・円137・無変換139・変換138は各press/releaseを1組取得。カタカナ／ひらがな136はpressのみ。半角／全角53はpress10回・release9回で最後のreleaseなし。Qでexit0、stderrは空。キー解放が記録されなかった原因は未特定のため1089は未完了。Windows APIのkeyboard type/subtypeは7/2（先行US時4/0）、機種名は、確認できない（記録が残っていない）。実行体hashは先行Windows USと一致。記録は`.work/1089/windows-session.json`、`windows-keyboard.log`、`windows-jis-observations-01.json`。
 
 ### 1089 JIS解放の再確認結果
 

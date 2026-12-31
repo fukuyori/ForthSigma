@@ -31,7 +31,7 @@ Windows cooked input regression investigation. Read src/host_wait.zig and src/ma
 - 実際に Ctrl+C キーを押した場合、入力モードが `0x1f7`（`ENABLE_PROCESSED_INPUT` を含む）なら、conhost の入力処理が `Notify(CtrlC)` を呼びます。cooked read は `STATUS_ALERTED` で conhost 自身が終わらせ、そのうえでハンドラも呼ばれます。つまり I/O を取り消す必要はありません。
 - `GenerateConsoleCtrlEvent` はハンドラを呼ぶだけで、入力処理を通りません。cooked read は終わらないので、取り消しが必要になり、上の主因を自分で引き起こしています。
 - つまりこのテストは、利用者がキーを押す場面とは別の状況を検証しています。
-- `windows-key-interrupt.log` では、READY の後に NEXT が出ずにタイムアウトしています。ただ、どのような注入方法だったかは未確認です。`WriteConsoleInputW` で書き込んだ Ctrl+C のレコードが、この入力処理を通るかどうかも未確認です。
+- `windows-key-interrupt.log` では、READY の後に NEXT が出ずにタイムアウトしています。ただ、どのような注入方法だったかは、この時点では確かめていません。`WriteConsoleInputW` で書き込んだ Ctrl+C のレコードが、この入力処理を通るかどうかも同じです（確認は省略（2026-12-31、利用者の判断。後にConPTYの試験へ替えた））。
 
 ## 並行する終了処理について（ハングの原因ではないと判断）
 

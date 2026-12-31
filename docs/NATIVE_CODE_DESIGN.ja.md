@@ -232,7 +232,7 @@ S は State、N は現在の機械語実行、V は VM のドライバーを表�
 | CFG・実行ポリシー | 実際のビルド・プロセスでのCFG有無と、機械語・ヘルパーの間接入口の要件を確認し、有効な構成も検証。必要な入口を実行可能にできなければVM。CFGが有効とも無効とも仮定しない。 |
 | 追記ページと実行ページ | 書き込み可能な準備ページと確定済み実行ページを分け、追記のために実行中ページを書き込み可能へ戻さない方針とする。停止中の継続を含む公開・回収を検証。同じページの切り替えが必要なら、実行中・保持中の継続がそこへ入れないことを先に証明。余白はD7・D11の使用量に含める。 |
 
-**実験結果の記録（2026-11-30）。** [.work/1563/d21-notes.md](../.work/1563/d21-notes.md) の追記にある独立プログラムでは、RW→RX→命令キャッシュ同期→実行→解放、検査した整数・State ポインターのヘルパー ABI と指定非揮発レジスターの保持、別領域での RW/RX 分離を確認した。動的 unwind 登録後は RtlVirtualUnwind で生成フレームの呼び出し元 RIP/RSP を復元し、Zig std.debug でホスト呼び出し元まで出力できた。一方、RtlCaptureStackBackTrace は2件で停止した。確認したプロセスは CFG 無効であり、CFG 有効構成と FlushInstructionCache の失敗注入は未確認。1段64バイトを `2^27` 段積むと8 GiBとなり、予約16 MiBに収まらない（計算のみ）。製品の寿命管理・再入と D15 の差分検証は未完了であり、D21・1563 全体の完了や未検証の colon 経路の実行許可を意味しない。
+**実験結果の記録（2026-11-30）。** [.work/1563/d21-notes.md](../.work/1563/d21-notes.md) の追記にある独立プログラムでは、RW→RX→命令キャッシュ同期→実行→解放、検査した整数・State ポインターのヘルパー ABI と指定非揮発レジスターの保持、別領域での RW/RX 分離を確認した。動的 unwind 登録後は RtlVirtualUnwind で生成フレームの呼び出し元 RIP/RSP を復元し、Zig std.debug でホスト呼び出し元まで出力できた。一方、RtlCaptureStackBackTrace は2件で停止した。確認したプロセスは CFG 無効であり、CFG 有効構成と FlushInstructionCache の失敗注入は、確認は省略（2026-12-31、利用者の判断。機械語は試作までで止めると決めた）。1段64バイトを `2^27` 段積むと8 GiBとなり、予約16 MiBに収まらない（計算のみ）。製品の寿命管理・再入と D15 の差分検証は未完了であり、D21・1563 全体の完了や未検証の colon 経路の実行許可を意味しない。
 
 ### 4A.11 ホスト再帰を使わない colon の継続 — D22
 
@@ -264,9 +264,9 @@ S は State、N は現在の機械語実行、V は VM のドライバーを表�
 
 | OS | 確認できたこと | 未確認・対応案 |
 | --- | --- | --- |
-| macOS arm64 | `std/c.zig:8986–9000`のDarwin MAP flagsにJIT、`11102`にmprotect宣言がある。 | MAP_JITの正確な許可条件、hardened runtimeのentitlement/署名、pthread_jit_write_protect_npの宣言と契約、thread単位の書込み保護、sys_icache_invalidate等の命令cache同期は未確認。W^X/MAP_JIT/書込み保護の手順は今後確認する設計要件であり、実行できるレシピとはしない。確認まではVM。 |
-| Windows | 検索したstdではVirtualAlloc/VirtualProtect/FlushInstructionCacheの契約は確認できなかった。`std/heap.zig:548`のVirtualAlloc整列コメントだけではAPI仕様は確定できない。 | flags、保護の旧値、解放、命令cache同期、CFG/unwind、生成コード入口の制約は未確認。書込み可能に確保→生成→実行可能へ保護変更→命令同期→公開という抽象化を案とし、具体APIと順序は追加確認する。 |
-| Linux | `std/posix.zig:648–692`のmmap wrapperはAccessDenied/PermissionDenied等を返す。`std/os/linux.zig:1577`のmmap、`1613–1615`のmprotect syscall wrapper、`std/c.zig:2009–2018`の保護flagsと`11102`のmprotect宣言を確認した。 | ページ整列・保護方針の詳細、特にaarch64のcache maintenanceは未確認。書込み可能確保後に実行可能へ切替える案とし、恒常的なRWXは使わない。OSが実行メモリーを拒否した場合はVMへ。 |
+| macOS arm64 | `std/c.zig:8986–9000`のDarwin MAP flagsにJIT、`11102`にmprotect宣言がある。 | MAP_JITの正確な許可条件、hardened runtimeのentitlement/署名、pthread_jit_write_protect_npの宣言と契約、thread単位の書込み保護、sys_icache_invalidate等の命令cache同期は、確認は省略（2026-12-31、利用者の判断。機械語は試作までで止めると決めた）。W^X/MAP_JIT/書込み保護の手順は今後確認する設計要件であり、実行できるレシピとはしない。確認まではVM。 |
+| Windows | 検索したstdではVirtualAlloc/VirtualProtect/FlushInstructionCacheの契約は確認できなかった。`std/heap.zig:548`のVirtualAlloc整列コメントだけではAPI仕様は確定できない。 | flags、保護の旧値、解放、命令cache同期、CFG/unwind、生成コード入口の制約は、この時点では確かめていない（確保・保護・同期はD21で確認した。残りは、確認は省略（2026-12-31、利用者の判断。機械語は試作までで止めると決めた））。書込み可能に確保→生成→実行可能へ保護変更→命令同期→公開という抽象化を案とし、具体APIと順序は追加確認する。 |
+| Linux | `std/posix.zig:648–692`のmmap wrapperはAccessDenied/PermissionDenied等を返す。`std/os/linux.zig:1577`のmmap、`1613–1615`のmprotect syscall wrapper、`std/c.zig:2009–2018`の保護flagsと`11102`のmprotect宣言を確認した。 | ページ整列・保護方針の詳細、特にaarch64のcache maintenanceは、確認は省略（2026-12-31、利用者の判断。機械語は試作までで止めると決めた）。書込み可能確保後に実行可能へ切替える案とし、恒常的なRWXは使わない。OSが実行メモリーを拒否した場合はVMへ。 |
 
 allocate/write/finalize/publish/retire/freeと命令cache同期をOS層へ分離する案。mprotectやx86のデータcache整合性から命令同期まで済んだと判断しない。finalize前に入口を公開せず、他threadが実行中のpageを書き換えない。初期イメージへ機械語pageや再配置は入れない。あるOSの成功を他OSの受入れに流用しない。D3/D4/D6/D7 の決定は第3節のとおり。ここに挙げた OS API の詳細案は未検証であり、追加の決定ではない。
 
@@ -313,4 +313,4 @@ D18 の判定表は D19 の測定条件（CASES 全項目と CATCH 9項目、Win
 
 2026-11-30 利用者が D1〜D22 を承認。残る判断は各決定に明記した事項（生成時間が許せない場合の D1 の再判断、L1 後の L2・検査省略設定、ワーカー、SAVESYS 事前生成と機械語保存、メモリー上限、本採用の必要割合、タスクごとの削除、1561 の専用機構）である。
 
-ISA/ABI、OS の実行可能メモリー・署名・命令キャッシュ同期、生成器の正しさ、速度・生成時間・使用メモリー、実エミュレーターの性能と各 OS/CPU の実機動作は未確認。設計の承認は実装や性能の検証済みを意味しない。本作業で実装・試験・時間測定は行っていない。
+ISA/ABI、OS の実行可能メモリー・署名・命令キャッシュ同期、生成器の正しさ、速度・生成時間・使用メモリー、実エミュレーターの性能と各 OS/CPU の実機動作は、この時点では確かめていない（試作した分は後に確認した。残りは、確認は省略（2026-12-31、利用者の判断。機械語は試作までで止めると決めた））。設計の承認は実装や性能の検証済みを意味しない。本作業で実装・試験・時間測定は行っていない。

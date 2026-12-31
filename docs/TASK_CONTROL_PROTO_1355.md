@@ -317,7 +317,7 @@ Windows smallのTHROW逆引きループでは、基準の `lea r8,[rdx+0x10]` �
 
 `src/core/words_system.zig` の `if (entry[0] == error.TaskCancelled) continue;` と追加エラー表に対応する。executeBuiltin自体にworker印判定を置かなくても、インライン化された下位builtinの変更がこの実体へ入る。他にロード順序の入替え、`movdqu`→`movdqa` の差もWindows smallで観測した。後者はメモリ整列の扱いが変わった命令であるが、個々の最適化判断の原因は未特定である。Linux smallの差にもTHROW走査・オフセット・命令配置の変化が含まれる。すべてをシンボル名・アドレスだけの差と扱うことはできない。
 
-## 6. 未確認事項と1357への判断材料
+## 6. 残った事項と1357への判断材料
 
 1. W1はworkerの定期確認処理をplainループから分離できているが、通常コードの機械語不変条件は満たしていない。追加入口分岐とexecuteWordの判定、plain回復処理、State参照変位、最適化後の命令配置までを判断対象とする必要がある。
 2. 全体の.text増分にはworker実体と共有関数等も含む。plain実体が小さくなったWindowsの結果から速度改善や費用ゼロを主張しない。実行体増分から時間費用を推定もしない。

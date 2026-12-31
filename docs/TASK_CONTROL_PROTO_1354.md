@@ -47,12 +47,12 @@ Storage.allocate(false)はmemory・data/return/float配列をゼロにするが�
 | loop_stack | loop_depthは0、非アクティブ要素のindex=104は残る | `src/tests/task_snapshot_proto_test.zig:248`、`:252` |
 | frames・catches | 非アクティブ要素のpc=106・frame_depth=108は残る。全要素・全フィールド比較ではない | `src/tests/task_snapshot_proto_test.zig:253` |
 | random_state | 109が残る | `src/tests/task_snapshot_proto_test.zig:255` |
-| source_line/source_kind | worker所有のfixture文字列とevaluateが残る。他のsource_*全項目の実測は未確認である | `src/tests/task_snapshot_proto_test.zig:256`、`src/forth.zig:272` |
-| gfx_input | mouse_x=110が残る。全フィールドの実測は未確認である | `src/tests/task_snapshot_proto_test.zig:258` |
+| source_line/source_kind | worker所有のfixture文字列とevaluateが残る。他のsource_*全項目の実測は、確認は省略（2026-12-31、利用者の判断。VMの使い回しは保留と決めた） | `src/tests/task_snapshot_proto_test.zig:256`、`src/forth.zig:272` |
+| gfx_input | mouse_x=110が残る。全フィールドの実測は、確認は省略（2026-12-31、利用者の判断。VMの使い回しは保留と決めた） | `src/tests/task_snapshot_proto_test.zig:258` |
 | pending_key | nullへ戻る | `src/tests/task_snapshot_proto_test.zig:259`、`src/core/image_restore.zig:28` |
 | Tcl result/error_text/event・event_count | forgetHeapで論理参照と件数を消す。試験はresult/error_text/eventのaddressとevent_countを検査する | `src/core/tcl.zig:85`、`src/tests/task_snapshot_proto_test.zig:265` |
 | Tcl program/input/header | program_length=3・program[0]='x'・input_start=2・header_length=1・header[0]='R'が残る。全プロトコル状態の初期化ではない | `src/tests/task_snapshot_proto_test.zig:261` |
-| Tcl partial等 | dropPartial(false)で部分メッセージを処理しskipを残す。partialがUなら入力情報にも作用する。今回のpartial経路の実測は未確認である | `src/core/tcl.zig:91`、`:96` |
+| Tcl partial等 | dropPartial(false)で部分メッセージを処理しskipを残す。partialがUなら入力情報にも作用する。今回のpartial経路の実測は、確認は省略（2026-12-31、利用者の判断。VMの使い回しは保留と決めた） | `src/core/tcl.zig:91`、`:96` |
 | 画像slotと使用量 | worker所有の模擬画像slotと使用量は空になる。null callbackでホスト解放は呼ばない | `src/tests/task_snapshot_proto_test.zig:142`、`src/core/graphics_images.zig:316` |
 
 したがってrestoreだけでは全非保存状態を消去できず、VM再利用の停止条件を解消していない。新規Storageであってもloop/frame/catch全域がゼロという主張はできない。1358・1362で全フィールド、成功・失敗・取消し後の回収を確認する必要がある（`docs/TASK_CONTROL_DETAILED_PLAN.md:209`）。メインのTcl件数が変わらない検査も、独立Stateの健全性確認に限定する（`src/tests/task_snapshot_proto_test.zig:156`）。

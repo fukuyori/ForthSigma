@@ -254,7 +254,7 @@ W1はBEGIN AGAIN、入れ子colon、inline/specialize、既存worker内の再入
 
 2026-12-19 追記：DO系のOpとI・J・K・UNLOOPの拒否は、issue #9 の対応（コミット 34b5c16）で解除した。試験 `1384 worker rejects unverified DO family before operand consumption` は `1384 worker keeps compile-time loop builtins forbidden` に変わり、コンパイル時のループ語（即時語）の拒否だけを確認する。
 
-## 6. 未確認事項と利用者が判断する事項
+## 6. 残った事項と利用者が判断する事項
 
 - State配置を維持するために採ったthreadlocalとスタックContextを受け入れるか。通常入口に残る検索、入れ子時の親検索、所有スレッドで実行する契約、両経路を残した際のコードサイズを判断材料とする。
 - executeWordの再入用判定とTaskCancelledの通常CATCH非捕捉判定を残した改良を受け入れるか。完全削除が必要なら、外側callbackからのworker起動と取消し伝播を別契約として再設計する必要がある。

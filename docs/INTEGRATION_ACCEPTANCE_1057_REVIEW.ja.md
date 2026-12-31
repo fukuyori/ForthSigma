@@ -96,7 +96,7 @@ I/Oと子プロセスの補足（WORD_REFERENCEの同名節、HELP、ASYNC_IO_DE
 | Amiga | NTSC、ECS、アナログとLEDのフィルター、Agnusのスロット |
 | Atari ST | STEのDMA、Falcon、アナログの混合 |
 
-8対象とも、各文書の宣言モデルについてWindows・Linux・Macの実聴、物理Ctrl+C後の停止・再再生が完了と1140に記録されている。1057の新しいMNLの合格ではない。WindowsはRyzen 7 7700の既存記録、LinuxはApple IIだけ実機i7-8700K（pw-play/PipeWire、直接ALSA未確認）、ほかはRyzen 7 7700のWSL経路である。Macの環境・出力経路は下表の各OS記録を参照し、同一機器や全backendの保証へ広げない。
+8対象とも、各文書の宣言モデルについてWindows・Linux・Macの実聴、物理Ctrl+C後の停止・再再生が完了と1140に記録されている。1057の新しいMNLの合格ではない。WindowsはRyzen 7 7700の既存記録、LinuxはApple IIだけ実機i7-8700K（pw-play/PipeWire、直接ALSAの確認は省略：2026-11-28、利用者の判断）、ほかはRyzen 7 7700のWSL経路である。Macの環境・出力経路は下表の各OS記録を参照し、同一機器や全backendの保証へ広げない。
 
 NES/SID/Paula/STは他アプリを止めていない既存測定を採用し再測定しない。SIDのWindows 1.03倍は音源単独でありC64全体の余裕ではない。SNESのForth単独の最重brr_filter3_pitchmaxはLinux実機0.74倍で不足し、1188の例外としてSNES-FRAMESを本体に残す。参照Forth版とaudio除外用の版も残る。ほかの7対象はForthを維持し、機種共通の本体部品を追加しない。保留理由は必要なCPU側エミュレータがまだないこと。各文書のその他のモデル外条件も保留であり、調べて不要とした意味ではない。
 

@@ -68,7 +68,7 @@ ns/回は外側の回数で割った値である（Sigma は1億5千万回、gfo
 - Zig：0.17.1
 - バイナリ：`.work/arduboy/fast/bin/sigma.exe`
 - SHA256：`a341ee9e6b1a979c487d3dfe4eb7d4cc1ac0dc1850189fb84eae702dfe552e8f`
-- 記録されたビルド設定：`-Doptimize=fast`。その他のオプションの実際の指定は未確認。
+- 記録されたビルド設定：`-Doptimize=fast`。その他のオプションの実際の指定は、確認できない（記録が残っていない）。
 - `build.zig` は `standardOptimizeOption` を使用し、fast/small の既定は strip 有効である。
 - CPU 固定なし。実際のアフィニティは JSON に保存した。
 

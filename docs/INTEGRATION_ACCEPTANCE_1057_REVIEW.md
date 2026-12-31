@@ -96,7 +96,7 @@ Authority: [AUDIO_TARGET_AUDIT](AUDIO_TARGET_AUDIT.md), final user decision 1140
 | Amiga | NTSC/ECS, analog/LED filters, Agnus slots |
 | Atari ST | STE DMA, Falcon, analog mixing |
 
-1140 records Windows/Linux/Mac listening, physical Ctrl+C stop and replay as complete for each declared model. These are not new 1057 MNL passes. Existing Windows records use Ryzen 7 7700. Only Apple II's Linux result is native i7-8700K (pw-play/PipeWire; direct ALSA unverified); other Linux results use WSL on Ryzen 7 7700. See the per-OS records below for Mac environments/routes; do not assume one device or all backends.
+1140 records Windows/Linux/Mac listening, physical Ctrl+C stop and replay as complete for each declared model. These are not new 1057 MNL passes. Existing Windows records use Ryzen 7 7700. Only Apple II's Linux result is native i7-8700K (pw-play/PipeWire; direct ALSA not checked: not required by the user's decision of 2026-11-28); other Linux results use WSL on Ryzen 7 7700. See the per-OS records below for Mac environments/routes; do not assume one device or all backends.
 
 NES/SID/Paula/ST retain measurements made without stopping other applications, with no remeasurement. SID's Windows 1.03x describes audio synthesis, not complete C64 headroom. SNES Forth alone reached only 0.74x for brr_filter3_pitchmax on native Linux, supporting the 1188 SNES-FRAMES native exception. Reference Forth and audio-excluded use remain. Keep the other seven in Forth; add no machine-independent native component. Variants are deferred because the required CPU-side emulators do not yet exist, not because investigation proved them unnecessary. Other model exclusions in the individual documents remain deferred too.
 

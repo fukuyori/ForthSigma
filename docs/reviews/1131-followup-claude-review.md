@@ -1,4 +1,4 @@
-レモン、読み取りのみで再レビューしました。読んだのは `.work/999/final-review.md`（M1/M2）、`tests/scripts/verify-pcm-synth.py`、`tests/audio/pcm-synth.fs`、`tests/audio/pcm-synth-play.fs` です。テストは実行していないので、結果は未確認です。git の状態も見ていません（未確認）。
+レモン、読み取りのみで再レビューしました。読んだのは `.work/999/final-review.md`（M1/M2）、`tests/scripts/verify-pcm-synth.py`、`tests/audio/pcm-synth.fs`、`tests/audio/pcm-synth-play.fs` です。テストは実行していないので、結果はこの時点では分かりません（後に合格した）。git の状態も見ていません（確認できない（レビュー時の状態は、もう見られない））。
 
 ## 結論
 **M1 と M2 はどちらも解決しています。修正によって新しい High や Medium は生じていません。**

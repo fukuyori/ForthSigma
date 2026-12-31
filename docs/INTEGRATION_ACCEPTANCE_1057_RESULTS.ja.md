@@ -328,7 +328,7 @@ Macのターミナルで、利用者がtque 1426の備考の手順に従って�
 | Amiga | Paulaの4声ステレオ、DMA、手動DAT、IRQ、attach（PAL）、まとめ処理版 | volume/period変調 | 5.52× / 6.44× / 7.95× | Forthで維持 | [PAULA_FORTH.md](PAULA_FORTH.md); [JSON 1](measurements/2026-11-20-paula.json), [JSON 2](measurements/2026-11-20-paula-ym-windows-listening.json), [JSON 3](measurements/2026-11-20-linux-audio-listening.json) |
 | Atari ST | YM2149の3声、noise、envelope、I/O、STのbyte bus、まとめ処理版 | fast_period1 | 3.21× / 3.83× / 4.87× | Forthで維持 | [YM2149_FORTH.md](YM2149_FORTH.md); [JSON 1](measurements/2026-11-20-ym2149.json), [JSON 2](measurements/2026-11-20-paula-ym-windows-listening.json), [JSON 3](measurements/2026-11-20-linux-audio-listening.json) |
 
-8対象とも、上記最終採否は3 OSでの実聴・物理Ctrl+C後の停止・再再生を完了と記録する。WindowsのwaveOut、WSLのpacat→WSLg PulseAudio RDPSink、Apple II実機Linuxのpw-play→PipeWire、Macの実機聴取を区別する。WSLは物理Linux/ALSAの証拠ではなく、Apple IIの実機もALSA直結は未確認。Macの各受け入れ節は個別文書にあり、一部の生ログはその機械の.workのみ。ここではリンク先記録を転記し、別機械の生ログの再取得はしていない。捕捉できるのは既存の待機・確認点の範囲で、確認点のない合成中のCtrl+Cまで後始末を保証しない。
+8対象とも、上記最終採否は3 OSでの実聴・物理Ctrl+C後の停止・再再生を完了と記録する。WindowsのwaveOut、WSLのpacat→WSLg PulseAudio RDPSink、Apple II実機Linuxのpw-play→PipeWire、Macの実機聴取を区別する。WSLは物理Linux/ALSAの証拠ではなく、Apple IIの実機もALSA直結は、確認は省略（2026-11-28、利用者の判断）。Macの各受け入れ節は個別文書にあり、一部の生ログはその機械の.workのみ。ここではリンク先記録を転記し、別機械の生ログの再取得はしていない。捕捉できるのは既存の待機・確認点の範囲で、確認点のない合成中のCtrl+Cまで後始末を保証しない。
 
 CHIP-8・ZX・SNES・Apple IIは利用者了承後の測定。NES・SID・Paula・STは他アプリを止めていない既存測定で、利用者決定どおり再測定しない。SIDのWindows 1.03倍はC64全体の余裕ではない。SID内部の遅い計算は未測定で、全体結合時に内訳を測って判断する。
 
