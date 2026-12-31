@@ -73,7 +73,7 @@ Windows GNU/Linux musl各11構成、計22構成をReleaseFast / cpu=baseline / s
 
 WAITはscope/pollを含む。これを装置遅延や前版/Gforthとの速度比較には使わない。既存の一般速度測定とは分け、原データ7回分と測定コードをJSONに保存した。
 
-## 未確認と次の作業
+## この時点で残った確認と次の作業
 
 すべての公開process試験は無音フレームであり、実際に聞こえる音・物理キーと、Linuxの実PulseAudio/ALSA装置は、この時点では確かめていない（音と物理キー、PulseAudioは、その後に確認した。ALSAは2026-12-31 に確認：Linuxの実機で、ALSAからUSBの音の装置を直接使い、PCMで送る合成の試作とZX Spectrumの音を利用者が聞いた。どちらも説明どおりで、underrunは0）。MacのAudioQueue実行・生成アプリ・混合・待機中断・停止/再開・資源回収は1130で確認した（下記）。埋込みhostがCLOSEせずStateを破棄する場合の所有規則は1053の監査対象として残す。
 

@@ -550,7 +550,7 @@ NTSC の R=F は約33.1 kHz、R=0 は約4.18 kHz。
 | WASAPI | 10 ms + 装置 | OS 標準 | 対象外 | 中 |
 | ALSA（dlopen） | 指定できる | libasound | 不可 | 小〜中 |
 | PulseAudio Simple（dlopen） | サーバー次第 | libpulse-simple | 不可 | 小 |
-| 外部コマンドへのパイプ | パイプ + サーバー（未確認） | コマンドの存在 | 可 | 小 |
+| 外部コマンドへのパイプ | 音のサーバーに届くまでの中央値で、`pacat` 65 ms、`pw-play` 53 ms、`aplay` 91 ms。同じ測り方で PulseAudio Simple は 30 ms（2026-12-31、Ubuntu 26.04.1・PipeWire 1.6.2 で、Sigma と同じ指定と送り方で2回測った。記録側の遅れを含み、スピーカーまでの遅れは含まない） | コマンドの存在 | 可 | 小 |
 | SDL3（dlopen） | 確認は省略（2026-12-31、利用者の判断。SDL3は使っていない） | SDL3 | 不可 | 小 |
 
 ### スレッドと合成
