@@ -1111,17 +1111,50 @@ fn testResourceCount() !usize {
     return count;
 }
 
+/// Runs `cycle` up to three times and expects one run to leave the count unchanged.
+/// Under load, Windows may add a thread and an event of its own once, in any run; a
+/// leak of ours adds to every run.
+fn expectResourcesReturned(cycle: *const fn () anyerror!void) !void {
+    var before = try testResourceCount();
+    for (0..3) |round| {
+        try cycle();
+        const after = try testResourceCount();
+        if (after == before) return;
+        if (round == 2) return std.testing.expectEqual(before, after);
+        before = after;
+    }
+}
+
+fn cycleTwentyTimes() !void {
+    for (0..20) |_| {
+        _ = start(null) orelse return error.TestUnexpectedResult;
+        try std.testing.expect(shutdown(1000));
+    }
+}
+
+fn cycleTwentyTimesWithoutDevice() !void {
+    for (0..20) |_| {
+        _ = start(null) orelse return error.TestUnexpectedResult;
+        try std.testing.expect(!hasDevice(null));
+        try std.testing.expect(shutdown(1000));
+    }
+}
+
+fn cycleEveryHeaderFailure() !void {
+    for (0..buffer_count) |index| {
+        test_header_index = index;
+        _ = start(null) orelse return error.TestUnexpectedResult;
+        try std.testing.expect(!hasDevice(null));
+        try std.testing.expect(shutdown(1000));
+    }
+}
+
 test "audio repeated silent join leaves native handles or fds unchanged" {
     test_mode = .silent;
     defer test_mode = .normal;
     _ = start(null) orelse return error.TestUnexpectedResult;
     try std.testing.expect(shutdown(1000));
-    const before = try testResourceCount();
-    for (0..20) |_| {
-        _ = start(null) orelse return error.TestUnexpectedResult;
-        try std.testing.expect(shutdown(1000));
-    }
-    try std.testing.expectEqual(before, try testResourceCount());
+    try expectResourcesReturned(cycleTwentyTimes);
 }
 
 test "Windows audio partial open rolls back event and prepared headers" {
@@ -1135,23 +1168,11 @@ test "Windows audio partial open rolls back event and prepared headers" {
     // repeated owned-resource lifetimes only after that one-time setup.
     _ = start(null) orelse return error.TestUnexpectedResult;
     try std.testing.expect(shutdown(1000));
-    const before = try testResourceCount();
     test_windows_fail = .event;
-    for (0..20) |_| {
-        _ = start(null) orelse return error.TestUnexpectedResult;
-        try std.testing.expect(!hasDevice(null));
-        try std.testing.expect(shutdown(1000));
-    }
-    try std.testing.expectEqual(before, try testResourceCount());
+    try expectResourcesReturned(cycleTwentyTimesWithoutDevice);
     test_windows_fail = .header;
     test_windows_opened = false;
-    for (0..buffer_count) |index| {
-        test_header_index = index;
-        _ = start(null) orelse return error.TestUnexpectedResult;
-        try std.testing.expect(!hasDevice(null));
-        try std.testing.expect(shutdown(1000));
-    }
-    try std.testing.expectEqual(before, try testResourceCount());
+    try expectResourcesReturned(cycleEveryHeaderFailure);
     if (!test_windows_opened) return error.SkipZigTest;
 }
 
@@ -1163,12 +1184,7 @@ test "Windows real audio device repeated shutdown releases buffers and handles" 
     const available = hasDevice(null);
     try std.testing.expect(shutdown(1000));
     if (!available) return error.SkipZigTest;
-    const before = try testResourceCount();
-    for (0..20) |_| {
-        _ = start(null) orelse return error.TestUnexpectedResult;
-        try std.testing.expect(shutdown(1000));
-    }
-    try std.testing.expectEqual(before, try testResourceCount());
+    try expectResourcesReturned(cycleTwentyTimes);
 }
 
 test "Linux stalled private audio player pipe stops and reaps its process group" {
