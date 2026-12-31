@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- On Windows, an empty entry in the `PATH` (`;;`, or a `;` at its start) made a program that uses Tk run a `wish.exe` lying in the current directory. Empty entries are now left out of the search.
+- After `MOVE`, `CMOVE`, or `CMOVE>` had copied a string variable or another typed address to a local variable, `SAVE`, `SAVESYS`, and `LOAD-DICTIONARY` failed with `INVALID MEMORY ADDRESS !` for the rest of the session.
+
 ## [0.15.10] - 2026-12-27
 
 ### Added

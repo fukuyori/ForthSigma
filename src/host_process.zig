@@ -112,6 +112,27 @@ fn stopProgram(_: ?*anyopaque) bool {
     return result == 0 and close_error == 0 and shared_id == 0;
 }
 
+/// Takes the entries without a directory (nothing, or only quotes and spaces) out of a
+/// Windows PATH, in place. Returns the new length.
+fn dropEmptyEntries(path: []u16) usize {
+    var length: usize = 0;
+    var from: usize = 0;
+    while (from <= path.len) {
+        const end = std.mem.indexOfScalarPos(u16, path, from, ';') orelse path.len;
+        const entry = path[from..end];
+        if (std.mem.trim(u16, entry, &.{ ' ', '"' }).len != 0) {
+            if (length != 0) {
+                path[length] = ';';
+                length += 1;
+            }
+            std.mem.copyForwards(u16, path[length..][0..entry.len], entry);
+            length += entry.len;
+        }
+        from = end + 1;
+    }
+    return length;
+}
+
 const windows = struct {
     const Handle = *anyopaque;
     const SecurityAttributes = extern struct { length: u32 = @sizeOf(SecurityAttributes), descriptor: ?*anyopaque = null, inherit: i32 = 1 };
@@ -231,9 +252,12 @@ const windows = struct {
         const default = std.unicode.utf8ToUtf16LeStringLiteral("wish");
         var found: [512]u16 = undefined;
         // With a null path SearchPathW looks in the current directory before the PATH;
-        // given the PATH's value it looks in those directories only.
+        // given the PATH's value it looks in those directories only. It takes an empty
+        // entry for the current directory, so those are left out.
         const path_length = GetEnvironmentVariableW(std.unicode.utf8ToUtf16LeStringLiteral("PATH"), &path_value, path_value.len);
-        const on_path = if (path_length != 0 and path_length < path_value.len)
+        const searched = if (path_length < path_value.len) dropEmptyEntries(path_value[0..path_length]) else 0;
+        path_value[searched] = 0;
+        const on_path = if (searched != 0)
             SearchPathW(@ptrCast(&path_value), default, std.unicode.utf8ToUtf16LeStringLiteral(".exe"), found.len, &found, null)
         else
             0;
@@ -591,6 +615,27 @@ test "macOS: wish is the first on the PATH but the system's, else Homebrew's or 
     // None: plain wish, which the PATH then finds.
     fake.present = &.{"/usr/bin/wish"};
     try std.testing.expectEqualStrings("wish", std.mem.span(posix.macWish("/usr/bin", &buffer, fake.exists)));
+}
+
+test "Windows: the empty entries of the PATH are left out of the search for wish" {
+    const cases = [_][2][]const u8{
+        .{ "", "" },
+        .{ ";", "" },
+        .{ ";;;", "" },
+        .{ "C:\\a", "C:\\a" },
+        .{ "C:\\a;D:\\b c", "C:\\a;D:\\b c" },
+        .{ ";C:\\a", "C:\\a" },
+        .{ "C:\\a;", "C:\\a" },
+        .{ ";;C:\\a;;D:\\b;", "C:\\a;D:\\b" },
+        .{ "\"\"; ;C:\\a;\"D:\\b\"", "C:\\a;\"D:\\b\"" },
+    };
+    for (cases) |case| {
+        var wide: [64]u16 = undefined;
+        const length = try std.unicode.utf8ToUtf16Le(&wide, case[0]);
+        var narrow: [64]u8 = undefined;
+        const kept = try std.unicode.utf16LeToUtf8(&narrow, wide[0..dropEmptyEntries(wide[0..length])]);
+        try std.testing.expectEqualStrings(case[1], narrow[0..kept]);
+    }
 }
 
 test "a write the display search waits for is cancelled when its time runs out" {

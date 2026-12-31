@@ -48,6 +48,28 @@ test "P03b MOVE and directional CMOVEs transfer pre-copy registrations and parti
     try std.testing.expectError(error.InvalidAddress, registry.validate(machine));
 }
 
+test "P03b copies to local variables and the input area leave no registration behind" {
+    var output = support.Output{};
+    const machine = try support.createMachine(&output);
+    defer support.destroyMachine(machine);
+    try machine.interpretLine("VARIABLE V S\" abc\" V $! VARIABLE COPY");
+    const count = machine.addresses.count;
+    // The value arrives, and nothing stays registered after the word has ended.
+    try machine.interpretLine(": T 0 { W^ X } V X 8 MOVE V X 8 CMOVE V X 8 CMOVE> X @ V @ = ; T");
+    try support.expectStack(machine, &.{-1});
+    machine.data_depth = 0;
+    try std.testing.expectEqual(count, machine.addresses.count);
+    try registry.validate(machine);
+    try machine.push(map.input_area_end - 8);
+    try machine.interpretLine("CONSTANT INPUT-CELL V INPUT-CELL 8 MOVE INPUT-CELL @ V @ = 0= THROW");
+    try std.testing.expectEqual(count, machine.addresses.count);
+    try registry.validate(machine);
+    // A copy that an image keeps is still registered.
+    try machine.interpretLine("V COPY 8 MOVE COPY $@ S\" abc\" COMPARE THROW");
+    try std.testing.expectEqual(count + 1, machine.addresses.count);
+    try registry.validate(machine);
+}
+
 test "P03b freeing referenced heap never revives a type by reusing the same address" {
     var output = support.Output{};
     const machine = try support.createMachine(&output);

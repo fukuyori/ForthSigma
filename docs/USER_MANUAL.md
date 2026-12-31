@@ -1185,7 +1185,7 @@ MEM, ( addr u -- ) copies bytes to HERE with overlap handling; SAVE-MEM-DICT ( a
 
 ### Explicit address types (P03b)
 
-A, ( addr -- ), ACONSTANT ( addr "name" -- ), and AVARIABLE ( "name" -- ) explicitly register addresses. AVARIABLE starts at zero. Raw numerical cells are never inferred to be addresses. Full-cell updates retain the type; partial writes damage it. MOVE words transfer types for complete registered cells; FREE, shrinking, FORGET/MARKER and HERE rollback track lifetimes. Reusing an address does not revive a stale reference. The per-VM registration limit is 2,048.
+A, ( addr -- ), ACONSTANT ( addr "name" -- ), and AVARIABLE ( "name" -- ) explicitly register addresses. AVARIABLE starts at zero. Raw numerical cells are never inferred to be addresses. Full-cell updates retain the type; partial writes damage it. MOVE words transfer types for complete registered cells, except to the input area and local variables, which images do not keep and which receive the value only; FREE, shrinking, FORGET/MARKER and HERE rollback track lifetimes. Reusing an address does not revive a stale reference. The per-VM registration limit is 2,048.
 
 Explicitly typed references are saved, restored and appended in SIGIMG45/46/47. Only reachable heap objects are included; raw cells are never inferred to be addresses. Damaged/invalid references fail with -9; malformed images or conflicting fixed-system registrations with -264. Formats through SIGIMG44 are rejected. See [format](IMAGE_FORMAT45.md) and [P03 record](P03_IMPLEMENTATION.md).
 

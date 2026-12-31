@@ -74,6 +74,13 @@ pub fn storageValid(self: *State, slot: Cell) bool {
     return in_system or in_sources or in_data or heapContains(self, slot, 8);
 }
 
+/// The input area and the frames of local variables: images never keep them.
+fn transient(self: *const State, slot: Cell) bool {
+    if (slot >= self.sizes.localsBase()) return true;
+    const in_sources = slot >= map.source_file_table and slot <= map.source_file_loaded_flags + map.max_source_files - 8;
+    return slot >= map.system_end and slot < map.data_start and !in_sources;
+}
+
 fn currentRecord(self: *State, kind: Kind, slot: Cell, value: Cell) Record {
     const target = classify(self, value);
     return .{ .kind = kind, .slot = slot, .value = value, .target = target, .status = if (target == .invalid or (kind == .memory and !storageValid(self, slot))) .invalid else .valid };
@@ -220,6 +227,9 @@ fn copyTracked(self: *State, destination: Cell, source: Cell, length: usize, dir
         if (record.kind != .memory or record.slot < source or @as(i128, record.slot) + 8 > @as(i128, source) + length) continue;
         var moved = record;
         moved.slot = destination + (record.slot - source);
+        // As with a string stored there (dynamic_strings.registerPointer), a cell that
+        // images do not keep holds the value without a registration that bars SAVE.
+        if (transient(self, moved.slot)) continue;
         saved[count] = moved;
         count += 1;
         if (index(self, .memory, moved.slot) == null) needed += 1;

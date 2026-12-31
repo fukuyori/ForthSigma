@@ -11278,7 +11278,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 0 P !
 ```
 
-[Example context](../src/tests/p03b_address_test.zig#L64)
+[Example context](../src/tests/p03b_address_test.zig#L86)
 
 Caution: Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
 
@@ -14690,7 +14690,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 ZERO-ADDRESS AV @ AP 0>=
 ```
 
-[Example context](../src/tests/p03b_address_test.zig#L111)
+[Example context](../src/tests/p03b_address_test.zig#L133)
 
 Caution: Follow the operand order in the stack effect. Example names and values depend on their setup.
 
@@ -16951,7 +16951,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 0 A,
 ```
 
-[Example context](../src/tests/p03b_address_test.zig#L121)
+[Example context](../src/tests/p03b_address_test.zig#L143)
 
 Caution: Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
 
@@ -17989,7 +17989,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 AVARIABLE AV
 ```
 
-[Example context](../src/tests/p03b_address_test.zig#L92)
+[Example context](../src/tests/p03b_address_test.zig#L114)
 
 Caution: Follow the operand order in the stack effect. Example names and values depend on their setup.
 
@@ -25321,7 +25321,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 P FREE THROW
 ```
 
-[Example context](../src/tests/p03b_address_test.zig#L66)
+[Example context](../src/tests/p03b_address_test.zig#L88)
 
 Caution: Check the returned ior; zero is success. Passing it to THROW is one option. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
 
