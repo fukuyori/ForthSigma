@@ -18,7 +18,7 @@ G1の仮置きは、動的実行（EXECUTE・.execute Op・.local_execute・DEFE
 
 1. メインで `9 V ! : ENTRY 999 ;` と変更した後に、新規worker `late` を確保して古いbytesをrestoreFreshする試験を追加した。V=7、ENTRY=50を検査する。メインはENTRY=999である。先に復元済みのtargetだけを見る従来の検査では、変更後に古いbytesから復元できることを証明できていなかった（`src/tests/task_snapshot_proto_test.zig:101`、`:106`）。
 2. workerのVを書き換えてメインがV=9のままである検査は、別Storage間の隔離の健全性確認と位置付けた。並行安全性やホスト資源全般の証拠ではない（同`:112`）。
-3. sameCodeにword_countと全有効wordsのcode_start/end・kind・valueの比較を追加した。Opのkind/valueとcode_countも比較する（同`:66`）。inline_calls.restoreはkeepsCallsが真なら即座に戻り、keepsCallsはdebug有効かつplain_callsである（`src/core/inline_calls.zig:73`、`src/forth.zig:1834`）。今回のplain_calls=false条件での一致であり、plain_calls等が異なる条件では最適化後コードが一致しない可能性がある。異条件での一致は未確認である。
+3. sameCodeにword_countと全有効wordsのcode_start/end・kind・valueの比較を追加した。Opのkind/valueとcode_countも比較する（同`:66`）。inline_calls.restoreはkeepsCallsが真なら即座に戻り、keepsCallsはdebug有効かつplain_callsである（`src/core/inline_calls.zig:73`、`src/forth.zig:1834`）。今回のplain_calls=false条件での一致であり、plain_calls等が異なる条件では最適化後コードが一致しない可能性がある。異条件での一致は、この時点では確かめていない（2026-12-31 に確認：`plain_calls`を真にして復元すると、展開を戻さないので、展開のある定義では一致しない。例では75個の`Op`のうち27個が違った。wordsは同じで、保存し直した画像も元と一致した）。
 4. restoreによる消去の説明をmemoryとState/Storageに分け、初期化済みの非アクティブな配列要素と代表フィールドの残留試験を追加した（`src/tests/task_snapshot_proto_test.zig:207`）。詳細は次節である。
 5. スレッド化の前提・所有権・寿命・スタックとallocatorの注意点を後述した。実スレッドでの実証ではない。
 6. 成功試験中のstd.debug.printを削除した。今回の結果は終了コードとsummaryで判定する（同`:118`）。以前のバイト数表示およびstderrに伴うfailed command表示は今回の試験結果の根拠に使わない。
@@ -29,7 +29,7 @@ G1の仮置きは、動的実行（EXECUTE・.execute Op・.local_execute・DEFE
 
 SnapshotはencodedSizeで確保しencodeImageで保存する所有バイト列である。複製との全体比較で、復元・実行・メイン変更後もbytesが変わらないことを検査する（`src/tests/task_snapshot_proto_test.zig:21`、`:87`、`:115`）。Stateの値コピーや実行中の継続の複製は行わない。
 
-復元はcodeコピー後にspecializeCallとinline復元を行う（`src/core/image_restore.zig:47`、`:85`）。保存表現と実行時表現を直接比較せず、復元後のwordsとOpを比較する方針である。今回のfixtureではinlineガードの存在も検査する（`src/tests/task_snapshot_proto_test.zig:95`）。任意定義・異なるbuiltin配置の同一性は未確認である。
+復元はcodeコピー後にspecializeCallとinline復元を行う（`src/core/image_restore.zig:47`、`:85`）。保存表現と実行時表現を直接比較せず、復元後のwordsとOpを比較する方針である。今回のfixtureではinlineガードの存在も検査する（`src/tests/task_snapshot_proto_test.zig:95`）。任意定義・異なるbuiltin配置の同一性は、この時点では確かめていない（2026-12-31 に確認：`include/`の音のライブラリなど12組の定義を復元し、11組で`Op`とwordsがすべて一致した。`snes-dsp-audio.fs`だけは1,885個のうち10個が違い、どれも同じ組み込み語を呼ぶ`call`が`call_builtin`になったもの。builtinの数か並びが違う画像は、`src/core/image_restore_plan.zig`が復元の前に断る）。
 
 FORGET後のword ID再利用とMARKER後にも古いbytesからENTRY=42を復元できることを検査する（`src/tests/task_snapshot_proto_test.zig:163`）。これは旧版を失効させる機構の実装ではない。D03案として、Snapshot固有IDと所有参照を持ち、入口をSnapshot内の名前（必要ならwordlistも含む）で解決する。メインのword IDだけを持ち越さない。破壊的変更後の新規投入を拒否する場合は、FORGET・MARKER・完全復元の境界で専用の構造変更epochを更新する案である。通常の `!` の監視やimage_generationによる全変更検出は行わない。旧版の新規投入可否、epoch対象と枯渇は1357・1359の未決事項である（`docs/TASK_CONTROL_DETAILED_PLAN.md:203`）。
 

@@ -16,9 +16,9 @@ ELFのリンク順では `.text.hot` が通常のZig関数セクションより�
 
 ## macOSの配置と代案
 
-macOS arm64（Apple M5）では、**`__TEXT,__text` のC関数がZigコードより前に並ぶかは未確認**。Cオブジェクトのクロスコンパイルで確認できるのはNOPのバイト数だけであり、最終実行ファイルの並びや通常runOperationsの移動ではない。`hot16`/`hot32` はバイト数を表す名前で、Mach-Oでは特別なhot節を選ばない。Macでの最終リンクとsmokeはClaudeが確認する。
+macOS arm64（Apple M5）では、**`__TEXT,__text` のC関数がZigコードより前に並ぶかは、この時点では確かめていない**（2026-12-31 に確認：小さなCとZigのプログラムをZig 0.17.1でaarch64-macos向けに作って調べた。C関数はZigコードより後ろに並び、入力の順を変えても、`forceUndefinedSymbol`を付けても同じ。詰め物を増やしてもZigの関数は動かなかった）。Cオブジェクトのクロスコンパイルで確認できるのはNOPのバイト数だけであり、最終実行ファイルの並びや通常runOperationsの移動ではない。`hot16`/`hot32` はバイト数を表す名前で、Mach-Oでは特別なhot節を選ばない。Macでの最終リンクとsmokeはClaudeが確認する。
 
-追加関数がZigコードより後ろに並ぶ場合、調査した第一候補は `_svab_layout_probe` と詰め物のラベルを対象記号より先に指定する `-order_file`。LLVMには出力節内の記号の優先度と、並べ替えに必要なsubsectionの条件の説明がある（[SectionPriorities.h](https://llvm.googlesource.com/llvm-project.git/+/refs/tags/llvmorg-18.1.1/lld/MachO/SectionPriorities.h)、[Mach-Oのsubsection処理](https://lld.llvm.org/MachO/ld64-vs-lld.html)）。Zig 0.17.1からの指定方法、詰め物区間の保持、実際の移動は未確認。Cオブジェクト・リンク入力順の変更も未確認の候補。Mach-Oで先に並ぶ別の節も調査候補だが、確立した方法ではない。現在の[LLDの節順序](https://raw.githubusercontent.com/llvm/llvm-project/main/lld/MachO/OutputSegment.cpp)は他のコード節より `__text` を優先するため、節名を変えるだけでは先行配置を保証できない。ZigのMach-Oリンカーで利用可能な先行節や節順序の上書き方法は確認できていない。いずれも複製ビルドで試す代案であり、今回は実装していない。
+追加関数がZigコードより後ろに並ぶ場合、調査した第一候補は `_svab_layout_probe` と詰め物のラベルを対象記号より先に指定する `-order_file`。LLVMには出力節内の記号の優先度と、並べ替えに必要なsubsectionの条件の説明がある（[SectionPriorities.h](https://llvm.googlesource.com/llvm-project.git/+/refs/tags/llvmorg-18.1.1/lld/MachO/SectionPriorities.h)、[Mach-Oのsubsection処理](https://lld.llvm.org/MachO/ld64-vs-lld.html)）。Zig 0.17.1からの指定方法、詰め物区間の保持、実際の移動、Cオブジェクト・リンク入力順の変更は、この時点では確かめていない（2026-12-31 に確認：`zig cc`は`-order_file`を受け付けず、`unsupported linker arg`になる。入力順の変更は効かない。C関数を`__TEXT`の別の節に置く方法は効き、Zigコードより前に並んで、16個のNOPでZigの関数が64 bytes動いた）。Mach-Oで先に並ぶ別の節も調査候補だが、確立した方法ではない。現在の[LLDの節順序](https://raw.githubusercontent.com/llvm/llvm-project/main/lld/MachO/OutputSegment.cpp)は他のコード節より `__text` を優先するため、節名を変えるだけでは先行配置を保証できない。ZigのMach-Oリンカーで利用可能な先行節や節順序の上書き方法は確認できていない。いずれも複製ビルドで試す代案であり、今回は実装していない。
 
 ## コマンド
 
@@ -82,4 +82,4 @@ Python構文コンパイル、`python3 scripts/check-docs.py`（findings: 0）�
 
 Linux上で、実際に生成するC片を `zig cc -target aarch64-macos -c` でコンパイルし、`llvm-objdump-21 -d` で逆アセンブルした。オブジェクトはMach-O arm64、節は `__TEXT,__text`。`tail64` は16 NOP＝64バイト、`hot16` は4 NOP＝16バイト、`hot32` は8 NOP＝32バイト。番地区間と命令のバイト列が期待値と一致した。18バイトを指定する異常系では4で割り切れずコンパイルが失敗した。C片、オブジェクト、逆アセンブル、異常系の診断、`aarch64-check.json` は `.work/1402-r2/` に保存した。
 
-Windowsのnative実行とPDB抽出は[1403](TASK_CONTROL_IMPL_1403.ja.md)に記録した。macOSのnative実行、最終Mach-Oでの追加関数の並びと通常runOperationsの移動、代案のリンク順指定の適用可否、時間の目安の配置感度は未確認。Macでの確認はClaudeが行う。--mode measureは一度も実行していない。[英語版](TASK_CONTROL_IMPL_1402.md)も参照。
+Windowsのnative実行とPDB抽出は[1403](TASK_CONTROL_IMPL_1403.ja.md)に記録した。macOSのnative実行、最終Mach-Oでの追加関数の並びと通常runOperationsの移動、代案のリンク順指定の適用可否、時間の目安の配置感度は、この時点では確かめていない（nativeの実行と時間は[1391](TASK_CONTROL_IMPL_1391.ja.md)、並びと代案は上の2026-12-31の確認にある）。Macでの確認はClaudeが行う。--mode measureは一度も実行していない。[英語版](TASK_CONTROL_IMPL_1402.md)も参照。

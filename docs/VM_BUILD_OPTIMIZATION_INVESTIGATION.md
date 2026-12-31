@@ -29,7 +29,7 @@ zig cc helpには-fprofile-instr-generate/-use等があるが、補助Cプロー
 
 ## Linux full LTOの実行・同一環境での再ビルド一致
 
-通常と異なるlocal cacheパスを指定して再ビルドし、fullのSHA f149…・1,829,296 bytesが初回と一致した。同じマシン/ソース/toolchainで、global toolchain cacheは共有している。そのパスの実行前の空状態は記録していない。ソース絶対パス・cwdも同じで、global cacheにはmusl CRT/compiler-rt等が含まれ得る。別環境や全cache削除後の再現性は未確認。
+通常と異なるlocal cacheパスを指定して再ビルドし、fullのSHA f149…・1,829,296 bytesが初回と一致した。同じマシン/ソース/toolchainで、global toolchain cacheは共有している。そのパスの実行前の空状態は記録していない。ソース絶対パス・cwdも同じで、global cacheにはmusl CRT/compiler-rt等が含まれ得る。別環境や全cache削除後の再現性は、この時点では確かめていない（2026-12-31 に確認：当時のソースをZig 0.17.1で、Windowsでは空のキャッシュと共有キャッシュ、2つのフォルダーから計6回、別のLinux機（Ubuntu 26.04.1）では空のキャッシュから1回ビルドし、7回ともSHA f39d…・1,829,344 bytesで一致した。ただし、この版のf149…とは48 bytes違い、原因は特定していない）。
 
 通常8カーネル×default/full/thinの24実行で、出力・DEPTH=0・stderrが一致した。これは短いsmokeで、時間測定や全意味論の検証ではない。
 
