@@ -142,7 +142,7 @@ LinuxとmacOSのZIPは、次のスクリプトでGitHub Actionsと同じ名前�
 
     ./scripts/sign-and-notarize-macos.sh
 
-Linuxでは、次のスクリプトで同じ2つのプロファイルのDebianパッケージ（`dist/deb/sigma_版番号_アーキテクチャ.deb` と `dist/deb/sigma-forth2012_版番号_アーキテクチャ.deb`）を作ります。全部入りのパッケージは、実行ファイルと`include`を`/usr/lib/sigma`に置き、`/usr/bin/sigma`をその実行ファイルへのシンボリックリンクにし、文書と`examples`を`/usr/share/doc/sigma`に置きます。FORTH 2012のパッケージには`/usr/bin/sigma-forth2012`とその文書が入り、2つは同時にインストールできます。アーキテクチャは指定がなければそのマシンで、`--arch` で `amd64`、`arm64`、または両方（`all`）を選びます。`--variant full` または `--variant forth2012` で片方だけ作り、`--output` で出力先、`--maintainer` でMaintainerの欄を指定します。`dpkg-deb` コマンドが必要です。インストールは `sudo apt install ./sigma_版番号_アーキテクチャ.deb` で行います。
+Linuxでは、次のスクリプトで同じ2つのプロファイルのDebianパッケージ（`dist/deb/sigma_版番号_アーキテクチャ.deb` と `dist/deb/sigma-forth2012_版番号_アーキテクチャ.deb`）を作ります。全部入りのパッケージは、実行ファイルと`include`を`/usr/lib/sigma`に置き、`/usr/bin/sigma`をその実行ファイルへのシンボリックリンクにし、文書と`examples`を`/usr/share/doc/sigma`に置きます。FORTH 2012のパッケージには`/usr/bin/sigma-forth2012`とその文書が入り、2つは同時にインストールできます。どちらのパッケージにも、デスクトップのアプリ一覧への登録ファイル（`/usr/share/applications`、名前は「FORTH Sigma」と「FORTH Sigma 2012」）と、そのアイコン（`/usr/share/icons/hicolor`）が入ります。アプリ一覧から選ぶと、端末の中でSigmaが起動します。アーキテクチャは指定がなければそのマシンで、`--arch` で `amd64`、`arm64`、または両方（`all`）を選びます。`--variant full` または `--variant forth2012` で片方だけ作り、`--output` で出力先、`--maintainer` でMaintainerの欄を指定します。`dpkg-deb` コマンドが必要です。インストールは `sudo apt install ./sigma_版番号_アーキテクチャ.deb` で行います。
 
     ./scripts/build-deb.sh
     ./scripts/build-deb.sh --arch all

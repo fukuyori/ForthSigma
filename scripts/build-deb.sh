@@ -20,6 +20,11 @@
 # The Forth 2012 package holds /usr/bin/sigma-forth2012 and the documents in
 # /usr/share/doc/sigma-forth2012.
 #
+# Each package also holds its entry for the desktop's list of applications and the
+# icon, both with the package's name:
+#   /usr/share/applications/PACKAGE.desktop
+#   /usr/share/icons/hicolor/SIZExSIZE/apps/PACKAGE.png
+#
 # The executables are the static musl builds of build-release.sh, as in the ZIPs,
 # so the packages depend on no other package.
 #
@@ -63,7 +68,7 @@ while [[ $# -gt 0 ]]; do
                 --maintainer) MAINTAINER="$2" ;;
             esac
             shift 2 ;;
-        -h|--help) sed -n '2,42p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,47p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "Error: unknown option: $1" >&2; exit 1 ;;
     esac
 done
@@ -158,6 +163,11 @@ for arch in $ARCHS; do
     for variant in $VARIANTS; do
         if [[ "$variant" == full ]]; then
             package=sigma
+            title="FORTH Sigma"
+            # The class of Sigma's own window, so that the desktop shows it as this
+            # application.
+            window_class="Sigma"
+            comment="Forth 2012 system with graphics, audio and emulators"
             binary="$release/bin/sigma"
             summary="FORTH/Sigma, a Forth 2012 system with graphics, audio and emulators"
             description=" FORTH/Sigma is a Forth 2012 system. This package is the full version: the
@@ -167,6 +177,9 @@ for arch in $ARCHS; do
  The example programs are in /usr/share/doc/sigma/examples."
         else
             package=sigma-forth2012
+            title="FORTH Sigma 2012"
+            window_class=""
+            comment="Forth 2012 system, the standard word sets only"
             binary="$forth2012_release/bin/sigma"
             summary="FORTH/Sigma, the Forth 2012 profile"
             description=" FORTH/Sigma is a Forth 2012 system. This package is the Forth 2012 profile:
@@ -214,6 +227,37 @@ for arch in $ARCHS; do
             cp examples/*.fs "$doc/examples/"
         else
             cp "$binary" "$root/usr/bin/$package"
+        fi
+        # The list of applications starts the command in a terminal.
+        mkdir -p "$root/usr/share/applications"
+        desktop="$root/usr/share/applications/$package.desktop"
+        cat > "$desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=$title
+GenericName=Forth System
+Comment=$comment
+Exec=$package
+Icon=$package
+Terminal=true
+Categories=Development;
+Keywords=forth;interpreter;compiler;programming;
+EOF
+        if [[ -n "$window_class" ]]; then
+            echo "StartupWMClass=$window_class" >> "$desktop"
+        fi
+        for size in 16 32 48 256; do
+            icons="$root/usr/share/icons/hicolor/${size}x${size}/apps"
+            mkdir -p "$icons"
+            cp "assets/icon/sigma-$size.png" "$icons/$package.png"
+        done
+        if command -v desktop-file-validate > /dev/null; then
+            if ! desktop-file-validate "$desktop"; then
+                echo "Error: $package.desktop is not valid." >&2
+                exit 1
+            fi
+        else
+            echo "Skipping the check of $package.desktop: desktop-file-validate not found." >&2
         fi
         # The modes do not depend on the umask or on the file system of the
         # repository.

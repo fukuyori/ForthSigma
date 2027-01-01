@@ -6,6 +6,7 @@
 
 - AUDIO: `S-STEPS ( flag -- )` has the envelope of MML's `S` go through the levels of `VOLUME-STEPS`, each for the same time. Save dictionary images again, as there is a new word.
 - EXTENSION: `THREAD-CPU-NS ( -- ns )` gives the CPU time used by the calling thread alone, in nanoseconds; `CPUTIME` counts all threads of the process (Issue #13).
+- The Debian packages put Sigma in the desktop's list of applications, with its icon: "FORTH Sigma" and "FORTH Sigma 2012", which open in a terminal (Issue #16).
 
 ### Fixed
 
@@ -16,6 +17,7 @@
 - On Windows, `MKDIR-PARENTS` always failed with -525 for a path that starts with a drive and a slash, such as `C:/a/b`, because it tried to create `C:` itself. The drive is now left out (Issue #18).
 - AUDIO, `msx-sound.fs`: the envelope of `SOUND` (registers 11 to 13) fell too fast and was silent after about four fifths of its time. Each of the AY's 16 levels now has the same time, as on the PSG, and a shape that rises starts at 0 also when it is written while the voice sounds.
 - On macOS, a program that opened a window of its own showed the system's general icon for a command in the Dock. It now shows Sigma's icon, also when `SAVESYS` made the program (Issue #16).
+- On Linux, Sigma's own window gave the window manager no icon. It now has Sigma's icon, in 16, 32, 48, and 256 pixels, also when `SAVESYS` made the program. GNOME does not use the window's icon; there the Dock shows Sigma's when the Debian package is installed (Issue #16).
 - AUDIO: with `MSX-SOUND` and `ST-SOUND`, the envelope of MML's `S` and `M` fell too fast and rose too late. It now goes through the chip's levels, each for the same time (`S-STEPS`); the standard sound and the other chips are as before.
 - GRAPHICS, Tk window on Windows: a window that opened in fullscreen showed its first image as large as `WINDOW-SIZE` (or the image itself) until the next `SHOW`. It now fills the screen from the start.
 

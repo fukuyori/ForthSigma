@@ -13,6 +13,7 @@ pub fn physicalQuery(req: physical_keys.Request) physical_keys.Response {
 const forth = @import("forth.zig");
 const x = @import("host_x11.zig");
 const xim = @import("host_xim.zig");
+const window_icon = @import("window_icon.zig");
 const window_layout = @import("window_layout.zig");
 const display_info = @import("core/display_info.zig");
 const c = x.c;
@@ -911,6 +912,7 @@ const Window = struct {
         self.utf8_atom = try self.conn.atom("UTF8_STRING");
         try self.putTitle();
         try self.property(67, 31, 8, "sigma\x00Sigma\x00"); // WM_CLASS
+        try self.putIcon();
         var owner_pid: [4]u8 = undefined;
         x.put32(&owner_pid, 0, @intCast(c.getpid()));
         try self.property(try self.conn.atom("_NET_WM_PID"), 6, 32, &owner_pid);
@@ -1103,6 +1105,17 @@ const Window = struct {
         x.put32(&body, 16, @intCast(value.len / (bits / 8)));
         @memcpy(body[20..][0..value.len], value);
         _ = try self.conn.request(18, 0, body[0 .. 20 + value.len]);
+    }
+    /// Sigma's icon, for the window manager's lists and title bar. Without the memory for
+    /// it, or a picture it can read, the window opens all the same.
+    fn putIcon(self: *Window) x.Error!void {
+        const bytes = window_icon.build(allocator, &window_icon.pictures) orelse return;
+        defer allocator.free(bytes);
+        const atom = try self.conn.atom("_NET_WM_ICON");
+        var at: usize = 0;
+        while (window_icon.part(bytes, at, self.conn.max_request, self.id, atom)) |part| : (at = part.next) {
+            _ = try self.conn.request(18, part.mode, part.body);
+        }
     }
     fn drainSaved(self: *Window) x.Error!void {
         while (self.conn.event_count != 0) {

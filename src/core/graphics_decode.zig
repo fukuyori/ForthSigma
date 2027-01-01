@@ -244,7 +244,7 @@ fn decodePng(self: *State, file: []u8, transparent: u32) RuntimeError!Cell {
 /// Adam7: the first column and row of each pass, and the steps between them.
 const adam7 = [_][4]u8{ .{ 0, 0, 8, 8 }, .{ 4, 0, 8, 8 }, .{ 0, 4, 4, 8 }, .{ 2, 0, 4, 4 }, .{ 0, 2, 2, 4 }, .{ 1, 0, 2, 2 }, .{ 0, 1, 1, 2 } };
 
-fn unfilter(kind: u8, row: []u8, previous: []const u8, bpp: usize) RuntimeError!void {
+pub fn unfilter(kind: u8, row: []u8, previous: []const u8, bpp: usize) RuntimeError!void {
     switch (kind) {
         0 => {},
         1 => for (bpp..row.len) |i| {

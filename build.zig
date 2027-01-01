@@ -323,6 +323,10 @@ fn addX11(b: *std.Build, module: *std.Build.Module, target: std.Build.ResolvedTa
         .optimize = optimize,
     });
     module.addImport("c_x11", c_x11.createModule());
+    // The pictures that window_icon.zig gives the window as its icon.
+    for ([_][]const u8{ "16", "32", "48", "256" }) |side| {
+        module.addAnonymousImport(b.fmt("sigma_icon_{s}", .{side}), .{ .root_source_file = b.path(b.fmt("assets/icon/sigma-{s}.png", .{side})) });
+    }
 }
 
 /// The correctly rounded math functions the core calls for FSIN, FEXP, FASIN, F**, and
