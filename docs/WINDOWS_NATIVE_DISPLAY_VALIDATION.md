@@ -1,7 +1,7 @@
 # Windowsの表示先選択とフレーム待機
 
 最新の完了判定：利用者の指示によりDwmFlush非対応実環境でのテストを完了条件から除外し、
-1276と親1043・1037を完了とする。非対応実環境でのテストは未実施のまま記録する。末尾の完了判定を参照。
+1276と親1043・1037を完了とする。非対応実環境でのテストは省略と記録する。末尾の完了判定を参照。
 
 2026-11-23、現在のWindows通常ビルドで実行した。通常ビルドと`zig build test`は成功。
 後者にはWindowsでの`win32.testCentered`も含む。各結果JSONに実行体SHA-256を記録し、
@@ -177,7 +177,7 @@ python tests/scripts/verify-windows-vsync-unavailable.py --sigma zig-out/bin/sig
 
 現在のPCでの[事前判定結果](measurements/2026-11-23-windows-vsync-unavailable-preflight.json)は`not-applicable`。
 実APIは3回ともS_OK、DWM合成も有効だった。したがって1276は90%・未完了を維持する。
-非対応環境での実行は未実施である。
+非対応環境での実行は実施前（後に実施は省略と決定）である。
 
 Claude Codeの[初回レビュー](reviews/1276-vsync-unavailable-claude-review.md)に基づき、
 HRESULTは負の値だけをエラーとして受け付けるようにし、実際のDLLパスとシステムDLLとのファイル同一性も確認する。

@@ -193,7 +193,7 @@ MicrosoftのWM_IME_KEYUP仕様ではDefWindowProcが対応するWM_KEYUPを生�
 
 現在の実装はWM_KEYDOWN/UPとWM_SYSKEYDOWN/UPをscanに変換してそのまま物理状態へ反映する。取得した通知列を同じ規則で再生すると、Q時点でusage136と53がともにtrueになる。解析は`.work/1089/windows-jis-message-analysis.json`。物理状態の残留を生む直接の処理は、IME処理を経た通常通知を物理押下・解放として扱っている点まで絞れた。なぜこの順序の通知が生成されたか（IME内部、TranslateMessage中の再入など）は、今回のwindowProc入口ログだけでは未特定。物理操作時刻の逆転と断定しない。
 
-Microsoftの[ImmGetVirtualKey仕様](https://learn.microsoft.com/en-us/windows/win32/api/imm/nf-imm-immgetvirtualkey)でも、IME処理後にVK_PROCESSKEYへ変化することと、元VKの取得がTranslateMessage前に必要なことが説明されている。元VKを直すだけでは今回のscanは同じなので通知順の問題を解決できる根拠はない。[Raw Input](https://learn.microsoft.com/en-us/windows/win32/inputdev/about-raw-input)の低水準キーボード通知と既存文字入力を分ける方法を修正候補として検討する。Raw Inputのこの実機でのmake/breakはまだ採取していないため、解決済みとはしない。製品ソースの修正は未実施。
+Microsoftの[ImmGetVirtualKey仕様](https://learn.microsoft.com/en-us/windows/win32/api/imm/nf-imm-immgetvirtualkey)でも、IME処理後にVK_PROCESSKEYへ変化することと、元VKの取得がTranslateMessage前に必要なことが説明されている。元VKを直すだけでは今回のscanは同じなので通知順の問題を解決できる根拠はない。[Raw Input](https://learn.microsoft.com/en-us/windows/win32/inputdev/about-raw-input)の低水準キーボード通知と既存文字入力を分ける方法を修正候補として検討する。Raw Inputのこの実機でのmake/breakはまだ採取していないため、解決済みとはしない。製品ソースの修正は実施前（後に実施は省略と決定）。
 
 Claude Codeの先行ログレビューは、受信・マッピング・IME合成通知を候補として挙げ、通知の絞り込み前のscan/ext/transition記録を推奨した。今回の追加記録により、同一scanでのup→VK_PROCESSKEY downを確認できた。1089は未完了。
 
@@ -213,7 +213,7 @@ Claude Codeの修正レビューはブロッカーなし。Host.hasによる除�
 
 修正後の同一実行体で、IMEオフの`a`（UTF-8:61）とIMEオンの「あ」（E3 81 82）の2行確定を確認した。物理Aは各入力でusage4のpress/releaseとなり計2組、無変換139・変換138・Enter40も全て押下と解放が対応。対象外53/136の物理イベントはなし。Quitでexit0、stderrは空。記録は`.work/1089/windows-jis-ime.log`、`windows-jis-ime-session.json`、`windows-jis-final-acceptance.json`。
 
-1089はWindows JIS固有キーとIME追加確認の範囲で完了。共通の同時押下・左右修飾・focus等はWindows US1087の証拠を参照する。手元機種名不明、53（US grave/JIS半角全角）と136（かな）はWindows物理入力の対象外という制約を維持する。Linux1088/1090とMac1082は未完了。コミット・プッシュは未実施。
+1089はWindows JIS固有キーとIME追加確認の範囲で完了。共通の同時押下・左右修飾・focus等はWindows US1087の証拠を参照する。手元機種名不明、53（US grave/JIS半角全角）と136（かな）はWindows物理入力の対象外という制約を維持する。Linux1088/1090とMac1082は未完了。コミット・プッシュは実施前（後に実施済み）。
 
 ## リモートから取り込んだ実機確認記録（81294af）
 

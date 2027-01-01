@@ -7,7 +7,7 @@
 - tque 4663（音の試験の macOS での実行）は完了。macOS arm64（Apple M5、Zig 0.17.1）で、ホスト側の試験全体を単独1回、4つ並行で12回、5つ並行と CPU 負荷で20回走らせ、どれも 196件合格・26件スキップ・失敗0。記録とスクリプトは `.work/macos-audio/`（Git 管理外）。
 - tque 4664（Issue #18）は完了。修正は `7fa613f`。Windows の実機でも確かめ、Issue は閉じた。
 - `.work/4439/`（Windows の機械、Git 管理外）の写し、ビルド、シンボル情報の書き出しは、2027-01-01 に削除した。禁止語の一覧と結果、`extract.py`、確認に使ったスクリプトとログ、写しの中で書き換えたソースは残してある。消した写しとビルドの一覧は `.work/4439/deleted.tsv`。
-- tque 4665：「確認できていない」を表す禁止語を、過去の記録も含む全文書から除いた（2027-01-01、利用者の指示）。分類一覧に合わせ、後の記録に結果があるものは「確認前（後に確認済み）」、決定があるものは「確認前（後に確認は省略と決定）」、規則・判定名・見出しや、名詞として使うものは「確認待ち」、ワーカーの状態名は「停止を確認できない状態」にした。過去の記録の「確認待ち」は当時の状態で、残作業ではない。もう一方の禁止語は、1行ずつの分類がまだ済んでいない。
+- tque 4665：「確認できていない」を表す禁止語を、過去の記録も含む全文書から除いた（2027-01-01、利用者の指示）。分類一覧に合わせ、後の記録に結果があるものは「確認前（後に確認済み）」、決定があるものは「確認前（後に確認は省略と決定）」、規則・判定名・見出しや、名詞として使うものは「確認待ち」、ワーカーの状態名は「停止を確認できない状態」にした。過去の記録の「確認待ち」は当時の状態で、残作業ではない。もう一方の禁止語（「実施していない」を表す語）も、189行を1行ずつ分類して除いた（tque 4666〜4669）。形は「実施前（後に実施済み）」「実施は省略」「実施待ち」などで、読み方は同じ。分類一覧は `.work/unperformed/` にある（Git 管理外）。
 
 ### 4664 でしたこと
 
@@ -593,7 +593,7 @@
 
 - main の最新のコミットは `d4e8385`（機械語の試作の段階④）。origin と一致し、push 済み。
 - **作業ツリーに未コミットの変更がある**：機械語の試作 1563 の段階⑤（D22 の colon の呼び出しと戻り）。codex の実装は済んでいる。変更したファイルは `src/core/native_code.zig`、`native_codegen.zig`、`native_helpers.zig`、`src/forth.zig`、`src/forth_test.zig`、`src/tests/native_code_support.zig`、`native_code_test.zig`、`native_codegen_test.zig`。新規は `src/tests/native_calls_test.zig`。codex の記録は `.work/1563/stage5-notes.md`。
-- Claude の段階⑤の検証は、利用者の指示で途中で止めた。新しいキャッシュ（`.work/1563/cache-claude-s5`）で `-Dnative-code=off` の3構成まで成功した（debug=true の on・off は 1737/1796、debug=false の on は 1659/1796）。残りは未実施（off の1構成、l0 の4構成、proof、float=false、core-check、エミュレーターの比較）。
+- Claude の段階⑤の検証は、利用者の指示で途中で止めた。新しいキャッシュ（`.work/1563/cache-claude-s5`）で `-Dnative-code=off` の3構成まで成功した（debug=true の on・off は 1737/1796、debug=false の on は 1659/1796）。残りは実施前（後に実施済み）（off の1構成、l0 の4構成、proof、float=false、core-check、エミュレーターの比較）。
 - `zig-out` は試作の構成（`-Dnative-code=l0 -Dnative-code-limit-mib=64`）でビルドされたまま。通常の構成で使う前にビルドし直す。
 
 ### 再開の手順
@@ -699,7 +699,7 @@
 ## 再開時の要点（2026-11-28、統合受け入れ 1057 完了・版番号 0.13.0）
 
 - 613全体の統合受け入れ（1057）は **合格（2026-11-28、レモンの決定 A）**。結果は [結果台帳](INTEGRATION_ACCEPTANCE_1057_RESULTS.ja.md) の末尾（合格1,405・不合格0・確認待ち0・適用外539。補足の59セルと表外の事項はレモンの決定で確認不要）。tque の 1057・1415・1447 は完了。
-- 利用者指定で`VERSION`を0.13.0へ更新し、表示例とCHANGELOG（0.13.0、2026-11-28）を合わせた。タグの作成・プッシュと配布物の作成は未実施。
+- 利用者指定で`VERSION`を0.13.0へ更新し、表示例とCHANGELOG（0.13.0、2026-11-28）を合わせた。タグの作成・プッシュと配布物の作成は実施前（後に実施済み）。
 
 ## 再開時の要点（2026-11-26、タスク制御 1048 完了）
 
@@ -1024,7 +1024,7 @@ Windowsの実機確認をLinuxの実行結果やクロスコンパイルだけ�
 
 - 実聴（2026-11-22、Linux実機）：1240（ケース33・34）と1241（ケース28・36〜38・40）は、レモンが「説明どおり」と確認して完了。1242はケース35・39と`fur-elise`・`pastoral`・`music`に加え、`shmup-amiga`の曲（ゲームを起動せず曲だけ約13秒）もレモンが「OK」と確認して完了。1237は`music`・`fur-elise`・`pastoral`が「問題なし」、`hopper`・`shmup`・`shmup-c64`・`shmup-amiga`の曲（ゲームを起動せず曲だけ約13秒ずつ）が「OK」。`try/`のmario（BGMと効果音の停止）は、レモンが1237の対象外と決めたので（2026-11-22）、1237は`examples/`の7本で完了。marioの音の実聴はマリオ移植の側（958など）に残る。ゲームの中の効果音は聞いていない。[記録](measurements/2026-11-22-listening-linux.json)。
 - 新旧の比較で、NESの三角波のゼロ交差から求めた周波数が220.2 Hzから281.8 Hzになった。足したのは直線のフィルターだけなので測り方の値と推測しているが、波形は見ていない。ケース25でベースの音程を聞けば確かめられる。
-- `accept-snes-dsp-audio.py`のMac `--play`と`--interrupt`は、サンドボックス外の実機出力経路で実行済み。Windows/Linuxでの同スクリプトの聴取確認は未実施。
+- `accept-snes-dsp-audio.py`のMac `--play`と`--interrupt`は、サンドボックス外の実機出力経路で実行済み。Windows/Linuxでの同スクリプトの聴取は行っていない（同じ内容の聴取は1175・1176で実施済み）。
 - 1238（音を出さずに声部のMMLの設定を初期値へ戻す語）：`PLAY-RESET ( -- )`を足して完了した（`3d34d8c`の次のコミット）。音楽を止めて8声のMMLの設定を起動時の値に戻し、効果音とモジュールは止めない。基本語は`SND-GLOBAL`のキー10。音は聞いていない（鳴らない語なので、聞くものはない）。
 - 1177（SNESのMacでの受け入れ）：2026-11-22完了。macOS 27.2.1 / arm64 / Zig 0.17.1。4構成ビルド、16構成照合、6負荷のForth/native照合、実機出力の左右再生、Ctrl+C停止・再再生、6負荷×7回のnative計測が成功。利用者が最終再生の出音を確認した（「でた」）。隔離実行では出力デバイスが隠れて無音だったため、実機音声試験はサンドボックス外でやり直した。`src/host_audio.zig`も既定出力なしで`AUDIO?`が真になる誤検知を修正。最小実時間比28.04倍。結果は[SNES_DSP_AUDIO_FORTH.md](SNES_DSP_AUDIO_FORTH.md)、測定・実機ログは`docs/measurements/2026-11-22-snes-dsp-macos-{timing,acceptance}.json`と`2026-11-22-snes-dsp-macos-final-play.json`。
 - 1205（標準の音のMac実機再生と16声負荷）：macOS 27.2.1 / arm64。標準音21ケースを実機出力で順に再生し、レモンが「問題なし」と確認。無音モードの21ケースもすべて終了コード0・stderrなし。16声負荷はエンジン単体を各480,000 frame・7回計時し、square16 129.5倍、full16 50.9倍、table16 105.8倍のリアルタイム比。全ケース16声が発音中、非無音・非クリップ。tque #1205完了。測定・再生記録は[負荷JSON](measurements/2026-11-22-standard-sound-load-macos.json)と[ケース記録](measurements/2026-11-22-standard-sound-listen-macos.json)。
@@ -1148,21 +1148,21 @@ Windows物理Ctrl+CはCATCH=-28/handle0/accepted81856、500ms後の低音98304fr
 
 確認は物理WindowsホストのwaveOut既定経路。試験後defaultはCABLE Input (VB-Audio Virtual Cable)、後段物理機器と再生時open handleのendpointは未同定。初回連続ステレオの未合格は保存し、連続試験が再合格したとは言わない。右初回/元の左単独再試験・raw参照・物理停止/再再生はそれぞれ確認済み。原因特定や本体/設定修正による恒久解決の主張はしない。
 
-Linuxは初回Pulse接続拒否とsocketなしを記録。owned WSL接続保持中にsocket生成とRDPSink接続成功を確認し、追加の同一process無音送出は前後AUDIO?=-1/2段階98304frame/underrun0/handle0/stack0/code0。実pacat sink inputを記録し、Ubuntu26.04.1/WSL2→PulseAudio17/RDPSinkと識別。generated Linux音と物理Ctrl+Cは未実施。了承後 `wsl --exec python3 .work/1175-1176/acceptance.py linux --play` で左低音→右高音各約3秒を確認する。両gateは成功。owned sleep1800はPID記録済みで、Linux完了後に本人確認して回収。1176/1177と親1173（auto60%）は未完了。追加速度測定/コミット/プッシュなし。一時helperは.work。以下は各時点の履歴。
+Linuxは初回Pulse接続拒否とsocketなしを記録。owned WSL接続保持中にsocket生成とRDPSink接続成功を確認し、追加の同一process無音送出は前後AUDIO?=-1/2段階98304frame/underrun0/handle0/stack0/code0。実pacat sink inputを記録し、Ubuntu26.04.1/WSL2→PulseAudio17/RDPSinkと識別。generated Linux音と物理Ctrl+Cは実施前（後に実施済み）。了承後 `wsl --exec python3 .work/1175-1176/acceptance.py linux --play` で左低音→右高音各約3秒を確認する。両gateは成功。owned sleep1800はPID記録済みで、Linux完了後に本人確認して回収。1176/1177と親1173（auto60%）は未完了。追加速度測定/コミット/プッシュなし。一時helperは.work。以下は各時点の履歴。
 
 
 ## SNES左低音の再確認ＯＫ・Windows物理Ctrl+C準備（2026-11-20）
 
 元と同じSNES左低音の単独再試験はtechnical checks成功後にレモンからＯＫ。初回「右しか聞こえなかった」の失敗を保持し、原因特定やcode/設定修正による解決とは主張しない。右音は初回、左音は単独再試験で確認された記録として扱う。
 
-次は了承後.work/1175-1176/launch-windows-interrupt.ps1で可視SNES Ctrl+C test窓を開く。高音を約1秒聴いてCtrl+Cを1回。CATCH=-28/handle0、500ms後に低音約3秒、再生handle0/underrun0/98304frame/stack0/code0を確認する。高音は最長30秒（1875block）で終了。全ソース/無音試験gate、両音の全PCM/state/ARAMとRAM模擬中断/replayを検証済みだが、実際の物理試験は未実施。[全準備](measurements/2026-11-20-snes-dsp-os-acceptance.json)のlistening_preparation.physical_interrupt_preparation。ClaudeレビューはHighなし・Medium1件を反映済み。両toneとRAM検証の一致を起動条件にし、--check-ready成功。親deadline45秒、accepted-frame表示、実Python.exe解決、PowerShell parser確認も追加した。1175/1176/1177と親1173は未完了。以下は各時点の履歴。
+次は了承後.work/1175-1176/launch-windows-interrupt.ps1で可視SNES Ctrl+C test窓を開く。高音を約1秒聴いてCtrl+Cを1回。CATCH=-28/handle0、500ms後に低音約3秒、再生handle0/underrun0/98304frame/stack0/code0を確認する。高音は最長30秒（1875block）で終了。全ソース/無音試験gate、両音の全PCM/state/ARAMとRAM模擬中断/replayを検証済みだが、実際の物理試験は実施前（後に実施済み）。[全準備](measurements/2026-11-20-snes-dsp-os-acceptance.json)のlistening_preparation.physical_interrupt_preparation。ClaudeレビューはHighなし・Medium1件を反映済み。両toneとRAM検証の一致を起動条件にし、--check-ready成功。親deadline45秒、accepted-frame表示、実Python.exe解決、PowerShell parser確認も追加した。1175/1176/1177と親1173は未完了。以下は各時点の履歴。
 
 
 ## SNES raw左右確認ＯＫ・元の左低音を単独再確認待ち（2026-11-20）
 
 raw440Hzの左→右→両側（各2秒）はtechnical checks全成功後にレモンからＯＫ。試聴確認返答として記録した。元のSNES左低音が聞こえなかった報告は消さず、原因は未特定のまま。
 
-次は元と同じ451/16/0・192block/98304frame・同音量の左低音のみを、1秒の予告後に約3秒出す。元の全PCM/state/ARAM proofと送出RAM captureのhashを照合し、無音実装置ではhandle0/underrun0/98304frame・stack0/code0。新helperは.work/1175-1176/left-recheck.pyで、了承後だけ--play実行する。[全記録](measurements/2026-11-20-snes-dsp-os-acceptance.json)のwindows_left_channel_investigation。生成音の再確認は未実施、設定/本体/実行体の変更なし。1175/1176/1177と親1173は未完了。以下は各時点の履歴。
+次は元と同じ451/16/0・192block/98304frame・同音量の左低音のみを、1秒の予告後に約3秒出す。元の全PCM/state/ARAM proofと送出RAM captureのhashを照合し、無音実装置ではhandle0/underrun0/98304frame・stack0/code0。新helperは.work/1175-1176/left-recheck.pyで、了承後だけ--play実行する。[全記録](measurements/2026-11-20-snes-dsp-os-acceptance.json)のwindows_left_channel_investigation。生成音の再確認は実施前（後に実施済み）、設定/本体/実行体の変更なし。1175/1176/1177と親1173は未完了。以下は各時点の履歴。
 
 
 ## SNES Windows左側の実聴未合格・同一周波数で切り分け（2026-11-20）
@@ -1220,7 +1220,7 @@ ARSHIFT後も最重BRRはWindows0.496倍/Linux0.556倍で実時間不足だっ�
 
 まずForthのSD-ASRをFM/MODによるfloorから既存ARSHIFTへのaliasへ変更した候補を作成。native/ABI/API/harnessは不変。使用shift1/4/5/6/7/10/11の旧helper/候補/独立Pythonの境界115vectorを両OSで直接比較し、8構成×20モデル群（新helperの1344vector含む）・6構成×19RAM群が成功した。6負荷の計時なし検証でも全PCM/ARAM hash・state/queueが初回版と完全一致、oracle brr/Model/demo AST不変を確認。HERE95752byte増分のまま、native332source/8binary現物hashも不変。[候補レビュー](reviews/1175-1176-arshift-claude-review.md)は使用範囲で同値として評価を推奨しているが、改善幅は未測定。
 
-次は新たな計時開始確認への返答後、同じmeasureスクリプトをWindows→Linuxで--measure実行し、候補の7値と旧版の比を別に記録する。旧値は上書きしない。なお不足すれば本体移行判断を具体化する。生成音の実聴は未実施。1174完了、1175/1176/1177と親1173は未完了。Mac1177は対応機能の子に残す。今回コミット/プッシュは行っていない。以下は各作業時点の記録。
+次は新たな計時開始確認への返答後、同じmeasureスクリプトをWindows→Linuxで--measure実行し、候補の7値と旧版の比を別に記録する。旧値は上書きしない。なお不足すれば本体移行判断を具体化する。生成音の実聴は実施前（後に実施済み）。1174完了、1175/1176/1177と親1173は未完了。Mac1177は対応機能の子に残す。今回コミット/プッシュは行っていない。以下は各作業時点の記録。
 
 
 ## SNES1174完了・Windows/Linux測定の開始確認待ち（2026-11-20）
@@ -1229,7 +1229,7 @@ ARSHIFT後も最重BRRはWindows0.496倍/Linux0.556倍で実時間不足だっ�
 
 両OSの実PCM経路で各8192frameをFALSEのゼロのみ送出しAUDIO?=-1/handle0/underrun0/stack0/code0。Linux最初のAUDIO?=0回は参考に保存し、接続保持後の実経路を確認した。残留Sigma/pacatなし、保持用owned sleep120も終了済み。HEREはWindows122880→218632（logical増分95752byte、RSSではない）、再生bufferは別。native332ソース不変で既検証8binaryを再利用。CPU/ROM/実機微細slot互換の完了とは主張せず、宣言差分を仕様に明記。
 
-親1173は未完了auto25%、Windows1175/Linux1176/Mac1177も未完了。999は未完了auto75%。次の1175/1176用6負荷各16384frameのハーネスは両OSで計時せず、全PCM/266state/queue2/fullARAMと前状態/全ARAM resetを照合した。[準備記録](measurements/2026-11-20-snes-dsp-os-preparation.json)、[計画レビュー](reviews/1175-1176-review-response.md)はHigh/Mediumなし。-Oは入口で拒否、未計時roundを明示。速度/採否/実聴は未実施。
+親1173は未完了auto25%、Windows1175/Linux1176/Mac1177も未完了。999は未完了auto75%。次の1175/1176用6負荷各16384frameのハーネスは両OSで計時せず、全PCM/266state/queue2/fullARAMと前状態/全ARAM resetを照合した。[準備記録](measurements/2026-11-20-snes-dsp-os-preparation.json)、[計画レビュー](reviews/1175-1176-review-response.md)はHigh/Mediumなし。-Oは入口で拒否、未計時roundを明示。速度/採否/実聴は実施前（後に実施済み）。
 
 次はレモンの計時開始への返答後、Windows→WSL/Linuxを順に `python tests/scripts/measure-snes-dsp-audio.py PATH_TO_SIGMA --measure` で7回ずつ測定する。開始確認は必須で、タイムアウトや機能検査は測定の代用ではない。Mac1177は残し、完了まで親1173を未完了に維持。今回コミット/プッシュは行っていない。以下は各作業時点の記録。
 
@@ -1337,7 +1337,7 @@ WSLg Pulseは初回connection refused、ownedWSL sleep1800で保持後pactl info
 
 レモンが原型/SUPER-CHIPのブザーとXO-CHIP pattern/pitchを承認した。[仕様・結果](CHIP8_AUDIO_FORTH.md)、[全生データ/ソース指紋・本文](measurements/2026-11-20-chip8-audio.json)、[レビュー評価](reviews/1164-review-response.md)を保存。modern timer>0 gate、固定440Hzブザー、16byte所有コピー、Q32 pitch/phase、60Hz境界と時刻付きqueueをForthに追加した。CPU/ROMや原機speakerの電気特性は対象外で、native/Builtin/ABIは変更していない。
 
-Windows/Linuxの通常・除外の8構成で各13モデル検査群、音声有効6構成で各11RAM送出/cleanup検査成功。全256pitch/65536frame、512pending patternの回収と2730event、同tick順、250境界のphaseを独立数理/手計算と照合。無音の実PCMも両OSで成功、最終ClaudeはHigh/Mediumなし。辞書HERE増加43120byteはlogical値でRSSではない。性能測定・生成音の実聴は未実施。
+Windows/Linuxの通常・除外の8構成で各13モデル検査群、音声有効6構成で各11RAM送出/cleanup検査成功。全256pitch/65536frame、512pending patternの回収と2730event、同tick順、250境界のphaseを独立数理/手計算と照合。無音の実PCMも両OSで成功、最終ClaudeはHigh/Mediumなし。辞書HERE増加43120byteはlogical値でRSSではない。性能測定・生成音の実聴は実施前（後に実施済み）。
 
 1164を完了、Windows1165/Linux1166/Mac1167は未完了のまま。親1163は未完了・auto25%、999は未完了・auto55%。次は1165/1166のサイズ/速度・採否と生成音の実聴へ進む。YMのMac1154はtodo。監査1139と今回の実装差分は未コミットで、コミット/プッシュは今回行っていない。
 
@@ -1483,7 +1483,7 @@ NESを最初に進める指示は、他機種を対象外にする決定では�
 
 2026-11-20追記：PCM設計/内部は416caf9でcommit/push済み。続いて音声host停止・回収1127を完了し、次は1128の公開語/所有管理。host差分は未コミット。Mac1130は確認前（後に確認済み）。[最新引継ぎ](CORE_EXTENSION_HANDOFF_2026-11-19.md)、[1127結果](PCM_HOST_LIFETIME_IMPLEMENTATION.md)を参照。
 
-2026-11-20統合追記：c822e53の保存アプリMac受け入れを統合済み（1124/1069/1066完了）。PCMは設計1125・内部1126を完了し、次はhost寿命1127。PCMのMac1130は未実施。以下は各時点の記録。
+2026-11-20統合追記：c822e53の保存アプリMac受け入れを統合済み（1124/1069/1066完了）。PCMは設計1125・内部1126を完了し、次はhost寿命1127。PCMのMac1130は実施前（後に実施済み）。以下は各時点の記録。
 
 2026-11-20追記：保存アプリは6512916でcommit/push済み。Mac1124を残し、PCM998の設計・内部リング1125/1126へ進んだ。次はhost寿命1127。[最新引継ぎ](CORE_EXTENSION_HANDOFF_2026-11-19.md)と[PCM実装範囲](PCM_STREAM_IMPLEMENTATION.md)を参照。PCM公開語/host回収は未実装、PCM差分は未コミット。
 
@@ -1497,7 +1497,7 @@ NESを最初に進める指示は、他機種を対象外にする決定では�
 
 - 利用者指定で`VERSION`を0.12.0へ更新し、README・利用者マニュアル・デバッグ文書とソースコメントの表示例を合わせた。
 - CHANGELOGの未公開の変更を0.12.0（2026-11-18）へまとめた。
-- 実機での確認待ち事項は以下の記録を保持する。コミット・タグ作成・プッシュ・配布物作成は未実施。
+- 実機での確認待ち事項は以下の記録を保持する。コミット・タグ作成・プッシュ・配布物作成は実施前（後に実施済み）。
 
 ## ネイティブウィンドウの3 OS共通化とフルスクリーン（#1005 / #1013 / #1014、2026-11-18）
 
@@ -1601,11 +1601,11 @@ macOS 27.2 arm64・Zig 0.17.1で、`16945a5`を対象に通常版・8単独機�
 
 `verify-feature-matrix.py`に`--platform macos`を追加した。アプリケーション実装・版番号の変更なし。tqueをコマンドで照会し、752 → 742 → 553 → 542の順に全子の完了を照合してdoneにした。最後に542配下すべてがdone・auto100%であることを再照会した（`tasks-before.json`・`tasks-after.json`）。コミット・タグ・pushは行っていない。
 
-今回のP10残作業は完了。VM速度改善は計画・レビューのみで試作未実施のまま。次の実装に自動着手せず、利用者の指示に従う。以下の過去の未完了記述は当時の記録であり、現在状態はこの節を優先する。
+今回のP10残作業は完了。VM速度改善は計画・レビューのみで試作は実施前（後に実施済み）。次の実装に自動着手せず、利用者の指示に従う。以下の過去の未完了記述は当時の記録であり、現在状態はこの節を優先する。
 
 ## Linuxネイティブ追加確認と元作業ツリーへの統合（2026-11-15）
 
-利用者の#553のLinux確認依頼により、`9d26340`を基準とする別作業ツリーで実施。通常版・8単独機能除外版のLinux版Zigビルドランナー、P10計312件、境界482件、PTY/FIFO24件、POSIX統合10件、ランタイム13件、文書チェックが成功。詳細・証跡は[Linux P10検証](LINUX_P10_VALIDATION.md)。tque #754はdone・auto100%。macOS実機の#752は未実施のまま残し、#742・#553・#542を完了にはしない。
+利用者の#553のLinux確認依頼により、`9d26340`を基準とする別作業ツリーで実施。通常版・8単独機能除外版のLinux版Zigビルドランナー、P10計312件、境界482件、PTY/FIFO24件、POSIX統合10件、ランタイム13件、文書チェックが成功。詳細・証跡は[Linux P10検証](LINUX_P10_VALIDATION.md)。tque #754はdone・auto100%。macOS実機の#752は実施待ちのまま残し、#742・#553・#542を完了にはしない。
 
 その後の利用者の統合指示により、元の`/home/fuk/source/zig/ForthSigma`を`9d26340`へfast-forwardし、Linux検証の修正・文書・`.work/p10`の成果物を反映した。元の未コミットCATCH変更はstash「Preserve pre-integration CATCH changes 2026-11-15」と`/tmp/ForthSigma-catch-before-integration.patch`に退避。最新mainに別実装のCATCH再帰対策があるため古い本体差分は重ねず、元の深い再帰・SYNONYM/EXECUTE/DEFER・上限捕捉・ローカル復元の回帰テストを追加保持した。
 
@@ -1621,7 +1621,7 @@ macOS 27.2 arm64・Zig 0.17.1で、`16945a5`を対象に通常版・8単独機�
 
 agy指摘は、CATCH成功用0の容量不足＋外側CATCHなしでの失敗PC／バックトレース、BYE時の全継続解除、外側・内側resumeCatchの状態引渡し、δ_iの分母固定などを反映した。生成コードで過剰な展開が確認できた場合だけ、例外ヘルパーの非インライン化・cold配置を試すA2も追加。Gforthの局所状態・例外境界の考え方を参考にするが、GPLコード転用・生スタック混在・computed goto・TOS全面キャッシュは行わない。改善率の保証はなく、指摘反映後の追記全体を再レビュー済みとも扱わない。
 
-原因調査の[根拠データ](measurements/2026-11-15-vm-diagnosis.json)も共有用に保存。f1140c7全体の変更で整数演算+59.0%、LOOP+37.9%を再現したが、個別の生成命令の原因は未特定。改善案の試作・A/A校正・新たな生成コード調査はまだ行っていない。本改善計画のtque登録・完了操作も未実施。測定・計画・レビューの文書と根拠データは、測定器テストの修正とまとめて記録する。
+原因調査の[根拠データ](measurements/2026-11-15-vm-diagnosis.json)も共有用に保存。f1140c7全体の変更で整数演算+59.0%、LOOP+37.9%を再現したが、個別の生成命令の原因は未特定。改善案の試作・A/A校正・新たな生成コード調査はまだ行っていない。本改善計画のtque登録・完了操作も実施前（後に実施済み）。測定・計画・レビューの文書と根拠データは、測定器テストの修正とまとめて記録する。
 
 ## 最新の測定結果
 
@@ -1676,8 +1676,8 @@ agy指摘は、CATCH成功用0の容量不足＋外側CATCHなしでの失敗PC�
 - ワード説明の文書化は完了。追加・修正時は日本語説明と使用例も更新し、`python scripts/word-reference.py --check --sigma zig-out/bin/sigma.exe`で全件照合する。翻訳元が変わった場合は日本語説明を確認してから`--record-reviewed-sources`で元ソースの指紋を更新する。使用例の抜粋は、参照先の準備・期待されるエラーを含む文脈と区別して扱う。
 
 1. P10のmacOS検証752と計画542は完了。再確認時は[macOS検証記録](MACOS_P10_VALIDATION.md)と`--platform macos`を使用する。VM速度改善の試作は未着手であり、次の作業は利用者の指示に従う。
-2. Windows・WSL追加確認749〜751は完了。追加ケースの全構成再実行、WSL構成間イメージ読込、HELP変更後ビルド・文書整合を再び未実施扱いにしない。検証範囲と証跡は[P10実施記録](P10_IMPLEMENTATION.md)を参照する。
-3. 作業が完了した時点で証跡を文書へ記録し、該当するtqueタスクをdoneにする。タスク名は作業内容だけとし、「実施済」「未実施」「残件」などの状態を付けない。状態は完了フラグ、進捗はautoで管理する。今回752・742・553・542は完了条件を確認してdone・auto100%にした。
+2. Windows・WSL追加確認749〜751は完了。追加ケースの全構成再実行、WSL構成間イメージ読込、HELP変更後ビルド・文書整合をやり直しの対象にしない。検証範囲と証跡は[P10実施記録](P10_IMPLEMENTATION.md)を参照する。
+3. 作業が完了した時点で証跡を文書へ記録し、該当するtqueタスクをdoneにする。タスク名は作業内容だけとし、「実施済」「実施待ち」「残件」などの状態を付けない。状態は完了フラグ、進捗はautoで管理する。今回752・742・553・542は完了条件を確認してdone・auto100%にした。
 4. P09追加の組込み語によるABI変更があり、以前のイメージは再作成する。698修正による追加ABI変更はない。HANDOFFは現在状態・次の作業・制約に絞り、詳細は各検証記録へ記載する。
 
 ## 再開時の成果物と実行方法

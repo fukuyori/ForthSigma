@@ -26,7 +26,7 @@ B案を採用し、画像情報の二重保持と新footer移行をなくす。A
 
 feature検査はStateなしでも既存image_featuresを使えるのでinspectにも実施する。builtin table一致・容量はStateのprepareで確認し、Presentのformatもその完全な検査の後だけ行う。Workspaceはheap上、Viewを外へ返さず値だけコピーして解放。二度parseする費用は1069で測る。
 
-## 確認済みと未実施
+## 確認済みと当時の残り
 
 Windows/Linuxの現行SAVESYS（入口なし）、空/空白/日本語引数、saved layout拒否、SIGEND01とCRC/system領域を独立probeで確認した。[照合・試験表](../SAVED_APPLICATION_STARTUP_ACCEPTANCE.md)。これは新APIや新起動動作の合格ではない。
 

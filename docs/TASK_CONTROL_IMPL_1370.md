@@ -86,7 +86,7 @@ Windows/PowerShell、Zig 0.17.1で実行した。今回のレビュー修正後�
 | `zig build -Dgraphics=false -Dextension=false -Daudio=false` | 成功（終了コード0）。レビュー修正後に再確認した |
 | 変更したZigファイル10本の`zig fmt --check` | 成功 |
 | `git diff --check` | 成功 |
-| WSL Linux実窓・POSIX待機実行 | 未実施。前回のアクセス拒否は利用者提示のとおりであり、今回は再試行していない |
+| WSL Linux実窓・POSIX待機実行 | 実施前（後に実施済み）。前回のアクセス拒否は利用者提示のとおりであり、今回は再試行していない |
 
 追加試験ではwaitPaintChangesのtimeout結果を検査する。POSIX専用試験ではextra fdだけがreadyの場合、Wakeと同時readyの場合、初回の取消し確認を通過した後（注入時計callback）に取消し要求と通知が発生する場合を区別し、extra fdなしの既存waitWithClockにも取消し優先を確認する。子パイプを消費しないことも検査する。通知失敗はunbind後と失敗する再bind後にも残り、生きたWakeへの再bindで回復すること、世代枯渇は再bindでも残ることを検査する。
 
@@ -202,4 +202,4 @@ D08等の決定済み条件に再判断を求める事項はない。方式の�
 ?? src/tests/task_transfer_test.zig
 ```
 
-1370だけの差分は`.cache-1370/task-1370.patch`に保存した。開始時点で変更済みだったファイルをpatchへ含めていない。`git apply --reverse --check .cache-1370/task-1370.patch`で現在の作業内容との一致を確認した。メインへの実際の適用と他タスクとの結合は未実施である。キャッシュ領域内のpatchは追跡対象ではないため、キャッシュを消去する前に取り出す必要がある。
+1370だけの差分は`.cache-1370/task-1370.patch`に保存した。開始時点で変更済みだったファイルをpatchへ含めていない。`git apply --reverse --check .cache-1370/task-1370.patch`で現在の作業内容との一致を確認した。メインへの実際の適用と他タスクとの結合は実施前（後に実施済み）である。キャッシュ領域内のpatchは追跡対象ではないため、キャッシュを消去する前に取り出す必要がある。

@@ -10,7 +10,7 @@
 
 内部image_appendはバイト列からの直接追加、公開State.appendImageはホストが復元したStateから追加する経路。双方を回帰で確認する。通常／全機能群無効のzig build testと通常ビルドが成功。630/628/626/624/620/617とP03b親561を完了（auto）とした。CLIの新形式保存・2回追加・旧形式拒否と、破損参照SAVE/SAVESYSの既存ファイル保持も確認した。
 
-検証ログは.zig-cache/p03b-public-test.log、p03b-public-minimal.log、p03b-public-build.log。CLI結果とGforth比較は.work/p03b-public-check/。指定Gforthとの比較はP03a 1,376・データ配置288・アドレス18ケースが成功。Windows/Linux実機確認は未実施（607で別管理）。
+検証ログは.zig-cache/p03b-public-test.log、p03b-public-minimal.log、p03b-public-build.log。CLI結果とGforth比較は.work/p03b-public-check/。指定Gforthとの比較はP03a 1,376・データ配置288・アドレス18ケースが成功。Windows/Linux実機確認は実施前（後に実施済み）（607で別管理）。
 
 
 ## P03aの幅とスタック表現

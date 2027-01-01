@@ -8,7 +8,7 @@
 
 2026-11-16 最新追記：3候補を独立試作・検証し、CPU2で校正と専用比較を完了した。セルlocalは専用でWindows約11〜12%/Linux約18%、VALUEは約42〜45%短縮したが、標準整数の10%目標は未達で残り33条件は未測定。literal→bit_and先読みはLinux約17%短縮に対してWindows約1〜2%増加し、専用予備条件未達。追加採用はせず基準VMを維持する。[3候補の最終結果](VM_THREE_CANDIDATES_RESULTS.md)。以下は各時点の履歴。
 
-2026-11-16 セル型local試作：[#850の第1試作・境界/構成別回帰・レビュー対応](VM_CELL_LOCAL_FETCH_EXPERIMENT.md)を完了。Linuxセルkernel Ir129→108、Windowsサイズ同一/Linux+192bytes。Windows専用A/Aは最大δ5.168%で2%上限未達のため、候補CPU比較・Linux校正・標準34条件は未実施。採用保留、本体維持。追補9構成と再レビューまで確認済み。命令削減を速度改善と扱わず、同一条件再試行・VALUE自動試作はしない。
+2026-11-16 セル型local試作：[#850の第1試作・境界/構成別回帰・レビュー対応](VM_CELL_LOCAL_FETCH_EXPERIMENT.md)を完了。Linuxセルkernel Ir129→108、Windowsサイズ同一/Linux+192bytes。Windows専用A/Aは最大δ5.168%で2%上限未達のため、候補CPU比較・Linux校正・標準34条件は実施前（その後、実施は不要になった）。採用保留、本体維持。追補9構成と再レビューまで確認済み。命令削減を速度改善と扱わず、同一条件再試行・VALUE自動試作はしない。
 
 2026-11-16 局所案の選定：[#849の比較と単独実験計画](VM_CELL_LOCAL_FETCH_PLAN.md)を記録。第一候補はセル型local_fetchだけの経路分離。readCell→pushと既存検査を維持し、store/他型/VALUEを変更しない。VALUEは予備。親121へ#850と#851〜854をautoで登録。次は#851の単独試作。本体未変更、試作・速度効果は確認前（後に確認済み）。
 

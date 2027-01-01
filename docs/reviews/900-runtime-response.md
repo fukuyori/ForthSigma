@@ -28,7 +28,7 @@
 | ID | 対応 | 検証・残る境界 |
 |---|---|---|
 | I01 失敗した信号復元の保存先 | NativeScopeをプロセス所有の固定領域へ移し、Brokerは失敗Ticketを保持。次の待機と終了時にrecoverする。部分beginの巻戻し失敗も保持 | 復元失敗後に次のaudio/NSへ復帰する差替え試験。復元失敗を中断より優先。解除済み項目は再解除しない |
-| I02 fatal終了時の出力・コンソール | Runtimeを回収できない最終経路でもflush、utf8_console.finish、resize_scope.endを明示的に実行 | resize_scopeはSIGWINCHとフラグのみを扱いStorageへ触れないことをソースで確認。実OSの復元不能を故意に起こす試験は未実施 |
+| I02 fatal終了時の出力・コンソール | Runtimeを回収できない最終経路でもflush、utf8_console.finish、resize_scope.endを明示的に実行 | resize_scopeはSIGWINCHとフラグのみを扱いStorageへ触れないことをソースで確認。実OSの復元不能を故意に起こす試験は実施前（後に実施は省略と決定） |
 | I03 OwnedTableコピー | initTable(out)へ変更し、安定したアドレスへ束縛。各操作・deinitでコピーを拒否 | コピーによるinsertとdeinitを拒否し、参照数を二重に減らさない試験 |
 | I04 phaseの競合 | phaseをatomic enumに変更 | 別スレッドからnotifyしながらホストがshutdownする試験。deinit前のjoinは引き続き必須 |
 | I05 音待機の空回り | waitTakenがホスト障害・上限到達をエラーで伝える。resetの失敗も成功扱いにしない | すべての待機がhost_failedでも短くエラーで戻り、残るresetを消費者が後で処理できる試験 |
@@ -58,6 +58,6 @@ F01の修正を別の固定コピー`.work/900-review/terminal/`として読み�
 追加の低い指摘への対応：
 
 - 不正なtermiosを用いる試験が実端末へ適用しかねない点は、無効化処理を切り出し、OSを呼ばずに保存値の破棄を直接調べる試験へ変更した。機械的な切出しと試験の安全化を行った後の再々レビューは実施していない。
-- POSIXでSIGINTハンドラーそのものの復元が失敗している間の、待機外SIGINTの扱いは残る制約。失敗を報告し次の待機・モード変更・終了で回復を試みるが、既定配送へ戻ったことを保証しない。OSの障害注入を含む検証は未実施。
+- POSIXでSIGINTハンドラーそのものの復元が失敗している間の、待機外SIGINTの扱いは残る制約。失敗を報告し次の待機・モード変更・終了で回復を試みるが、既定配送へ戻ったことを保証しない。OSの障害注入を含む検証は実施前（後に実施は省略と決定）。
 
 最終の実行結果とMac実機の確認待ち範囲は[実装記録](../CORE_EXTENSION_IMPLEMENTATION.md)へまとめた。

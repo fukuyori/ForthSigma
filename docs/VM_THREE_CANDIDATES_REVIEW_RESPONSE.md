@@ -38,7 +38,7 @@
 
 localは専用約11〜18%短縮、VALUEは専用約42〜45%短縮を観測した。ただし標準整数の10%目標に届かず、残り33条件も未評価なので、本体へ追加採用しない。literal→bit_andはLinux専用約17%短縮に対しWindows専用約1〜2%増加となり、両OS予備条件未達で本体へ採用しない。命令数や局所の短縮から、通常版全体の改善を作ったとは結論しない。
 
-[全結果](VM_THREE_CANDIDATES_RESULTS.md)と[全標本・script・検証・監査](measurements/2026-11-16-three-candidates.json)。この3候補の評価範囲を完了し、CPU0 API/ETW残差は#862/#872/#873/#874を完了し、[原因未特定で打切り](VM_WINDOWS_ETW_CONDITION_INVESTIGATION.md)。部分採用は[#870の評価案](VM_PARTIAL_ADOPTION_EVALUATION_PLAN.md)を作成済みで、基準変更の判断と追加評価は未実施のため未完了とする。
+[全結果](VM_THREE_CANDIDATES_RESULTS.md)と[全標本・script・検証・監査](measurements/2026-11-16-three-candidates.json)。この3候補の評価範囲を完了し、CPU0 API/ETW残差は#862/#872/#873/#874を完了し、[原因未特定で打切り](VM_WINDOWS_ETW_CONDITION_INVESTIGATION.md)。部分採用は[#870の評価案](VM_PARTIAL_ADOPTION_EVALUATION_PLAN.md)を作成済みで、基準変更の判断と追加評価は実施待ちのため未完了とする。
 
 
 ## #869 再々レビューの補正と限界
@@ -46,11 +46,11 @@ localは専用約11〜18%短縮、VALUEは専用約42〜45%短縮を観測した
 | 指摘 | 対応 |
 | --- | --- |
 | N1 追補の基準版構成 | 基準版Windows Debugのみと、候補版両OS各5構成を分けて訂正 |
-| N2 古いタスク状態 | ETW関連4件の完了・打切りと#869実施を記録。#870は評価案作成済み・基準判断と追加評価は未実施 |
+| N2 古いタスク状態 | ETW関連4件の完了・打切りと#869実施を記録。#870は評価案作成済み・基準判断と追加評価は実施前（その後、実施は不要になった） |
 | N3 ハッシュ再照合の証拠 | 現在の実ファイルからroot runtime・候補最終bytes・計時実行体を再ハッシュし、値・UTC・生成sourceを保存 |
 | N4 保存scriptの履歴 | 実行後編集・追加assert未実行・fixture差替え手順未保存を明記。旧fusion-frozenを注記付きで保存し、旧文書生成器の再実行を拒否 |
 | N5 countedの範囲 | debug有効構成だけと限定 |
-| N6 再入の確認範囲 | callback到達・scope復元までとし、内側pair結果の積極検証は未実施と明記 |
+| N6 再入の確認範囲 | callback到達・scope復元までとし、内側pair結果の積極検証は実施待ちと明記 |
 
 中2件・低4件の指摘へ対応し、採否・数値は維持した。基準版の追補実行はWindows Debugの1構成だけであり、候補版の両OS各5構成と区別する。基準と候補の同一test bytesを確認したことは、基準版の両OS全構成の実行を意味しない。
 

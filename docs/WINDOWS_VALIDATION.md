@@ -19,7 +19,7 @@
 
 36件にはReadConsoleWの左右/Home/End/Delete/Backspace・履歴上下・日本語/絵文字編集、実コンソールサイズとカーソル移動、Shift/Ctrl/メディアキー、GRAPHICSのINKEYと標準EKEY、同一プロセスのEKEY→KEY→ACCEPT→SYSTEM→INKEY、正常/例外終了時モード復元を含む。NSは通常/raw入力でGenerateConsoleCtrlEventによるOSのCtrl+C通知を受け、2秒と2^64ns超の待機を中断・再待機し、入力Aとコンソールモードを保持することを確認した。CPUTIMEはワーカースレッドのGetThreadTimesと照合するホストテストを追加し、子プロセスCPU除外も確認した。
 
-最終証跡は`.work/windows-complete-{test,build,minimal}.log`、`.work/windows-boundaries/report.json`（complete=true）、`.work/windows-boundaries.log`、`.work/windows-console.json`、`.work/windows-native/report.json`。tqueの現在の対応は[照合記録](PLATFORM_TASK_AUDIT.md)を参照。未実施のWSL専用確認は728〜741へ分離し、Windows完了と混同しない。
+最終証跡は`.work/windows-complete-{test,build,minimal}.log`、`.work/windows-boundaries/report.json`（complete=true）、`.work/windows-boundaries.log`、`.work/windows-console.json`、`.work/windows-native/report.json`。tqueの現在の対応は[照合記録](PLATFORM_TASK_AUDIT.md)を参照。当時残っていたWSL専用確認は728〜741へ分離し、Windows完了と混同しない。
 
 ## 初回確認の記録
 

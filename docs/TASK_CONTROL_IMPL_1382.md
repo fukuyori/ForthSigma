@@ -4,7 +4,7 @@
 
 作成者はロクである。基点は `6a1b387009e8af9adc27730644becc8b1b748a21` である。Git commit・branch・push・tque変更は行わない。速度の本測定は実施しない。
 
-測定器・最大負荷題材・runnerを追加し、2026-11-24の縮小計画を固定した。本測定と実機受け入れ判定は未実施である。位相の取り逃し、OSメモリの採取間隔、未対応のAC-29比較は後述の制約として残す。自動試験成功をAC全項目の実機合格へ読み替えない。
+測定器・最大負荷題材・runnerを追加し、2026-11-24の縮小計画を固定した。本測定と実機受け入れ判定は実施前（後に実施済み）である。位相の取り逃し、OSメモリの採取間隔、未対応のAC-29比較は後述の制約として残す。自動試験成功をAC全項目の実機合格へ読み替えない。
 
 作成物：[測定計画](TASK_CONTROL_ACCEPTANCE_PLAN.md)、[英語手順書](TASK_CONTROL_ACCEPTANCE_MANUAL.md)、[日本語手順書](TASK_CONTROL_ACCEPTANCE_MANUAL.ja.md)、[実行スクリプト](../tests/scripts/run-acceptance.py)。
 
@@ -68,11 +68,11 @@ runnerは測定前に要求された計画SHA-256を確認し、原本と同一�
 
 G1は256×256の開放/壁/蛇行、G2は幅28〜256の決定的な地雷・隣接数生成、T1は1MiB、I1は64KiB塊を最大実行1＋待ち4へ補充する題材を実装した。I1は初回busy workerで待ち4を作ってから解除する。mainの入出力とワーカーの許可集合を分けた。Forth結果の状態、G1頂点数、G2代表セル、T1件数、I1 checksumをassertする。
 
-生成の狙った位相から要求時に進んでいた場合とnative区間の分類不能を、当該位相の有効速度標本にしない。生データと欠測を保持する。100回の要求試行が100回の有効位相標本になるとは保証しない。Snapshotは約3.45MiBの3世代を確認したが4MiB上限そのものではない。VMプール・温めた復元、A/A′/B単一VM比較、逆アセンブル採取、ネイティブ画面/音の結合実機確認は未対応または未実施であり、AC-29全体や実機合格を主張しない。
+生成の狙った位相から要求時に進んでいた場合とnative区間の分類不能を、当該位相の有効速度標本にしない。生データと欠測を保持する。100回の要求試行が100回の有効位相標本になるとは保証しない。Snapshotは約3.45MiBの3世代を確認したが4MiB上限そのものではない。VMプール・温めた復元、A/A′/B単一VM比較、逆アセンブル採取、ネイティブ画面/音の結合実機確認は未対応または実施前（後に実施済み）であり、AC-29全体や実機合格を主張しない。
 
 ## 4. 前回準備時の検証結果
 
-Windows PowerShell、Zig 0.17.1で次を確認した。本測定・Linux実行・手動実機確認は未実施である。
+Windows PowerShell、Zig 0.17.1で次を確認した。本測定・Linux実行・手動実機確認は実施前（後に実施済み）である。
 
 | 検査 | 結果・証拠 |
 |---|---|
@@ -93,7 +93,7 @@ Windows PowerShell、Zig 0.17.1で次を確認した。本測定・Linux実行�
 
 構成C00〜C16はWindowsネイティブの全17構成が成功した。fresh-cacheで実行した。結果は `.work/acceptance/20261124T091516Z-efe608b3/results.json`、構成ごとの詳細は同ディレクトリの `matrix-raw/results.json`・commands.json・各ログ、生成物ハッシュは `matrix-binaries.json` に保存した。元の実行体は `.work/task-public-matrix/` に残している。
 
-構成ごとのruntime成功/skipは以下のとおりである。構成による機能の無効化や実機opt-in未実施によるskipを、画面・音・端末の合格として数えない。
+構成ごとのruntime成功/skipは以下のとおりである。構成による機能の無効化や実機opt-inを行わないことによるskipを、画面・音・端末の合格として数えない。
 
 | 構成 | runtime成功 | runtime skip |
 |---|---:|---:|
@@ -501,7 +501,7 @@ Windows PowerShell、Zig 0.17.1で以下を確認した。
 
 途中の失敗も保持した。`20261124T102139Z-0fe2cb14`は同段階の反復停止を初回だけに修正する前のtimeout。`20261124T102425Z-70bec47c`のI1は停止による待機期限切れで、`.work/review-I1-diagnostic/diagnostic.raw.log`のDIAGNOSTIC-CODE=-313で確認した。`20261124T102703Z-0e03b1ad`では不要な管理ログの増大と全ログ再読取りが問題になり、メモリ専用の時間ログ抑制と追記部分だけの読取りへ修正した。初期AUTO fmtの全src走査は既存ファイルの改行でも失敗したため、要求どおり変更Zigだけを対象にした。これらの失敗runを最終成功runや速度標本へ合算していない。
 
-本測定・Linux実行・Aの新規ビルド・実画面/実端末の受入れ確認は未実施。git commit・branch・push・タグ・tque変更は行っていない。
+本測定・Linux実行・Aの新規ビルド・実画面/実端末の受入れ確認は実施前（後に実施済み）。git commit・branch・push・タグ・tque変更は行っていない。
 
 ## 10. Windows の本測定の結果と分析
 
@@ -513,7 +513,7 @@ Windows PowerShell、Zig 0.17.1で以下を確認した。
 - 起動・サイズ：`.work/acceptance/20261124T114824Z-42f4b3be/`。本節の内部時間へ合算していない。
 - 両runの固定計画はv3、SHA-256 `7b341c1b6f6b12eeab2c6aa5bf31f24cde48c4e8bb555a89856744496dfc6032`。今回も原本の一致を確認した。追記前の現在ソースは本runのsource_manifestの全ファイルと一致した。本測定実行体はSHA-256 `5b38b41af15cadfc080956b8fb9961188e3c0e2241583f41a868f0fbdc6ba221`、ReleaseFast/debug=false/task-trace=false/task-acceptance=true。
 
-既存の7〜9節の「本測定は未実施」は当時の引継ぎ時点の記録であり、現在のWindowsの状態は本節による。Linuxは別機械で進行中とのレモンの情報による。Linuxの結果は本節へ混ぜていない。runner自身のacceptance_verdictはnot-evaluatedである。本節でも全体合格とはしない。v3の縮小試行と利用条件8節の正式な出発回数は区別する。
+既存の7〜9節の「本測定は実施待ち」は当時の引継ぎ時点の記録であり、現在のWindowsの状態は本節による。Linuxは別機械で進行中とのレモンの情報による。Linuxの結果は本節へ混ぜていない。runner自身のacceptance_verdictはnot-evaluatedである。本節でも全体合格とはしない。v3の縮小試行と利用条件8節の正式な出発回数は区別する。
 
 再集計と短い調査の証拠を `.work/windows-analysis/` に保存した。`analyze.py`/`raw-analysis.json`はcase別の終点差分、`details.py`/`details.json`は最大標本周辺の管理巡、`summary.py`はrunnerの統計と追加対象、`check.py`は位相の照合に使った。nsを1,000,000で割りmsとした。中央値とp95は計画どおり。今回の調査用値は本runの標本数・最大・合否に加えていない。
 
@@ -1226,4 +1226,4 @@ Snapshotの大きさとI1のqueue_waitingは、題材の作り方で値が決ま
 
 ## 2026-11-25 受入れ全体の判定
 
-最新runによるAC別・OS別の判定、過去runの置換、利用者決定、確認待ち事項の確認方法と担当は[受入れ総括（日本語）](TASK_CONTROL_ACCEPTANCE_SUMMARY.ja.md)・[Acceptance summary (English)](TASK_CONTROL_ACCEPTANCE_SUMMARY.md)に記録した。本報告の準備時点の「未実施」や旧runは履歴として保持し、現在の全体判定は総括を参照する。
+最新runによるAC別・OS別の判定、過去runの置換、利用者決定、確認待ち事項の確認方法と担当は[受入れ総括（日本語）](TASK_CONTROL_ACCEPTANCE_SUMMARY.ja.md)・[Acceptance summary (English)](TASK_CONTROL_ACCEPTANCE_SUMMARY.md)に記録した。本報告の準備時点の「実施待ち」や旧runは履歴として保持し、現在の全体判定は総括を参照する。

@@ -2,7 +2,7 @@
 
 2026-11-17 追補：部分採用評価（#870）を終了した。VALUEは未測定38条件を残して評価を終了。セル型localは[継続評価](VM_PARTIAL_ADOPTION_LOCAL_STANDARD_RESULTS.md)でWindows catch-nested-256が悪化上限5%を超え、標準17条件は未比較。両候補とも追加採用は保留、製品VMは採用済み基準版のまま。経過は[追補結果](VM_PARTIAL_ADOPTION_FOLLOWUP_RESULTS.md)と[継続方針](VM_PARTIAL_ADOPTION_CONTINUATION_PLAN.md)。
 
-2026-11-16 セル型local試作：[#850の第1試作・境界/構成別回帰・レビュー対応](VM_CELL_LOCAL_FETCH_EXPERIMENT.md)を完了。Linuxセルkernel Ir129→108、Windowsサイズ同一/Linux+192bytes。Windows専用A/Aは最大δ5.168%で2%上限未達のため、候補CPU比較・Linux校正・標準34条件は未実施。採用保留、本体維持。追補9構成と再レビューまで確認済み。命令削減を速度改善と扱わず、同一条件再試行・VALUE自動試作はしない。
+2026-11-16 セル型local試作：[#850の第1試作・境界/構成別回帰・レビュー対応](VM_CELL_LOCAL_FETCH_EXPERIMENT.md)を完了。Linuxセルkernel Ir129→108、Windowsサイズ同一/Linux+192bytes。Windows専用A/Aは最大δ5.168%で2%上限未達のため、候補CPU比較・Linux校正・標準34条件は実施前（その後、実施は不要になった）。採用保留、本体維持。追補9構成と再レビューまで確認済み。命令削減を速度改善と扱わず、同一条件再試行・VALUE自動試作はしない。
 
 2026-11-16 局所案の選定：[#849の比較と単独実験計画](VM_CELL_LOCAL_FETCH_PLAN.md)を記録。第一候補はセル型local_fetchだけの経路分離。readCell→pushと既存検査を維持し、store/他型/VALUEを変更しない。VALUEは予備。親121へ#850と#851〜854をautoで登録。次は#851の単独試作。本体未変更、試作・速度効果は確認前（後に確認済み）。
 
@@ -50,7 +50,7 @@
 
 2026-11-15追記：[第0段階の調査結果](VM_PERFORMANCE_INVESTIGATION.md)に生成コード・VM命令列の比較、Callgrindの命令別計数、通常8項目とCATCH専用9項目のA/A校正、独立ビルド、埋込み資源の改行差の対照実験を記録した。graphics_float.fsとVERSIONの改行を揃えて保存済み実行体を完全再現し、整数演算・LOOPで増えたメモリー参照をPC・終端PCの参照回数に対応付けた。以後の実験ではVERSIONを含む資源の実バイト列も固定した。以下は当初の計画であり、実施結果と残る事項は各結果記録を参照する。
 
-2026-11-15の当初計画。対象は`50e661e`の実装。Claude CodeとAntigravity（agy）の設計レビュー、Gforth固定版の参照調査を反映し、計画作成時点では改善実装や候補の性能測定は未実施だった。[レビュー結果と採否](VM_PERFORMANCE_REVIEW.md)を参照。利用者の「システムが巨大になるなら見送る」という方針を制約とする。
+2026-11-15の当初計画。対象は`50e661e`の実装。Claude CodeとAntigravity（agy）の設計レビュー、Gforth固定版の参照調査を反映し、計画作成時点では改善実装や候補の性能測定は実施前（後に実施済み）だった。[レビュー結果と採否](VM_PERFORMANCE_REVIEW.md)を参照。利用者の「システムが巨大になるなら見送る」という方針を制約とする。
 
 ## 目的と対象範囲
 
@@ -209,7 +209,7 @@ callsも主な観察項目に含める。片方だけ大きく改善する候補
 
 1. 第0段階でA/AとH1/H2の証拠を集め、Aを一つだけ試す。A2はヘルパー展開・配置の問題が確認された時に別実験とする。A0は停止の副作用境界を保証でき、生成コード上の根拠が得られた場合だけ個別に試す。
 2. PowerShellから通常・debug無効・float無効・最小構成の単体テストとビルドを実行し、freestanding確認を維持する。既存の型付きローカル・深い再帰・CATCH境界を優先する。
-3. WindowsとWSLのネイティブ実行体でverify-runtime.pyを実行する。Windows/Linuxとも通常・Debugの深いCATCHでホストスタックの問題がないか確認する。macOSの未実施は別記する。
+3. WindowsとWSLのネイティブ実行体でverify-runtime.pyを実行する。Windows/Linuxとも通常・Debugの深いCATCHでホストスタックの問題がないか確認する。macOSで実施していないことは別記する。
 4. 保存・復元・追加読込み、SAVESYS、デバッグイベントの回帰確認後、CPU固定で性能を測る。ビルド・テストを同時に走らせない。
 5. 採否表とサイズ・各項目の結果をまとめる。Aが無効なら破棄し、Bの詳細設計を改めてレビューする。改善が得られない場合、C/Dへ無条件に規模を広げず利用者へ結果を提示する。
 

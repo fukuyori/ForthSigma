@@ -139,7 +139,7 @@ timer/IRQ負荷で中央値が最大なのは **L+P+E、5,008,705 cycle/s、16 M
 | PCM生成・送出数 | 0：PCMなし |
 | underrun増分・最大queue | N/A：音声queueなし |
 | 入力poll最大間隔 | N/A：入力処理なし |
-| UI有効60実秒での仮想/実時間比 | 未実施 |
+| UI有効60実秒での仮想/実時間比 | 実施前（後に実施済み） |
 
 UTIMEはepoch時計である。全runで正の内側elapsedと、それを上回るStopwatch wallを確認した。時計補正を直接監視していないため、微小な補正がなかったことまでは証明できない。異常値として識別したrun・除外したrun・再測定したrunはない。外側wallは起動等を含み、内側throughputの代替ではない。
 

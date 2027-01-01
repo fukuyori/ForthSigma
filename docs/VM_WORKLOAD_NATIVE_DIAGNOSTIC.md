@@ -28,7 +28,7 @@
 
 ## 検証と残件
 
-計測版buildは10/10ステップ成功。12ケースの各1回の基準版出力確認と、計測版60実行のexit0/stdout一致を確認した。基準版のSHAは採用済み379d…を維持。callback数とpayloadも各5標本で一致。空区間の全callback0、既知のCRLF/空行を含む3行ファイルでopen/close各1、read_line/position各4とpayload一致を確認した。既存回帰suiteとClaude Codeレビューは今回は未実施で、観測用コピーを製品へ採用するものではない。
+計測版buildは10/10ステップ成功。12ケースの各1回の基準版出力確認と、計測版60実行のexit0/stdout一致を確認した。基準版のSHAは採用済み379d…を維持。callback数とpayloadも各5標本で一致。空区間の全callback0、既知のCRLF/空行を含む3行ファイルでopen/close各1、read_line/position各4とpayload一致を確認した。既存回帰suiteとClaude Codeレビューは今回は実施前（その後、実施は不要になった）で、観測用コピーを製品へ採用するものではない。
 
 準備scriptの初回はPythonの既定cp932によるmain.zig読込みで失敗した。UTF-8 modeで再実行してbuildを完了した。VMの失敗・測定標本には数えない。
 

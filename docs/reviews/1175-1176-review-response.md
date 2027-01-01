@@ -6,7 +6,7 @@
 
 wallはNTIMEなので時刻補正の影響を受け、CPUTIME2回とD+も含む。CPU時間は参考値で粒度未校正。7round/6負荷なので回転1が2回となり完全均等ではない。compaction時に未処理データMOVEは生じない。Forth sourceは最後のroundを保存し、timedの7回は同じ文である。計時文はまだ実行しておらず、実行時の長さ/state/PCM/ARAM assertで不正な値を保存しない構成。
 
-初回準備時点では速度値/採否/生成音の実聴は未実施で、1175/1176を完了とはしない。LinuxはWSL2で、物理Linux/Macへ外挿しない。開始前に確認するというレモンの指示に従い、この時点では計時開始の返答待ちだった。
+初回準備時点では速度値/採否/生成音の実聴は実施前（後に実施済み）で、1175/1176を完了とはしない。LinuxはWSL2で、物理Linux/Macへ外挿しない。開始前に確認するというレモンの指示に従い、この時点では計時開始の返答待ちだった。
 
 Windows/Linuxの既定検証は両方成功。6負荷の全PCM/state/ARAMと初期ARAM/RESET/A5を照合し、timing_enabled=false、全timing配列空、中央値nullを確認した。-Oの実行拒否も確認済み。追加の計時はしていない。
 
@@ -28,7 +28,7 @@ SD-ASRだけを既存ARSHIFTへのaliasにし、native/ABI/APIは変更してい
 
 ## OS実聴の準備
 
-[試聴準備レビュー](1175-1176-listening-plan-claude-review.md)はHighなし、Medium3件。included全ファイルとhelper自身のLFハッシュを保存/照合し、同じ実行体・全ソースの無音実装置試験合格を--playの前提にし、段階表示を逐次teeする修正を行った。--check-readyは音を出さず条件だけ確認する。両OSで全PCM/state/ARAMの独立preflight、同じfixtureのFALSE実装置送出、readiness確認が成功した。生成音の実聴と物理Ctrl+Cは未実施。修正後の機能確認はこちらで実行した結果で、Claudeが再判定したという意味ではない。
+[試聴準備レビュー](1175-1176-listening-plan-claude-review.md)はHighなし、Medium3件。included全ファイルとhelper自身のLFハッシュを保存/照合し、同じ実行体・全ソースの無音実装置試験合格を--playの前提にし、段階表示を逐次teeする修正を行った。--check-readyは音を出さず条件だけ確認する。両OSで全PCM/state/ARAMの独立preflight、同じfixtureのFALSE実装置送出、readiness確認が成功した。生成音の実聴と物理Ctrl+Cは実施前（後に実施済み）。修正後の機能確認はこちらで実行した結果で、Claudeが再判定したという意味ではない。
 
 各98304frame/約3.072秒、左低音→500ms間隔→右高音。反対channel全ゼロとPCM peak<=2048を確認。タイムアウトでもowned childだけを回収し失敗記録を保存する。Windowsの経路はwaveOut/WAVE_MAPPER既定で、装置一覧を実際の選択endpointと断定しない。[準備全ソース/ログ](../measurements/2026-11-20-snes-dsp-os-acceptance.json)のlistening_preparation。物理中断のhelperも準備し、RAM模擬THROWのcleanup/replayは両OSで成功したが、物理合格に数えない。
 
@@ -38,7 +38,7 @@ SD-ASRだけを既存ARSHIFTへのaliasにし、native/ABI/APIは変更してい
 
 ## Windows物理Ctrl+Cの準備
 
-[中断準備レビュー](1175-1176-interrupt-plan-claude-review.md)はHighなし・Medium1件（両側toneとRAM中断検証を--playの前提にしていない）。両toneの全PCM/state/ARAM・source/binary hashと、RAM検査のbinary/本番source hashの一致を起動条件にした。模擬検証ではreplayを1blockへ縮める変換を明記し、実際の192blockの音は別の全PCM検査で確認する。--check-readyは成功、音は出していない。Lowの親deadlineは45秒、物理中断時のaccepted-frame表示、実Python.exe解決も追加した。PowerShellはparser確認済みで、可視窓の起動と実際のCtrl+Cの挙動は未実施。修正確認はこちらの実行結果で、Claudeの再判定と区別する。
+[中断準備レビュー](1175-1176-interrupt-plan-claude-review.md)はHighなし・Medium1件（両側toneとRAM中断検証を--playの前提にしていない）。両toneの全PCM/state/ARAM・source/binary hashと、RAM検査のbinary/本番source hashの一致を起動条件にした。模擬検証ではreplayを1blockへ縮める変換を明記し、実際の192blockの音は別の全PCM検査で確認する。--check-readyは成功、音は出していない。Lowの親deadlineは45秒、物理中断時のaccepted-frame表示、実Python.exe解決も追加した。PowerShellはparser確認済みで、可視窓の起動と実際のCtrl+Cの挙動は実施前（後に実施済み）。修正確認はこちらの実行結果で、Claudeの再判定と区別する。
 
 ## Windows最終受け入れ
 

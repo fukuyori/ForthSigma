@@ -46,7 +46,7 @@ Op は 16 バイト（value 8 バイト、kind 1 バイト＋詰め物）。
 - B2（b-tree）：pop の検査を `depth -% 1 >= stack.len` の符号なし比較1回にし、push を `depth >= stack.len` にした。深さが大きさを超えても未定義動作にはならず、不足のエラーになる。pop の後の push の検査が消える。`1+` は 7→6 命令、`+` は 12→10 命令、`0=` からはあふれ検査が消えた（runHot-b.asm）。
 - A+B2（ab-tree）：`zig build test` 終了0（freestanding を含む全段階）。
 - 8本の製品（base・a・b・ab × baseline・native）で8項目の計算結果が同じ。
-- 命令数の計測は perf_event_paranoid=4 のため未実施。
+- 命令数の計測は perf_event_paranoid=4 のため実施前（その後、実施は不要になった）。
 
 ## 命令の行き先（perf record、dbg-baseline、`--no-native-code`、`attr.txt`）
 

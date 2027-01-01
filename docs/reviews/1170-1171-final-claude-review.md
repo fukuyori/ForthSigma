@@ -9,7 +9,7 @@
 
 **1. `docs/ZX_SPECTRUM_AUDIO_FORTH.md` が Linux 再試験の成功を反映しておらず、JSON と食い違っています**
 - 100行目は「物理再試験待ち」のままです。一方、`linux_interrupt_retry`（9639–9650行）と `.work/1170-1171/linux-r2-interrupt.json` には、exit 0、`CATCH=-28 handle=0`、`REPLAY-OK handle=0 underruns=0`、`DEPTH=0` と、レモンの確認ＯＫが記録されています。JSON 冒頭の status（8行目）と listening_acceptance の status（8396行目）も、再試験成功を前提に書かれています。
-- 87行目「原因特定・修正と再確認は未実施。人の実聴結果も返答待ち」は、92–98行目の修正・Windows 完了の記述と矛盾します。85行目の「物理Ctrl+C後の停止/再再生…は確認待ち」も Windows 完了後としては古い記述です。
+- 87行目「原因特定・修正と再確認は実施待ち。人の実聴結果も返答待ち」は、92–98行目の修正・Windows 完了の記述と矛盾します。85行目の「物理Ctrl+C後の停止/再再生…は確認待ち」も Windows 完了後としては古い記述です。
 - 1171 を完了にする前に、古い文を書き換えるか削除して、記述を JSON に合わせる必要があります。
 
 **2. `docs/reviews/1170-1171-review-response.md` の最終節が再試験前の状態で止まっています**

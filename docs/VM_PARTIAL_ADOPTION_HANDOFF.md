@@ -6,7 +6,7 @@
 
 - #877：反復入力134件と計時手順20件の検証を完了。
 - #878 VALUE：Windows waterworks資産生成のA/A最大δ2.030%で上限2%未達、固定計画どおり終了。後続と標準34条件は未測定。
-- #879 local：Linux waterworks renderの比較第2系列を中断。baseline/candidate各6/7標本を保存したが、系列完了の判定には使わない。以後のklondike render・資産生成2件・標準34条件は未実施。
+- #879 local：Linux waterworks renderの比較第2系列を中断。baseline/candidate各6/7標本を保存したが、系列完了の判定には使わない。以後のklondike render・資産生成2件・標準34条件は実施前（その後、実施は不要になった）。
 
 再開時は`.work/partial-adoption-resume-20261116`の凍結protocol・results・local/interruption.json・partial JSONを確認する。中断系列への追記や、元のstart guardを解除した無記録の再実行はしない。中断した条件をどう扱うかを先に記録し、別の再開protocolを固定する。#879と#870は未完了のまま。コミット・プッシュはしていない。
 

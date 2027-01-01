@@ -8,4 +8,4 @@ Read/Grep/Globだけで行った[レビュー原文](VM_STACK_CHECK_CLAUDE_REVIE
 
 hostのcached表示を補うため、両版のcore/host実行体4本を直接実行し、各core1012/5skip・host59/5skipを確認した。カーネル定義、各関数の呼出し回数、試作・追加テスト差分、実行スクリプトもdocs側JSONへ追加した。
 
-Dr14→12はCallgrindの記録値と限定した。命令手計数や全メモリー交通量との一致を主張しない。レビュー後にfast・構成別Windows/Linux回帰、失敗時未使用領域、CATCH・interpretLine経路を#833で補完した。詳細は調査本文と検証JSONへ記録。Windows生成コードの確認は未実施。2セル先読み等の追加最適化を今回の試作へ混ぜない。
+Dr14→12はCallgrindの記録値と限定した。命令手計数や全メモリー交通量との一致を主張しない。レビュー後にfast・構成別Windows/Linux回帰、失敗時未使用領域、CATCH・interpretLine経路を#833で補完した。詳細は調査本文と検証JSONへ記録。Windows生成コードの確認は実施前（その後、実施は不要になった）。2セル先読み等の追加最適化を今回の試作へ混ぜない。

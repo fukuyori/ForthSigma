@@ -79,7 +79,7 @@ PowerShell、Zig 0.17.1を使用した。ZIG_GLOBAL_CACHE_DIRは既存.gitignore
 
 ## 確認待ち事項
 
-- Linux/macOSの実機実行は未実施である。Linux実行は別機械のClaudeが担当する。
+- Linux/macOSの実機実行は実施前（後に実施済み）である。Linux実行は別機械のClaudeが担当する。
 - 停止10ms・回収100ms、60Hz・管理1ms/巡などの実時間達成は確認前（後に確認済み）である。速度・時間の測定は行っていない。
 - 実際の停止不能VM、致命的exit(1)、atexitとワーカーの並行動作は実行試験していない。
 - 製品での公開語・Reaper結合・実際のWAIT/コピー利用者との寿命統合は1379以降の範囲である。
@@ -115,8 +115,8 @@ PowerShellで実行し、キャッシュは作業ツリー内.zig-global-cache�
 | zig build test | 成功 |
 | zig build test -Ddebug=false | 成功 |
 | zig build runtime-test | 成功（最終main修正後にも再実行） |
-| zig build -Dtarget=x86_64-linux | 成功、実行は未実施 |
-| zig build -Dtarget=aarch64-macos | 成功、実行は未実施 |
+| zig build -Dtarget=x86_64-linux | 成功、実行は実施前（後に実施済み） |
+| zig build -Dtarget=aarch64-macos | 成功、実行は実施前（後に実施済み） |
 | zig fmt --check src/main.zig src/host_task_reap.zig src/core/task_reap.zig src/tests/task_schedule_host_test.zig src/tests/task_reap_test.zig | 成功 |
 | git diff --check | 成功（改行変換の警告あり） |
 

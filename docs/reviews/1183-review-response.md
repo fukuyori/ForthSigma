@@ -12,7 +12,7 @@ no-audioのMediumは、両OSで語が未定義、旧ABI画像とnativeを含む�
 
 registryは実際のENVX/OUTX/ENDX/echo byteだけを通知し、無関係なARAMのtyped slotがdamagedにならないことをZig testで確認。cellは全体in/out記録なので、未変更セルも完全書込み通知され得るという参照Forthとの差を明記した。Fixtureの5領域は連続配置で隣接の正常系も通る。voice/global/history/overlap/address/layout/count不正について、検査後の全fixtureメモリと引数スタックを照合する。
 
-毎frame138cellを書き戻す性能上のLowは初回候補のまま維持する。次の実測にはこの費用も含め、必要性が分かってから最適化を判断する。native版の速度・実装置の生成音受け入れは未実施である。
+毎frame138cellを書き戻す性能上のLowは初回候補のまま維持する。次の実測にはこの費用も含め、必要性が分かってから最適化を判断する。native版の速度・実装置の生成音受け入れは実施前（後に実施済み）である。
 
 最終絞込みレビューはHigh/Mediumなし。全構成の実行記録・ソース/実行体ハッシュは [検証記録](../measurements/2026-11-20-snes-dsp-native.json) にまとめる。レビュー側で未計算だったハッシュ整合は、記録作成時にこちらで検査する。1175/1176/1177と親1173は未完了のまま維持する。
 

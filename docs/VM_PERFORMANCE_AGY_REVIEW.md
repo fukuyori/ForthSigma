@@ -147,7 +147,7 @@
   - [.work/gforth-vm-reference/prim-500-620.txt](https://github.com/forthy42/gforth/blob/c479e1eec66dd57a2441c3020177267ba70d3bdc/prim#L500-L620)
   - [.work/gforth-vm-reference/except.fs](https://github.com/forthy42/gforth/blob/c479e1eec66dd57a2441c3020177267ba70d3bdc/except.fs#L30-L90)
 
-### 確認待ちの範囲（今回のレビュー制約により未実施）
+### 確認待ちの範囲（今回のレビュー制約により実施していない）
 - ビルド・テストの実行、ベンチマークの再計測、および逆アセンブル生成コード（`00d234b`, `f1140c7`, `50e661e`）の実バイナリー比較。
 - `00d234b` 時点の旧ソースファイルの直接読取り（レビュー文書・計画文書および現行ソースとの整合確認のみ）。
 - [src/forth.zig](../src/forth.zig) の上記範囲外（`executeWord` や外側のインタープリター本体）、および `words_debug.zig` / `exception_registry.zig` / イメージ保存実装の内部詳細。

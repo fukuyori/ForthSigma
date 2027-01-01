@@ -42,7 +42,7 @@ root各2回、観測版各15回で計51実行、exit0。各実例についてBAK
 
 別の空区間/描画対照で、reset前のGFX-INITとreport後のGFX-PGETが計数されず、区間内のINIT/CLS/PSETだけ各1回になることを方式1/2で確認。方式0の計数0、画素456とDEPTH0もrootと一致した。過去の大きな計数だけに頼らずreset/report境界と画像操作の対照を追加した。
 
-観測版buildは10/10成功。初回はZig reflectionの旧fields参照でコンパイルが失敗したため、リポジトリで使われているfield_namesへ修正した。初回script/logを保存し、計時前に成功を確認している。unit suite・Claude Codeレビューは今回は未実施。観測用コードを製品に採用するものではない。
+観測版buildは10/10成功。初回はZig reflectionの旧fields参照でコンパイルが失敗したため、リポジトリで使われているfield_namesへ修正した。初回script/logを保存し、計時前に成功を確認している。unit suite・Claude Codeレビューは今回は実施前（その後、実施は不要になった）。観測用コードを製品に採用するものではない。
 
 ## 判断と次の作業
 

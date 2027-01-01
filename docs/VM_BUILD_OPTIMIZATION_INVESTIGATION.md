@@ -35,7 +35,7 @@ zig cc helpには-fprofile-instr-generate/-use等があるが、補助Cプロー
 
 core/hostテストartifactにもfull LTOを設定してfast試験を実施し、ZCUオブジェクトのbitcode化を確認した。Windowsからのクロス親コマンドはELFを直接起動できずexit1だが、生成されたテスト2本をWSLで実行し、core 1,011成功/5skip、host 63成功/1skip、両exit0。test_zcu.oの先頭4243c0deも記録した。CLI9項目も同じfull版SHA f149…の実行体で成功。unit/hostへの設定追加前後のbuild差分を保存した。Cオブジェクトや最終リンクのフラグそのものは直接記録していないため、全コンパイル単位へのLTO適用まで証明したとは扱わない。full/thinの区別はbuild API設定に基づき、本体はSHA・サイズの変化も確認した。
 
-保存画像の双方向互換、他の機能無効構成、他target、標準34条件全体の時間評価は未実施。
+保存画像の双方向互換、他の機能無効構成、他target、標準34条件全体の時間評価は実施前（その後、実施は不要になった）。
 
 ## 速度の予備比較（#840）
 

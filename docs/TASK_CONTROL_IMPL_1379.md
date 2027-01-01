@@ -43,7 +43,7 @@ SUBMITは入力と入口名を所有コピーし、受付失敗では既存要�
 
 用途別入力/結果上限はG1が128/512 KiB、G2が128/128 KiB、T1が2 MiB/64 KiB、I1が128/4 KiBである。待ち期限は50/100/100/200 msとする。所有入力と最大結果の予約を16 MiB枠へ算入し、解放されるまで戻さない。
 
-worker VMはStateとStorage.allocateの全領域の合計を76 MiB以下に事前検査する。共有allocatorはメインとworkerの同時確保量をatomicで制限する。128 MiBからOS等4 MiB、管理・丸め等の余裕10 MiB、Service、待機一時領域128 KiBを差し引く。allocator枠超過はLIMIT、確保元の失敗は-257とする。OSが実際に予約・コミットする総量の受入れ確認は未実施であり、物理的な128 MiB保証の検証結果とはしない。
+worker VMはStateとStorage.allocateの全領域の合計を76 MiB以下に事前検査する。共有allocatorはメインとworkerの同時確保量をatomicで制限する。128 MiBからOS等4 MiB、管理・丸め等の余裕10 MiB、Service、待機一時領域128 KiBを差し引く。allocator枠超過はLIMIT、確保元の失敗は-257とする。OSが実際に予約・コミットする総量の受入れ確認はこの時点では実施前であり（後に実施済み。コミットの増加はWindows・Linuxとも最大約77 MBで、予約も含めるとWindowsで約91 MiB）、物理的な128 MiB保証の検証結果とはしない。
 
 ### 遅延初期化と終了
 

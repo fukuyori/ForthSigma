@@ -18,7 +18,7 @@
 | LM | [TASK_CONTROL_IMPL_1382.md](TASK_CONTROL_IMPL_1382.md) — 1382「G1 ワーカーの高速化の後の対話の場面の本測定」：Linux・Mac全指標で超過0、待ち4件は追加対象。 | `0bb8a41 (record 04eddb5)` | L 20261125T032136Z-45c9954c / 20261125T042205Z-e63d6606; M 20261125T032140Z-29144992 / 20261125T042150Z-34c7c910 |
 | F | [TASK_CONTROL_IMPL_1382.md](TASK_CONTROL_IMPL_1382.md) — 1382「最新のソースでの残りの項目の本測定」：Snapshot・メモリ・pipe反映・起動・サイズ。 | `3a80b26; A=35523f6 (record 579201a)` | W 20261125T084814Z-8d7094e2; L 20261125T084806Z-4269e6d6; M 20261125T084809Z-72cea647 |
 | E | [TASK_CONTROL_IMPL_1382.md](TASK_CONTROL_IMPL_1382.md) — 1382「80%規則による追加の測定」：Snapshot 1,000プロセス×3世代、メモリ7題材×10、超過0。 | `f5dcd15 (record adcc38b)` | Snapshot W 20261125T092612Z-992f9968 / L 20261125T092605Z-7b4c10ee / M 20261125T092608Z-3fa3a22b; memory W 20261125T092700Z-552b637a / L 20261125T092712Z-c36d1684 / M 20261125T092650Z-40ebbe5b |
-| X | [TASK_CONTROL_IMPL_1400.md](TASK_CONTROL_IMPL_1400.md) — 1400「Validation」：Windows C00〜C17（18構成・155コマンド）合格。追加検査のLinux・Mac実行は未実施。 | `tested d3d0d66; recorded 6856d99` | .work/ac28-matrix-final.log; .work/task-public-matrix/ |
+| X | [TASK_CONTROL_IMPL_1400.md](TASK_CONTROL_IMPL_1400.md) — 1400「Validation」：Windows C00〜C17（18構成・155コマンド）合格。追加検査のLinux・Mac実行は実施前（後に実施済み）。 | `tested d3d0d66; recorded 6856d99` | .work/ac28-matrix-final.log; .work/task-public-matrix/ |
 | T | [TASK_CONTROL_ACCEPTANCE_MANUAL.md](TASK_CONTROL_ACCEPTANCE_MANUAL.md) — 手順書「Pseudo-terminal automation」「Process ownership and collection failures」「PENDIN and residual input」：道具と制約。3 OS受入れrunの実施記録ではない。 | `d3d0d66` | No acceptance run ID in the cited reports / 指定報告書に受入れrun IDなし |
 
 <a id="ac-verdicts"></a>

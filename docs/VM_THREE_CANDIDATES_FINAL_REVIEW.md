@@ -45,7 +45,7 @@
 **M3. 計画に列挙した検証項目の一部に、専用テストの証跡がない**(`VM_ADJACENT_PAIR_PLAN.md:22`)
 - BYEと再入は `fusion-tests.zig` に専用テストがありません。
 - CATCHは `' FUSION-STEP CATCH`(interpreter起点)だけです。同じループ内で `resumeCatch` を通る、コンパイル済み語の中のCATCHは融合失敗では未検証です。
-- 対処: `: T ['] FUSION-STEP CATCH ;` 型のテストを追加するか、結果文書で「未実施」と明記してください。
+- 対処: `: T ['] FUSION-STEP CATCH ;` 型のテストを追加するか、結果文書で「実施待ち」と明記してください。
 
 **M4. 外れ側の費用が、選定に使った実例で正味評価されていない**(結果37行目、計画7-14行目)
 - 一致で−9 Ir、不一致のliteralで+8 Irです。

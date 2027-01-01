@@ -72,7 +72,7 @@ Claude Code CLIへ`--model claude-opus-5-5 --tools Read,Grep,Glob`を指定し�
 - 閉じた後の SHOW で再び open になる。
 - pending limit を超える負荷の下でも W が届く。
 
-Windows(1295)と macOS(1299)の受け入れは未実施のまま、ということで合っています。
+Windows(1295)と macOS(1299)の受け入れは実施待ちのまま、ということで合っています。
 
 ## 制御通知と終了処理の修正後
 

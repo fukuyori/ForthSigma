@@ -27,4 +27,4 @@
 - **一時ファイルからの公開**：O_EXCL と O_CLOEXEC/_O_NOINHERIT を使っています。fclose を済ませてから公開し、失敗時は wide 版の `remove` で回収するので、日本語パスでも回収できます。自分自身へのエイリアスは file ID（Windows は volume と index、POSIX は dev と ino）で拒否し、最後の要素が symlink/reparse point なら拒否します。この検査は公開の直前にもう一度行います。旧 footer は長さが一致するか検査してから切り離します。
 - **終了処理**：入口のエラーは reportDiagnostic のあと status1 になり、正常終了は finishBlocks を通ります。これは `-e` の経路と同じです。
 
-テストの実行と結果の確認は、ロクの担当として未実施です。
+テストの実行と結果の確認は、ロクの担当として実施前（後に実施済み）です。

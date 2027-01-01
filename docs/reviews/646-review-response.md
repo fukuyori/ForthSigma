@@ -25,7 +25,7 @@ Gforth1.0.2の1,010入力・実測出力はtests/data/compact-filename.json。Gf
 
 - M1：予約デバイス名のopen前拒否を採用。GetFullPathNameWだけを使うprobeで、このWindows上ではCOM1/NUL/CONIN$がdevice namespaceへ変換されることを確認した（.work/646/windows-device-name-probe.json）。NT形式の接頭辞も明示拒否する。レビュー中の「接続する可能性」は未検証の推測であり、接続した事実とは扱わない。試験用shared libraryだけにopenカウンターを置き、10照会がopen前にEINVALとなることを検査する。
 - M2：READ-FILEの値・位置に加え、READ-LINE、KEY-FILE、KEY?-FILEのprobe、CR先読みの保留入力、EOF後の再読を公開語scriptへ追加する。主に同じ症状を再発させない試験。mainの保留入力・EOF単体は初回レビューの固定コピー後に追加済み。
-- M3：英日マニュアル・全語参照はレビュー待ち中に更新済み。実辞書1801項目とHELP1587項目、文書例28件・独立例397件を照合した。未実施という評価はレビューが読んだ時点の記録と区別する。
+- M3：英日マニュアル・全語参照はレビュー待ち中に更新済み。実辞書1801項目とHELP1587項目、文書例28件・独立例397件を照合した。実施待ちという評価はレビューが読んだ時点の記録と区別する。
 - L1：private heap方式を維持する。採用済みの計算後commit契約と失敗時無変更を優先し、今回in-place算法へ変更しない。
 - L2：長過ぎる入力はCのENAMETOOLONGを取得して返し、OSごとのerrno値に合わせる。
 - L3：存在しないWindows drive/network path/shareをENOENTへ対応づける。

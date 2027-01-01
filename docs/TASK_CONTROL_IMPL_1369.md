@@ -81,8 +81,8 @@ forth.zig、通常命令ループ、State配置、worker許可集合は変更し
 | `zig build test -j2` | 成功 |
 | `zig build test -Ddebug=false -j2` | 成功 |
 | `zig build runtime-test -j2` | 成功 |
-| `zig build -Dtarget=x86_64-linux -j2` | 成功。実行は未実施である |
-| `zig build -Dtarget=aarch64-macos -j2` | 成功。実行は未実施である |
+| `zig build -Dtarget=x86_64-linux -j2` | 成功。実行は実施前（後に実施済み）である |
+| `zig build -Dtarget=aarch64-macos -j2` | 成功。実行は実施前（後に実施済み）である |
 | `zig build runtime-check -Dtarget=x86_64-linux -j2` | 成功。追加のPOSIX待機・信号パイプを含む試験実体のコンパイルである |
 | `zig build runtime-check -Dtarget=aarch64-macos -j2` | 成功。追加のPOSIX待機・信号パイプを含む試験実体のコンパイルである |
 | 変更した全Zigファイルの `zig fmt --check` | 成功 |
@@ -94,7 +94,7 @@ forth.zig、通常命令ループ、State配置、worker許可集合は変更し
 
 ## 確認待ち事項
 
-- Linuxでの実行はClaude側の別機械で行う対象であり、ここでは実施していない。macOSの実行も未実施である。
+- Linuxでの実行はClaude側の別機械で行う対象であり、ここでは実施していない。macOSの実行も実施前（後に実施済み）である。
 - 実Windowsコンソールへフォーカス・キー解放が大量到着する場合の手動操作と、POSIX実SIGINT配送中の復旧競合は、この時点では確かめていない（2026-12-31 に確認：Windowsのコンソールへフォーカスの変化とキーを離した通知を2万件書き込んだ後も、EKEYとEKEY-WAITは次の文字を受けた。物理キーではない。LinuxではNSとTASK-WAIT-MANYの待ちの間にSIGINTを1〜3回続けて送り、すべて-28で戻り、端末の設定も元のままだった）。注入reader／セルフパイプ単体試験を実機受け入れの代わりにしない。
 - フレーム・描画・子入力を含む最終ホスト巡回と、公開ハンドル台帳による参照保持を結合した利用側の受け入れは後続である。今回の内部APIの寿命契約を守る必要がある。
 - 要求→停止10ms、回収100ms、60Hz、管理1ms／巡、全体128MiBの測定は行っていない。性能・時間条件の達成を主張しない。
@@ -153,8 +153,8 @@ PowerShellで作業ツリー内のキャッシュを指定し、Zig 0.17.1で次
 | `zig build test -j2` | 成功 |
 | `zig build test -Ddebug=false -j2` | 成功 |
 | `zig build runtime-test -j2` | 成功 |
-| `zig build -Dtarget=x86_64-linux -j2` | 成功。実行は未実施 |
-| `zig build -Dtarget=aarch64-macos -j2` | 成功。実行は未実施 |
+| `zig build -Dtarget=x86_64-linux -j2` | 成功。実行は実施前（後に実施済み） |
+| `zig build -Dtarget=aarch64-macos -j2` | 成功。実行は実施前（後に実施済み） |
 | `zig build runtime-check -Dtarget=x86_64-linux -j2` | 成功。POSIXの試験実体のコンパイル |
 | `zig build runtime-check -Dtarget=aarch64-macos -j2` | 成功。POSIXの試験実体のコンパイル |
 | 変更した全13件のZigファイルの `zig fmt --check` | 成功 |
