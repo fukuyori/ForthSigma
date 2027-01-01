@@ -22,7 +22,7 @@ fn uniqueId() error{IdentityExhausted}!u64 {
 /// Keep its address and limits stable until every capture/reference is released.
 /// Capture and structural edits still require main-owner serialization.
 pub const Manager = struct {
-    max_image_bytes: usize = 4 * 1024 * 1024,
+    max_image_bytes: usize = 16 * 1024 * 1024,
     max_versions: usize = 3,
     live_versions: std.atomic.Value(usize) = .init(0),
 
@@ -73,6 +73,8 @@ pub const Snapshot = struct {
     version: u64,
     origin: u64,
     epoch: u64,
+    /// The worker's sizes: the main VM's, unless the owner of the capture gives others
+    /// before it hands out the version.
     sizes: forth.Sizes,
     references: std.atomic.Value(usize) = .init(1),
     entry_cache_guard: std.atomic.Value(u8) = .init(0),
@@ -268,11 +270,7 @@ pub const FreshVm = struct {
         const plan = try allocator.create(Plan);
         owned.pending_plan = plan;
         if (options.control) |control| try control.check(.plan_allocated);
-        if (options.control) |control| {
-            try restore.restoreFreshWorker(state, admitted.image(), plan, control);
-        } else {
-            try restore.restoreFresh(state, admitted.image(), plan);
-        }
+        try restore.restoreFreshWorker(state, admitted.image(), plan, options.control);
         if (options.control) |control| try control.check(.restored);
         allocator.destroy(plan);
         owned.pending_plan = null;

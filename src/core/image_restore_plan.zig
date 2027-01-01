@@ -22,6 +22,17 @@ pub const Plan = struct {
 /// The plan borrows image and its own validation workspace. It must not be copied
 /// or consumed after State changes. No target resource or dictionary is modified.
 pub fn prepare(state: *const forth.State, image: []const u8, plan: *Plan) RuntimeError!void {
+    return prepareFor(state, image, plan, false);
+}
+
+/// For a task's worker, whose data area and heap may be smaller than those the image was
+/// made with. The data area starts at the same address for every size, and references to
+/// the heap are relocated below, so only the room has to be checked.
+pub fn prepareWorker(state: *const forth.State, image: []const u8, plan: *Plan) RuntimeError!void {
+    return prepareFor(state, image, plan, true);
+}
+
+fn prepareFor(state: *const forth.State, image: []const u8, plan: *Plan, worker: bool) RuntimeError!void {
     plan.view = try format.parse(image, &plan.validation);
     _ = try @import("app_entry.zig").imageEntry(plan.view);
     const view = plan.view;
@@ -32,7 +43,7 @@ pub fn prepare(state: *const forth.State, image: []const u8, plan: *Plan) Runtim
         const op = std.mem.bytesToValue(defs.Op, view.code[i * @sizeOf(defs.Op) ..][0..@sizeOf(defs.Op)]);
         try @import("image_features.zig").validateOperation(op);
     }
-    if (h.m != state.sizes.m or h.l != state.sizes.l or h.builtin_count != state.builtin_count) return error.InvalidImage;
+    if ((!worker and h.m != state.sizes.m) or h.l != state.sizes.l or h.builtin_count != state.builtin_count) return error.InvalidImage;
     for (state.words[0..state.builtin_count], 0..) |own, i| {
         const saved = wordAt(view, i);
         if (saved.kind != own.kind or saved.builtin != own.builtin) return error.InvalidImage;
@@ -42,6 +53,7 @@ pub fn prepare(state: *const forth.State, image: []const u8, plan: *Plan) Runtim
         const last = wordAt(view, state.builtin_count - 1);
         break :blk @as(usize, last.name_start) + last.name_len;
     };
+    if (h.data_here > state.sizes.dataLimit()) return error.MemoryExhausted;
     const added_names = h.names_used - plan.image_names;
     if (plan.own_names > state.names.len or added_names > state.names.len - plan.own_names) return error.DictionaryFull;
     if (h.word_count > state.words.len) return error.DictionaryFull;

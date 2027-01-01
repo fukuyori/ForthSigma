@@ -6336,7 +6336,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 TASK-DENIED
 ```
 
-[Example context](../src/tests/task_public_api_test.zig#L695)
+[Example context](../src/tests/task_public_api_test.zig#L771)
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment. Check the returned ior; zero is success. Passing it to THROW is one option. Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
 
@@ -7310,7 +7310,7 @@ Sources: [src/core/words_extension.zig](../src/core/words_extension.zig), [HELP]
 
 ` ( -- snap ior ) `
 
-EXTENSION; main thread only. IDs are positive opaque cells, never reused in this process; DUP does not retain. API failures return ior; invalid memory THROW -9, invalid numbers -24, missing host -21, Ctrl+C -28, before consuming arguments. See docs/WORD\_REFERENCE.md for limits, ownership and all -300..-314 errors. Excluded with extension=false; help=false removes only HELP. Capture an immutable dictionary version; no borrowed buffers. Release with TASK-SNAPSHOT-RELEASE. At most 3 live versions, 4 MiB each. FULL/LIMIT/BUSY/EXHAUSTED/-257; a running task keeps its version.
+EXTENSION; main thread only. IDs are positive opaque cells, never reused in this process; DUP does not retain. API failures return ior; invalid memory THROW -9, invalid numbers -24, missing host -21, Ctrl+C -28, before consuming arguments. See docs/WORD\_REFERENCE.md for limits, ownership and all -300..-314 errors. Excluded with extension=false; help=false removes only HELP. Capture an immutable dictionary version; no borrowed buffers. Release with TASK-SNAPSHOT-RELEASE. At most 3 live versions, 16 MiB each. FULL/LIMIT/BUSY/EXHAUSTED/-257; a running task keeps its version.
 
 worker: forbidden; unregistered and future words default to forbidden.
 
@@ -7318,7 +7318,7 @@ Kind: builtin.
 
 ` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
 
-Related: [7. Tasks and combined waits](EXTENSION.md#7-tasks-and-combined-waits).
+Related: [7. Tasks and combined waits](EXTENSION.md#7-tasks-and-combined-waits), [Limits, snapshots and worker permissions](EXTENSION.md#limits-snapshots-and-worker-permissions).
 
 Usage example
 
@@ -17009,6 +17009,8 @@ worker: forbidden; unregistered and future words default to forbidden.
 
 Kind: builtin.
 
+Related: [Limits, snapshots and worker permissions](EXTENSION.md#limits-snapshots-and-worker-permissions).
+
 Usage example (source excerpt; consult the link for setup and expectations)
 
 ```forth
@@ -17154,6 +17156,8 @@ Define an explicitly typed address constant. SIGIMG45/46/47 preserve explicit re
 worker: forbidden; unregistered and future words default to forbidden.
 
 Kind: builtin.
+
+Related: [Limits, snapshots and worker permissions](EXTENSION.md#limits-snapshots-and-worker-permissions).
 
 Usage example (source excerpt; consult the link for setup and expectations)
 
@@ -18026,10 +18030,10 @@ Kind: builtin.
 Usage example (source excerpt; consult the link for setup and expectations)
 
 ```forth
-CREATE BUFFER 16 ALLOT BUFFER AVALUE P 8 +TO P P BUFFER 8 + = 0 TO P P BUFFER ADDR P ! P BUFFER =
+2000000 ALLOCATE THROW DROP 16 ALLOCATE THROW AVALUE H
 ```
 
-[Example context](../src/tests/p08b_test.zig#L11)
+[Example context](../src/tests/image_restore_plan_test.zig#L54)
 
 Caution: Use valid logical-memory addresses, lengths and capacities; distinguish owned storage from borrowed lifetimes.
 
@@ -18046,6 +18050,8 @@ Define a zero-initialized address variable whose value cell retains its explicit
 worker: forbidden; unregistered and future words default to forbidden.
 
 Kind: builtin.
+
+Related: [Limits, snapshots and worker permissions](EXTENSION.md#limits-snapshots-and-worker-permissions).
 
 Usage example (source excerpt; consult the link for setup and expectations)
 
@@ -19633,7 +19639,7 @@ worker: forbidden; unregistered and future words default to forbidden.
 
 Kind: builtin.
 
-Related: [Variables, constants, and arrays](USER_MANUAL.md#variables-constants-and-arrays).
+Related: [Limits, snapshots and worker permissions](EXTENSION.md#limits-snapshots-and-worker-permissions), [Variables, constants, and arrays](USER_MANUAL.md#variables-constants-and-arrays).
 
 Usage example (source excerpt; consult the link for setup and expectations)
 
@@ -33745,7 +33751,7 @@ worker: forbidden; unregistered and future words default to forbidden.
 
 Kind: builtin.
 
-Related: [Tracing and the debugging words](USER_MANUAL.md#tracing-and-the-debugging-words), [Variables, constants, and arrays](USER_MANUAL.md#variables-constants-and-arrays), [Dynamic memory and dynamic strings](USER_MANUAL.md#dynamic-memory-and-dynamic-strings).
+Related: [Limits, snapshots and worker permissions](EXTENSION.md#limits-snapshots-and-worker-permissions), [Tracing and the debugging words](USER_MANUAL.md#tracing-and-the-debugging-words), [Variables, constants, and arrays](USER_MANUAL.md#variables-constants-and-arrays).
 
 Usage example (source excerpt; consult the link for setup and expectations)
 
@@ -40033,7 +40039,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 DISPLAY-AUTO 2 GFX-AUTO-DISPLAY!
 ```
 
-[Example context](../src/tests/task_public_api_test.zig#L468)
+[Example context](../src/tests/task_public_api_test.zig#L544)
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
@@ -42371,7 +42377,7 @@ Usage example (source excerpt; consult the link for setup and expectations)
 GFX-WINDOW-FRAMES DROP T 2 CELLS + ! T 1 E 1 5000 TASK-WAIT-MANY
 ```
 
-[Example context](../src/tests/task_public_api_test.zig#L524)
+[Example context](../src/tests/task_public_api_test.zig#L600)
 
 Caution: Load and select the vocabulary first. Host display, input and sound support depends on the environment.
 
@@ -61809,10 +61815,10 @@ Kind: local declaration delimiter.
 Usage example (source excerpt; consult the link for setup and expectations)
 
 ```forth
-: M LOCALS| n2 n1 | n1 n2 > IF n1 ELSE n2 THEN ; 3 9 M 9 3 M : S {: a b -- d :} a b - ; 10 3 S
+: ENTRY {: a u -- :} a C@ 1+ a C! H 60 + C@ a 1+ C! P @ C@ a 2 + C! D C@ a 3 + C! a 4 ;
 ```
 
-[Example context](../src/tests/locals_test.zig#L62)
+[Example context](../src/tests/task_public_api_test.zig#L447)
 
 Caution: Follow the operand order in the stack effect. Example names and values depend on their setup.
 
@@ -62567,10 +62573,10 @@ Kind: syntax.
 Usage example (source excerpt; consult the link for setup and expectations)
 
 ```forth
-: M LOCALS| n2 n1 | n1 n2 > IF n1 ELSE n2 THEN ; 3 9 M 9 3 M : S {: a b -- d :} a b - ; 10 3 S
+: ENTRY {: a u -- :} a C@ 1+ a C! H 60 + C@ a 1+ C! P @ C@ a 2 + C! D C@ a 3 + C! a 4 ;
 ```
 
-[Example context](../src/tests/locals_test.zig#L62)
+[Example context](../src/tests/task_public_api_test.zig#L447)
 
 Caution: Follow the operand order in the stack effect. Example names and values depend on their setup.
 

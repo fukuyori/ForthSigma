@@ -87,6 +87,25 @@ pub fn vmBytes(sizes: forth.Sizes) u128 {
     return total;
 }
 
+const max_vm_bytes = 76 * 1024 * 1024;
+const max_input = 2 * 1024 * 1024;
+
+/// The sizes of a snapshot's worker. They are the main VM's when that fits the worker's
+/// part of the budget; otherwise `m` is the first of 16 and 24 MiB that holds the
+/// dictionary, the largest input, and the heap objects, which an image of `image_bytes`
+/// cannot exceed. 24 MiB holds the largest snapshot and input, and fits the budget beside
+/// three snapshots. Without one the sizes stay, and TASK-SUBMIT refuses them (Issue #17).
+pub fn workerSizes(sizes: forth.Sizes, data_here: Cell, image_bytes: usize) forth.Sizes {
+    if (vmBytes(sizes) <= max_vm_bytes) return sizes;
+    const needed = @max(@as(usize, @intCast(data_here)) + max_input + 2 * @sizeOf(Cell), image_bytes);
+    for ([_]usize{ 16 * 1024 * 1024, 24 * 1024 * 1024 }) |m| {
+        var smaller = sizes;
+        smaller.m = m;
+        if (m < sizes.m and needed <= m and vmBytes(smaller) <= max_vm_bytes) return smaller;
+    }
+    return sizes;
+}
+
 const Snapshot = struct { id: Cell, value: *snap.Snapshot };
 const Task = struct {
     id: Cell,
@@ -213,6 +232,7 @@ pub const Service = struct {
         for (&self.snapshots) |*slot| if (slot.* == null) {
             const id: Cell = @intCast(try identity());
             const version = try self.manager.capture(self.allocations.allocator(), machine);
+            version.sizes = workerSizes(machine.sizes, machine.data_here, version.image().len);
             if (comptime acceptance.enabled) acceptance.value("snapshot_image_bytes", version.image().len);
             slot.* = .{ .id = id, .value = version };
             return id;
@@ -232,10 +252,10 @@ pub const Service = struct {
         if (comptime acceptance.enabled) acceptance.interval("submit_admit_ns", measured);
         measured = acceptance.now();
         errdefer admission.deinit();
-        if (vmBytes(version.sizes) > 76 * 1024 * 1024) return error.ItemLimitExceeded;
+        if (vmBytes(version.sizes) > max_vm_bytes) return error.ItemLimitExceeded;
         const profile: usize = @intCast(args[5]);
         if (profile != 3 and self.host.generation == std.math.maxInt(u64)) return error.IdentityExhausted;
-        const input_limits = [_]usize{ 128 * 1024, 128 * 1024, 2 * 1024 * 1024, 128 * 1024 };
+        const input_limits = [_]usize{ 128 * 1024, 128 * 1024, max_input, 128 * 1024 };
         const result_limits = [_]usize{ 512 * 1024, 128 * 1024, 64 * 1024, 4 * 1024 };
         if (input.len > input_limits[profile]) return error.ItemLimitExceeded;
         const reserve = input.len + result_limits[profile];

@@ -364,7 +364,13 @@ It prints `-1`. Applications that must keep processing UI should poll or use a c
 
 ### Limits, snapshots and worker permissions
 
-The current limits are one worker, a waiting queue of four, a ledger of 16 tasks, at most three snapshot versions of 4 MiB each, 16 MiB of shared input/result copies, and 128 MiB of additional task allocations. Capture a snapshot at load time and reuse it. Adding definitions later does not add them to an old snapshot. FORGET, MARKER, complete restore and dictionary append invalidate the structure for new submissions (TASK-E-STALE); obtain a fresh version. Ordinary variable changes leave old snapshots usable, with their old captured values. Work already admitted retains its version.
+The current limits are one worker, a waiting queue of four, a ledger of 16 tasks, at most three snapshot versions of 16 MiB each, 16 MiB of shared input/result copies, and 128 MiB of additional task allocations. Capture a snapshot at load time and reuse it. Adding definitions later does not add them to an old snapshot. FORGET, MARKER, complete restore and dictionary append invalidate the structure for new submissions (TASK-E-STALE); obtain a fresh version. Ordinary variable changes leave old snapshots usable, with their old captured values. Work already admitted retains its version.
+
+The worker has the memory size (`-m`) of the main program when that fits its part of the budget, which is so up to `-m 33M` with the other sizes at their defaults. Above that it gets 16 MiB, or 24 MiB when the dictionary and the largest input (2 MiB) need more, so a program started with, for example, `-m 256M` can submit tasks too. When neither size fits, `TASK-SUBMIT` returns TASK-E-LIMIT.
+
+- A snapshot holds the dictionary and the heap blocks reached through typed addresses (`ACONSTANT`, `AVARIABLE`, `A,`). An address kept as a plain number, such as in a `CONSTANT` or a `VARIABLE`, does not bring its block along. In the worker the heap is packed anew, so reading at such an address gives the error -9, or, when another block lies there, that block's data without an error. Give such data to the task as input.
+- The larger the dictionary, the longer `TASK-SNAPSHOT` holds the main program and the later each task starts. With a dictionary of many MiB, capture once after loading, and do not submit work for every frame.
+- The versions and the worker share the 128 MiB. At the default `-m 32M`, whose worker is as large, three versions of nearly 16 MiB do not fit beside it: the capture or the task gives TASK-E-LIMIT. Release a version before capturing the next.
 
 | Profile | Value | Maximum input | Maximum result | Queue residence |
 | --- | --- | --- | --- | --- |

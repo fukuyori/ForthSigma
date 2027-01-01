@@ -7566,7 +7566,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 TASK-DENIED
 ```
 
-[使用例の文脈](../src/tests/task_public_api_test.zig#L695)
+[使用例の文脈](../src/tests/task_public_api_test.zig#L771)
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。 戻り値のiorを確認してください。0が成功です。THROWへ渡す方法もあります。 番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
 
@@ -8762,11 +8762,11 @@ REQUIRE-EXTENSION ALSO EXTENSION TASK-RUNNING .
 
 ` ( -- snap ior ) `
 
-EXTENSION所属、メイン専用、worker: 不可である。IDは再利用しない正の不透明1セルであり、DUPは参照を増やさない。通常失敗はior、メモリ不正はTHROW -9、数値不正は-24、操作口なしは-21、Ctrl+Cは-28である。THROW前は引数を保持する。上限と-300〜-314はWORD\_REFERENCE.ja.mdを参照する。extension=falseで除外し、help=falseは説明のみ除く。辞書の不変版を取得する。借用バッファはない。TASK-SNAPSHOT-RELEASEで解放する。生存3版、各4 MiBまでである。FULL/LIMIT/BUSY/EXHAUSTED/-257を返す。実行中のタスクは版を保持する。
+EXTENSION所属、メイン専用、worker: 不可である。IDは再利用しない正の不透明1セルであり、DUPは参照を増やさない。通常失敗はior、メモリ不正はTHROW -9、数値不正は-24、操作口なしは-21、Ctrl+Cは-28である。THROW前は引数を保持する。上限と-300〜-314はWORD\_REFERENCE.ja.mdを参照する。extension=falseで除外し、help=falseは説明のみ除く。辞書の不変版を取得する。借用バッファはない。TASK-SNAPSHOT-RELEASEで解放する。生存3版、各16 MiBまでである。FULL/LIMIT/BUSY/EXHAUSTED/-257を返す。実行中のタスクは版を保持する。
 
 <details><summary>英語の説明（HELP・実装に基づく）</summary>
 
-EXTENSION; main thread only. IDs are positive opaque cells, never reused in this process; DUP does not retain. API failures return ior; invalid memory THROW -9, invalid numbers -24, missing host -21, Ctrl+C -28, before consuming arguments. See docs/WORD\_REFERENCE.md for limits, ownership and all -300..-314 errors. Excluded with extension=false; help=false removes only HELP. Capture an immutable dictionary version; no borrowed buffers. Release with TASK-SNAPSHOT-RELEASE. At most 3 live versions, 4 MiB each. FULL/LIMIT/BUSY/EXHAUSTED/-257; a running task keeps its version.
+EXTENSION; main thread only. IDs are positive opaque cells, never reused in this process; DUP does not retain. API failures return ior; invalid memory THROW -9, invalid numbers -24, missing host -21, Ctrl+C -28, before consuming arguments. See docs/WORD\_REFERENCE.md for limits, ownership and all -300..-314 errors. Excluded with extension=false; help=false removes only HELP. Capture an immutable dictionary version; no borrowed buffers. Release with TASK-SNAPSHOT-RELEASE. At most 3 live versions, 16 MiB each. FULL/LIMIT/BUSY/EXHAUSTED/-257; a running task keeps its version.
 
 </details>
 
@@ -8776,7 +8776,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 ` REQUIRE-EXTENSION ALSO EXTENSION ` で読み込み、検索対象にします。
 
-関連説明：[7. タスク制御と複合待機](EXTENSION.ja.md#7-タスク制御と複合待機).
+関連説明：[7. タスク制御と複合待機](EXTENSION.ja.md#7-タスク制御と複合待機), [上限・スナップショット・ワーカーで使える語](EXTENSION.ja.md#上限・スナップショット・ワーカーで使える語).
 
 使用例
 
@@ -20329,6 +20329,8 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 種別：builtin.
 
+関連説明：[上限・スナップショット・ワーカーで使える語](EXTENSION.ja.md#上限・スナップショット・ワーカーで使える語).
+
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
 ```forth
@@ -20510,6 +20512,8 @@ Define an explicitly typed address constant. SIGIMG45/46/47 preserve explicit re
 worker: 不可。未登録・将来の語も既定で不可とする。
 
 種別：builtin.
+
+関連説明：[上限・スナップショット・ワーカーで使える語](EXTENSION.ja.md#上限・スナップショット・ワーカーで使える語).
 
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
@@ -21592,10 +21596,10 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
 ```forth
-CREATE BUFFER 16 ALLOT BUFFER AVALUE P 8 +TO P P BUFFER 8 + = 0 TO P P BUFFER ADDR P ! P BUFFER =
+2000000 ALLOCATE THROW DROP 16 ALLOCATE THROW AVALUE H
 ```
 
-[使用例の文脈](../src/tests/p08b_test.zig#L11)
+[使用例の文脈](../src/tests/image_restore_plan_test.zig#L54)
 
 注意：番地・長さ・容量は有効な論理メモリー範囲を指定します。所有領域と借用領域の寿命を区別してください。
 
@@ -21618,6 +21622,8 @@ Define a zero-initialized address variable whose value cell retains its explicit
 worker: 不可。未登録・将来の語も既定で不可とする。
 
 種別：builtin.
+
+関連説明：[上限・スナップショット・ワーカーで使える語](EXTENSION.ja.md#上限・スナップショット・ワーカーで使える語).
 
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
@@ -23585,7 +23591,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 種別：builtin.
 
-関連説明：[変数・定数・配列](USER_MANUAL.ja.md#変数・定数・配列).
+関連説明：[上限・スナップショット・ワーカーで使える語](EXTENSION.ja.md#上限・スナップショット・ワーカーで使える語), [変数・定数・配列](USER_MANUAL.ja.md#変数・定数・配列).
 
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
@@ -41073,7 +41079,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 
 種別：builtin.
 
-関連説明：[トレースとデバッグの語](USER_MANUAL.ja.md#トレースとデバッグの語), [変数・定数・配列](USER_MANUAL.ja.md#変数・定数・配列), [動的メモリと動的文字列](USER_MANUAL.ja.md#動的メモリと動的文字列).
+関連説明：[上限・スナップショット・ワーカーで使える語](EXTENSION.ja.md#上限・スナップショット・ワーカーで使える語), [トレースとデバッグの語](USER_MANUAL.ja.md#トレースとデバッグの語), [変数・定数・配列](USER_MANUAL.ja.md#変数・定数・配列).
 
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
@@ -48463,7 +48469,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 DISPLAY-AUTO 2 GFX-AUTO-DISPLAY!
 ```
 
-[使用例の文脈](../src/tests/task_public_api_test.zig#L468)
+[使用例の文脈](../src/tests/task_public_api_test.zig#L544)
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
@@ -51293,7 +51299,7 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 GFX-WINDOW-FRAMES DROP T 2 CELLS + ! T 1 E 1 5000 TASK-WAIT-MANY
 ```
 
-[使用例の文脈](../src/tests/task_public_api_test.zig#L524)
+[使用例の文脈](../src/tests/task_public_api_test.zig#L600)
 
 注意：対象語彙の読込みと検索順が必要です。表示・入力・音声のホスト対応は利用環境に依存します。
 
@@ -74085,10 +74091,10 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
 ```forth
-: M LOCALS| n2 n1 | n1 n2 > IF n1 ELSE n2 THEN ; 3 9 M 9 3 M : S {: a b -- d :} a b - ; 10 3 S
+: ENTRY {: a u -- :} a C@ 1+ a C! H 60 + C@ a 1+ C! P @ C@ a 2 + C! D C@ a 3 + C! a 4 ;
 ```
 
-[使用例の文脈](../src/tests/locals_test.zig#L62)
+[使用例の文脈](../src/tests/task_public_api_test.zig#L447)
 
 注意：スタック効果の入力順を守ってください。使用例の名前・値は例の定義や初期状態に依存します。
 
@@ -75023,10 +75029,10 @@ worker: 不可。未登録・将来の語も既定で不可とする。
 使用例（既存コードの抜粋。準備や期待結果はリンク先を参照）
 
 ```forth
-: M LOCALS| n2 n1 | n1 n2 > IF n1 ELSE n2 THEN ; 3 9 M 9 3 M : S {: a b -- d :} a b - ; 10 3 S
+: ENTRY {: a u -- :} a C@ 1+ a C! H 60 + C@ a 1+ C! P @ C@ a 2 + C! D C@ a 3 + C! a 4 ;
 ```
 
-[使用例の文脈](../src/tests/locals_test.zig#L62)
+[使用例の文脈](../src/tests/task_public_api_test.zig#L447)
 
 注意：スタック効果の入力順を守ってください。使用例の名前・値は例の定義や初期状態に依存します。
 

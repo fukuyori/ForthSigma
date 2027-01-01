@@ -405,6 +405,82 @@ test "public worker VM partition counts State and every Storage allocation" {
     try t.expect(api.vmBytes(sizes) > 76 * 1024 * 1024);
 }
 
+test "the worker keeps the main sizes when they fit, and else gets 16 or 24 MiB" {
+    const mib = 1024 * 1024;
+    var sizes = forth.Sizes.small;
+    for ([_]usize{ 1, 16, 32, 33 }) |m| {
+        sizes.m = m * mib;
+        try t.expectEqual(sizes, api.workerSizes(sizes, 30 * mib, 4 * mib));
+    }
+    for ([_]usize{ 40, 64, 256, 1023 }) |m| {
+        sizes.m = m * mib;
+        var expected = sizes;
+        expected.m = 16 * mib;
+        try t.expectEqual(expected, api.workerSizes(sizes, 1 * mib, 1 * mib));
+        // The largest input still fits after the dictionary.
+        try t.expectEqual(expected, api.workerSizes(sizes, 14 * mib - 16, 14 * mib));
+        expected.m = 24 * mib;
+        try t.expectEqual(expected, api.workerSizes(sizes, 14 * mib - 8, 14 * mib));
+        // Heap objects need the room too.
+        try t.expectEqual(expected, api.workerSizes(sizes, 1 * mib, 16 * mib + 1));
+        // No size holds this dictionary.
+        try t.expectEqual(sizes, api.workerSizes(sizes, 23 * mib, 23 * mib));
+    }
+    // Stacks that are too large by themselves are refused as before.
+    sizes.m = 2 * mib;
+    sizes.return_stack = 64 * mib;
+    try t.expectEqual(sizes, api.workerSizes(sizes, 1 * mib, 1 * mib));
+}
+
+test "a task of a program with a large memory runs in a smaller worker, heap included" {
+    try support.skipWithout(&.{.extension});
+    var output: support.Output = .{};
+    var sizes = forth.Sizes.small;
+    sizes.m = 40 * 1024 * 1024;
+    const machine = try support.createMachineWith(&output, sizes);
+    defer support.destroyMachine(machine);
+    var service: api.Service = .{};
+    defer service.finish(.owner_exit) catch @panic("cleanup");
+    machine.writer.task_fn = api.execute;
+    machine.writer.task_context = &service;
+    try machine.interpretLine("REQUIRE-EXTENSION ALSO EXTENSION 100 ALLOCATE THROW DROP 64 ALLOCATE THROW ACONSTANT H 65 H 60 + C! AVARIABLE P H 60 + P ! CREATE D 66 C, CREATE OUT 32 ALLOT");
+    try machine.interpretLine(": ENTRY {: a u -- :} a C@ 1+ a C! H 60 + C@ a 1+ C! P @ C@ a 2 + C! D C@ a 3 + C! a 4 ;");
+    try machine.interpretLine("TASK-SNAPSHOT THROW CONSTANT SNAP SNAP S\" ENTRY\" S\" abcdef\" TASK-I1 0 TASK-SUBMIT THROW CONSTANT JOB");
+    try t.expectEqual(@as(usize, 16 * 1024 * 1024), service.snapshots[0].?.value.sizes.m);
+    try t.expectEqual(sizes, machine.sizes);
+    try machine.interpretLine("JOB -1 TASK-WAIT THROW DROP JOB OUT 32 TASK-RESULT THROW");
+    try support.expectStack(machine, &.{ 3, 4, 3 });
+    machine.data_depth = 0;
+    try machine.interpretLine("OUT C@ OUT 1+ C@ OUT 2 + C@ OUT 3 + C@ H 60 + C@");
+    try support.expectStack(machine, &.{ 98, 65, 65, 66, 65 });
+}
+
+test "three versions of a large dictionary fit beside their worker; above 16 MiB one is refused" {
+    try support.skipWithout(&.{.extension});
+    var output: support.Output = .{};
+    var sizes = forth.Sizes.small;
+    sizes.m = 40 * 1024 * 1024;
+    const machine = try support.createMachineWith(&output, sizes);
+    defer support.destroyMachine(machine);
+    var service: api.Service = .{};
+    defer service.finish(.owner_exit) catch @panic("cleanup");
+    machine.writer.task_fn = api.execute;
+    machine.writer.task_context = &service;
+    try machine.interpretLine("REQUIRE-EXTENSION ALSO EXTENSION CREATE BIG 15000000 ALLOT 77 BIG 14999999 + C! CREATE OUT 32 ALLOT");
+    try machine.interpretLine(": ENTRY DROP BIG 14999999 + C@ OVER C! 1 ; TASK-SNAPSHOT THROW CONSTANT SNAP");
+    try t.expectEqual(@as(usize, 24 * 1024 * 1024), service.snapshots[0].?.value.sizes.m);
+    try machine.interpretLine("SNAP S\" ENTRY\" S\" abcdef\" TASK-I1 0 TASK-SUBMIT THROW CONSTANT JOB JOB -1 TASK-WAIT THROW DROP JOB OUT 32 TASK-RESULT THROW OUT C@");
+    try support.expectStack(machine, &.{ 3, 1, 3, 77 });
+    machine.data_depth = 0;
+    // The first task is not released, and the last one runs with three versions alive.
+    try machine.interpretLine("78 BIG 14999999 + C! TASK-SNAPSHOT THROW DROP TASK-SNAPSHOT THROW CONSTANT LAST");
+    try machine.interpretLine("LAST S\" ENTRY\" S\" abcdef\" TASK-I1 0 TASK-SUBMIT THROW CONSTANT JOB3 JOB3 -1 TASK-WAIT THROW DROP JOB3 OUT 32 TASK-RESULT THROW OUT C@");
+    try support.expectStack(machine, &.{ 3, 1, 3, 78 });
+    machine.data_depth = 0;
+    try machine.interpretLine("SNAP TASK-SNAPSHOT-RELEASE THROW 2000000 ALLOT TASK-SNAPSHOT");
+    try support.expectStack(machine, &.{ 0, -305 });
+}
+
 // Exercise the public wait and its real task_paint adapter without an OS window.
 // I/O probe publishes after registration, so close/completion occur while waiting.
 test "public paint many validates arguments, backend, lifetime and simultaneous events" {

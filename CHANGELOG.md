@@ -8,6 +8,10 @@
 - EXTENSION: `THREAD-CPU-NS ( -- ns )` gives the CPU time used by the calling thread alone, in nanoseconds; `CPUTIME` counts all threads of the process (Issue #13).
 - The Debian packages put Sigma in the desktop's list of applications, with its icon: "FORTH Sigma" and "FORTH Sigma 2012", which open in a terminal (Issue #16).
 
+### Changed
+
+- EXTENSION: tasks can be used with a large memory and a large dictionary. `TASK-SUBMIT` always returned -305 from `-m 34M` on, because the worker had the memory size of the main program; it now gets 16 or 24 MiB when the main program's size does not fit. A snapshot can be 16 MiB instead of 4 MiB. The budget of 128 MiB for all tasks is as before (Issue #17).
+
 ### Fixed
 
 - On Windows, an empty entry in the `PATH` (`;;`, or a `;` at its start) made a program that uses Tk run a `wish.exe` lying in the current directory. Empty entries are now left out of the search.
