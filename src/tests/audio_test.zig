@@ -1818,6 +1818,87 @@ test "the chip libraries set the steps and the global hooks (tque 1190)" {
     }
 }
 
+/// The time of all the segments of the tone's envelope.
+fn envelopeMs(tone: *const sound_engine.voice.Tone) u32 {
+    var ms: u32 = 0;
+    for (tone.envelope.segments[0..tone.envelope.count]) |segment| ms += segment.ms;
+    return ms;
+}
+
+test "SOUND's envelope gives the AY's 16 levels the same time each (tque 4693)" {
+    try skipWithout(&.{.audio});
+    const Shape = struct { n: u8, levels: *const fn (usize) usize };
+    const walk = struct {
+        fn down(i: usize) usize {
+            return if (i < 16) 15 - i else 0;
+        }
+        fn up(i: usize) usize {
+            return if (i < 16) i else 0;
+        }
+        fn downAgain(i: usize) usize {
+            return 15 - i % 16;
+        }
+        fn downUp(i: usize) usize {
+            return if (i / 16 % 2 == 0) 15 - i % 16 else i % 16;
+        }
+        fn downFull(i: usize) usize {
+            return if (i < 16) 15 - i else 15;
+        }
+        fn upAgain(i: usize) usize {
+            return i % 16;
+        }
+        fn upFull(i: usize) usize {
+            return if (i < 16) i else 15;
+        }
+        fn upDown(i: usize) usize {
+            return if (i / 16 % 2 == 0) i % 16 else 15 - i % 16;
+        }
+    };
+    const shapes = [_]Shape{
+        .{ .n = 0, .levels = walk.down },      .{ .n = 4, .levels = walk.up },
+        .{ .n = 8, .levels = walk.downAgain }, .{ .n = 9, .levels = walk.down },
+        .{ .n = 10, .levels = walk.downUp },   .{ .n = 11, .levels = walk.downFull },
+        .{ .n = 12, .levels = walk.upAgain },  .{ .n = 13, .levels = walk.upFull },
+        .{ .n = 14, .levels = walk.upDown },   .{ .n = 15, .levels = walk.up },
+    };
+    const engine = try std.testing.allocator.create(Engine);
+    defer std.testing.allocator.destroy(engine);
+    engine.* = newEngine();
+    var output = Output{ .audio = engine };
+    const machine = try createMachine(&output);
+    defer destroyMachine(machine);
+    try loadChipLibraries(machine);
+    // Period 2560: one ramp takes 366 ms. Every shape starts while the one before sounds.
+    try machine.interpretLine("ALSO AUDIO 7 62 SOUND 0 254 SOUND 11 0 SOUND 12 10 SOUND 8 16 SOUND");
+    const v = &engine.bank.voices[0];
+    const ramp: usize = 366 * 48;
+    for (shapes) |shape| {
+        var line: [20]u8 = undefined;
+        try machine.interpretLine(try std.fmt.bufPrint(&line, "13 {d} SOUND", .{shape.n}));
+        // The level in the middle of each sixteenth of three ramps.
+        var at: usize = 0;
+        for (0..48) |i| {
+            const middle = (2 * i + 1) * ramp / 32;
+            render(engine, middle - at);
+            at = middle;
+            const steps = v.tone.volume_steps[0..v.tone.volume_step_count];
+            try std.testing.expectEqual(@as(usize, 16), steps.len);
+            const expected = @as(f32, @floatFromInt(steps[shape.levels(i)])) / 65535.0;
+            std.testing.expectApproxEqAbs(expected, sound_engine.voice.quantizeVolume(&v.tone, v.level), 1e-4) catch |err| {
+                std.debug.print("shape {d}, sixteenth {d}\n", .{ shape.n, i });
+                return err;
+            };
+        }
+    }
+    // The shortest periods make no envelope without end or time.
+    for (shapes) |shape| {
+        var line: [60]u8 = undefined;
+        try machine.interpretLine(try std.fmt.bufPrint(&line, "11 1 SOUND 12 0 SOUND 13 {d} SOUND", .{shape.n}));
+        render(engine, 480);
+        try std.testing.expect(envelopeMs(&v.tone) >= 1);
+    }
+}
+
 test "SOUND writes the PSG's registers onto voices 1 to 3 (tque 1190)" {
     try skipWithout(&.{.audio});
     const engine = try std.testing.allocator.create(Engine);
@@ -1854,8 +1935,7 @@ test "SOUND writes the PSG's registers onto voices 1 to 3 (tque 1190)" {
     // The envelope: shape 0 with period 2560, one fall of 256 x 2560 / 1789773 s.
     try machine.interpretLine("7 62 SOUND 11 0 SOUND 12 10 SOUND 13 0 SOUND 8 16 SOUND");
     render(engine, 1);
-    try std.testing.expectEqual(@as(u8, 2), v.tone.envelope.count);
-    try std.testing.expectEqual(@as(u32, 366), v.tone.envelope.segments[1].ms);
+    try std.testing.expectEqual(@as(u32, 366), envelopeMs(&v.tone));
     try std.testing.expectEqual(@as(f32, 1), v.volume);
     // Writing R13 again starts the envelope anew.
     render(engine, 4800);
@@ -1874,7 +1954,7 @@ test "SOUND writes the PSG's registers onto voices 1 to 3 (tque 1190)" {
     render(engine, 1);
     try std.testing.expect(v.active);
     try std.testing.expectEqual(@as(f32, 0), v.hz);
-    try std.testing.expectEqual(@as(u8, 2), v.tone.envelope.count);
+    try std.testing.expectEqual(@as(u32, 2 * 366), envelopeMs(&v.tone));
     // Volume 0 silences the voice; the registers are checked.
     try machine.interpretLine("8 0 SOUND");
     render(engine, 1);

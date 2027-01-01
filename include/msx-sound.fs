@@ -38,34 +38,53 @@ CREATE AY-LEVELS
 CREATE PSG-REGS 16 ALLOT  PSG-REGS 16 ERASE  184 PSG-REGS 7 + C!
 CREATE (PSG-CONFIG) 3 CELLS ALLOT  (PSG-CONFIG) 3 CELLS ERASE
 VARIABLE (PSG-R13)
-CREATE (PSG-ENV) 9 CELLS ALLOT
+CREATE (PSG-ENV) 48 CELLS ALLOT
+VARIABLE (PSG-SEGS)
 
 : (R@) ( reg -- byte )   PSG-REGS + C@ ;
 
-\ Segment i of the envelope being made.
-: (SEG) ( level ms curve i -- )
-  3 * CELLS (PSG-ENV) + >R  R@ 2 CELLS + !  R@ CELL+ !  R> ! ;
+\ Adds a segment to the envelope being made.
+: (SEG) ( level ms curve -- )
+  (PSG-SEGS) @ 3 * CELLS (PSG-ENV) + >R  R@ 2 CELLS + !  R@ CELL+ !  R> !
+  1 (PSG-SEGS) +! ;
 
-\ The PSG's envelope of shape (R13) and period (R11, R12) as ENVELOPE's segments, as
-\ MML's S and M make it: one ramp is 256 x period / 1789773 seconds.
-: (PSG-ENVELOPE) { shape period | ms n loop -- }
+\ One ramp is the AY's 16 levels for the same time each, and the levels are not evenly
+\ apart in decibels. So it is made of 7 exponential segments, whose ends are where
+\ VOLUME-STEPS goes from one level to the next: the sixteenth of the ramp, and the
+\ geometric mean of the two levels there (half of level 1 before 0). Between the ends
+\ the levels change within 0.08 of a sixteenth of their time.
+CREATE (RAMP-ENDS)
+  0 , 65535 ,  1 , 59292 ,  4 , 29340 ,  6 , 16619 ,
+  11 , 2492 ,  14 , 831 ,  15 , 343 ,  16 , 0 ,
+
+: (RAMP-MS) ( ms sixteenths -- ms' )   * 8 + 16 / ;
+: (RAMP-END) ( i -- sixteenths level )   2* CELLS (RAMP-ENDS) + DUP @ SWAP CELL+ @ ;
+\ The ramp down from full volume to 0, and up from 0 to full volume, in ms.
+: (DOWN) { ms | last -- }
+  0 TO last
+  8 1 DO  I (RAMP-END) SWAP ms SWAP (RAMP-MS)  DUP last - SWAP TO last  1 (SEG)  LOOP ;
+: (UP) { ms | last -- }
+  0 TO last
+  8 1 DO  7 I - (RAMP-END) SWAP 16 SWAP - ms SWAP (RAMP-MS)  DUP last - SWAP TO last  1 (SEG)  LOOP ;
+: (FULL) ( -- )   65535 0 0 (SEG) ;
+: (ZERO) ( -- )   0 0 0 (SEG) ;
+
+\ The PSG's envelope of shape (R13) and period (R11, R12) as ENVELOPE's segments: one
+\ ramp is 256 x period / 1789773 seconds.
+: (PSG-ENVELOPE) { shape period | ms loop -- }
   period 1 MAX 256000 * 894886 + 1789773 / 1 MAX TO ms
-  -1 TO loop
+  -1 TO loop  0 (PSG-SEGS) !
   shape 15 AND CASE
-    8 OF  65535 0 0 0 (SEG)  0 ms 1 1 (SEG)  2 TO n  0 TO loop  ENDOF
-    10 OF  65535 0 0 0 (SEG)  0 ms 1 1 (SEG)  65535 ms 1 2 (SEG)  3 TO n  1 TO loop  ENDOF
-    11 OF  65535 0 0 0 (SEG)  0 ms 1 1 (SEG)  65535 0 0 2 (SEG)  3 TO n  ENDOF
-    12 OF  65535 ms 1 0 (SEG)  0 0 0 1 (SEG)  2 TO n  0 TO loop  ENDOF
-    13 OF  65535 ms 1 0 (SEG)  1 TO n  ENDOF
-    14 OF  65535 ms 1 0 (SEG)  0 ms 1 1 (SEG)  2 TO n  0 TO loop  ENDOF
+    8 OF  (FULL) ms (DOWN)  0 TO loop  ENDOF
+    10 OF  (FULL) ms (DOWN) ms (UP)  1 TO loop  ENDOF
+    11 OF  (FULL) ms (DOWN) (FULL)  ENDOF
+    12 OF  (ZERO) ms (UP)  0 TO loop  ENDOF
+    13 OF  (ZERO) ms (UP)  ENDOF
+    14 OF  (ZERO) ms (UP) ms (DOWN)  1 TO loop  ENDOF
     \ 4 to 7 and 15 go up once, then 0; the others (0 to 3, 9) down once.
-    DUP 4 8 WITHIN OVER 15 = OR IF
-      65535 ms 1 0 (SEG)  0 0 0 1 (SEG)
-    ELSE
-      65535 0 0 0 (SEG)  0 ms 1 1 (SEG)
-    THEN  2 TO n
+    DUP 4 8 WITHIN OVER 15 = OR IF  (ZERO) ms (UP) (ZERO)  ELSE  (FULL) ms (DOWN)  THEN
   ENDCASE
-  (PSG-ENV) n loop -1 ENVELOPE ;
+  (PSG-ENV) (PSG-SEGS) @ loop -1 ENVELOPE ;
 
 \ Channel c (0 to 2) on voice c+1 as the registers say. The instrument is set again,
 \ and the note started anew, only when its settings change or R13 was written with the

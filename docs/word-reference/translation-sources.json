@@ -279,7 +279,7 @@
     "src/tests/app_entry_test.zig": "d8b889f1f619e23115c54408c30347f2e184f2cdccb86eee4ae62ad4c65462c8",
     "src/tests/argument_file.fs": "0cdb301b2f928dc68be2ece50be7e8172ed7e12f69dc6c70bdb7e4bd37dbadbc",
     "src/tests/async_io_test.zig": "dbc420435c8be8bf3265513f4f52ab18c44c853c5a7220c172c87e420942a65f",
-    "src/tests/audio_test.zig": "f1f86b6cfc0d74d1a5652b30ac7d6e3eff6d897684fe502b003141de551cfe83",
+    "src/tests/audio_test.zig": "ea7760257f4b90f79b3052877617f7fc619956477631fdbbfd4ad7ad3e77774e",
     "src/tests/blocks_test.zig": "0741239f0e78e3b6e0951c862c52fe855c2df00fc63c7b5a269f916c6e3912c9",
     "src/tests/catch_test.zig": "98df04ac1dba0c6a55b5ae4e45773271092c1f794f7b345c8bb7a396fcd4e708",
     "src/tests/compress_test.zig": "880c1a70310f2bf942d711bd5fe1ce555ff03309097e7fd55457912a7ed87a74",
