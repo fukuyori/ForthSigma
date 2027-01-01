@@ -154,7 +154,7 @@ test "P05b mkdir needs no spare stack or heap and checks budget between attempts
     }
 }
 
-test "P05b mkdir parents leaves out a drive on Windows only" {
+test "P05b mkdir parents leaves out a drive and a share on Windows only" {
     const windows = @import("builtin").os.tag == .windows;
     var output = support.Output{};
     const m = try setup(&output);
@@ -168,6 +168,13 @@ test "P05b mkdir parents leaves out a drive on Windows only" {
         .{ .source = "S\" a/C:/b\" 511 MKDIR-PARENTS", .windows = "a|a/C:|a/C:/b|", .other = "a|a/C:|a/C:/b|" },
         // A backslash still separates nothing.
         .{ .source = "S\" C:\\a\\b\" 511 MKDIR-PARENTS", .windows = "C:\\a\\b|", .other = "C:\\a\\b|" },
+        // The server and the share are not directories to make.
+        .{ .source = "S\" //srv/share/a/b\" 511 MKDIR-PARENTS", .windows = "//srv/share/a|//srv/share/a/b|", .other = "/|//srv|//srv/share|//srv/share/a|//srv/share/a/b|" },
+        .{ .source = "S\" //srv/share/a\" 511 MKDIR-PARENTS", .windows = "//srv/share/a|", .other = "/|//srv|//srv/share|//srv/share/a|" },
+        .{ .source = "S\" \\\\srv\\share/a/b\" 511 MKDIR-PARENTS", .windows = "\\\\srv\\share/a|\\\\srv\\share/a/b|", .other = "\\\\srv\\share|\\\\srv\\share/a|\\\\srv\\share/a/b|" },
+        .{ .source = "S\" //srv/share\" 511 MKDIR-PARENTS", .windows = "//srv/share|", .other = "/|//srv|//srv/share|" },
+        // Only two separators at the start name a server.
+        .{ .source = "S\" /srv/share/a\" 511 MKDIR-PARENTS", .windows = "/srv|/srv/share|/srv/share/a|", .other = "/srv|/srv/share|/srv/share/a|" },
         // The last name always goes to the host as it is.
         .{ .source = "S\" C:\" 511 MKDIR-PARENTS", .windows = "C:|", .other = "C:|" },
     };

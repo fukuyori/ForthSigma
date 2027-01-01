@@ -45,6 +45,17 @@ fn isDrive(prefix: []const u8) bool {
     return @import("builtin").os.tag == .windows and prefix.len == 2 and prefix[1] == ':' and std.ascii.isAlphabetic(prefix[0]);
 }
 
+/// The length of `//server/share` at the start of a Windows path, which names a shared
+/// folder and not directories to make; 0 when the path does not start so.
+fn shareLength(name: []const u8) usize {
+    if (@import("builtin").os.tag != .windows) return 0;
+    const separators = "/\\";
+    if (name.len < 3 or std.mem.indexOfScalar(u8, separators, name[0]) == null or std.mem.indexOfScalar(u8, separators, name[1]) == null or
+        std.mem.indexOfScalar(u8, separators, name[2]) != null) return 0;
+    const server = std.mem.indexOfAnyPos(u8, name, 2, separators) orelse return name.len;
+    return std.mem.indexOfAnyPos(u8, name, server + 1, separators) orelse name.len;
+}
+
 fn create(self: *forth.State, parents: bool) defs.RuntimeError!void {
     try self.requireDepth(3);
     const length = std.math.cast(usize, try self.peek(1)) orelse return error.InvalidAddress;
@@ -57,10 +68,11 @@ fn create(self: *forth.State, parents: bool) defs.RuntimeError!void {
         const final = try @import("paths.zig").openedName(self, name);
         if (std.mem.indexOfScalar(u8, final.bytes[0..final.len], 0) != null) break :created forth.errnoIor(map.errno_invalid);
         if (parents) {
+            const share = shareLength(name);
             var start: usize = 1;
             while (start < name.len) {
                 const end = std.mem.indexOfScalarPos(u8, name, start, '/') orelse break;
-                if (isDrive(name[0..end])) {
+                if (end <= share or isDrive(name[0..end])) {
                     start = end + 1;
                     continue;
                 }
