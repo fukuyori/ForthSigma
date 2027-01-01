@@ -51,7 +51,7 @@ SYNC時の位置操作は保留入力とslot EOFを保つ。試験は読んだby
 
 除外は成功件数に足さない。Windows junctionを所有するdirectoryで作って解決後に除去した。
 Linux symlink/danglingとdeviceを確認した。実ネットワークUNC share、実serial device、
-Volume GUID、停電・媒体障害による永続性は試験していない（Volume GUIDは2027-01-01に確かめ、`FILE>REALPATH`と`FILE-METADATA`が-534で断った。ネットワーク共有は、自分の機械の共有では合格し、別の機械の共有は確認する。tque 4686。電源断は対象外。2026-12-08、利用者の判断）。明示的device拒否の試験で機器は開かない。
+Volume GUID、停電・媒体障害による永続性は試験していない（Volume GUIDは2027-01-01に確かめ、`FILE>REALPATH`と`FILE-METADATA`が-534で断った。ネットワーク共有は、自分の機械の共有では合格し、別の機械の共有の確認は省略。2027-01-01、利用者の判断。tque 4686。電源断は対象外。2026-12-08、利用者の判断）。明示的device拒否の試験で機器は開かない。
 
 ## 証跡と再現
 
