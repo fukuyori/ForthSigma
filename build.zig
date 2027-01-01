@@ -74,6 +74,7 @@ pub fn build(b: *std.Build) void {
         .flags = &.{"-std=gnu11"},
     });
     if (target.result.os.tag == .macos) {
+        addMacIcon(b, exe.root_module);
         exe.root_module.addCSourceFile(.{
             .file = b.path("src/host_gamepad_macos.c"),
             .flags = &.{"-std=gnu11"},
@@ -204,6 +205,7 @@ pub fn build(b: *std.Build) void {
         .link_libc = true,
     });
     addEmbeddedTexts(b, runtime_module);
+    if (target.result.os.tag == .macos) addMacIcon(b, runtime_module);
     if (float) addCoreMath(b, runtime_module);
     runtime_module.addImport("c_file", c_file.createModule());
     // Public task API tests use the native window's paint adapter and opt-in smoke test.
@@ -364,6 +366,11 @@ fn addEmbeddedTexts(b: *std.Build, module: *std.Build.Module) void {
     module.addAnonymousImport("version", .{ .root_source_file = b.path("VERSION") });
     module.addAnonymousImport("license", .{ .root_source_file = b.path("LICENSE") });
     module.addAnonymousImport("third_party_notices", .{ .root_source_file = b.path("THIRD_PARTY_NOTICES.md") });
+}
+
+/// The picture that host_window_macos.zig sets as the icon of the running program.
+fn addMacIcon(b: *std.Build, module: *std.Build.Module) void {
+    module.addAnonymousImport("sigma_icon", .{ .root_source_file = b.path("assets/icon/sigma-1024.png") });
 }
 
 /// The full path of the header that `-include` puts before each math source file.

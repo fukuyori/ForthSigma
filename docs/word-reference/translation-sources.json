@@ -264,7 +264,7 @@
     "src/host_wake.zig": "77b3e3570f5d73bdf08cea427fdaf98501fb590f7c4c533618a25431c416bec1",
     "src/host_window.zig": "0157f1aa49097f41eb5bf44989a174579348a737185a7d206865f1214f94793d",
     "src/host_window_linux.zig": "cae9156da4f500f9c3746ffa59b1eda62c495299d2ba6680d43ee784811db676",
-    "src/host_window_macos.zig": "3d1b8c571f7f211245d27f8bd2c570f8c0660708e727dfdf5a8c3917d08e3771",
+    "src/host_window_macos.zig": "169215cb82edc840a564da17e9a9022b04c7ed9836043a014bae965f7ff4824d",
     "src/host_x11.c": "ff56c05c30b016c1145ad904bb30e1dcbccb0c0ddbbf30f749bfed6a840e4181",
     "src/host_x11.h": "2a1dea92cbec01eb9d9f33181f2203a9ec6554febf7dbc25779c36016b7a7efa",
     "src/host_x11.zig": "ef5dffe4b223c2c7792ae99f912e87faf6cd8dcef54c21793be9daea5a2aa49e",

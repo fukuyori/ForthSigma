@@ -2849,6 +2849,42 @@ fn addMethod(allocate_class: AllocateClassPair, class_add_method: ClassAddMethod
     return cls;
 }
 
+/// The icon of a program with a window, as sigma.rc gives it on Windows (Issue #16).
+const icon_png = @embedFile("sigma_icon");
+
+/// The picture of a PNG as an NSImage the caller releases; null when it cannot be made.
+/// Needs AppKit loaded and an autorelease pool.
+fn iconImage(objc: *std.DynLib, png: []const u8) Id {
+    const get_class = objc.lookup(ObjcGetClass, "objc_getClass") orelse return null;
+    const register = objc.lookup(SelRegisterName, "sel_registerName") orelse return null;
+    const send0 = objc.lookup(SendId0, "objc_msgSend") orelse return null;
+    const send1 = objc.lookup(SendId1, "objc_msgSend") orelse return null;
+    const send_bytes = objc.lookup(*const fn (Id, Sel, [*]const u8, usize) callconv(.c) Id, "objc_msgSend") orelse return null;
+    const data_class = get_class("NSData") orelse return null;
+    const image_class = get_class("NSImage") orelse return null;
+    const data = send_bytes(data_class, register("dataWithBytes:length:"), png.ptr, png.len) orelse return null;
+    const image = send0(image_class, register("alloc")) orelse return null;
+    // initWithData: releases the image itself when it returns nil.
+    return send1(image, register("initWithData:"), data);
+}
+
+test "the program's icon is read, and a broken one is left out" {
+    var objc = try std.DynLib.open(objc_path);
+    defer objc.close();
+    var appkit = try std.DynLib.open(appkit_path);
+    defer appkit.close();
+    const get_class = objc.lookup(ObjcGetClass, "objc_getClass").?;
+    const register = objc.lookup(SelRegisterName, "sel_registerName").?;
+    const send0 = objc.lookup(SendId0, "objc_msgSend").?;
+    const send_void = objc.lookup(SendVoid0, "objc_msgSend").?;
+    const pool = send0(send0(get_class("NSAutoreleasePool"), register("alloc")), register("init"));
+    defer send_void(pool, register("drain"));
+    const icon = iconImage(&objc, icon_png) orelse return error.IconNotRead;
+    send_void(icon, register("release"));
+    try std.testing.expect(iconImage(&objc, "not a picture") == null);
+    try std.testing.expect(iconImage(&objc, "") == null);
+}
+
 pub fn runChild() !u8 {
     // The child shares the terminal's foreground process group, so a physical Ctrl+C
     // reaches it too (tque 1442). Only the parent decides what an interrupt means; the
@@ -2941,6 +2977,11 @@ pub fn runChild() !u8 {
     const app = send_id0(app_class, selector_register("sharedApplication")) orelse return error.AppKitInitializationFailed;
     active_app = app;
     if (send_bool1(app, selector_register("setActivationPolicy:"), 0) == 0) return error.AppKitInitializationFailed;
+    // The Dock and Command+Tab show this while the program runs. Without it the window opens all the same.
+    if (iconImage(&objc, icon_png)) |icon| {
+        send_void1(app, selector_register("setApplicationIconImage:"), icon);
+        send_void0.?(icon, selector_register("release"));
+    }
 
     const object_class = get_class("NSObject") orelse return error.AppKitClassUnavailable;
     const delegate_class = try addMethod(allocate_class, class_add_method, register_class, object_class, "SigmaProbeDelegate\x00", selector_register("windowWillClose:"), @ptrCast(&windowWillClose), "v@:@\x00");
