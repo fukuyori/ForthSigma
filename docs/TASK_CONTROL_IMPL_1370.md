@@ -86,7 +86,7 @@ Windows/PowerShell、Zig 0.17.1で実行した。今回のレビュー修正後�
 | `zig build -Dgraphics=false -Dextension=false -Daudio=false` | 成功（終了コード0）。レビュー修正後に再確認した |
 | 変更したZigファイル10本の`zig fmt --check` | 成功 |
 | `git diff --check` | 成功 |
-| WSL Linux実窓・POSIX待機実行 | 実施前（確認する。tque 4684）。前回のアクセス拒否は利用者提示のとおりであり、今回は再試行していない |
+| WSL Linux実窓・POSIX待機実行 | WSLでの確認は省略（利用者の判断、2027-01-01）。代わりにLinuxの実機で2027-01-01に実行し、合格した（tque 4684。下の節）。前回のアクセス拒否は利用者提示のとおりであり、今回は再試行していない |
 
 追加試験ではwaitPaintChangesのtimeout結果を検査する。POSIX専用試験ではextra fdだけがreadyの場合、Wakeと同時readyの場合、初回の取消し確認を通過した後（注入時計callback）に取消し要求と通知が発生する場合を区別し、extra fdなしの既存waitWithClockにも取消し優先を確認する。子パイプを消費しないことも検査する。通知失敗はunbind後と失敗する再bind後にも残り、生きたWakeへの再bindで回復すること、世代枯渇は再bindでも残ることを検査する。
 
@@ -112,7 +112,7 @@ zig build test -Ddebug=false
 
 任意試験名は`native paint registration real window smoke (opt in)`である。小窓が表示・close・再表示され、試験終了で閉じる。手操作は不要である。フラグなしではこの試験をskipする。
 
-WSL LinuxではX11/XWaylandとDISPLAYを利用できるセッションで対象worktreeへ移動し、Linux用Zig 0.17.1を確認したうえで次を実行する。実行結果は今回確認前（確認する。tque 4684）である。
+WSL LinuxではX11/XWaylandとDISPLAYを利用できるセッションで対象worktreeへ移動し、Linux用Zig 0.17.1を確認したうえで次を実行する。WSLでの実行は省略し（利用者の判断、2027-01-01）、同じ試験をLinuxの実機で2027-01-01に実行した（tque 4684。Ubuntu 26.04.1、GNOME Waylandのセッション、XWayland、`7d167e8`）。3つとも終了コード0、失敗0だった（合格／スキップは、`runtime-test`が194／23、`FORTHZ_PAINT_SMOKE=1`が1832／115、`-Ddebug=false`が1749／198）。任意の実窓試験、POSIXの取消し優先、fd非消費の試験は、スキップされずに合格した。
 
 ```sh
 mkdir -p .zig-cache .cache-1370/wsl
@@ -125,7 +125,7 @@ FORTHZ_PAINT_SMOKE=1 zig build test
 zig build test -Ddebug=false
 ```
 
-Linuxでは追加のPOSIXパイプ試験も実行される。窓を最小化している間のpending、入力による起床、入力キュー非消費、複数対象の同時成立、登録解除とcallbackの並行、通知故障回復の実backend結合確認は別途必要である。再bindの回復条件そのものは単体試験で確認した。macOS実機は今回確認前（後に確認済み）であり、クロスビルドをPAINTEDプロトコルとOS待機の実機成立の証拠にはしない。macOSの任意実窓試験は明示的にskipしている。
+Linuxでは追加のPOSIXパイプ試験も実行される。窓を最小化している間のpending、入力による起床、入力キュー非消費、複数対象の同時成立、登録解除とcallbackの並行、通知故障回復の実backend結合確認は別途必要である（2027-01-01に整理した。最小化している間の`WINDOW-PAINT-WAIT`は実窓で確認済み。実窓を含む5種類の同時成立はtque 4687で確認する。登録解除とcallbackの並行を確かめた記録は見つからず、通知故障回復は単体試験だけである）。再bindの回復条件そのものは単体試験で確認した。macOS実機は今回確認前（後に確認済み）であり、クロスビルドをPAINTEDプロトコルとOS待機の実機成立の証拠にはしない。macOSの任意実窓試験は明示的にskipしている。
 
 1369との接点として、登録には`registerPaint(state, index, target)`、毎巡の照会には`probePaint(state, registration)`を使う。低層Source.register/probeを直接使って表示先の検査を省略しない。表示先変更は所有ホストスレッドが扱い、変更後にpaintCapableまたはprobePaintを呼んで非選択状態を反映する。表示先を変更してすぐ戻す間に一度も反映しなかった履歴は検出しないため、1369側の表示先変更を受領する境界でも刷新が必要である。通常Forth命令ループへ監視は加えていない。通知障害後は1369側で障害を受領し、旧通知先との参照終了を同期したうえで生きたWakeへ再bindし、observe→全対象再照会を行う。障害からの自動再試行やRuntime全体の再作成は本実装の責務に含めない。
 
