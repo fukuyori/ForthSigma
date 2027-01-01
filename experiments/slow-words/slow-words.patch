@@ -1,0 +1,402 @@
+diff --git a/build.zig b/build.zig
+index 20a8651..c077b64 100644
+--- a/build.zig
++++ b/build.zig
+@@ -29,6 +29,7 @@ pub fn build(b: *std.Build) void {
+     options.addOption(usize, "native_code_limit_mib", b.option(usize, "native-code-limit-mib", "Prototype measurement only; the product limit is not decided (default: 0, disables generation)") orelse 0);
+     options.addOption(bool, "native_code_proof", b.option(bool, "native-code-proof", "Enable native execution proof (default: off)") orelse false);
+     options.addOption(bool, "fast_loop", fast_loop == .on);
++    options.addOption(bool, "expand_builtins", b.option(bool, "expand-builtins", "Compile 0<>, MIN, ?DUP and others as operations of the fast loop (prototype, default: on)") orelse true);
+     options.addOption(bool, "task_acceptance", b.option(bool, "task-acceptance", "Enable acceptance clocks (default: off)") orelse false);
+     options.addOption(bool, "task_reclaim_diagnostics", b.option(bool, "task-reclaim-diagnostics", "Measure retirement, handback, join and acceptance output (requires task-acceptance)") orelse false);
+     options.addOption(bool, "task_main_diagnostics", b.option(bool, "task-main-diagnostics", "Record main host spans at exit (diagnostic only)") orelse false);
+diff --git a/src/core/debug_log.zig b/src/core/debug_log.zig
+index 6ce1223..ba4f561 100644
+--- a/src/core/debug_log.zig
++++ b/src/core/debug_log.zig
+@@ -255,7 +255,7 @@ pub fn logError(self: *State, err: anyerror, message: []const u8, location: ?def
+         var guards: [16]u16 = undefined;
+         var guard_count: usize = 0;
+         for (self.code[entry.code_start..pc], entry.code_start..) |op, at| {
+-            if (inline_calls.isInline(op) and pc - at < inline_calls.span(op.value) and guard_count < guards.len) {
++            if (inline_calls.isInline(op) and !inline_calls.isBuiltin(self, op) and pc - at < inline_calls.span(op.value) and guard_count < guards.len) {
+                 guards[guard_count] = inline_calls.wordId(op.value);
+                 guard_count += 1;
+             }
+diff --git a/src/core/decompiler.zig b/src/core/decompiler.zig
+index 464fb6f..afc69d9 100644
+--- a/src/core/decompiler.zig
++++ b/src/core/decompiler.zig
+@@ -162,9 +162,12 @@ pub fn seeBody(self: *State, start: u16, end: u16) RuntimeError!void {
+             if (at >= start and at <= stop) dones[@intCast(at)] += 1;
+         }
+     }
++    var copied_end: usize = start;
+     for (start..stop) |pc| {
+         const op = defs.canonicalLocal(self.code[pc]);
+-        if (op.kind != .branch_zero) continue;
++        // The branch in the code of MIN is not an IF of the definition.
++        if (inline_calls.isInline(op)) copied_end = @max(copied_end, pc + inline_calls.span(op.value));
++        if (op.kind != .branch_zero or pc < copied_end) continue;
+         const target: usize = @intCast(op.value);
+         if (target < start or target > stop) continue;
+         if (target <= pc) {
+diff --git a/src/core/defs.zig b/src/core/defs.zig
+index aecbb2a..a28ef09 100644
+--- a/src/core/defs.zig
++++ b/src/core/defs.zig
+@@ -14,6 +14,8 @@ const build_options = @import("build_options");
+ 
+ /// False in a build with -Dfloat=false, which leaves out the floating-point words.
+ pub const float_enabled = build_options.float;
++/// Built-in words without an operation of their own are compiled as several (prototype, 4736).
++pub const expand_builtins = build_options.expand_builtins;
+ /// False with -Dfiles=false, which leaves out the words that open, read, write, or include
+ /// files (also the $...SLURP words, which read a file or a file id).
+ pub const files_enabled = build_options.files;
+diff --git a/src/core/dictionary_image.zig b/src/core/dictionary_image.zig
+index af1f091..581e910 100644
+--- a/src/core/dictionary_image.zig
++++ b/src/core/dictionary_image.zig
+@@ -198,8 +198,8 @@ pub fn appendImage(self: *State, source: *const State) RuntimeError!void {
+         switch (op.kind) {
+             .call_colon => if (inline_calls.isInline(op)) {
+                 const id = inline_calls.wordId(op.value);
+-                const relocated: u16 = if (id >= source.builtin_count) @intCast(word_base + id - source.builtin_count) else id;
+-                op.value = inline_calls.operand(relocated, inline_calls.span(op.value), inline_calls.depth(op.value));
++                if (id >= source.builtin_count)
++                    op.value = inline_calls.operand(@intCast(word_base + id - source.builtin_count), inline_calls.span(op.value), inline_calls.depth(op.value));
+             } else if (op.value >= source.builtin_count) {
+                 op.value = @intCast(word_base + @as(usize, @intCast(op.value - source.builtin_count)));
+             },
+diff --git a/src/core/error_reporting.zig b/src/core/error_reporting.zig
+index f455763..c89c20d 100644
+--- a/src/core/error_reporting.zig
++++ b/src/core/error_reporting.zig
+@@ -147,7 +147,7 @@ fn showBacktrace(self: *State, data_depth: usize, float_depth: usize) void {
+         var guards: [16]u16 = undefined;
+         var guard_count: usize = 0;
+         for (self.code[word.code_start..pc], word.code_start..) |op, at| {
+-            if (inline_calls.isInline(op) and pc - at < inline_calls.span(op.value) and guard_count < guards.len) {
++            if (inline_calls.isInline(op) and !inline_calls.isBuiltin(self, op) and pc - at < inline_calls.span(op.value) and guard_count < guards.len) {
+                 guards[guard_count] = inline_calls.wordId(op.value);
+                 guard_count += 1;
+             }
+diff --git a/src/core/image_encoder.zig b/src/core/image_encoder.zig
+index 950ae6d..47c0557 100644
+--- a/src/core/image_encoder.zig
++++ b/src/core/image_encoder.zig
+@@ -40,7 +40,7 @@ pub fn encode(state: *forth.State, output: []u8, workspace: *Workspace) RuntimeE
+             const span = inline_calls.span(op.value);
+             if (span > state.code_count - index) return error.InvalidImage;
+             inline_end = index + span;
+-            op = .{ .kind = .call, .value = inline_calls.wordId(op.value) };
++            op = .{ .kind = if (inline_calls.isBuiltin(state, op)) .call_builtin else .call, .value = inline_calls.wordId(op.value) };
+         } else if (op.kind == .call_colon or defs.isDirectVariableOp(op.kind)) {
+             op.kind = .call;
+         } else if (defs.isPrimitiveOp(op.kind)) {
+diff --git a/src/core/inline_calls.zig b/src/core/inline_calls.zig
+index 1463e6c..69b88f1 100644
+--- a/src/core/inline_calls.zig
++++ b/src/core/inline_calls.zig
+@@ -23,6 +23,52 @@ pub fn operand(id: u16, length: u16, nesting: u16) forth.Cell {
+     return @as(forth.Cell, id) | (@as(forth.Cell, length) << 16) | (@as(forth.Cell, nesting) << 32);
+ }
+ 
++/// The guard of a built-in word's expansion: no call, so no headroom. A bit above the
++/// depth marks it, as `isInline` needs the value to be 1 << 32 or more.
++fn builtinOperand(id: u16, length: u16) forth.Cell {
++    return operand(id, length, 0) | (@as(forth.Cell, 1) << 48);
++}
++/// Whether a guard is for a built-in word, which SEE, the debugger and the errors show
++/// as the one word it is.
++pub fn isBuiltin(self: anytype, op: defs.Op) bool {
++    return isInline(op) and op.value >> 48 == 1 and wordId(op.value) < self.builtin_count;
++}
++/// The guard in a copy of its definition, one call deeper.
++fn deeper(op: defs.Op) defs.Op {
++    return .{ .kind = op.kind, .value = op.value + (@as(forth.Cell, 1) << 32) };
++}
++
++/// The same work with operations of the fast loop. A `branch_zero` has the distance from
++/// the first operation. Some need one or two more places on the data stack than the word.
++fn builtinBody(builtin: defs.Builtin) ?[]const defs.Op {
++    const sign = defs.Op{ .kind = .literal, .value = @import("std").math.minInt(forth.Cell) };
++    return switch (builtin) {
++        .zero_not_equal => &.{ .{ .kind = .zero_equal }, .{ .kind = .zero_equal } },
++        .zero_greater => &.{ .{ .kind = .literal, .value = 0 }, .{ .kind = .greater } },
++        .less_equal => &.{ .{ .kind = .greater }, .{ .kind = .zero_equal } },
++        .greater_equal => &.{ .{ .kind = .less }, .{ .kind = .zero_equal } },
++        .minus_rot => &.{ .{ .kind = .rot }, .{ .kind = .rot } },
++        .question_dup => &.{ .{ .kind = .dup }, .{ .kind = .branch_zero, .value = 3 }, .{ .kind = .dup } },
++        .abs => &.{ .{ .kind = .dup }, .{ .kind = .zero_less }, .{ .kind = .branch_zero, .value = 4 }, .{ .kind = .negate } },
++        .min => &.{ .{ .kind = .two_dup }, .{ .kind = .greater }, .{ .kind = .branch_zero, .value = 4 }, .{ .kind = .swap }, .{ .kind = .drop } },
++        .max => &.{ .{ .kind = .two_dup }, .{ .kind = .less }, .{ .kind = .branch_zero, .value = 4 }, .{ .kind = .swap }, .{ .kind = .drop } },
++        .u_less => &.{ sign, .{ .kind = .bit_xor }, .{ .kind = .swap }, sign, .{ .kind = .bit_xor }, .{ .kind = .greater } },
++        else => null,
++    };
++}
++fn builtinOperation(self: *const forth.State, op: defs.Op, first: usize) defs.Op {
++    if (op.kind == .branch_zero) return .{ .kind = .branch_zero, .value = op.value + @as(forth.Cell, @intCast(first)) };
++    if (!defs.isPrimitiveOp(op.kind)) return op;
++    return switch (op.kind) {
++        inline else => |kind| if (comptime defs.isPrimitiveOp(kind)) .{ .kind = kind, .value = self.builtinWord(comptime defs.primitiveBuiltin(kind)) } else unreachable,
++    };
++}
++fn expandable(self: *const forth.State, id: u16) ?[]const defs.Op {
++    if (comptime !defs.expand_builtins) return null;
++    if (id >= self.builtin_count or self.words[id].kind != .builtin) return null;
++    return builtinBody(self.words[id].builtin);
++}
++
+ fn body(self: *const forth.State, id: u16) ?[]const defs.Op {
+     const word = self.words[id];
+     if (word.kind != .colon or word.immediate or word.locals_size != 0) return null;
+@@ -48,13 +94,20 @@ pub fn compile(self: *forth.State, id: u16) forth.RuntimeError!bool {
+     // The trace and the profile note a word when it is called and when it returns.
+     if (self.keepsCalls()) return false;
+     if (self.defining and id == self.current_word) return false;
++    if (expandable(self, id)) |ops| {
++        if (@as(usize, self.code_count) + ops.len + 1 >= limits.max_code) return false;
++        const first = @as(usize, self.code_count) + 1;
++        _ = try self.emit(.{ .kind = .call_colon, .value = builtinOperand(id, @intCast(ops.len + 1)) });
++        for (ops) |op| _ = try self.emit(builtinOperation(self, op, first));
++        return true;
++    }
+     const ops = body(self, id) orelse return false;
+     // Fall back to an ordinary call if expansion would exhaust the code area.
+     if (@as(usize, self.code_count) + ops.len + 1 >= limits.max_code) return false;
+     _ = try self.emit(.{ .kind = .call_colon, .value = operand(id, @intCast(ops.len + 1), 1) });
+     for (ops) |original| {
+         var op = original;
+-        if (isInline(op)) op.value = operand(wordId(op.value), span(op.value), depth(op.value) + 1);
++        if (isInline(op)) op = deeper(op);
+         _ = try self.emit(op);
+     }
+     return true;
+@@ -67,6 +120,15 @@ fn marked(targets: []const u8, target: usize) bool {
+     return targets[target / 8] & (@as(u8, 1) << @as(u3, @intCast(target % 8))) != 0;
+ }
+ 
++fn isPadding(self: *const forth.State, targets: []const u8, pc: usize, end: usize) bool {
++    if (end > self.code_count) return false;
++    for (pc + 1..end) |index| {
++        const padding = self.code[index];
++        if (marked(targets, index) or padding.kind != .branch or padding.value != end) return false;
++    }
++    return true;
++}
++
+ /// Saved expansions are an ordinary call followed by branches over the reserved
+ /// slots. Rebuild only exact padding spans with no other entry point inside them.
+ pub fn restore(self: *forth.State) void {
+@@ -92,21 +154,26 @@ pub fn restore(self: *forth.State) void {
+     var pc: usize = 0;
+     while (pc + 1 < self.code_count) : (pc += 1) {
+         const call = self.code[pc];
++        if (call.kind == .call_builtin and call.value >= 0 and call.value < self.builtin_count) {
++            const id: u16 = @intCast(call.value);
++            const ops = expandable(self, id) orelse continue;
++            const end = pc + ops.len + 1;
++            if (!isPadding(self, &targets, pc, end)) continue;
++            self.code[pc] = .{ .kind = .call_colon, .value = builtinOperand(id, @intCast(ops.len + 1)) };
++            for (ops, pc + 1..) |op, index| self.code[index] = builtinOperation(self, op, pc + 1);
++            pc = end - 1;
++            continue;
++        }
+         if (call.kind != .call_colon or isInline(call) or call.value < 0 or call.value >= self.word_count) continue;
+         const id: u16 = @intCast(call.value);
+         if (self.words[id].code_end > pc) continue;
+         const ops = body(self, id) orelse continue;
+         const end = pc + ops.len + 1;
+-        if (end > self.code_count) continue;
+-        const valid = for (pc + 1..end) |index| {
+-            const padding = self.code[index];
+-            if (marked(&targets, index) or padding.kind != .branch or padding.value != end) break false;
+-        } else true;
+-        if (!valid) continue;
++        if (!isPadding(self, &targets, pc, end)) continue;
+         self.code[pc] = .{ .kind = .call_colon, .value = operand(id, @intCast(ops.len + 1), 1) };
+         for (ops, pc + 1..) |original, index| {
+             var op = original;
+-            if (isInline(op)) op.value = operand(wordId(op.value), span(op.value), depth(op.value) + 1);
++            if (isInline(op)) op = deeper(op);
+             self.code[index] = op;
+         }
+         pc = end - 1;
+diff --git a/src/core/lint.zig b/src/core/lint.zig
+index e6ed1cc..e69eca0 100644
+--- a/src/core/lint.zig
++++ b/src/core/lint.zig
+@@ -241,7 +241,9 @@ pub const Lint = struct {
+             // One path, until it ends or meets one that came by.
+             while (true) {
+                 const op = machine.code[pc];
+-                var effect = self.operationEffect(machine, op);
++                // The code of MIN and the like is the one word it stands for.
++                const whole = inline_calls.isBuiltin(machine, op);
++                var effect = if (whole) self.wordEffect(machine, inline_calls.wordId(op.value)) else self.operationEffect(machine, op);
+                 if (!effect.known) known = false;
+                 // What a called definition leaves on the return stack is its own
+                 // finding, also when its code was copied here.
+@@ -255,6 +257,10 @@ pub const Lint = struct {
+                 least.returns = @min(least.returns, now.returns);
+                 var next: ?u16 = pc + 1;
+                 var other: ?u16 = null;
++                if (whole) {
++                    next = pc + inline_calls.span(op.value);
++                    @memset(self.seen[pc + 1 .. next.?], true);
++                }
+                 switch (op.kind) {
+                     .exit => next = null,
+                     .does => {
+diff --git a/src/core/source_diagnostics.zig b/src/core/source_diagnostics.zig
+index df8ace7..3d25676 100644
+--- a/src/core/source_diagnostics.zig
++++ b/src/core/source_diagnostics.zig
+@@ -39,7 +39,7 @@ pub fn retain(self: *forth.State) void {
+         var guards: [16]struct { word: u16, pc: u16 } = undefined;
+         var count: usize = 0;
+         for (self.code[word.code_start..pc], word.code_start..) |op, at| {
+-            if (inline_calls.isInline(op) and pc - at < inline_calls.span(op.value) and count < guards.len) {
++            if (inline_calls.isInline(op) and !inline_calls.isBuiltin(self, op) and pc - at < inline_calls.span(op.value) and count < guards.len) {
+                 guards[count] = .{ .word = inline_calls.wordId(op.value), .pc = @intCast(at) };
+                 count += 1;
+             }
+diff --git a/src/core/task_permissions.zig b/src/core/task_permissions.zig
+index cb7c98f..0c62fcc 100644
+--- a/src/core/task_permissions.zig
++++ b/src/core/task_permissions.zig
+@@ -430,10 +430,11 @@ fn Inspector(comptime trace: bool) type {
+                 .call_colon => {
+                     if (inlining.isInline(op)) {
+                         const target = try self.id(inlining.wordId(op.value));
+-                        if (self.vm.words[target].kind != .colon) return error.InvalidCode;
++                        const builtin_word = inlining.isBuiltin(self.vm, op) and self.vm.words[target].kind == .builtin;
++                        if (builtin_word) try self.builtin(self.vm.words[target].builtin) else if (self.vm.words[target].kind != .colon) return error.InvalidCode;
+                         if (self.vm.words[target].has_does) return error.Denied;
+                         const span = inlining.span(op.value);
+-                        if (span == 0 or span > end - pc or inlining.depth(op.value) == 0) return error.InvalidCode;
++                        if (span == 0 or span > end - pc or (inlining.depth(op.value) == 0 and !builtin_word)) return error.InvalidCode;
+                         // VM executes the copied body, not the current original definition.
+                     } else {
+                         const target = try self.id(op.value);
+diff --git a/src/core/words_debug.zig b/src/core/words_debug.zig
+index e3fa5f0..6f52d48 100644
+--- a/src/core/words_debug.zig
++++ b/src/core/words_debug.zig
+@@ -446,7 +446,7 @@ pub fn step(self: *State, pc: u16, end_pc: u16) RuntimeError!void {
+                 if (inline_calls.isInline(op)) {
+                     // The copied operations follow in this definition. Deeper than the
+                     // ends that are kept, it is one step.
+-                    if (self.step_inline_count == self.step_inline_ends.len) {
++                    if (self.step_inline_count == self.step_inline_ends.len or inline_calls.isBuiltin(self, op)) {
+                         self.step_skip_end = pc + inline_calls.span(op.value);
+                         return;
+                     }
+diff --git a/src/forth_test.zig b/src/forth_test.zig
+index 9da8b13..cd9dd76 100644
+--- a/src/forth_test.zig
++++ b/src/forth_test.zig
+@@ -90,6 +90,7 @@ comptime {
+     _ = @import("tests/help_test.zig");
+     _ = @import("tests/dictionary_test.zig");
+     _ = @import("tests/inline_calls_test.zig");
++    _ = @import("tests/expand_builtins_test.zig");
+     _ = @import("tests/graphics_test.zig");
+     _ = @import("tests/library_loading_test.zig");
+     _ = @import("tests/extension_test.zig");
+diff --git a/src/tests/expand_builtins_test.zig b/src/tests/expand_builtins_test.zig
+new file mode 100644
+index 0000000..4a29d65
+--- /dev/null
++++ b/src/tests/expand_builtins_test.zig
+@@ -0,0 +1,88 @@
++//! Built-in words compiled as several operations of the fast loop (prototype, 4736).
++const std = @import("std");
++const defs = @import("../core/defs.zig");
++const forth = @import("../forth.zig");
++const inline_calls = @import("../core/inline_calls.zig");
++const support = @import("support.zig");
++const Output = support.Output;
++const t = std.testing;
++
++const source = ": RUN 3 0<> 4 0> 5 6 <= 5 6 >= -7 ABS 0 ?DUP 8 ?DUP 1 2 MIN 1 2 MAX -1 1 U< 1 2 3 -ROT ; : SMALL 0<> ; : USER SMALL ; : CHOOSE IF 1 MIN ELSE 2 MAX THEN ;";
++const results = [_]forth.Cell{ -1, -1, -1, 0, 7, 0, 8, 8, 1, 2, 0, 3, 1, 2 };
++
++fn start() !void {
++    if (!defs.expand_builtins) return error.SkipZigTest;
++}
++fn saveImage(m: *forth.State) ![]u8 {
++    const image = try t.allocator.alloc(u8, forth.State.imageCapacity(.small));
++    errdefer t.allocator.free(image);
++    return image[0..try m.encodeImage(image)];
++}
++fn freeImage(image: []u8) void {
++    t.allocator.free(image.ptr[0..forth.State.imageCapacity(.small)]);
++}
++fn expansions(m: *forth.State, name: []const u8) !usize {
++    const word = m.words[try m.lookupOrFail(name)];
++    var count: usize = 0;
++    for (m.code[word.code_start..word.code_end]) |op| count += @intFromBool(inline_calls.isBuiltin(m, op));
++    return count;
++}
++
++test "expanded words give the results of the words, in images too" {
++    try start();
++    try support.skipWithout(&.{ .image, .tools });
++    var output = Output{};
++    const m = try support.createMachine(&output);
++    defer support.destroyMachine(m);
++    try m.interpretLine(source);
++    try t.expectEqual(@as(usize, 11), try expansions(m, "RUN"));
++    try m.interpretLine("RUN");
++    try support.expectStack(m, &results);
++    m.data_depth = 0;
++    const image = try saveImage(m);
++    defer freeImage(image);
++
++    const restored = try support.createMachine(&output);
++    defer support.destroyMachine(restored);
++    try restored.restoreImage(image);
++    try t.expectEqual(@as(usize, 11), try expansions(restored, "RUN"));
++    try t.expectEqual(@as(usize, 1), try expansions(restored, "USER"));
++    try restored.interpretLine("RUN");
++    try support.expectStack(restored, &results);
++    restored.data_depth = 0;
++    const again = try saveImage(restored);
++    defer freeImage(again);
++    try t.expectEqual(image.len, again.len);
++
++    const added = try support.createMachine(&output);
++    defer support.destroyMachine(added);
++    try added.interpretLine("1 CONSTANT OLD : BEFORE OLD 0<> IF 5 THEN ;");
++    try added.appendImage(m);
++    try added.interpretLine("BEFORE RUN 9 USER 7 TRUE CHOOSE 1 FALSE CHOOSE");
++    try support.expectStack(added, &(.{5} ++ results ++ .{ -1, 1, 2 }));
++}
++
++test "SEE shows the words, and no THEN of their own" {
++    try start();
++    try support.skipWithout(&.{.tools});
++    var output = Output{};
++    const m = try support.createMachine(&output);
++    defer support.destroyMachine(m);
++    try m.interpretLine(source);
++    output.len = 0;
++    try m.interpretLine(support.see("SEE CHOOSE"));
++    try t.expect(std.mem.indexOf(u8, output.written(), "IF 1 MIN ELSE 2 MAX THEN") != null);
++    try t.expectEqual(@as(usize, 1), std.mem.count(u8, output.written(), "THEN"));
++}
++
++test "an expanded word needs no room for a call" {
++    try start();
++    var output = Output{};
++    const m = try support.createMachine(&output);
++    defer support.destroyMachine(m);
++    try m.interpretLine(": DEEP 1 0<> ;");
++    const word = m.words[try m.lookupOrFail("DEEP")];
++    const guard = m.code[word.code_start + 1];
++    try t.expect(inline_calls.isBuiltin(m, guard));
++    try t.expectEqual(@as(u16, 0), inline_calls.depth(guard.value));
++}
