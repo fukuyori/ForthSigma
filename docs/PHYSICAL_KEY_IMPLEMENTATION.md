@@ -61,7 +61,7 @@ pure Tracker9件、IPC Sender/Receiver4件、変換表1件、公開語7件。短
 ## 残りの作業と次の順序
 
 - 1082：Mac実機。sendEvent/super、左右修飾、Command併用、Fn/電源/音量の除外、通信詰まりから最後の解放の復旧、全体／除外構成を同じコードで実行する。
-- 1087：Windows US実機（完了）。1088：Linux US実機（未完了）。1089：Windows JIS追加確認（完了、53/136は対象外）。1090：Linux JIS実機（未着手）。各OSの確認結果を独立して管理する。
+- 1087：Windows US実機（完了）。1088：Linux US実機（未完了。確認する。tque 4682）。1089：Windows JIS追加確認（完了、53/136は対象外）。1090：Linux JIS実機（未着手。後に完了）。各OSの確認結果を独立して管理する。
 - タスク制御の本物のワーカー実行検査は1049〜1053へ引継ぎ。入力資源を借用せず、worker Writerのphysical_key_opsはnullにする。
 - 次の開発項目は予定どおり639・1078（非ブロッキングI/O／ファイル入力待機）。実機確認を完了済みとはせず、依存のない後続を進められる。
 
@@ -139,7 +139,7 @@ WSL再起動について、Ubuntuのzsh等を含む全プロセスが終了す�
 4. Aの短押し／長押し、左右Shiftを両方押して片方だけ離す、左右Ctrl/Alt/GUI単独、矢印、通常Enter／テンキーEnter、JISの国際キーを確認する。IMEのon/offで物理番号が変わらず、文字確定の経路は別に動くことを確認する。Ctrl+Cは既存の割込みとして扱う。
 5. Alt+Tab／Command+Tabのフォーカス喪失でheldがすべてfalseになること、閉鎖で全解放して終了すること、対応外の問い合わせがfalseになることを確認する。
 6. MacはCommand併用のkeyUp、FlagsChangedの左右区別を確認する。device-dependent maskを出さない対象キーボードも、使う場合は左右同時押下を確認し、必要なら対応可否と復旧を修正する。
-7. Macのpipe詰まり確認は、このチェッカーの親Sigmaだけを一時停止して行う。`ps -ax -o pid,ppid,command`でチェッカー親PIDを確認し、別端末から`kill -STOP 親PID`。`--sigma-internal-window-child-v1`の子は止めない。ウィンドウで十分な数のキーを押し離してから、すべて離し、`kill -CONT 親PID`で必ず再開する。ウィンドウが応答を続け、復帰後に再同期要求／snapshot採取を経てheldが0へ戻ることを記録する。この手順はまだ実行していない。
+7. Macのpipe詰まり確認は、このチェッカーの親Sigmaだけを一時停止して行う。`ps -ax -o pid,ppid,command`でチェッカー親PIDを確認し、別端末から`kill -STOP 親PID`。`--sigma-internal-window-child-v1`の子は止めない。ウィンドウで十分な数のキーを押し離してから、すべて離し、`kill -CONT 親PID`で必ず再開する。ウィンドウが応答を続け、復帰後に再同期要求／snapshot採取を経てheldが0へ戻ることを記録する。この手順はまだ実行していない（後に1082で実行。下の「1082 Mac実機の受け入れ」）。
 8. 実行ログと確認待ちを本記録へ追記し、該当するOS・配列のタスクだけを完了にする。クロスコンパイルや合成入力だけで閉じない。
 
 ### 復旧後の実キー再確認
@@ -165,15 +165,15 @@ Claude Codeの読み取り専用レビューでは、QueryKeymap・GetInputFocus
 | タスク | 対象 | 状態・残件 |
 | --- | --- | --- |
 | 1087 | Windows US実機 | 完了。上記の実操作とIME確定を確認。右Windows装備なし、機種名不明を記録 |
-| 1088 | Linux US実機 | 未完了。WSLg入力経路の制約の切り分けとXIM併用を残す |
+| 1088 | Linux US実機 | 未完了。WSLg入力経路の制約の切り分けとXIM併用を残す（確認する。tque 4682） |
 | 1089 | Windows JIS追加確認 | 完了。53/136を対象外として保持残留を解消。他4キーの押下解放とIME確定を修正後実機で確認 |
-| 1090 | Linux JIS実機 | 未着手。国際キー・左右修飾・片方解放・XIMを確認 |
+| 1090 | Linux JIS実機 | 未着手（後に完了）。国際キー・左右修飾・片方解放・XIMを確認 |
 
-Mac実機1082は従来のまま未完了。旧1087のWindows/Linux共通範囲を完了扱いにはせず、確認済みのWindows USのみを完了にした。
+Mac実機1082は従来のまま未完了（後に完了）。旧1087のWindows/Linux共通範囲を完了扱いにはせず、確認済みのWindows USのみを完了にした。
 
 ### 1089 Windows JIS固有キーの実操作
 
-利用者が指定順に実キーを操作した。ろ135・円137・無変換139・変換138は各press/releaseを1組取得。カタカナ／ひらがな136はpressのみ。半角／全角53はpress10回・release9回で最後のreleaseなし。Qでexit0、stderrは空。キー解放が記録されなかった原因は未特定のため1089は未完了。Windows APIのkeyboard type/subtypeは7/2（先行US時4/0）、機種名は、確認できない（記録が残っていない）。実行体hashは先行Windows USと一致。記録は`.work/1089/windows-session.json`、`windows-keyboard.log`、`windows-jis-observations-01.json`。
+利用者が指定順に実キーを操作した。ろ135・円137・無変換139・変換138は各press/releaseを1組取得。カタカナ／ひらがな136はpressのみ。半角／全角53はpress10回・release9回で最後のreleaseなし。Qでexit0、stderrは空。キー解放が記録されなかった原因は未特定のため1089は未完了（後に完了。53と136はWindowsでは対象外）。Windows APIのkeyboard type/subtypeは7/2（先行US時4/0）、機種名は、確認できない（記録が残っていない）。実行体hashは先行Windows USと一致。記録は`.work/1089/windows-session.json`、`windows-keyboard.log`、`windows-jis-observations-01.json`。
 
 ### 1089 JIS解放の再確認結果
 
@@ -193,7 +193,7 @@ MicrosoftのWM_IME_KEYUP仕様ではDefWindowProcが対応するWM_KEYUPを生�
 
 現在の実装はWM_KEYDOWN/UPとWM_SYSKEYDOWN/UPをscanに変換してそのまま物理状態へ反映する。取得した通知列を同じ規則で再生すると、Q時点でusage136と53がともにtrueになる。解析は`.work/1089/windows-jis-message-analysis.json`。物理状態の残留を生む直接の処理は、IME処理を経た通常通知を物理押下・解放として扱っている点まで絞れた。なぜこの順序の通知が生成されたか（IME内部、TranslateMessage中の再入など）は、今回のwindowProc入口ログだけでは未特定。物理操作時刻の逆転と断定しない。
 
-Microsoftの[ImmGetVirtualKey仕様](https://learn.microsoft.com/en-us/windows/win32/api/imm/nf-imm-immgetvirtualkey)でも、IME処理後にVK_PROCESSKEYへ変化することと、元VKの取得がTranslateMessage前に必要なことが説明されている。元VKを直すだけでは今回のscanは同じなので通知順の問題を解決できる根拠はない。[Raw Input](https://learn.microsoft.com/en-us/windows/win32/inputdev/about-raw-input)の低水準キーボード通知と既存文字入力を分ける方法を修正候補として検討する。Raw Inputのこの実機でのmake/breakはまだ採取していないため、解決済みとはしない。製品ソースの修正は実施前（後に実施は省略と決定）。
+Microsoftの[ImmGetVirtualKey仕様](https://learn.microsoft.com/en-us/windows/win32/api/imm/nf-imm-immgetvirtualkey)でも、IME処理後にVK_PROCESSKEYへ変化することと、元VKの取得がTranslateMessage前に必要なことが説明されている。元VKを直すだけでは今回のscanは同じなので通知順の問題を解決できる根拠はない。[Raw Input](https://learn.microsoft.com/en-us/windows/win32/inputdev/about-raw-input)の低水準キーボード通知と既存文字入力を分ける方法を修正候補として検討する。Raw Inputのこの実機でのmake/breakはまだ採取していないため、解決済みとはしない。製品ソースの修正は実施前（後に、53と136を対象外にする修正を実施。Raw Inputへの移行は行わない）。
 
 Claude Codeの先行ログレビューは、受信・マッピング・IME合成通知を候補として挙げ、通知の絞り込み前のscan/ext/transition記録を推奨した。今回の追加記録により、同一scanでのup→VK_PROCESSKEY downを確認できた。1089は未完了。
 
@@ -213,7 +213,7 @@ Claude Codeの修正レビューはブロッカーなし。Host.hasによる除�
 
 修正後の同一実行体で、IMEオフの`a`（UTF-8:61）とIMEオンの「あ」（E3 81 82）の2行確定を確認した。物理Aは各入力でusage4のpress/releaseとなり計2組、無変換139・変換138・Enter40も全て押下と解放が対応。対象外53/136の物理イベントはなし。Quitでexit0、stderrは空。記録は`.work/1089/windows-jis-ime.log`、`windows-jis-ime-session.json`、`windows-jis-final-acceptance.json`。
 
-1089はWindows JIS固有キーとIME追加確認の範囲で完了。共通の同時押下・左右修飾・focus等はWindows US1087の証拠を参照する。手元機種名不明、53（US grave/JIS半角全角）と136（かな）はWindows物理入力の対象外という制約を維持する。Linux1088/1090とMac1082は未完了。コミット・プッシュは実施前（後に実施済み）。
+1089はWindows JIS固有キーとIME追加確認の範囲で完了。共通の同時押下・左右修飾・focus等はWindows US1087の証拠を参照する。手元機種名不明、53（US grave/JIS半角全角）と136（かな）はWindows物理入力の対象外という制約を維持する。Linux1088/1090とMac1082は未完了（1090と1082は後に完了）。コミット・プッシュは実施前（後に実施済み）。
 
 ## リモートから取り込んだ実機確認記録（81294af）
 

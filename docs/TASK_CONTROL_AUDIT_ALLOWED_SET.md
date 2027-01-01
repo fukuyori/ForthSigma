@@ -517,7 +517,7 @@ LEAVEの行先はOpのoperandではなくloop_stack最上位のframe.exit_pcで�
 
 上の提案のうち、呼出し単位のloop_depthの下限と、UNLOOP・LOOP系による境界越えの拒否は実装していない。そのため、呼ばれた定義がUNLOOPで呼出し元のフレームを外すこと、I・J・Kで呼出し元の添字を読むこと、呼出し元のフレームをLOOP系で進めることは拒否されない。この場合もpcは実行中の定義の中にとどまり、各命令は実行時検査を通り、ループスタックの上限と取消しの確認は働く。影響はworker専有のVM内の計算結果に限られる。この境界を実装するかは未決である。
 
-workerは高速ループと機械語の経路を使わない（`resumeOperations` の `use_fast`、`native_code.tryRun`）。確認は Windows x86_64 の全試験（通常構成と `-Dfloat=false`）と実行ファイルで行った。Linux・macOS では実行していない。
+workerは高速ループと機械語の経路を使わない（`resumeOperations` の `use_fast`、`native_code.tryRun`）。確認は Windows x86_64 の全試験（通常構成と `-Dfloat=false`）と実行ファイルで行った。Linux・macOS では実行していない（後に CI の Linux・macOS で全試験が成功）。
 
 ## 5. 動的実行・例外の迂回経路
 

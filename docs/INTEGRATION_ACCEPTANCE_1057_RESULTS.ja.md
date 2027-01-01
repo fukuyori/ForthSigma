@@ -244,7 +244,7 @@ M0のnative。利用者が自分のPowerShellで `--manual <単位>` を実行�
 | search 3（追加） | 32.069 ms | 20.938 ms | 160／364 | 0 | 0／0 | 958,336／958,816 | 174／483 |
 | search 4（追加） | 29.286 ms | 19.906 ms | 162／91 | 71 | 0／0 | 958,816／958,336 | 176／108 |
 
-8組すべてで負荷・基準の描画列は一致し、各runのPCM underrun増分は0だった。一方、全組で個別paint/wait端点が欠け、path 4とsearch全組でaccepted framesが負荷・基準間で480異なる。観測できた追加超過もpath 1/3/4とsearch 1/4に残る。よってmacOS IA-06は確認待ちとし、成功とは判定しない。音声経路はsystem default（確認前、後に確認済み）。MNL-02の人による聴取は別途実施前（後に実施済み）。run ID、実行体・raw outputのSHA-256は `.work/1425-summary.json` にある。先行の不正な計測試行も各 `.work/1425-*/` 下に保持した。
+8組すべてで負荷・基準の描画列は一致し、各runのPCM underrun増分は0だった。一方、全組で個別paint/wait端点が欠け、path 4とsearch全組でaccepted framesが負荷・基準間で480異なる。観測できた追加超過もpath 1/3/4とsearch 1/4に残る。よってmacOS IA-06は確認待ちとし、成功とは判定しない。音声経路はsystem default（確認前、後に確認不要と決定）。MNL-02の人による聴取は別途実施前（後に実施済み）。run ID、実行体・raw outputのSHA-256は `.work/1425-summary.json` にある。先行の不正な計測試行も各 `.work/1425-*/` 下に保持した。
 
 ## Linuxの手作業 MNL-01a〜05（1422、2026-11-27）
 
@@ -425,7 +425,7 @@ CHIP-8・ZX・SNES・Apple IIは利用者了承後の測定。NES・SID・Paula�
 | M9 | 未取得 / unknown | A | U | U | U | D | N | N | U | U | U | U | U | U | U |
 | M10 | 未取得 / unknown | A | N | N | N | N | N | N | N | N | N | N | N | N | U |
 
-IA-11のP/Uは保存起動・appendの自動成功まで。計画末尾Bが要求する活動中の完全復元は道具§4のZig試験で別記し、窓差替えの試験を実paint競合の証拠にはしない。LのIA-13 M10は要約に結果がなく確認前（後に確認は省略と決定）。Aは短命・逸脱した子孫の寿命証拠がなく、適用可能な全場面を確認待ちとし、exit 0や他OSの合格で埋めない。
+IA-11のP/Uは保存起動・appendの自動成功まで。計画末尾Bが要求する活動中の完全復元は道具§4のZig試験で別記し、窓差替えの試験を実paint競合の証拠にはしない。LのIA-13 M10は要約に結果がなく確認前（後に追加の試験で合格）。Aは短命・逸脱した子孫の寿命証拠がなく、適用可能な全場面を確認待ちとし、exit 0や他OSの合格で埋めない。
 
 ### Historical / 旧 4. 全OS・全構成に共通の静的判定
 
@@ -469,7 +469,7 @@ IA-11のP/Uは保存起動・appendの自動成功まで。計画末尾Bが要�
 
 食い違い：初期§3/5が後続の完了を反映せず、IA-15の初期PとIA-18準備中が現在に見える状態だった。現行表へ更新し旧表は履歴として保持。macOS A6はA7、1426の回収確認待ちは1443、初回MNL-03a失敗は1442後の再実行で更新されたことを明示した。IA-14は監査表の照合範囲に限定。
 
-**判定案：IA-15は確認前（後に確認は省略と決定）**。英日でIA・構成・閾値・手順・今回の分類と確認待ち理由は一致するが、L19のrun ID、L/Aの元manifest・実行版/dirty diff・記録版・原ログhash等の不足を文書だけでは補えない。A43の実行版73b782c、A7の6b6a7ac＋1440作業ツリー、手作業58fa00a＋1442を同じバイナリと扱わない。今回の記録基点は `22cfba22e7cebb82d0a8fc9e9da964fc9f7ec9fc`＋本作業ツリー更新（2026-11-28）とし、実行版と区別する。遠隔.workの記述は所在の転記であり、本機の実在確認を主張しない。
+**判定案：IA-15は確認前（後に合格案となり、残った出所の情報は確認不要と決定）**。英日でIA・構成・閾値・手順・今回の分類と確認待ち理由は一致するが、L19のrun ID、L/Aの元manifest・実行版/dirty diff・記録版・原ログhash等の不足を文書だけでは補えない。A43の実行版73b782c、A7の6b6a7ac＋1440作業ツリー、手作業58fa00a＋1442を同じバイナリと扱わない。今回の記録基点は `22cfba22e7cebb82d0a8fc9e9da964fc9f7ec9fc`＋本作業ツリー更新（2026-11-28）とし、実行版と区別する。遠隔.workの記述は所在の転記であり、本機の実在確認を主張しない。
 
 ## 最終集約（1447）
 
@@ -515,7 +515,7 @@ IA-11のP/Uは保存起動・appendの自動成功まで。計画末尾Bが要�
 | U:Q | Linux L has OS-level functional passes, but §2 and the historical table leave the backend unknown. Do not allocate these passes to native; import the original manifest/backend and assign the existing evidence, or rerun on the specified backend / Linux自動合格は維持するがbackend未取得のためnativeセルを確認待ちとする。 |
 | U:R | Append/startup passes do not prove full restore. Per OS, link bound PCM/task/window and D2 real child/pipe Zig test outputs; additionally test actual pending native paint/restore for graphics. Substituted window tests remain substituted / IA-11完全復元の実行記録と実paint競合が不足。 |
 | U:I | Linux/macOS M10 static image-boundary verdict absent; inspect existing C11 image/58-word records and link exact evidence for no SAVESYS/APP words; no saved app / M10は新たな保存起動を要求しない。 |
-| U:V | Later run provenance incomplete: import remote manifest, tested HEAD+dirty diff, recording revision, binary/tool hashes, OS/backend/audio route and raw-log hashes; link human replies. Keep unknown fields unknown / 実行版・記録版・生ログの不足を埋めるまでIA-15全体は確認前（後に確認は省略と決定）。 |
+| U:V | Later run provenance incomplete: import remote manifest, tested HEAD+dirty diff, recording revision, binary/tool hashes, OS/backend/audio route and raw-log hashes; link human replies. Keep unknown fields unknown / 実行版・記録版・生ログの不足を埋めるまでIA-15全体は確認前（後に合格案となり、残った出所の情報は確認不要と決定）。 |
 | N:X11 | M11 is Linux-only by design / M11は設計上Linux専用。 |
 | N:X10 | image=false: saved-app conditions IA-01–12 excluded / 保存題材が設計上存在しない。 |
 | N:X3 | M7 has no staged runtime resource acquisitions / 故障注入対象資源なし。 |

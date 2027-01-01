@@ -14,7 +14,7 @@ The two source/record regressions failed before their fixes in `reviewer-before.
 
 ## Platform concern and review limits
 
-The coverage pass identified a possible Windows cmd.exe/system quoting issue when EDITOR starts with a quoted executable path (for example Program Files). This is an unverified hypothesis here. Windows/Linux native checks are explicitly excluded from this session, so task702 under607 records the required check; manuals state the limitation and suggest a command available on PATH without a quoted executable prefix until verified. No speculative Windows shell behavior change was made.
+The coverage pass identified a possible Windows cmd.exe/system quoting issue when EDITOR starts with a quoted executable path (for example Program Files). This is an unverified hypothesis here. Windows/Linux native checks are explicitly excluded from this session, so task702 under607 records the required check (later ruled out of scope by the user, 2026-12-08); manuals state the limitation and suggest a command available on PATH without a quoted executable prefix until verified. No speculative Windows shell behavior change was made.
 
 The review was static and not exhaustive. Script coverage was mostly grep-based rather than a proof of every expected result. Generic file callbacks outside cwd/home, every compiler rollback assignment, and every host callback side effect were not traced end to end. Native Windows/Linux execution and interactive editor testing remain deferred; the macOS editor checks use a recording stand-in. The source-fix review's claim that its then-current test covered the final block line was inaccurate; that explicit final-line case was added before final validation.
 

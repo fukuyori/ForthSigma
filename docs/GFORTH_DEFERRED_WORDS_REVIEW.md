@@ -30,7 +30,7 @@
 - [固定版blocks.fs](https://github.com/forthy42/gforth/blob/c479e1eec66dd57a2441c3020177267ba70d3bdc/blocks.fs)：ファイル切替、オフセット、問い合わせ、相対読込みの実際の呼出し関係。
 - Sigma：[例外継続](../src/forth.zig)、[CATCHの保存・復元](../src/core/words_system.zig)、[ブロック基盤](../src/core/blocks.zig)、[入力保存・REFILL](../src/core/words_input.zig)、[制御構造・命令種別](../src/core/defs.zig)。
 
-今回はソースと文書の静的照合。Gforthの実行比較、新語の試作、OS別I/O失敗試験は実施前（後に実施済み）。以下の実装負担の評価・順序・Sigma側の動作方針は設計提案であり、実測工数や確定仕様ではない。Gforthの参照ソースはGPL-3.0-or-later表記であり、コードをSigmaへ転用せず、公開動作に基づき独立実装する方針とする。
+今回はソースと文書の静的照合。Gforthの実行比較、新語の試作、OS別I/O失敗試験は実施前（後に全面対応を見送ったため、行っていない）。以下の実装負担の評価・順序・Sigma側の動作方針は設計提案であり、実測工数や確定仕様ではない。Gforthの参照ソースはGPL-3.0-or-later表記であり、コードをSigmaへ転用せず、公開動作に基づき独立実装する方針とする。
 
 ## 583：例外構文5語
 
