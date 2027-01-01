@@ -280,9 +280,27 @@ Units count entry dispatch, compiled operations, interpreted tokens inside the a
 
 Exhaustion restores entry stack depths after removing xt/u, but not prior values or side effects in memory, files, graphics or sound. Native/OS operations without checkpoints cannot be preempted. Input mode is not changed merely for computation. Earlier raw input is retained, but if the bounded input queue fills, Ctrl+C behind it may go undetected. A 20 ms design target is not a response-time guarantee. See [execution control](EXECUTION_CONTROL_DESIGN.md).
 
+### CPU time of the calling thread
+
+`THREAD-CPU-NS ( -- ns )` gives the CPU time the calling thread has used so far, user and system together, in nanoseconds and as one cell. Other threads, such as those of the window and the sound, and other processes are left out; `CPUTIME` counts all threads of the process. Take the difference of two readings:
+
+```forth
+REQUIRE-EXTENSION ALSO EXTENSION
+: WORK ( -- ) 100000000 0 DO LOOP ;
+: SPENT ( xt -- ns ) THREAD-CPU-NS >R EXECUTE THREAD-CPU-NS R> - ;
+' WORK SPENT 0> .
+: PAUSE ( -- ) 200 MS ;
+' PAUSE SPENT 100000000 < .
+BYE
+```
+
+It prints `-1 -1`: the work used CPU time, and the wait used almost none. The wall time of a section (`NTIME`) less its CPU time is the time the thread did not run; that covers waiting for a CPU, sleeping, and waiting for input or output alike.
+
+On Linux and macOS the value comes from `CLOCK_THREAD_CPUTIME_ID`. On Windows it moves on in steps of about 15.6 ms, so measure sections much longer than that. The word is not available in a task. A host without this clock throws -21.
+
 ### Words in this chapter
 
-[`EXEC-LIMITED`](WORD_REFERENCE.md#w-455854454e53494f4e3a455845432d4c494d49544544).
+[`EXEC-LIMITED`](WORD_REFERENCE.md#w-455854454e53494f4e3a455845432d4c494d49544544), [`THREAD-CPU-NS`](WORD_REFERENCE.md#w-455854454e53494f4e3a5448524541442d4350552d4e53).
 
 ## 7. Tasks and combined waits
 

@@ -92,3 +92,28 @@ test "P05b clocks need neither file features nor free heap and retain hooks thro
     try support.expectStack(m, &.{ 123456789, 64, 99, 65536, 7, 4294967296 });
     try std.testing.expectEqual(top, m.heapTop());
 }
+
+fn threadCpu(context: ?*anyopaque) forth.RuntimeError!forth.Cell {
+    if (output(context).host_fails) return error.HostFailed;
+    return 1234567890123;
+}
+
+test "THREAD-CPU-NS gives one cell and leaves the stack alone when it fails" {
+    if (!@import("../core/defs.zig").extension_enabled) return error.SkipZigTest;
+    var o = support.Output{};
+    const m = try support.createMachine(&o);
+    defer support.destroyMachine(m);
+    m.writer.thread_cpu_ns_fn = threadCpu;
+    try m.interpretLine("REQUIRE-EXTENSION ALSO EXTENSION : SPENT THREAD-CPU-NS ; 7 SPENT");
+    try support.expectStack(m, &.{ 7, 1234567890123 });
+    o.host_fails = true;
+    try std.testing.expectError(error.HostFailed, m.executeBuiltin(.thread_cpu_ns));
+    m.writer.thread_cpu_ns_fn = null;
+    try std.testing.expectError(error.HostUnavailable, m.executeBuiltin(.thread_cpu_ns));
+    try support.expectStack(m, &.{ 7, 1234567890123 });
+    m.writer.thread_cpu_ns_fn = threadCpu;
+    o.host_fails = false;
+    m.data_depth = m.data_stack.len;
+    try std.testing.expectError(error.StackOverflow, m.executeBuiltin(.thread_cpu_ns));
+    m.data_depth = 0;
+}

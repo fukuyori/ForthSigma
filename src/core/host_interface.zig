@@ -235,6 +235,8 @@ pub const Writer = struct {
     ntime_fn: ?*const fn (?*anyopaque) RuntimeError!Double = null,
     /// Cumulative process user/system microseconds; includes threads, excludes children.
     cputime_fn: ?*const fn (?*anyopaque) RuntimeError!CpuTimes = null,
+    /// Cumulative user plus system CPU nanoseconds of the calling thread alone.
+    thread_cpu_ns_fn: ?*const fn (?*anyopaque) RuntimeError!Cell = null,
     local_time_fn: ?*const fn (?*anyopaque) RuntimeError!LocalTime = null,
     /// Convert signed Unix seconds and copy a non-NUL-terminated zone name.
     zoned_time_fn: ?*const fn (?*anyopaque, Double, []u8) RuntimeError!ZonedTime = null,

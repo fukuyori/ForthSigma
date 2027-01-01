@@ -7,6 +7,8 @@ pub const clock = runtime.Clock{ .context = null, .now_fn = read };
 const windows = struct {
     extern "kernel32" fn QueryPerformanceCounter(*i64) callconv(.winapi) c_int;
     extern "kernel32" fn QueryPerformanceFrequency(*i64) callconv(.winapi) c_int;
+    extern "kernel32" fn GetCurrentThread() callconv(.winapi) *anyopaque;
+    extern "kernel32" fn GetThreadTimes(*anyopaque, *u64, *u64, *u64, *u64) callconv(.winapi) c_int;
 };
 
 pub fn now() runtime.Error!runtime.Instant {
@@ -22,6 +24,24 @@ fn read(_: ?*anyopaque) runtime.Error!runtime.Instant {
     var instant: std.c.timespec = undefined;
     if (std.c.clock_gettime(std.c.CLOCK.MONOTONIC, &instant) != 0) return error.HostFailed;
     return @as(runtime.Instant, instant.sec) * 1_000_000_000 + instant.nsec;
+}
+
+/// THREAD-CPU-NS: user plus system time of the calling thread alone. Windows counts in
+/// units of 100 ns but moves the value on only at its clock interrupt.
+pub fn threadCpuNs(_: ?*anyopaque) runtime.Error!i64 {
+    const ns: i128 = if (builtin.os.tag == .windows) times: {
+        var creation: u64 = undefined;
+        var exit: u64 = undefined;
+        var kernel: u64 = undefined;
+        var user: u64 = undefined;
+        if (windows.GetThreadTimes(windows.GetCurrentThread(), &creation, &exit, &kernel, &user) == 0) return error.HostFailed;
+        break :times (@as(i128, kernel) + user) * 100;
+    } else clocked: {
+        var instant: std.c.timespec = undefined;
+        if (std.c.clock_gettime(std.c.CLOCK.THREAD_CPUTIME_ID, &instant) != 0) return error.HostFailed;
+        break :clocked @as(i128, instant.sec) * 1_000_000_000 + instant.nsec;
+    };
+    return std.math.cast(i64, ns) orelse error.HostFailed;
 }
 
 // Resolution is metadata, sampled once before acceptance endpoints, not overhead

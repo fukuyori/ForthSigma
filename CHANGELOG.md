@@ -5,6 +5,7 @@
 ### Added
 
 - AUDIO: `S-STEPS ( flag -- )` has the envelope of MML's `S` go through the levels of `VOLUME-STEPS`, each for the same time. Save dictionary images again, as there is a new word.
+- EXTENSION: `THREAD-CPU-NS ( -- ns )` gives the CPU time used by the calling thread alone, in nanoseconds; `CPUTIME` counts all threads of the process (Issue #13).
 
 ### Fixed
 

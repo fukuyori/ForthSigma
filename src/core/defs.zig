@@ -1288,6 +1288,8 @@ pub const Builtin = enum {
     deflate,
     stdout_binary,
     diagnostics_to_stderr,
+    // CPU time of the calling thread alone (Issue #13, tque 4702).
+    thread_cpu_ns,
     snd_chip_ym2203,
     snd_chip_s16le,
     snd_chip_create,
