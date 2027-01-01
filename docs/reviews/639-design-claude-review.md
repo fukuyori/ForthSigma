@@ -101,7 +101,7 @@ CloseHandle(thread); queue破棄; その後に _pclose / fclose
 
 ## 5. 実装前に必要な試験（Windows）
 
-- **G1**：silent child の `_wpopen` 読取り端で ReadFile が詰まっているとき、CancelSynchronousIo で 995 が返り、データを失わないこと。確認前（確認する。tque 4691）です。WriteFile については既存の試験があります。
+- **G1**：silent child の `_wpopen` 読取り端で ReadFile が詰まっているとき、CancelSynchronousIo で 995 が返り、データを失わないこと。2027-01-01に確かめ、どちらも満たしました（tque 4691。取り消すと995が返り、その後の5000バイトが欠けずに届いた）。WriteFile については既存の試験があります。
 - **G2**：同期 handle で ReadFile が詰まっていると、同じ handle への WriteFile も止まること。読み書き両用の named pipe を制限する根拠になります。※推測です。
 - **G3**：移行の時点で、`_IONBF` の CRT に未読のバイトが残っていないこと。
 

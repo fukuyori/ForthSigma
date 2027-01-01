@@ -441,7 +441,7 @@ macOSでは`verify-execution-control.py`のtermios比較がカーネルの`PENDI
 - Windows通常23/23 step、Linux core1085成功10除外・host149成功14除外・runtime15成功。
   extension除外・代表files/graphics/audio除外、Windows fast、公開語9ケース群も成功。
   native1,000反復の資源数はWindows handle126→126、Linux fd5→5。open前device拒否10照会も成功。
-- Macはaarch64向け14/14 stepクロスコンパイルだけ。実ネットワークshare・serial device・停電耐性は確認していない（ネットワーク共有は確認する。tque 4686。電源断は対象外。2026-12-08、利用者の判断）。
+- Macはaarch64向け14/14 stepクロスコンパイルだけ。実ネットワークshare・serial device・停電耐性は確認していない（ネットワーク共有は確認する。自分の機械の共有では2027-01-01に合格。tque 4686。電源断は対象外。2026-12-08、利用者の判断）。
   Windowsでは負時刻を実測し、WSL作業領域は設定後もstatで0となったためLinux負時刻合格とは扱わない。
 - 英日HELP・全語参照・マニュアル・試験手順を更新。実辞書1801項目、HELP1587項目、文書例28件・使用例397件を照合。
   check-docs指摘0件。設計・実装・限定再レビューの原文と採否を別保存している。
