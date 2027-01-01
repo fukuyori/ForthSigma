@@ -198,7 +198,7 @@ SHOWの受理、描画処理の完了、画面への実提示は別の段階で�
 
 Tkの状態照会はTclと往復し、保留中のイベントも処理します。TCL-EVALの結果とTCL-ERROR$は保持します。Linux/X11では開いている窓の各状態照会に別のX接続（最大2秒）も使い、WINDOW-IMAGE-RECTは寸法の問い合わせを最大3回繰り返す場合があります。毎フレームの重複した照会は避けてください。X11なしではTkの最小化キャッシュを使うため、窓をマップしたまま最小化するXWaylandでは検出できない場合があります。macOSのAquaではFocusOutがなくてもUnmapで保持キーを解放します。受信済みの閉じる回数はTCL-STOP・再起動後も残りますが、停止時の読取り上限を超えた未受信通知は数えません。WM_DELETE_WINDOWを置き換えると標準の閉じる通知も置き換わります。
 
-検証記録は[Windowsのnative表示・接続変更・合成待機](WINDOWS_NATIVE_DISPLAY_VALIDATION.md)、[Linuxの混在倍率](LINUX_MIXED_SCALE_VALIDATION.md)と[物理的な接続変更](LINUX_DISPLAY_HOTPLUG_VALIDATION.md)、[LinuxのTk](LINUX_TK_DISPLAY_VALIDATION.md)、[macOSのTk](MACOS_TK_DISPLAY_VALIDATION.md)、[macOSの表示契約](MACOS_DISPLAY_CONTRACT_VALIDATION.md)にあります。Linux・macOSのTkの状態遷移と閉じる要求はTclによる操作で確認しており、物理ボタン、実際のIME変換、画面への実提示を証明するものではありません。現在の対応状況は[互換性](COMPATIBILITY.ja.md)にもまとめています。
+検証記録は[Windowsのnative表示・接続変更・合成待機](WINDOWS_NATIVE_DISPLAY_VALIDATION.md)、[Linuxの混在倍率](LINUX_MIXED_SCALE_VALIDATION.md)と[物理的な接続変更](LINUX_DISPLAY_HOTPLUG_VALIDATION.md)、[LinuxのTk](LINUX_TK_DISPLAY_VALIDATION.md)、[macOSのTk](MACOS_TK_DISPLAY_VALIDATION.md)、[macOSの表示契約](MACOS_DISPLAY_CONTRACT_VALIDATION.md)にあります。LinuxのTkの状態遷移と閉じる要求はTclによる操作で確認しており、物理ボタン、実際のIME変換、画面への実提示を証明するものではありません。WindowsとmacOSのTkでは、実際のボタンでの最小化、復帰、閉じる操作も確認しました。現在の対応状況は[互換性](COMPATIBILITY.ja.md)にもまとめています。
 
 これらは実行中の状態です。画面のスナップショット、描画画像、クリップ・配置設定、回数は辞書イメージに保存しません。保存アプリを新しく起動すると、これらを持たずに始まります。動いているSigmaへの復元では描画画像を消し、ホストの窓、配置設定、回数、画面のスナップショットは保持します。-Dgraphics=falseのビルドには、これらのグラフィックスの語はありません。
 
