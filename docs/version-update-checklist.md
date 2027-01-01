@@ -31,7 +31,7 @@
 - `docs/measurements/2026-12-22-size-speed.json`: 0.15.7のサイズ・速度の測定（READMEの大きさと速さの表はこの値）。過去の測定記録なので、将来の版へ書き換えない。READMEの表も、測り直した時だけ直す。
 - `docs/FORTH_STYLE.md`: 速さの表を測った版番号。測り直した時だけ直す。
 - `docs/emu/6502/README.md`、`docs/emu/6502/README.ja.md`: 速さを測った版番号。測り直した時だけ直す。
-- `docs/EMULATOR_CPU_RESULTS.md`、`experiments/fusion/README.md`、`experiments/constant-literal/README.md`、`experiments/slow-words/README.md`: 測った版番号。過去の記録として保持し、書き換えない。
+- `docs/EMULATOR_CPU_RESULTS.md`、`experiments/fusion/README.md`、`experiments/constant-literal/README.md`、`experiments/slow-words/README.md`、`docs/DECISIONS.md`: 測った版番号。過去の記録として保持し、書き換えない。
 - `docs/emu/nes/README.md`、`docs/emu/nes/README.ja.md`: 速さを測った版番号。測り直した時だけ直す。
 - `docs/EMULATOR_CPU_PLAN.md`: 試作を測った版番号と、`EXECUTE`を比べた版番号。過去の記録なので、将来の版へ書き換えない。
 - `docs/LOGO_TURTLE_STUDY.md`、`docs/MEMORY_AND_GRAPHICS_PLAN.md`、`docs/TASK_CONTROL_CONFIG_MATRIX.md`、`docs/VM_MEMORY_ACCESS_INVESTIGATION.md`、`docs/VM_STACK_CHECK_INVESTIGATION.md`: 2026-12-31に動作や生成コードを確かめた版番号。過去の記録なので、将来の版へ書き換えない。

@@ -10,7 +10,7 @@ Apply it in a copy (`git apply experiments/constant-literal/constant-literal.pat
 
 ## Results, 2027-01-01, macOS arm64 (Apple M5)
 
-Instructions run by the CPU, new / 0.16.0. This is a count, not a time; the time is not measured yet.
+Instructions run by the CPU, new / 0.16.0. This is a count, not a time; the times are in the last section.
 
 | Load | Ratio |
 |---|---:|
@@ -32,3 +32,27 @@ Instructions run by the CPU, new / 0.16.0. This is a count, not a time; the time
   7% more instructions in loads without constants. A field before `kind` also made the images of 0.16.0 `INVALID IMAGE !`.
   The patch keeps the word id in `code_columns`, which only `--coverage` used; `runHot` is then the same as in 0.16.0.
 - With `-Ddebug=false` the table is there only for this, 128 KiB for each machine, also for each task.
+
+## Time, 2027-01-02, three machines (4735)
+
+CPU time of the process, new / 0.16.0, from the medians. The method, the rounds and the records are those of
+`experiments/slow-words/README.md`.
+
+| Load | Apple M5, macOS | i7-8700K, Linux | Ryzen 7 7700, Windows |
+|---|---:|---:|---:|
+| ZX Spectrum 48K, 128K | 0.999, 0.998 | 1.008, 0.998 | 0.986, 0.988 |
+| Z80 | 1.003 | 0.999 | 0.989 |
+| NES | 0.991 | 1.012 | 0.984 |
+| ARM7 | 1.006 | 1.011 | 0.971 |
+| 6502 | 1.009 | 1.043 | 0.975 |
+| `K +` in a loop | 0.914 | 0.688 | 0.633 |
+| `: W K + ;` called in a loop | 0.352 | 0.320 | 0.258 |
+| Loops without constants | 0.993 to 1.008 | 0.994 to 1.005 | 0.988 to 1.000 |
+
+- The emulators do not gain. On the Ryzen the loads with the same instruction count (ARM7, 6502, Z80) are 1 to 3%
+  shorter; the branches of those builds are not aligned.
+- i7, instructions (perf): ZX 0.997 and 0.996, NES 0.987, Z80, ARM7 and 6502 1.000, `K +` 0.631.
+- Kernels of `scripts/benchmark-runtime.py` on the i7: variables 0.803, constant-literal 0.757, the other 16 0.999 to 1.005.
+- All tests, with it on and off, failures 0: Linux 1,846 and 1,840, Windows 1,837 and 1,831.
+- **Not taken into the product** (the user, 2027-01-02): the emulators do not gain, and the table costs 128 KiB for each
+  machine and task with `-Ddebug=false`. The patch stays here.
