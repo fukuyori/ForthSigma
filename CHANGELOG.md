@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.16.0] - 2027-01-01
 
 ### Added
 
@@ -470,6 +470,7 @@ This release also holds the changes of 0.13.1, which was not released by itself.
 - Added an optional SDL3 host backend. Builds can still run when SDL3 is unavailable; gamepad polling then reports that the backend is unavailable.
 
 [0.13.1]: https://github.com/fukuyori/ForthSigma/commit/5623f47
+[0.16.0]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.16.0
 [0.15.10]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.15.10
 [0.15.9]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.15.9
 [0.15.8]: https://github.com/fukuyori/ForthSigma/releases/tag/v0.15.8
