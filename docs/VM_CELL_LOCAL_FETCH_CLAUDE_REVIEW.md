@@ -40,7 +40,7 @@
 ### Low-1: Linux の命令順が成果物に残っていない
 
 - **場所:** `generated-code.json` は Ir と call 数のみ、`windows-assembly.json` は fallback の call 箇所のみです。
-- **問題:** 上記の Windows の命令順は、私が `windows-disassembly.txt` から読み取ったもので、成果物には記録されていません。Linux 側は逆アセンブルを確認できる成果物が見当たらず、検査→ロードの順は静的には未確認です（挙動は linux-fast の ELF テストで確認済み）。
+- **問題:** 上記の Windows の命令順は、私が `windows-disassembly.txt` から読み取ったもので、成果物には記録されていません。Linux 側は逆アセンブルを確認できる成果物が見当たらず、検査→ロードの順は静的には確認前（後に確認済み）です（挙動は linux-fast の ELF テストで確認済み）。
 - **依頼:** `candidate-linux-symbols` の cell 直接経路の抜粋（両ループ実体）と、Windows の該当行を記録に追加してください。
 
 ### Low-2: テスト binary と凍結実行体は別物

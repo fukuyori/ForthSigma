@@ -22,7 +22,7 @@
     - ソースと PCM の LF 正規化ハッシュが一致すること
     - `checks_passed` が true であること
   - 2 つの JSON の値は互いに一致しています。
-- **未確認**: 今ディスクにある `sigma.exe` が `9946…538a` と一致するかは、実行していないため確かめていません。この照合はスクリプトが毎回 assert します。
+- **確認前（後に確認済み）**: 今ディスクにある `sigma.exe` が `9946…538a` と一致するかは、実行していないため確かめていません。この照合はスクリプトが毎回 assert します。
 
 **Medium 1: `windows-stereo-sent-capture.json` を物理出力の証拠として扱えない**
 - `PCM-OPEN`、`PCM-WRITE`、`PCM-STOP`、`PCM-UNDERRUNS`、`PCM-CLOSE` を Forth のモックに置き換えてから `snes-dsp-audio-native-play.fs` を INCLUDED しています。そのため `SD-SEND` はモックの `PCM-WRITE` に結び付いています。

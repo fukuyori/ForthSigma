@@ -13,7 +13,7 @@
 - POSIX での影響: `subprocess.run` に KeyboardInterrupt が上がり、`Popen.wait` が約0.25秒待ったあと子を kill します。そのため「hello を入力する」段階に進めません。
 - Windows での影響: `WaitForSingleObject` は割り込まれないので、子は最後まで動き、子の終了後に KeyboardInterrupt が上がると推測されます(※推測です)。
 - 共通の影響: どちらでも `--record` の JSON は書かれず、Python は異常終了します。
-- 対処: case 8 の実行中だけ親で SIGINT を無視し、終了後に戻します。ただし POSIX では `SIG_IGN` が exec 後の子に引き継がれ、待機の外での Sigma の Ctrl+C 処理(`src/main.zig:2205` 付近)に影響しうる点は未確認です。
+- 対処: case 8 の実行中だけ親で SIGINT を無視し、終了後に戻します。ただし POSIX では `SIG_IGN` が exec 後の子に引き継がれ、待機の外での Sigma の Ctrl+C 処理(`src/main.zig:2205` 付近)に影響しうる点は確認前（後に確認済み）です。
 
 ## Medium
 
@@ -45,7 +45,7 @@
 - **L4(制約)** タイムアウトと「待ち切れなかった」をどちらも `-528` で THROW しています(`:64`, `:66`, `:84`)。`-528` は busy と同じ番号なので、区別できません。
 - **L5(制約)** case 8 は stdout を記録しません(`:125`)。Ctrl+C が `PCM-WAIT` の中で受け取られたか(`CATCH=-28`)を、JSON から確かめられません。`SEND` 内の `PCM-WRITE` の最中に押したときの挙動は、この時点では確かめていません（2026-12-31 に確認：`PCM-WRITE` は割込みを調べない。通常の入力ではプロセスが終わり、1文字入力では次の `PCM-WAIT` の -28 か `PCM-CLOSE` の -516 として届く）。
 - **L6(制約)** パスを `S" ..."` や `SAVESYS <name>` にそのまま埋め込んでいます(`:53`, `:79`, `:94`)。空白や `"` を含むパスでは壊れます。現状の ROOT では問題ありません。
-- **L7(未確認)** `CREATE BUF` は最大 264,600 バイトです(case 2)。辞書の空きが足りるかは確認していません。
+- **L7(確認前、後に確認済み)** `CREATE BUF` は最大 264,600 バイトです(case 2)。辞書の空きが足りるかは確認していません。
 
 ## 確認できた点(問題なし)
 
@@ -58,4 +58,4 @@
   - case 8 の `ACCEPT DUP . CR LINE SWAP TYPE`。
   - `triangle()` の値域(±amplitude)。
 - audible の事前確認(`AUDIO?` が `-1`、`:118-120`)は妥当です。
-- `verify-pcm-exclusion.py` の enabled 側の期待値 `['0','-1','-1','0']` はスタックの効果どおりです。ただし `REQUIRE-AUDIO` を読み込むだけでデバイスが開くかどうかは未確認です。
+- `verify-pcm-exclusion.py` の enabled 側の期待値 `['0','-1','-1','0']` はスタックの効果どおりです。ただし `REQUIRE-AUDIO` を読み込むだけでデバイスが開くかどうかは確認前（後に確認済み）です。

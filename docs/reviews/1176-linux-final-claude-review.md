@@ -10,7 +10,7 @@
 - `linux-device-checked-zero.fs` の 14 行目には `." LEFT LOW: about3seconds" CR` があります。
 - しかし `linux-device-checked-zero.json` の stdout は `AUDIO?=-1 / handle=0… / RIGHT HIGH… / handle=0… / AUDIO?=-1 / DEPTH=0` です。`LEFT LOW` の行がありません。入力 JSON にも同じ内容が転記されています。
 - この記録は「同じプロセスで AUDIO? の前後が -1」「RDPSink 経由で鳴った」という根拠に使われています。根拠の記録が、記載されたソースと食い違っている状態です。
-- この実行は `acceptance.py` の通常の経路とは別のもの（CHECK-DEVICE 付き）でした。どの helper で実行し、どう出力を取り込んだかが記録にありません。行が欠けた理由は未確認です。
+- この実行は `acceptance.py` の通常の経路とは別のもの（CHECK-DEVICE 付き）でした。どの helper で実行し、どう出力を取り込んだかが記録にありません。行が欠けた理由は確認前（後に確認済み）です。
 - 完了処理の前に、次のどちらかが必要です。
   - 実際に動いたソースと出力の取り込み方を特定し、記録を正しい内容にそろえる。
   - 再測定する。再測定にはレモンの承認が必要です。

@@ -2,7 +2,7 @@
 
 2026-11-20。固定コピーの読取り専用レビュー。
 
-レモン、凍結ファイル（`.work/646/followup-review/` の8件）とレビュー文書2件を Read だけで確認しました。コマンドと試験は実行していないので、試験の結果は凍結された `windows-native.json` と `windows-device-name-probe.json` の記録だけが根拠です。`main.zig` と `build.zig` は凍結ファイルに含まれていないため、その部分は「未確認」と書いています。
+レモン、凍結ファイル（`.work/646/followup-review/` の8件）とレビュー文書2件を Read だけで確認しました。コマンドと試験は実行していないので、試験の結果は凍結された `windows-native.json` と `windows-device-name-probe.json` の記録だけが根拠です。`main.zig` と `build.zig` は凍結ファイルに含まれていないため、その部分は「確認待ち」と書いています。
 
 **結論: High と Medium の残りはありません。** Low が4件あります。
 
@@ -23,7 +23,7 @@
 - **書込み→READ-FILE**（79-81行）: 読んだ値（`97`）、SYNC 後の位置（`3`）、ファイルの最終内容（`ZZanged`）を検査しています。
 - **書込みの後の READ-LINE / KEY-FILE / KEY?-FILE**（82-90行）: それぞれ、読んだ値、位置、内容が `Zbcdef\n` であること（NUL が混入しないこと）を検査しています。KEY?-FILE は、probe の後に SYNC を挟んでから KEY-FILE で値を読みます。
 - **CR 先読みの保留入力と EOF**（91-93行）: `a\rbc` で READ-LINE → SYNC → 位置 `2` → READ-FILE で `bc`。続けて EOF まで読み、SYNC → `FILE-EOF?` が `-1` → 再読が `0` になることを検査しています。SYNC の seek が C の EOF 指示子を消しても、スロット側の eof が保たれていることを確認できる構成です。
-- **未確認の点**: KEY?-FILE が実際に event probe の経路（前回レビューで main.zig:1734）を通るかは、main.zig が凍結ファイルにないため確認できていません。
+- **確認待ちの点**: KEY?-FILE が実際に event probe の経路（前回レビューで main.zig:1734）を通るかは、main.zig が凍結ファイルにないため確認できていません。
 
 ## L2 / L3
 
@@ -35,4 +35,4 @@
 1. **カウンターの陽性対照がない**: 拒否するケースで「カウンターが増えない」ことは検査していますが、通常ファイルの `check()` で「カウンターが増える」ことは検査していません。カウンターが壊れていても試験が通ってしまうので、通常ファイルで1回以上増えることの assert を加えると、証明として成り立ちます。
 2. **probe の範囲**: `folder/NUL`、`NUL.txt`、上付き数字の `COM¹` は probe に含まれていません。GetFullPathNameW と CreateFileW は同じ規則で変換するので結果は一致すると考えられますが、※推測です。記録に加える候補です。
 3. **`\\?\Volume{GUID}\` 形式の拒否**: ドライブ文字でない `\\?\` をすべて拒否するので、正当なボリューム GUID のパスも EINVAL になります。安全側の仕様として扱うなら、文書に一言書いておく候補です。
-4. **未確認の項目**: `SIGMA_FS_TESTING` が試験用の shared library だけで定義されていることは、build.zig が凍結ファイルにないため確認していません。また、`result.json` は空のままです。
+4. **確認待ちの項目**: `SIGMA_FS_TESTING` が試験用の shared library だけで定義されていることは、build.zig が凍結ファイルにないため確認していません。また、`result.json` は空のままです。

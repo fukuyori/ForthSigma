@@ -29,7 +29,7 @@
     - HELPを直したあとの同じ実行体で、5本が成功した。
     - 各JSONの SHA-256 は同一。
     - クロスビルドは他OSでの実行確認ではない。
-  - 前回M2で挙げた `WINDOWS_DISPLAY_CONTRACT_VALIDATION.md:9` は、今回の指定範囲の外なので読んでいません(未確認)。
+  - 前回M2で挙げた `WINDOWS_DISPLAY_CONTRACT_VALIDATION.md:9` は、今回の指定範囲の外なので読んでいません(確認前、後に確認済み)。
 
 ## 読んだ範囲と、実行していないこと
 
@@ -37,4 +37,4 @@
 - **部分**: `docs/WINDOWS_TK_DISPLAY_VALIDATION.md:55-73`
 - **前回の指摘を特定するため**: `docs/reviews/2026-11-23-windows-display-final-followup.md`(全文)、`docs/reviews/2026-11-23-windows-display-final-claude-review.md`(全文)
 - **読んでいないもの**: `measurements/*.json` と `*.png`、`WINDOWS_DISPLAY_CONTRACT_VALIDATION.md`、ソースコード全般
-- **実行していないもの**: スクリプト、ビルド、テストはどれも実行していません。614,400バイトの一致、5本の再実行の成功、各JSONの SHA-256 が同一であること、PNGを目で見た確認は、ご報告に基づくもので、こちらでは未確認です。
+- **実行していないもの**: スクリプト、ビルド、テストはどれも実行していません。614,400バイトの一致、5本の再実行の成功、各JSONの SHA-256 が同一であること、PNGを目で見た確認は、ご報告に基づくもので、こちらでは確認前（後に確認済み）です。

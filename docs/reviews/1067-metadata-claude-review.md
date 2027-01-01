@@ -42,7 +42,7 @@ B（SIGEND01 の 20 byte footer を維持し、CLI 解析の前に `image_format
 
 ## B で詰める点（medium）
 
-- **二重 parse**：起動時に、CRC と構造検証が画像サイズに比例してもう 1 回実行されます。restore plan は自分の Workspace で再 parse する前提（`src/core/image_restore_plan.zig:22-25`）なので、View は共有せずに再 parse します。時間は測定していません（未確認）。
+- **二重 parse**：起動時に、CRC と構造検証が画像サイズに比例してもう 1 回実行されます。restore plan は自分の Workspace で再 parse する前提（`src/core/image_restore_plan.zig:22-25`）なので、View は共有せずに再 parse します。時間は測定していません（確認前、後に確認済み）。
 - **Workspace の生存期間**：約 74KB なので、`run` の stack に置かずに heap へ置きます。Storage を確保する前に解放します。
 - **inspect では State がないため確認できない項目**：builtin 表の一致と feature の除外は、手順 6 で初めて検出されます。このため、option エラーが画像エラーより先に報告される場合があります。どちらの順でも引数は実行されないので、fail closed は保たれます。この順序は設計文書に明記します。
 - **root cell の値**：負の値や u16 を超える値は InvalidImage にします。0 だけを「未登録」とします。

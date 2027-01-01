@@ -32,7 +32,7 @@ halted検査の移動は、停止状態が変化する全境界と生成コー�
 | A-7：3%判定の前にA/Aが必要 | 採用 | 項目別の観測揺らぎδ_iと独立2系列を定義。δ_iが2%を超える項目は測り直し。信頼区間を算出したとは主張しない |
 | B節：旧版にはframesがなかった | 不採用・訂正 | 00d234bのreturnToCallerもself.framesを使用する。f1140c7は既存の呼出し枠へCATCH継続を統合した変更であり、frames自体を初めて追加したものではない |
 
-採否の確認は現在のsrc/forth.zig、src/core/words_system.zig、src/tests/catch_test.zig、src/tests/p09a_test.zigと、ローカルに展開した00d234bのソースに基づく。原文の「他ファイルでの有無は未確認」を、「既存テストが存在しない」という事実へ置き換えない。
+採否の確認は現在のsrc/forth.zig、src/core/words_system.zig、src/tests/catch_test.zig、src/tests/p09a_test.zigと、ローカルに展開した00d234bのソースに基づく。原文の「他ファイルでの有無は確認待ち」を、「既存テストが存在しない」という事実へ置き換えない。
 
 ## 判定基準の整理
 

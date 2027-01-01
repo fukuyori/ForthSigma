@@ -120,7 +120,7 @@ Windows PowerShell、Zig 0.17.1。性能比較・リリース用パッケージ�
 | WSL/Linux通常の最終core/host/runtime | core1027成功・8スキップ、host98成功・5スキップ、runtime15/15成功。三つとも対象OSで実行した |
 | WSL/Linux実行体 | HOST-OSの実出力がlinuxであることを確認 |
 | WSL/Linux extension除外 | core1023成功・12スキップ、host98成功・5スキップ、runtime15/15成功、結合試験38件も成功。古い「失敗ログから試験実行体2個を推定」する処理をやめ、core-check/host-check/runtime-checkで明示配置して実行するよう個別除外スクリプトを修正した |
-| aarch64-macos | graphics/audio/floatを除きextensionを含むcore/host/runtime、14/14ステップでコンパイル成功。Macでの実行は未確認 |
+| aarch64-macos | graphics/audio/floatを除きextensionを含むcore/host/runtime、14/14ステップでコンパイル成功。Macでの実行は確認前（後に確認済み） |
 | 全語リファレンス | 実辞書との照合で1536項目、HELP1322項目、文書例28件、独立例136件が成功。選択器の5試験・動作回帰19件も成功 |
 
 構成試験は`tests/scripts/verify-extension-matrix.py`。ログとJSONは`.work/extension-matrix/`、レビューと個別検証ログは`.work/1056-review/`に置く。JSONのsource_sha256は実行開始時の参照値であり、Gitコミットの識別子ではない。途中の最終整形ではlibrary_loadingのコメントだけを整形し、動作は変更していない。
@@ -165,7 +165,7 @@ Windows、PowerShell、Zig 0.17.1。通常のVMループの速度計測は行っ
 | WSL/Linux runtime | 15/15成功。満杯・書込み失敗・継承フラグ・並行通知を含む |
 | WSL/Linux host | 98成功・5スキップ（103件）。NSの実ハンドラー復元、時計故障、保存した復元の再試行、古いモードの無効化を含む。スキップは未対応OS・明示的なデスクトップ等の条件による |
 | WSL/Linux実行体＋NS sigma-only | 期間8・範囲1・リダイレクト2・信号からの復帰2・PTY5ケースが成功。Gforthとの比較ではない |
-| aarch64-macos host/runtime | graphics/audio/floatを除いた構成でコンパイル成功。Mac実機での実行は未確認 |
+| aarch64-macos host/runtime | graphics/audio/floatを除いた構成でコンパイル成功。Mac実機での実行は確認前（後に確認済み） |
 
 `host-check`を追加し、ホスト試験の実行体を`<prefix>/host-tests/<arch>-<os>/test[.exe]`へ配置できるようにした。`runtime-check`と同じく、クロスコンパイルと対象OSでの実行を分けるための工程であり、配布パッケージは作らない。
 
@@ -233,7 +233,7 @@ NSの時計の式・精度・失敗時の結果は従来のまま。端末モー
 | `zig build test -Dgraphics=false -Daudio=false -Ddebug=false --summary all` | 22/22ステップ成功。今回実行分は876成功・227スキップ、独立runtimeの8件は成功済みキャッシュを利用 |
 | `zig build runtime-check -Dtarget=x86_64-linux-musl --prefix .work/runtime-linux --summary all` | コンパイルと試験実行体の配置成功 |
 | WSLから`.work/runtime-linux/runtime-tests/x86_64-linux/test`を実行 | Linuxで8/8成功。self-pipeの通知・待機・終了を含む。Linuxの全体試験ではない |
-| `zig build runtime-check -Dtarget=aarch64-macos --summary all` | macOS向けのコンパイル成功。Mac実機での実行は未確認 |
+| `zig build runtime-check -Dtarget=aarch64-macos --summary all` | macOS向けのコンパイル成功。Mac実機での実行は確認前（後に確認済み） |
 
 `runtime-check`は試験実行体を`<prefix>/runtime-tests/<arch>-<os>/test[.exe]`へ配置する。別OS向けの試験をコンパイルだけで止め、そのOSで明示的に実行するための工程。配布パッケージは作成しない。
 

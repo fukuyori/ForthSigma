@@ -77,7 +77,7 @@ line入力/KEY/KEY?/ACCEPT/SYSTEMでは表示モードをsuspendしてから既�
 
 ### 8. 【低】出力先、COLS/ROWS、能力条件の値
 - TERM-MODE! のエスケープ列は `self.write` を通さず、ホストから端末へ直接送ってください。`self.write` を通すと、capture や OUTFILE が有効なときに文字列やファイルへ混ざります。fd1 が端末でなければ -21 にします。
-- COLS/ROWS は `.form` の処理（`words_terminal.zig:50-67`）を共通の関数にして使ってください。capture 中は ROWS=1、COLS=maxInt になります。スタック効果 `( -- u )` は WSL の gforth で照合が必要です（未確認）。
+- COLS/ROWS は `.form` の処理（`words_terminal.zig:50-67`）を共通の関数にして使ってください。capture 中は ROWS=1、COLS=maxInt になります。スタック効果 `( -- u )` は WSL の gforth で照合が必要です（確認前、後に確認済み）。
 - `TERM` が未設定か空のときも dumb と同じく非対応とするよう推奨します。ただし、これは利用者の判断が必要な事項です。
 - `ASYNC_CORE_PLAN.md:77-82` の未決の点（非対応時の扱い、スタック効果）は、決定に合わせて更新が必要です。
 

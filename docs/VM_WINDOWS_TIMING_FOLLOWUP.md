@@ -17,7 +17,7 @@
 
 ## 基準版の短長診断計画（#857）
 
-採用済みWindows strip実行体SHA379d…を固定し、同じlocalカーネルでN=1,238,709,678と4倍の4,954,838,712を実行する。前者は前回pilotで約6秒、後者は約24秒を狙う。今回の結果を見てNを調整しない。過去の2R@短長診断で長条件の相対範囲が小さかったことと、今回localが実例で多いことを根拠に選んだ。長くすれば安定するとは未確認。
+採用済みWindows strip実行体SHA379d…を固定し、同じlocalカーネルでN=1,238,709,678と4倍の4,954,838,712を実行する。前者は前回pilotで約6秒、後者は約24秒を狙う。今回の結果を見てNを調整しない。過去の2R@短長診断で長条件の相対範囲が小さかったことと、今回localが実例で多いことを根拠に選んだ。長くすれば安定するとは確認前（後に確認済み）。
 
 2群・各条件3標本、群/条件ごとにwarmup1回を除外。短長を交互にし群2で反転、計16実行を一度だけ行う。標本とwarmupは全保存。CPU0 runner、子processのaffinity/priority/groupも取得する。候補版を使わず、build/test/profileと計時を重ねない。
 
@@ -105,7 +105,7 @@ Windowsのpsutil context counterは、`voluntary`というfield名でも全threa
 
 元の32標本・凍結観測器・実行順は変更せず再集計した。補正前summaryは`.work/windows-timing-followup-20261116/etw/before-review/`に保存した。nativeの2%合否fieldは事前条件がないため削除し、範囲比を記述統計だけとして保持した。CPU中央値・範囲・再開不可の判断は変わらない。
 
-管理者driverはSystemDirectory APIで得た絶対パスのWPRだけを起動する。入力ハッシュとpsutil版を明示的な例外で確認し、Python最適化時も確認を残す。wrapperもdriverハッシュとファイル種別を確認する。同じ書込み可能workspaceのハッシュは変更検出用であり、信頼の証明ではない。stop/cancelの終了値と最終statusを保存し、停止未確認なら失敗として専用instanceの手動cancelコマンドを表示する。強制終了・端末を閉じた場合は、開始時表示またはcapture.jsonの`manual_cancel`を管理者PowerShellで実行し、そのinstanceのstatusを確認する。他instanceは停止しない。
+管理者driverはSystemDirectory APIで得た絶対パスのWPRだけを起動する。入力ハッシュとpsutil版を明示的な例外で確認し、Python最適化時も確認を残す。wrapperもdriverハッシュとファイル種別を確認する。同じ書込み可能workspaceのハッシュは変更検出用であり、信頼の証明ではない。stop/cancelの終了値と最終statusを保存し、停止を確認できない状態なら失敗として専用instanceの手動cancelコマンドを表示する。強制終了・端末を閉じた場合は、開始時表示またはcapture.jsonの`manual_cancel`を管理者PowerShellで実行し、そのinstanceのstatusを確認する。他instanceは停止しない。
 
 `python -O .work/windows-timing-followup-20261116/etw/capture-admin.py --preflight`は依存版・入力ハッシュ・System32 WPRの存在を記録せずに検査する。現在の結果は入力一致、psutil7.2.2、administrator=false。`-WhatIf`はwrapperのパス・driverハッシュと表示までを確認し、管理者判定・WPR開始・後始末の動作確認にはならない。実際の管理者記録と停止処理は未実行である。
 

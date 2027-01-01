@@ -36,6 +36,6 @@
 4. **QPC側で DPC 行と slice の対応を再検証していない**（`analyze-etw-qpc.py:28`）: 件数一致のみです。start/end/cpu の整合は `analyze-etw.py:32` に依存しています。同じ assert を足すか、依存を limits に明記する。
 5. **警告情報と件数が直書き**（`analyze-etw.py:26,57`、`analyze-etw-qpc.py:24`）: 「全対象終了後」をコードが検証していません。`time_us > max(最終switch-out)` の assert を追加する。
 6. **表2の列名**（md:50）: 「API区間CPU」は process の値（`s['cpu_us']`）で、表1は primary thread です。差は6行とも0ですが、列名か注記で明示する。
-7. **文書の時系列**（md:35-39）: 「未完了」「次は…確認し」が、直後の実施済み節と並んでいます。35-37行に「以下で実施済み」と入れるか、節を統合する。md:39 のリンク先に QPC 行が含まれるかは未確認です。
+7. **文書の時系列**（md:35-39）: 「未完了」「次は…確認し」が、直後の実施済み節と並んでいます。35-37行に「以下で実施済み」と入れるか、節を統合する。md:39 のリンク先に QPC 行が含まれるかは確認前（後に確認済み）です。
 
 `read-etw-qpc.c` は provider GUID、opcode 36、RAW_TIMESTAMP、PerfFreq、ReservedFlags の扱いに問題ありません。`fclose` の戻り値は未検査ですが、後段の件数 assert と SHA で実害はありません。

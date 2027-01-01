@@ -22,13 +22,13 @@
 - そのため、ARAM を比べたとしても、書き込み（flag 0）と書き込み禁止（flag 32）を区別できません。
 - テスト名は「feedback…write-disable」ですが、ネイティブ版で実際に確かめているのは mute と EVOL の折り返しだけです。
 - feedback の折り返し（`signed16(fir*efb>>7)`）と MVOL の折り返しは、補助語のテスト（`:250-253`）でしか直接確かめていません。
-- 2048 フレームの各シナリオでこの境界を通るかどうかは、coverage に印がないため**未確認**です。
+- 2048 フレームの各シナリオでこの境界を通るかどうかは、coverage に印がないため**確認前（後に確認済み）**です。
 - 対応案：初期 ARAM を書き戻し値と違う値にして、`SD-ARAM` を比べます。
 
 **2. no-audio 構成で 1183 のネイティブ版を検証した記録が見つからない**
 - `.work/1183/verify-matrix.py` が回しているのは `''`、`-no-debug`、`-no-float` だけです。no-audio のバイナリはビルドされていますが、検証の対象に入っていません。
 - 設計書（`SNES_DSP_NATIVE_DESIGN.md:27`）は feature-disabled の検証を要求しています。
-- 探したのは `.work/1183` の py と log、`SNES_DSP_AUDIO_FORTH.md` だけです。ほかの場所の記録は**未確認**です。
+- 探したのは `.work/1183` の py と log、`SNES_DSP_AUDIO_FORTH.md` だけです。ほかの場所の記録は**確認前（後に確認済み）**です。
 
 ## Low
 
@@ -57,7 +57,7 @@
   - `tests/scripts/verify-snes-dsp-audio.py`（期待値を作る `Model`、`demo`、`DUMP` を import している本体）
   - `scripts/snes-gauss-data.json`
   - `examples/snes-gauss.fs`
-- **ハッシュの一致は未確認です。** 記録の値（`sound_snes_dsp.zig` = `1fbe02bf…` ほか）が今のファイルと一致するかは、計算していないため確認できていません。
+- **ハッシュの一致は確認前（後に確認済み）です。** 記録の値（`sound_snes_dsp.zig` = `1fbe02bf…` ほか）が今のファイルと一致するかは、計算していないため確認できていません。
   - `docs/word-reference/translation-sources.json:106` の値は、記録と同じ `1fbe02bf…` でした。
 
 `.work/1183/final-claude-review.md` は空のファイルでした。

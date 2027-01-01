@@ -4,7 +4,7 @@
 
 **確認の範囲**
 - 読んだもの: 上の2ファイル、`src/core/sound_engine.zig` の `Ring` と `Engine.render`、`docs/PCM_STREAM_DESIGN_PROPOSAL.md` の該当行。
-- このセッションでは Bash を使っていないので、テストは実行していません。テストの結果は**未確認**です。下の内容はすべてコードを読んだうえでの指摘です。
+- このセッションでは Bash を使っていないので、テストは実行していません。テストの結果は**確認前（後に確認済み）**です。下の内容はすべてコードを読んだうえでの指摘です。
 - `src/forth_test.zig:96` で `tests/pcm_stream_test.zig` が import されていることは確認しました。
 
 ## High

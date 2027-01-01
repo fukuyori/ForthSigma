@@ -15,8 +15,8 @@
 ## その他の確認事項
 
 - **host の確保と解放**：起動時の確保に失敗した場合、storage は `&.{}` になり、OPEN は `-524` を返します。shutdown が join に成功し、`cleanup_ok` も真の場合に限って `freeStorage` を呼びます。失敗したときは storage を保持し、再起動もしません（`host_audio.zig:143-153, 190-197`）。問題ありません。
-- **raw 入力を失わないこと**：audio の待機は `.read_input` を返しても何もしません（`words_pcm.zig:155`）。入力の保持は `executionRawPoll`（`main.zig:3334`）が受け持ちます。今回の native テストは `input_is_terminal=false` で動かしており、raw 入力の経路は通りません。raw 入力を再生する既存のテストが PCM でもそのまま当てはまるかは**未確認**です。
-- **enum の登録と除外**：7 語は `Builtin` の末尾に追加されています（`defs.zig:1164-1170`）。`definitions` と `library_words` でも末尾に追加されています。`words_audio.words` に含まれるので、audio=false のビルドでは `audio_builtins` から除外されます（`defs.zig:65,76`）。help は 14 件、ja.tsv も 14 件で、件数は合っています。語ごとの内容の照合は**未確認**です。
+- **raw 入力を失わないこと**：audio の待機は `.read_input` を返しても何もしません（`words_pcm.zig:155`）。入力の保持は `executionRawPoll`（`main.zig:3334`）が受け持ちます。今回の native テストは `input_is_terminal=false` で動かしており、raw 入力の経路は通りません。raw 入力を再生する既存のテストが PCM でもそのまま当てはまるかは**確認前（後に確認済み）**です。
+- **enum の登録と除外**：7 語は `Builtin` の末尾に追加されています（`defs.zig:1164-1170`）。`definitions` と `library_words` でも末尾に追加されています。`words_audio.words` に含まれるので、audio=false のビルドでは `audio_builtins` から除外されます（`defs.zig:65,76`）。help は 14 件、ja.tsv も 14 件で、件数は合っています。語ごとの内容の照合は**確認前（後に確認済み）**です。
 - **image の復元**：`restore`/`restoreFresh` は prepare の前に `-528` を返します（`image_restore.zig:13,21`）。前回から変わっていません。
 
 ## Low（テストの注記）

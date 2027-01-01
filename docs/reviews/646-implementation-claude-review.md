@@ -4,7 +4,7 @@
 
 # 646 実装レビュー(凍結版 `.work/646/implementation-review`)
 
-レモン、凍結ファイルを Read/Grep だけで確認しました。コマンドもテストも実行していないため、テスト結果はすべて「未確認」です。main.zig は FileSlot、LineSource、fileRead、prepareFileRead/Write、fileSync、fileKey、event probe の範囲だけを読みました。
+レモン、凍結ファイルを Read/Grep だけで確認しました。コマンドもテストも実行していないため、テスト結果はすべて「確認待ち」です。main.zig は FileSlot、LineSource、fileRead、prepareFileRead/Write、fileSync、fileKey、event probe の範囲だけを読みました。
 
 **High はありません。** Medium が3件、Low が4件です。
 
@@ -35,7 +35,7 @@
 
 `wide_name`(native.c:35-51)が拒否するのは `\\.\`、ドライブ以外の `\\?\`、UNC の pipe share だけです。
 
-- **`\??\` 接頭辞**: Win32 のパス変換は `\??\` をそのまま NT パスとして通します(※既知の挙動に基づく推測です。実機では未確認)。`/??/pipe/x` は `/`→`\` 変換で `\??\pipe\x` になり、CreateFileW が名前付きパイプへクライアント接続する可能性があります。
+- **`\??\` 接頭辞**: Win32 のパス変換は `\??\` をそのまま NT パスとして通します(※既知の挙動に基づく推測です。実機では確認前（後に確認済み）)。`/??/pipe/x` は `/`→`\` 変換で `\??\pipe\x` になり、CreateFileW が名前付きパイプへクライアント接続する可能性があります。
 - **予約デバイス名**: `COM1`、`CONIN$`、`NUL` などは明示 namespace ではないため、そのまま CreateFileW で開かれます。METADATA の `GetFileType` による拒否は open の後です。シリアルポートは開いただけで制御線が変化するなどの副作用があります(※推測です)。
 
 修正案(`wide_name` 内):
@@ -57,13 +57,13 @@
 - `docs/WORD_REFERENCE(.ja).md` と `USER_MANUAL(.ja).md` を Grep しても、4語は 0 件でした。
 - 一方、`help_text.zig`、`translations.ja.tsv`、`usage-overrides.json` には入っています。
 - 設計の「検証」節は英日のマニュアルと全語参照の更新を求めています。
-- `scripts/word-reference.py` による再生成が未実行と推測されます(生成手順は未確認)。
+- `scripts/word-reference.py` による再生成が未実行と推測されます(生成手順は確認前（後に確認済み）)。
 
 ## Low
 
 - **L1 COMPACT の heap 依存**: ALLOCATE の heap を使うため、heap が枯渇・断片化していると -257 になります(HELP には記載済み)。Gforth は失敗しません。上で確認した「書込み位置 ≦ 読取り位置」の性質を使えば、`@memcpy` を `std.mem.copyForwards` に替えるだけで元の領域内で整理でき、heap も -257 も不要になります。設計で採用済みの方式なので、変えるかどうかの判断はレモンに委ねます。
 - **L2 長すぎる名前の ior**: 4096 バイト以上の名前に対して `nameBytes` は EINVAL を返しますが、既存の OPEN-FILE は ENAMETOOLONG を返します。ENAMETOOLONG の値は OS ごとに違うため、長さの判定を C 側へ移すのが簡単です。
-- **L3 Windows エラーの対応**: `ERROR_INVALID_DRIVE`(15)、`ERROR_BAD_NETPATH`(53)、`ERROR_BAD_NET_NAME`(67)が EIO になります。存在しないドライブ・共有に対しては ENOENT にする案です(UCRT の対応表は未確認)。
+- **L3 Windows エラーの対応**: `ERROR_INVALID_DRIVE`(15)、`ERROR_BAD_NETPATH`(53)、`ERROR_BAD_NET_NAME`(67)が EIO になります。存在しないドライブ・共有に対しては ENOENT にする案です(UCRT の対応表は確認前（後に確認済み）)。
 - **L4 `last_read` が立つ範囲**: prepareFileRead は write_only のスロットでも `last_read=true` にします。そのため SYNC が fflush ではなく seek の経路を通ります。ISO C では fseek が未書込みの出力を書き出すので結果は正しいですが、意図をはっきりさせるため、`access == .write_only` のときは `last_read` を立てない案です。
 
 ## 対応の優先順

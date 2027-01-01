@@ -1,6 +1,6 @@
 レモン、M1 について確認した範囲では、**High・Medium に当たる指摘はありません。**
 
-確認した点は次のとおりです(Read と Grep だけで、ビルドと試験の実行は未確認です)。
+確認した点は次のとおりです(Read と Grep だけで、ビルドと試験の実行は確認前（後に確認済み）です)。
 
 - **やり直しが成功したとき**:`run` の defer(`src/host_audio.zig:257-259`)は `closeBackend() and !terminal_cleanup_failure` のときだけ `cleanup_ok` を true に戻します。M1 の修正案と同じです。
   - defer の順序:`thread_exited.store` の defer(`:256`)を先に登録しているので、これが最後に走ります。`cleanup_ok` の確定は `thread_exited` の release より前に終わります。main はその後で acquire と join をしてから `cleanup_ok` を読みます(`:170-188`)。

@@ -16,7 +16,7 @@
 | R04 SIGPIPEとclose順 | POSIXの書込み側を先に閉じる。ホストの一つのWakeは通常起動時に作る | 通知者停止後の解放が前提。プロセス全体のSIGPIPE方針は変更しない |
 | R05 取消しの起床 | Runtime.beginShutdownが取消し印とnotifyを一緒に実行する | 素のCancellationだけを渡す既存部品は20msごとの確認。硬い応答時間保証はない |
 | R06 通知集約 | pendingのfalse→trueでだけPOSIXへ書込み。解除はacq_relのRMW | 満杯のEAGAIN、書込み失敗後の再通知、並行通知を試験 |
-| R07 macOS CLOEXEC | 実行体のホストRuntimeは子プロセス生成前に作成。複数Native Runtimeの動的作成は現在使わない | macOSで動的生成を導入する際はプロセス生成との直列化を別途行う。実機は未確認 |
+| R07 macOS CLOEXEC | 実行体のホストRuntimeは子プロセス生成前に作成。複数Native Runtimeの動的作成は現在使わない | macOSで動的生成を導入する際はプロセス生成との直列化を別途行う。実機は確認前（後に確認済み） |
 | R08 時計の系統 | 新しいRuntimeの期限とNSはそのRuntime.clockを使用 | 装置内の音時計など既存の全時計の移行は行わない。休止の扱いも確定済みとしない |
 | R09 ownerとエラーの露出 | OwnedTableの現在のownerはホストRuntimeに固定。内部診断エラーをForthへ公開しない | タスクownerの導入時に公開エラーと検査順を見直す。insert失敗でpayloadの所有を取らない契約を追加 |
 | R10 期限と時計の組 | Runtime.waitForは同じRuntime.clockで期限を一度だけ計算 | 絶対期限を渡すwaitは同じ時計の期限を使う前提。Gforthとの新たな比較は実施していない |
@@ -60,4 +60,4 @@ F01の修正を別の固定コピー`.work/900-review/terminal/`として読み�
 - 不正なtermiosを用いる試験が実端末へ適用しかねない点は、無効化処理を切り出し、OSを呼ばずに保存値の破棄を直接調べる試験へ変更した。機械的な切出しと試験の安全化を行った後の再々レビューは実施していない。
 - POSIXでSIGINTハンドラーそのものの復元が失敗している間の、待機外SIGINTの扱いは残る制約。失敗を報告し次の待機・モード変更・終了で回復を試みるが、既定配送へ戻ったことを保証しない。OSの障害注入を含む検証は未実施。
 
-最終の実行結果とMac実機の未確認範囲は[実装記録](../CORE_EXTENSION_IMPLEMENTATION.md)へまとめた。
+最終の実行結果とMac実機の確認待ち範囲は[実装記録](../CORE_EXTENSION_IMPLEMENTATION.md)へまとめた。

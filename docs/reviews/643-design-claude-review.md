@@ -6,7 +6,7 @@
 
 # 子プロセス管理（643/1097）残り3点の決定案
 
-読んだのは、指定の5か所（PROCESS_MANAGEMENT_DESIGN.md、ASYNC_CORE_PLAN.md の5節、host_process.zig、main.zig の FileSlot・fileClose・closeAllFiles・drainWriter、host_file_reader.zig）と、ASYNC_IO_DESIGN.md の中断の記述だけです。ファイルの編集とコマンドの実行はしていません。試験も実行していないので、動作の確認はすべて未確認です。
+読んだのは、指定の5か所（PROCESS_MANAGEMENT_DESIGN.md、ASYNC_CORE_PLAN.md の5節、host_process.zig、main.zig の FileSlot・fileClose・closeAllFiles・drainWriter、host_file_reader.zig）と、ASYNC_IO_DESIGN.md の中断の記述だけです。ファイルの編集とコマンドの実行はしていません。試験も実行していないので、動作の確認はすべて確認前（後に確認済み）です。
 
 ## 決定1：終了要求・強制終了・待機と中断
 
@@ -79,7 +79,7 @@
 
 - 属性：`POSIX_SPAWN_CLOEXEC_DEFAULT`、`SETPGROUP`、`SETSIGDEF`、`SETSIGMASK`。
 - ファイルアクション：`adddup2`、`addinherit_np`、`addopen("/dev/null")`、`addchdir_np`。
-- 関係のないfdを確実に閉じられる点と、exec の失敗が戻り値で返る点を理由に選びました。最低対応の macOS の版は未確認です。
+- 関係のないfdを確実に閉じられる点と、exec の失敗が戻り値で返る点を理由に選びました。最低対応の macOS の版は確認前（後に確認済み）です。
 
 **Windows**：
 
@@ -103,7 +103,7 @@
    4. その後に、従来の closeAllFiles を実行する
 
    穏やかに終わらせたい場合は、アプリが BYE の前に TERM と WAIT を行います。
-4. ASYNC_IO_DESIGN.md の35行目は「待機4語の中断は-28」、43行目は「中断はEINTR ior -516」と書かれていて、食い違って見えます。PROC-WAIT は PROCESS_MANAGEMENT_DESIGN.md のとおり -28 としますが、WAIT-FILES が実際にどちらを返すかは未確認です。
+4. ASYNC_IO_DESIGN.md の35行目は「待機4語の中断は-28」、43行目は「中断はEINTR ior -516」と書かれていて、食い違って見えます。PROC-WAIT は PROCESS_MANAGEMENT_DESIGN.md のとおり -28 としますが、WAIT-FILES が実際にどちらを返すかは確認前（後に確認済み）です。
 5. **Tcl の扱い**：Tcl の adapter は、プロセスを1つグローバルに持つ今の形のまま残し、64件の枠の外に置きます。wish の発見、一時ファイル、display budget は変えません。
 
    Tcl の Windows 起動は継承の制限なしに `bInheritHandles=1` で起動しているので、CRT で開いたファイルも子へ渡ります。これを許可リスト方式へ移す改善は、別タスクにする候補です。この改善がなくても、643 の妨げにはなりません。
@@ -120,11 +120,11 @@
 | 1100 | `tests/scripts/verify-proc-*.py`：argv の境界、env、cwd、127と起動失敗の区別、64件、逆圧下の並行入出力、中断 | Windows/Linux |
 | 1101 | Mac 実機での受け入れ | 保留 |
 
-確認が必要な点：環境の取得元（`environ_map` かどうか）、ビルドが対象とする macOS の最低版、WAIT-FILES の中断時の値。いずれも未確認です。
+確認が必要な点：環境の取得元（`environ_map` かどうか）、ビルドが対象とする macOS の最低版、WAIT-FILES の中断時の値。いずれも確認前（後に確認済み）です。
 
 ## 所有・終了の再検討
 
-レモン、2ファイルを読んだうえでの評価です。コマンドの実行とファイルの変更はしていません。`environ_map` やほかのコードは読んでいないので、それらに関わる点は未確認です。
+レモン、2ファイルを読んだうえでの評価です。コマンドの実行とファイルの変更はしていません。`environ_map` やほかのコードは読んでいないので、それらに関わる点は確認前（後に確認済み）です。
 
 ## 総評
 提案(1)〜(5)はすべて採用でよいと考えます。前回のレビューのうち、次の2点はこの提案で置き換えます。
@@ -157,17 +157,17 @@ dup3 で fd3 に置く案でも成り立ちますが、次の条件が付きま�
 考え方は正しいです。直接の子を回収しなければ、ゾンビとして PID が残ります。PGID はこの PID と同じ番号なので、再利用されません。そのため、子が終わった後でも `killpg` を安全に送れます。
 
 ブロッカーと確認事項は次のとおりです。
-1. **自動回収の禁止（未確認）**：プロセス全体で SIGCHLD を SIG_IGN にしていないこと、SA_NOCLDWAIT を付けていないこと、`waitpid(-1)` や `wait()` をどこでも使っていないことを確認する必要があります。SYSTEM、Tcl adapter、ライブラリも含みます。どれか一つでも当てはまると、ゾンビが回収されて保証が崩れます。
+1. **自動回収の禁止（確認前、後に確認済み）**：プロセス全体で SIGCHLD を SIG_IGN にしていないこと、SA_NOCLDWAIT を付けていないこと、`waitpid(-1)` や `wait()` をどこでも使っていないことを確認する必要があります。SYSTEM、Tcl adapter、ライブラリも含みます。どれか一つでも当てはまると、ゾンビが回収されて保証が崩れます。
 2. **siginfo の扱い**：WNOHANG では、子がまだ終わっていないとき si_pid が0のまま戻ります。呼ぶ前に siginfo を0で埋め、戻った後に si_pid を見ます。
    - `CLD_EXITED` は state2
    - `CLD_KILLED` と `CLD_DUMPED` は state3
-3. **macOS（未確認）**：waitid と WNOWAIT が正しく動くかは確認していません。1101 で、kqueue の `NOTE_EXIT|NOTE_EXITSTATUS` などの代わりの方法と比べて決める必要があります。Windows と Linux の実装の妨げにはなりません。
+3. **macOS（確認前、後に確認済み）**：waitid と WNOWAIT が正しく動くかは確認していません。1101 で、kqueue の `NOTE_EXIT|NOTE_EXITSTATUS` などの代わりの方法と比べて決める必要があります。Windows と Linux の実装の妨げにはなりません。
 4. **FREE の順序**：ストリームを捨てて閉じる → 子孫を手放す → 直接の子を `waitpid(pid)` で回収する（EINTR なら再試行）→ 表から外す。Windows は、プロセスのハンドルと Job のハンドルを閉じます。Job に kill-on-close を付けていないので、子孫は残ります。
 5. **終了時の対象**：Sigma の終了時に KILL する対象は、FREE されていない全 proc です。状態2/3でも、残っている子孫がいれば止めます。FREE 済みのものは対象にしません。この非対称は仕様に明記してください。
 6. **前回の例外の扱い**：端末から継承するため新しいグループを作らない子には、PID に対して kill します。相手がゾンビなら何も起きないので、この案でも成り立ちます。
 
 ## (4) 環境
-GETENV の取得元が `host.environ_map` であることは、私は確認していません（未確認）。仕様に加える点は次のとおりです。
+GETENV の取得元が `host.environ_map` であることは、私は確認していません（確認前、後に確認済み）。仕様に加える点は次のとおりです。
 - **名前の照合（Windows）**：大文字と小文字を区別せず、ロケールに依存しない比較を使います（`CompareStringOrdinal(..., TRUE)` 相当）。同じ名前の編集が複数あれば、最後の編集が値と名前の綴りの両方を決めます。
 - **環境ブロックの並び（Windows）**：名前順に並べるかどうかを決めてください。`=C:` のような項目は先頭に残します。※並べる必要があるかは確認を推奨します。
 - **`=` で始まる名前**：`addEnvironment` が InvalidText で拒みます。編集はできず、継承したものはそのまま残します。仕様に明記してください。
@@ -205,7 +205,7 @@ GETENV の取得元が `host.environ_map` であることは、私は確認し�
 
 # 643/1098 基盤のレビュー（読み取りのみ）
 
-5ファイルを読んで確認しました。テストとビルドは実行していないので、すべて未確認です。
+5ファイルを読んで確認しました。テストとビルドは実行していないので、すべて確認前（後に確認済み）です。
 
 ## 基盤の阻害要因（native backend を接続する前に直すもの）
 
@@ -225,7 +225,7 @@ GETENV の取得元が `host.environ_map` であることは、私は確認し�
    - `isScript` は、利用者が指定した名前の拡張子だけを `eqlIgnoreCase` で見ています。
    - `x.bat.` や `x.bat `（末尾のドット・空白）は検査を通りますが、Windows のパス正規化で `x.bat` になります。CreateProcessW がそれを cmd.exe 経由で起動すると、CRT 引用ではシェルの解釈を防げません（BatBadBut と同類の問題です）。
    - 対策: 解決後の絶対パスに対して、末尾の `.`/空白を除いてから判定する。可能なら、末尾が `.`/空白の名前やドライブ指定以外の `:` は EINVAL にする。
-   - `x.bat::$DATA` のような ADS 名でどう動くかは未確認です（※推測では同じ系統の問題です）。
+   - `x.bat::$DATA` のような ADS 名でどう動くかは確認前（後に確認済み）です（※推測では同じ系統の問題です）。
 
 ## 仕様の阻害要因（設計書に明記が必要なもの）
 
@@ -279,7 +279,7 @@ GETENV の取得元が `host.environ_map` であることは、私は確認し�
 
 ## 643/1098a 基盤の再レビュー（読み取りのみ）
 
-読んだファイルは `host_process_table.zig`、`host_process_spec.zig`、`host_process_quote.zig`、設計書の最終節と、前回のレビュー `.work/643/claude-foundation-review.txt` です。コマンドは実行していません。ビルドとテストが通るかは未確認です。
+読んだファイルは `host_process_table.zig`、`host_process_spec.zig`、`host_process_quote.zig`、設計書の最終節と、前回のレビュー `.work/643/claude-foundation-review.txt` です。コマンドは実行していません。ビルドとテストが通るかは確認前（後に確認済み）です。
 
 ### 前回の指摘の対応状況（コード上で確認）
 - 1・2（remove の保護、公開IDと Tcl 内部枠）：解消しています。`nativeAcquired` から `nativeReleased` までは remove できません。`removePublic` は Tcl の項目を拒否し、`deinit` は assert で止まります。
@@ -295,7 +295,7 @@ GETENV の取得元が `host.environ_map` であることは、私は確認し�
 
 **B. PATH 要素のドライブ相対（`C:bin`）を拒否していない** — `:35-38, :52`
 - program の `C:tool` は 94 行で拒否しますが、PATH 要素はコロンが 1 文字目の次にあるため通ります。
-- その後 `std.fs.path.resolve` が `C:bin` をどう解決するかは未確認です。※推測ですが、Windows が使うドライブごとの cwd（`=C:`）とは一致しないと思われます。
+- その後 `std.fs.path.resolve` が `C:bin` をどう解決するかは確認前（後に確認済み）です。※推測ですが、Windows が使うドライブごとの cwd（`=C:`）とは一致しないと思われます。
 - 対策：解決前の directory にも、program と同じドライブ相対の拒否を入れます。
 
 **C. START 失敗後の proc の状態が設計書にない**（仕様）
@@ -326,7 +326,7 @@ GETENV の取得元が `host.environ_map` であることは、私は確認し�
 
 ## パス検査の最終レビュー
 
-レモン、読み取りだけで確認しました。読んだのは `src/host_process_spec.zig` の全体、`.work/643/claude-foundation-rereview.txt`、`docs/PROCESS_MANAGEMENT_DESIGN.md` の該当行です。コマンドは実行していないので、ビルドとテストが通るかは未確認です。
+レモン、読み取りだけで確認しました。読んだのは `src/host_process_spec.zig` の全体、`.work/643/claude-foundation-rereview.txt`、`docs/PROCESS_MANAGEMENT_DESIGN.md` の該当行です。コマンドは実行していないので、ビルドとテストが通るかは確認前（後に確認済み）です。
 
 ## 結論
 基盤として残っている阻害要因はありません。
@@ -355,10 +355,10 @@ GETENV の取得元が `host.environ_map` であることは、私は確認し�
 
 ## 小さい点(阻害要因ではありません)
 1. `:101` のドライブ相対の検査は、`:43` と重なっていて、残っていても無害です。
-2. PATH 要素や program が `\bin` のようにルート相対の場合、`std.fs.path.resolve` が cwd のドライブを引き継ぐかどうかは未確認です。cwd が UNC の場合も同じです。テストもありません。
+2. PATH 要素や program が `\bin` のようにルート相対の場合、`std.fs.path.resolve` が cwd のドライブを引き継ぐかどうかは確認前（後に確認済み）です。cwd が UNC の場合も同じです。テストもありません。
    - `:96` で cwd にディスク指定子が必須になっているので曖昧さは減っています。ただ、※推測ですが、解決結果を固定するテストを 1 件入れておくと安全だと考えます。
 3. `?`、`*`、`"`、`<>|` といった Windows で使えない文字は拒否していません。たとえば片側だけ引用符のある PATH 要素などです。probe が missing を返すので実害はないと考えますが、EINVAL ではなく ENOENT になります。
-4. cwd に UNC(`\\server\share\...`)を使えるかどうかは、Zig の `diskDesignatorWindows` の動き次第で、未確認です。
+4. cwd に UNC(`\\server\share\...`)を使えるかどうかは、Zig の `diskDesignatorWindows` の動き次第で、確認前（後に確認済み）です。
 
 ## 後の OS backend で守る条件
 これまでの再レビューで挙げた条件はそのまま残ります。

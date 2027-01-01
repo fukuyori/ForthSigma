@@ -32,7 +32,7 @@
   - `src/host_window_macos.zig`：冒頭
   - `build.zig` のオプション、`tests/scripts/verify-feature-matrix.py` の既定の群
   - 各 host ファイルのトップレベル変数と、CLOEXEC・継承の検索
-- **未確認**：
+- **確認前（後に確認済み）**：
   - `src/main.zig` のファイル操作の本体
   - `src/host_process.zig` の詳細
   - `src/core/graphics_input.zig` のキュー
@@ -222,7 +222,7 @@
     - (a) 保存はストレート（非 premultiplied）のままにし、合成するときだけ premultiply する
     - (b) 画像ごとに形式のフラグを持つ
   - 色キーは「転送するときの判定であり、画像は変えない」と明記してください。
-  - `window_fn` へ渡すときにアルファを無視するかどうかは【実装時検証】です（未確認）。
+  - `window_fn` へ渡すときにアルファを無視するかどうかは【実装時検証】です（確認前、後に確認済み）。
 
 ### R12 中【設計修正】非ブロッキングの書込みが、既存の C ストリームと同じ fd を共有する
 

@@ -36,7 +36,7 @@ Final fixed-snapshot638 review, read-only. Review ONLY .work/638-review/frozen/s
 **2. EOF だけを peek した後に KEY を実行すると、その EOF が KEY に見えない**※推測です
 - decoder が空で `eof=true` の状態（`EKEY?` の peek が `.eof` を受けて false を返した後）で `KEY` を実行すると、`beforeStdinBytes` は何もせず `key_fn` を呼びます。
 - ホストの EOF が一度きり（コンソールの Ctrl-Z/Ctrl-D のような形）の場合、`KEY` は次の入力を待ち続けます。後で `EKEY` を呼ぶと古い EOF が返ると推測されます。
-- 実際に起きるかは、ホスト側 EOF の仕様次第です。今回の範囲のファイルでは確認できないため、未確認です。
+- 実際に起きるかは、ホスト側 EOF の仕様次第です。今回の範囲のファイルでは確認できないため、確認前（後に確認済み）です。
 
 **3. void のみのホストで legacy pending が残っていると、STDIN の明示読み取りが `HostUnavailable` になる**（データは失われない）
 - 場所: `event_input.zig:208-209`

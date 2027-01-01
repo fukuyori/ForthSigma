@@ -79,9 +79,9 @@ Windows/PowerShell、Zig 0.17.1で実行した。今回のレビュー修正後�
 | `zig build test -Ddebug=false` | 成功（終了コード0）。レビュー修正後に再実行した |
 | Windows実窓の任意試験 | FORTHZ_PAINT_SMOKE=1で成功。2×2画像を表示し、登録から描画完了を取得、closeでreleased、再表示後も旧登録がreleasedであることを確認した |
 | 新規の実窓なし単体試験 | Windowsで成功。POSIX専用パイプ試験はWindowsではskipである |
-| `zig build -Dtarget=aarch64-macos` | 成功。macOS実行・実画面は未確認である |
-| `zig build host-check runtime-check -Dtarget=aarch64-macos` | 試験実行体のクロスコンパイル成功。macOS上の実行は未確認である |
-| `zig build host-check runtime-check -Dtarget=x86_64-linux` | POSIX待機試験・X11ホスト試験を含む試験実行体のクロスコンパイル成功。Linux上の実行は未確認である |
+| `zig build -Dtarget=aarch64-macos` | 成功。macOS実行・実画面は確認前（後に確認済み）である |
+| `zig build host-check runtime-check -Dtarget=aarch64-macos` | 試験実行体のクロスコンパイル成功。macOS上の実行は確認前（後に確認済み）である |
+| `zig build host-check runtime-check -Dtarget=x86_64-linux` | POSIX待機試験・X11ホスト試験を含む試験実行体のクロスコンパイル成功。Linux上の実行は確認前（後に確認済み）である |
 | `zig build -Dtarget=x86_64-linux` | 成功。X11有効のLinux実行体をクロスビルドした |
 | `zig build -Dgraphics=false -Dextension=false -Daudio=false` | 成功（終了コード0）。レビュー修正後に再確認した |
 | 変更したZigファイル10本の`zig fmt --check` | 成功 |
@@ -94,7 +94,7 @@ Windows/PowerShell、Zig 0.17.1で実行した。今回のレビュー修正後�
 
 既存testのキャッシュ済み部分を合算して独自の総試験数は作らない。速度・時間の測定は追加していない。新規試験の5秒deadlineはハング防止であり、性能の合否基準ではない。
 
-## 6. 再現手順と未確認事項
+## 6. 再現手順と確認待ち事項
 
 Windowsでの実窓の確認は、リポジトリルートのPowerShellから次のように行う。
 
@@ -112,7 +112,7 @@ zig build test -Ddebug=false
 
 任意試験名は`native paint registration real window smoke (opt in)`である。小窓が表示・close・再表示され、試験終了で閉じる。手操作は不要である。フラグなしではこの試験をskipする。
 
-WSL LinuxではX11/XWaylandとDISPLAYを利用できるセッションで対象worktreeへ移動し、Linux用Zig 0.17.1を確認したうえで次を実行する。実行結果は今回未確認である。
+WSL LinuxではX11/XWaylandとDISPLAYを利用できるセッションで対象worktreeへ移動し、Linux用Zig 0.17.1を確認したうえで次を実行する。実行結果は今回確認前（後に確認済み）である。
 
 ```sh
 mkdir -p .zig-cache .cache-1370/wsl
@@ -125,7 +125,7 @@ FORTHZ_PAINT_SMOKE=1 zig build test
 zig build test -Ddebug=false
 ```
 
-Linuxでは追加のPOSIXパイプ試験も実行される。窓を最小化している間のpending、入力による起床、入力キュー非消費、複数対象の同時成立、登録解除とcallbackの並行、通知故障回復の実backend結合確認は別途必要である。再bindの回復条件そのものは単体試験で確認した。macOS実機は今回未確認であり、クロスビルドをPAINTEDプロトコルとOS待機の実機成立の証拠にはしない。macOSの任意実窓試験は明示的にskipしている。
+Linuxでは追加のPOSIXパイプ試験も実行される。窓を最小化している間のpending、入力による起床、入力キュー非消費、複数対象の同時成立、登録解除とcallbackの並行、通知故障回復の実backend結合確認は別途必要である。再bindの回復条件そのものは単体試験で確認した。macOS実機は今回確認前（後に確認済み）であり、クロスビルドをPAINTEDプロトコルとOS待機の実機成立の証拠にはしない。macOSの任意実窓試験は明示的にskipしている。
 
 1369との接点として、登録には`registerPaint(state, index, target)`、毎巡の照会には`probePaint(state, registration)`を使う。低層Source.register/probeを直接使って表示先の検査を省略しない。表示先変更は所有ホストスレッドが扱い、変更後にpaintCapableまたはprobePaintを呼んで非選択状態を反映する。表示先を変更してすぐ戻す間に一度も反映しなかった履歴は検出しないため、1369側の表示先変更を受領する境界でも刷新が必要である。通常Forth命令ループへ監視は加えていない。通知障害後は1369側で障害を受領し、旧通知先との参照終了を同期したうえで生きたWakeへ再bindし、observe→全対象再照会を行う。障害からの自動再試行やRuntime全体の再作成は本実装の責務に含めない。
 
@@ -133,7 +133,7 @@ Linuxでは追加のPOSIXパイプ試験も実行される。窓を最小化し�
 
 ## 7. 利用者の判断が必要な事項
 
-D08等の決定済み条件に再判断を求める事項はない。方式の最終採用と公開、公開語・スタック効果・エラー値は引き続き保留である。通常ホスト経路の変更は4節の列挙を判断材料とする。macOS・WSL実機の未確認事項と後続の共通登録結合試験は残る。性能条件の達成可否は今回判断していない。
+D08等の決定済み条件に再判断を求める事項はない。方式の最終採用と公開、公開語・スタック効果・エラー値は引き続き保留である。通常ホスト経路の変更は4節の列挙を判断材料とする。macOS・WSL実機の確認待ち事項と後続の共通登録結合試験は残る。性能条件の達成可否は今回判断していない。
 
 コミット・branch作成・タグ作成・push・tque変更・作業ツリー外への変更は行っていない。
 

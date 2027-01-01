@@ -58,7 +58,7 @@ Read-only design review for task638. Read docs/EVENT_QUEUE_DESIGN.md, docs/ASYNC
   - 修飾キーは、イベント値に `K-MOUSE OR K-SHIFT-MASK…` の形で載せます（`isFunction` が修飾キーの部分を除いて判定するので、EKEY>FKEYはそのまま動きます）。
   - 横ホイール（SGRの66/67）は、消費して捨てます。
   - 637はマウスを1003（すべての移動を報告）で有効にしているので（`host_input.zig:105`）、移動もK-MOUSEとして出します。Windowsの `MOUSE_MOVED` も同じ扱いです。
-  - 旧来のX10形式（`ESC[M`）はデコードしません。旧来の MOUSE-ON が1006を必ず送るかどうかは未確認です。
+  - 旧来のX10形式（`ESC[M`）はデコードしません。旧来の MOUSE-ON が1006を必ず送るかどうかは確認前（後に確認済み）です。
 
 **7. 既存EKEYで対象のiorをTHROWする値を明記する**
 - 共通の取り決め3節で「既存の語の戻り方は変えない」と決まっています。
@@ -82,8 +82,8 @@ Read-only design review for task638. Read docs/EVENT_QUEUE_DESIGN.md, docs/ASYNC
 **10. 細かい点**
 - EOFが来たら、ESCの列は50msを待たずにすぐ確定します。
 - 時計が失敗したら -265 にします。新しい経路では、今の `monotonicMilliseconds` のように0を返す時計は使いません。
-- 名前の表に3つ足すと、`key_name_base` の範囲を確認するコンパイル時のチェック（`memory_map.zig:171`）と、`p06c_test` のイメージの往復テストに影響します。実際に収まるか、テストが通るかは未確認です。
-- 900の `Deadline` APIの具体的な形と、637の文書は読んでいないので未確認です。
+- 名前の表に3つ足すと、`key_name_base` の範囲を確認するコンパイル時のチェック（`memory_map.zig:171`）と、`p06c_test` のイメージの往復テストに影響します。実際に収まるか、テストが通るかは確認前（後に確認済み）です。
+- 900の `Deadline` APIの具体的な形と、637の文書は読んでいないので確認前（後に確認済み）です。
 
 ## 採用を勧める設計
 

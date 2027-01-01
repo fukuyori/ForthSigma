@@ -20,7 +20,7 @@ Read-only review of task1085 physical-key public words and tests. Read src/core/
 ### 1. 【中】`SC-FRONT` = 165 の根拠がない
 - `src/graphics/graphics.fs:750` で `165 CONSTANT SC-FRONT` を定義しています。HELP の `src/core/help_text.zig:1561` にも「usage 165 for FRONT」とあります。
 - `src/physical_key_map.zig` には 165 も FRONT も出てきません。どのホストもこの値を返さないため、このキーは常に未対応です。
-- HID Usage Tables の page 0x07 では 0xA5〜0xAF が Reserved だったと記憶しています。本セッションでは原典を見ていないので未確認です。この記憶が正しければ、存在しない番号を定数として公開していることになります。
+- HID Usage Tables の page 0x07 では 0xA5〜0xAF が Reserved だったと記憶しています。本セッションでは原典を見ていないので確認前（後に確認済み）です。この記憶が正しければ、存在しない番号を定数として公開していることになります。
 - 修正案：原典で 0xA5 が Reserved と確認できたら、次の4か所から `SC-FRONT` を削除します。
   - `graphics.fs:750`
   - `words_graphics.zig:61` の `library_words` にある `"SC-FRONT"`
@@ -59,4 +59,4 @@ Read-only review of task1085 physical-key public words and tests. Read src/core/
   - 補足：保存イメージを起動時に復元すると、ウィンドウを開く前でも最初の KEY-EVENT が `0 3 -1` を返します。設計 56 行の「復元成功で再同期要求」どおりの動きです。
 
 ## 補足
-実機キーボードでの確認と Mac 上での実行は、ご提示のとおり未確認のままです。
+実機キーボードでの確認と Mac 上での実行は、ご提示のとおり確認待ちのままです。

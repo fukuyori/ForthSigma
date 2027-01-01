@@ -75,7 +75,7 @@ def run(unit, binary=None):
             wait('IA-END'); wait('保存アプリ終了。'); send('')
         wait('観察結果> ')
         send(''); wait('観察結果を入力してください。')
-        send('自動試験。聴取・目視は未確認。')
+        send('自動試験。聴取・目視は確認待ち。')
         child.stdin.close()
         while True:
             ch = chunks.get(timeout=120)

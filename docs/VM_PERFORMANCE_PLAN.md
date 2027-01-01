@@ -4,11 +4,11 @@
 
 2026-11-16 セル型local試作：[#850の第1試作・境界/構成別回帰・レビュー対応](VM_CELL_LOCAL_FETCH_EXPERIMENT.md)を完了。Linuxセルkernel Ir129→108、Windowsサイズ同一/Linux+192bytes。Windows専用A/Aは最大δ5.168%で2%上限未達のため、候補CPU比較・Linux校正・標準34条件は未実施。採用保留、本体維持。追補9構成と再レビューまで確認済み。命令削減を速度改善と扱わず、同一条件再試行・VALUE自動試作はしない。
 
-2026-11-16 局所案の選定：[#849の比較と単独実験計画](VM_CELL_LOCAL_FETCH_PLAN.md)を記録。第一候補はセル型local_fetchだけの経路分離。readCell→pushと既存検査を維持し、store/他型/VALUEを変更しない。VALUEは予備。親121へ#850と#851〜854をautoで登録。次は#851の単独試作。本体未変更、試作・速度効果は未確認。
+2026-11-16 局所案の選定：[#849の比較と単独実験計画](VM_CELL_LOCAL_FETCH_PLAN.md)を記録。第一候補はセル型local_fetchだけの経路分離。readCell→pushと既存検査を維持し、store/他型/VALUEを変更しない。VALUEは予備。親121へ#850と#851〜854をautoで登録。次は#851の単独試作。本体未変更、試作・速度効果は確認前（後に確認済み）。
 
 2026-11-16 資産生成の内訳：[#848のnative画像executor観測](VM_BAKE_NATIVE_ATTRIBUTION.md)を完了。呼出し総数は前回分類と一致。時間付き方式は回数のみ方式より全体中央値+4.7〜14.6%で、計測攪乱を確認。本体のnative割合/純VM時間へ読み替えない。基準版を含む51実行の2画面checksum・深さ一致を確認。次は#849でlocal/VALUE予備案を統合選定。本体未変更。
 
-2026-11-16 local/call調査：[#847の両OS生成コード・Linux12対照・実例9ケース分類](VM_LOCAL_CALL_INVESTIGATION.md)を完了。実例のlocalは計数範囲で全てcell、pinball資産生成のVALUE呼出しは9,464,534回。セル型local経路分離とVALUE経路分離を効果未確認の予備案へ残す。次は#848のVM/native内訳、#849で一案を選定。本体未変更・速度改善未実証。
+2026-11-16 local/call調査：[#847の両OS生成コード・Linux12対照・実例9ケース分類](VM_LOCAL_CALL_INVESTIGATION.md)を完了。実例のlocalは計数範囲で全てcell、pinball資産生成のVALUE呼出しは9,464,534回。セル型local経路分離とVALUE経路分離を効果確認待ちの予備案へ残す。次は#848のVM/native内訳、#849で一案を選定。本体未変更・速度改善未実証。
 
 2026-11-16 再順位付け：[#806/#807の比較・実験条件](VM_CANDIDATE_REPRIORITIZATION.md)を更新。次は#847のlocal/call生成コード調査、#848のBAKE-ALL内訳、#849の局所案選定の順。改善率の順位は未確定で、調査根拠と検証費用による着手順。低頻度の特殊化は保留、大規模案の見送りを維持。本体は未変更。
 

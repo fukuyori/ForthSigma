@@ -63,10 +63,10 @@ Storage.allocate(false)はmemory・data/return/float配列をゼロにするが�
 
 - State/Storage/Writerはワーカー専用に新規構築する。source_line等の借用参照をメインから値コピーしない。現在のworkerヘルパーはwrite_fnが破棄処理であり、他のcallbackを設定しない試験用構成である（`src/tests/task_snapshot_proto_test.zig:12`、`src/forth.zig:272`）。
 - Snapshot取得はメインの安全な境界で行う。ワーカーへ公開後はbytesを不変とし、最後の復元・利用が終わるまで所有する。State/Storageは停止・結果コピー・回収前に解放しない（`docs/TASK_CONTROL_DETAILED_PLAN.md:165`、`:183`）。共有公開の同期・所有権移転と結果回収は未実装である。
-- Planは呼出し側所有の可変workspaceであり、imageと自身のworkspaceを借用する。並行restoreで同じPlanを共用せず、prepare/apply間に対象を変更しない（`src/core/image_restore_plan.zig:11`、`:23`）。StateとPlanの大きいローカル変数をワーカースタックへ置く場合は、必要スタック量を確認する。今回のスレッドスタック上限・実起動は未確認である。
-- std.testing.allocatorは本番スレッド用allocatorの選定根拠ではない（`src/tests/task_snapshot_proto_test.zig:15`、`:22`）。本番では並行alloc/freeの契約、割当・解放スレッドと寿命を確認する必要がある。専用または同期されたallocatorの具体選定は未確認である。
+- Planは呼出し側所有の可変workspaceであり、imageと自身のworkspaceを借用する。並行restoreで同じPlanを共用せず、prepare/apply間に対象を変更しない（`src/core/image_restore_plan.zig:11`、`:23`）。StateとPlanの大きいローカル変数をワーカースタックへ置く場合は、必要スタック量を確認する。今回のスレッドスタック上限・実起動は確認前（後に確認済み）である。
+- std.testing.allocatorは本番スレッド用allocatorの選定根拠ではない（`src/tests/task_snapshot_proto_test.zig:15`、`:22`）。本番では並行alloc/freeの契約、割当・解放スレッドと寿命を確認する必要がある。専用または同期されたallocatorの具体選定は確認前（後に確認済み）である。
 - ホスト画像を持つStateのcallbackだけをnullにして再利用する方式にはしない。releaseAllはcallbackとslotを使って後始末するため、先に所有資源を回収する契約が必要である（`src/core/graphics_images.zig:316`）。restoreはphysical_key_ops.resetも呼ぶため、メインのWriterを渡さない（`src/core/image_restore.zig:104`）。
-- null callbackや限定fixture検査だけではスレッド安全性を保証できない。共有変数・ホスト資源への到達監査、専用許可検査、取消し・停止確認を別途行う（`docs/TASK_CONTROL_DETAILED_PLAN.md:194`、`docs/TASK_CONTROL_AUDIT_SHARED_STATE.md:562`）。実際の並行実行、競合、OS資源回収は未確認である。
+- null callbackや限定fixture検査だけではスレッド安全性を保証できない。共有変数・ホスト資源への到達監査、専用許可検査、取消し・停止確認を別途行う（`docs/TASK_CONTROL_DETAILED_PLAN.md:194`、`docs/TASK_CONTROL_AUDIT_SHARED_STATE.md:562`）。実際の並行実行、競合、OS資源回収は確認前（後に確認済み）である。
 
 ## 試験コマンドと結果
 
@@ -95,10 +95,10 @@ git diff --check
 
 | 停止条件 | 今回の結果 |
 |---|---|
-| debug=falseの無限ループ取消し不能 | 取消し実装・無限ループ試験は対象外で未確認である |
-| 動的呼出し・inlineから検査を回避 | 動的実行・例外・PADのfixture拒否試験はあるが、一般の実行時防壁は未確認である（`src/tests/task_snapshot_proto_test.zig:185`） |
-| メイン資源へ干渉 | 独立Storageの変数・独立Stateの件数確認までである。並行安全性とホスト実機は未確認である（同`:112`、`:156`） |
+| debug=falseの無限ループ取消し不能 | 取消し実装・無限ループ試験は対象外で確認前（後に確認済み）である |
+| 動的呼出し・inlineから検査を回避 | 動的実行・例外・PADのfixture拒否試験はあるが、一般の実行時防壁は確認前（後に確認済み）である（`src/tests/task_snapshot_proto_test.zig:185`） |
+| メイン資源へ干渉 | 独立Storageの変数・独立Stateの件数確認までである。並行安全性とホスト実機は確認前（後に確認済み）である（同`:112`、`:156`） |
 | 早期解放・再利用の残留 | 逐次試験では利用後に解放する。restoreで複数の残留を確認したため、restore単独による完全再利用は不成立である（同`:207`） |
-| 起動・コピー・停止費用 | 時間・採用閾値は未確認である。費用の合格とはしない |
+| 起動・コピー・停止費用 | 時間・採用閾値は確認前（後に確認済み）である。費用の合格とはしない |
 
 1357へは、旧Snapshotの新規投入可否とD03の入口・失効規則、新規初期化を基準にするか再利用の完全初期化を実装するか、plain_calls等を含む復元後コード照合の適用条件、Plan/allocator/スタックとSnapshot寿命の所有契約を渡す。今回の試験成功を方式採用・全停止条件の合格へ読み替えない。1358の再帰監査、1360の許可検査、1362の再利用、取消しと並行寿命、別途許可された費用測定が残る（`docs/TASK_CONTROL_METHOD_COMPARISON.md:140`）。

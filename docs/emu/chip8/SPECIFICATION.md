@@ -326,7 +326,7 @@ zig-out/bin/sigma.exe emu/chip8/chip8.fs padtest
 | `CH8-PAD-PRINT ( dirs buttons mapped -- )` | 診断の1行を表示する |
 | `CH8-PAD-TEST ( -- )` | 最大30秒間、窓なしで入力を表示する |
 
-入力数・番号の根拠は `docs/WORD_REFERENCE.ja.md` の `GAMEPAD-HAT`、`GAMEPAD-HATS`、`GAMEPAD-AXES`、`GAMEPAD-AXIS`、`GAMEPAD-BUTTON-COUNT`、`GAMEPAD-BUTTONS` である。raw軸の初期値は `docs/GRAPHICS_AND_SOUND.ja.md` の366行による。添付した6個のROM設定の方向の意味は未確認である。自動検査はホスト入力なしの状態変換、設定解析・累積・優先順、別名、押下端、軸初期値、固定値の表示を対象とする。実機操作と診断の待機ループは実行していない。
+入力数・番号の根拠は `docs/WORD_REFERENCE.ja.md` の `GAMEPAD-HAT`、`GAMEPAD-HATS`、`GAMEPAD-AXES`、`GAMEPAD-AXIS`、`GAMEPAD-BUTTON-COUNT`、`GAMEPAD-BUTTONS` である。raw軸の初期値は `docs/GRAPHICS_AND_SOUND.ja.md` の366行による。添付した6個のROM設定の方向の意味は確認前（後に確認は省略と決定）である。自動検査はホスト入力なしの状態変換、設定解析・累積・優先順、別名、押下端、軸初期値、固定値の表示を対象とする。実機操作と診断の待機ループは実行していない。
 
 ## 7. 語
 

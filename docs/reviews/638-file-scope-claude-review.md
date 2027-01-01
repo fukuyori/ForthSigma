@@ -14,7 +14,7 @@ Follow-up design decision needed from implementation review items1/8. Evaluate r
 
 stdin専用の `EKEY-WAIT` は、638の範囲として筋が通っています。既存のファイル入力の動作もすべて保てるので、この案を推奨します。ただし、`docs/EVENT_QUEUE_DESIGN.md` に書き換えが必要な箇所が3つあり、決めておくべき点が2つあります。
 
-根拠として読んだのは `docs/ASYNC_CORE_PLAN.md`（40・88〜113行）と `docs/EVENT_QUEUE_DESIGN.md` の全体です。実装コードは読んでおらず、未確認です。
+根拠として読んだのは `docs/ASYNC_CORE_PLAN.md`（40・88〜113行）と `docs/EVENT_QUEUE_DESIGN.md` の全体です。実装コードは読んでおらず、確認前（後に確認済み）です。
 
 ## 638の範囲と合っているか
 

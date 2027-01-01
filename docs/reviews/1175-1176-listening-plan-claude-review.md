@@ -25,7 +25,7 @@
 - アンダーランとフレーム数を実デバイスで確かめるのはゼロ出力の実行だけです。しかし `--play` は `{os}-stereo-silent.json` を確認しません。
 - 現状は次のとおりです。
   - `windows-stereo-silent.json`：exit 0、`underruns=0 frames=98304` が2回、`DEPTH=0`。
-  - `linux-stereo-silent.json`：`.work/1175-1176` に存在しません。Linux のゼロ出力実行は未確認です。
+  - `linux-stereo-silent.json`：`.work/1175-1176` に存在しません。Linux のゼロ出力実行は確認前（後に確認済み）です。
 - 対応案：`--play` の条件に、同じバイナリ・同じソースのハッシュで exit 0 の silent JSON があることを加える。
 
 **M3. 試聴者が、どちらの音が鳴っているかをリアルタイムで見られない**

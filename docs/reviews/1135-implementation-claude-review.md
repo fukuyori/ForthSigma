@@ -35,7 +35,7 @@
 **M4. 設計レビュー Medium 7（測定の比較条件）が文書に入っていない**（`NES_DMC_FORTH.md:42-50`）
 - 無音PCMの全 process 時間には、32768項目の表の初期化と、`DATA` による 32KB の Forth ループが入ります。
 - 修正1: 「この値は1134の値と直接比べない」と書きます。
-- 修正2: debug/graphics/extension を除いた構成で 256KiB の表を読み込めたかどうかを、結果の欄に記録します。結果が出るまでは「未確認」とします。
+- 修正2: debug/graphics/extension を除いた構成で 256KiB の表を読み込めたかどうかを、結果の欄に記録します。結果が出るまでは「確認待ち」とします。
 
 ## Low
 - **手計算の試験の追加を推奨:** 折り返しと「remaining>0 の間は再有効化しても再開しない」は、Python との比較でしか確かめていません。
@@ -46,7 +46,7 @@
 - `verify-nes-dmc.py:84` の `import time` は、3行目と重複しています。
 - `verify-nes-apu.py:2` の docstring に「four-channel」が残っています。
 - `fast_dac_8khz` の計測区間には、`DM-QUEUE-DAC` の enqueue 処理も入ります。benchmark の scope にそう書いてください。
-- 1134のJSONの `source_snapshots_lf` について、保存した本文の LF 正規化 SHA256 が `820aae08…` と一致するかは未確認です。実行する側で照合してください。
+- 1134のJSONの `source_snapshots_lf` について、保存した本文の LF 正規化 SHA256 が `820aae08…` と一致するかは確認前（後に確認済み）です。実行する側で照合してください。
 
 ## 照合して問題なかった項目
 - **DMC の状態と rate 表:** ND の15項目、自前の32768byteのメモリ、`NA-MEM!` の事前検査と即時反映、RESET でメモリを保持すること。rate 表の index13=84 と、period=rate/2−1。

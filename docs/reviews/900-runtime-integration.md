@@ -25,7 +25,7 @@ POSIX の通知集約(`pending`)で、通知が永久に失われる経路は見
     - 終了時の `runtime.deinit` が `ResourceBusy` になり、`libc.exit(1)` に進みます(2 の経路)。
   - `waitUsing:163-164` は `try outcome` を先に評価します。そのため UserInterrupt と復元の失敗が重なると、復元の失敗が報告されません。
   - `audioWait` は end が失敗すると `interrupted` を消費しないまま戻ります。
-  - Windows では、SetConsoleMode の失敗後に再試行すると、ハンドラーの削除がもう一度呼ばれます。登録されていないハンドラーの削除は失敗を返すため、再試行が永久に成功しない可能性があります(※推測。Microsoft の資料は未確認です)。
+  - Windows では、SetConsoleMode の失敗後に再試行すると、ハンドラーの削除がもう一度呼ばれます。登録されていないハンドラーの削除は失敗を返すため、再試行が永久に成功しない可能性があります(※推測。Microsoft の資料は確認前（後に確認済み）です)。
 - **修正案**: 方針を決めて契約に書きます。
   - (a) end では、復元を一度試した結果にかかわらず所有を解放し、エラーだけを返す。保存状態はもう失われているので、所有を残しても意味がありません。
   - (b) Ticket と NativeScope を Runtime が所有する領域に置き、次の begin や shutdown の時点で再試行する。
@@ -43,7 +43,7 @@ POSIX の通知集約(`pending`)で、通知が永久に失われる経路は見
 
   また、現在の main は台帳を作らないので、deinit が失敗する現実的な原因は「信号の所有が残った」(1)だけです。この場合は VM の Storage を使っている者はいないため、`exit` までする根拠がありません。
 - **修正案**:
-  - `catch` の中で、Storage に触れない後片付け(`flushOutput`、`utf8_console.finish`、resize の後片付け)を明示的に呼んでから exit する。resize の後片付けが Storage に触れないかどうかは未確認です。
+  - `catch` の中で、Storage に触れない後片付け(`flushOutput`、`utf8_console.finish`、resize の後片付け)を明示的に呼んでから exit する。resize の後片付けが Storage に触れないかどうかは確認前（後に確認済み）です。
   - `ResourceBusy` を原因で分け、`exit` は台帳や参加スレッドが残っている場合に限る。
 
 ### 3. 【中】OwnedTable をコピーすると、同じ Handle が二重に発行され、`tables` の数が壊れる

@@ -19,4 +19,4 @@
 1056の追加確認を読み取り専用でお願いします。Read/Glob/Grepのみ、実行・編集・Git・外部アクセスなし。固定コピー.work/1056-review/followup/src/内のimage_features.zig、image_restore_plan.zig、dictionary_image.zig、image_format.zig、words_help.zig、memory_map.zig、tests/extension_test.zig、tests/graphics_test.zigを重点に、前回docs/reviews/1056-implementation.mdのI01/I03/I05/I06の修正を確認してください。
 変更：wire codec image_formatから除外条件を外し、共通image_featuresのvalidateWord/validateOperationを復元preflight（typedappendもここを通る）とStateappendへ追加。encoderは除外語のfixtureを構造的に保存でき、実際の読込みで拒否します。Stateappendはword_count等の範囲チェックが先。既存graphics試験を事前拒否＋辞書不変へ更新し、extension/audio/files/debugの除外builtin/直接Opがrestore/typedappend/Stateappendの3経路で拒否される試験を追加。基本辞書欄への普通のcall_builtin等は従来どおり読め、実行時-261とする(I02案a)ことを文書化し、その試験も追加しました。生xtデータも実行時防御。HELPはextensionのdefinitions/library_wordsを走査。領域境界はcomptime検査。
 名前HOST-OSは維持し、OS系列/未知文字列対応/Wine例を文書化。任意Forthのスタック/メモリー副作用は巻戻さず、辞書・検索設定の巻戻しであることを明記します。
-前回指摘の修正で新たな高・中の問題がないかを優先して確認し、重大度・場所・条件・修正案を最大5件。修正済みの指摘と未確認事項、読んだ範囲と未実行を日本語で返してください。
+前回指摘の修正で新たな高・中の問題がないかを優先して確認し、重大度・場所・条件・修正案を最大5件。修正済みの指摘と確認待ち事項、読んだ範囲と未実行を日本語で返してください。

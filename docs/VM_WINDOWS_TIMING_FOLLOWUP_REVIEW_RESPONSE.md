@@ -6,7 +6,7 @@
 | --- | --- |
 | M1 特権実行のWPR探索 | SystemDirectory APIから絶対パスを取得。PATHや作業ディレクトリから探索しない |
 | M2 assertによる入力確認 | 管理者driverのassertを明示的な例外へ置換。psutil版・入力ハッシュを確認。`python -O --preflight`相当の検査が成功 |
-| M3 後始末の確認 | 専用instanceのstop/cancel終了値と最終statusを保存。停止未確認は失敗とし手動cancelを表示。開始もtry/finallyの範囲へ移動 |
+| M3 後始末の確認 | 専用instanceのstop/cancel終了値と最終statusを保存。停止を確認できない状態は失敗とし手動cancelを表示。開始もtry/finallyの範囲へ移動 |
 | M4 context counterの意味 | Windows実装を確認し、全threadのContextSwitches合計として説明。自発・非自発分類には使わない |
 | L1 host時間の二重計上 | total=user+system+idleへ補正。interrupt/dpcを再加算しない。元の標本は保持して再集計 |
 | L2 thread観測範囲 | 両端共通IDの差分だけ。新規・終了・一時的threadの履歴を含まないと明記 |
@@ -14,7 +14,7 @@
 | L4 native判定 | 事前条件のない2%合否fieldを削除。記述統計として保持 |
 | L5–L8 手順・事前確認 | 生存中/終了後の取得範囲、WhatIfの限界、強制終了時の復旧を明記。wrapperのLeaf/driverハッシュ確認と専用preflightを追加。旧生成器は構文確認だけに変更 |
 
-後始末の4分岐（stop成功、stop失敗後cancel成功、stop成功後も記録状態でcancel、停止未確認）をオフラインの模擬応答で検査した。すべて専用instanceを指定し、期待する停止確認結果になった。模擬検査は実WPRの取得・停止の成功を示さない。
+後始末の4分岐（stop成功、stop失敗後cancel成功、stop成功後も記録状態でcancel、停止を確認できない状態）をオフラインの模擬応答で検査した。すべて専用instanceを指定し、期待する停止確認結果になった。模擬検査は実WPRの取得・停止の成功を示さない。
 
 凍結した観測器・32標本・実行順・反復数を保持したまま再集計し、CPU中央値・範囲と再開不可の判断が変わらないことを照合した。root VM、benchmark helper、基準実行体のSHAも一致した。runtime変更がないため追加のビルド・回帰試験は行っていない。
 

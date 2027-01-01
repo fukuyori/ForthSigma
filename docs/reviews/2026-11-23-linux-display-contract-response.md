@@ -7,7 +7,7 @@
 | graphics除外の存在確認は、未ロードの通常ビルドでも通る | REQUIRE-GRAPHICSの-270とGRAPHICSの不在を追加。同じ語の一覧が通常ビルドのロード後に存在することも対照として検査 |
 | Tkへの切替後のサイズはnativeのサイズではない | GFX-WINDOW-STATEのnative幅・高さを別フィールドで取得し、Tkの値と独立に照合 |
 | 保存アプリだけstdoutのエラー検出が弱い | 全実行を共通invokeへ集約。BACKTRACE/STACK UNDER FLOWの検査と、timeout時を含め所有プロセスグループの回収を共通化 |
-| Tk行の未確認フィールドとno-X11のエラー | native専用のfocused/minimized/closes、native幅高さ、WINDOW-CLOSE後のwish継続を追加。DISPLAY-WINDOW/-21、強制SHOW/-265、端末のFULLSCREEN/-21も検査 |
+| Tk行の確認待ちフィールドとno-X11のエラー | native専用のfocused/minimized/closes、native幅高さ、WINDOW-CLOSE後のwish継続を追加。DISPLAY-WINDOW/-21、強制SHOW/-265、端末のFULLSCREEN/-21も検査 |
 | 新しいマシンが実際の起動時復元の関数を使っていない | restoreFreshImageへ変更。ただし新しいStateが既定の実行時設定を持つことの検査であり、既存Stateの設定をリセットするとの主張はしない |
 | 外部の偽状態を比べるだけでは弱い | 復元中にwindow state/fit/smooth/closeコールバックが呼ばれないことをそれぞれの呼出し回数で検査 |
 | monitor-movesの接続期限が起動中に切れる可能性 | raw_monitorsとfind_windowの開始時にそれぞれ単調時計で5秒の期限を設定 |

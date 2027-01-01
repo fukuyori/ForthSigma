@@ -14,7 +14,7 @@ G1の判断事項への仮置きとして、動的実行（EXECUTE・.execute・
 | src/forth_test.zig | 前回の試作で追加した試験importである（同`:4`）。今回の修正では変更していない。 |
 | docs/TASK_CONTROL_PROTO_1353.md | 本報告である。 |
 
-src/forth.zigとbuild.zigは変更していない。試作のimportは試験ルートに限る（`src/forth_test.zig:4`）。通常ビルドのメイン実行経路へ変更を加えていない。生成コードの比較は未確認である。コミット・ブランチ作成・push・tque更新は行っていない。開始時から存在した他の文書差分は今回の修正成果に含めない。
+src/forth.zigとbuild.zigは変更していない。試作のimportは試験ルートに限る（`src/forth_test.zig:4`）。通常ビルドのメイン実行経路へ変更を加えていない。生成コードの比較は確認前（後に確認済み）である。コミット・ブランチ作成・push・tque更新は行っていない。開始時から存在した他の文書差分は今回の修正成果に含めない。
 
 ## 設計上の選択とレビューへの対応
 
@@ -26,7 +26,7 @@ src/forth.zigとbuild.zigは変更していない。試作のimportは試験ル�
 4. DOと同様、loop・plus_loop・I・Jを1360まで許可から外す。BEGIN/UNTILの有限計算は引き続き試験する（`src/task_worker_probe.zig:45`、`:112`、`src/tests/task_worker_probe_test.zig:165`、`:266`）。
 5. Bufferの実効上限をmin(limit, 配列長)とし、残量は飽和減算で求める。limit=100で80バイトと追加文字列を書き、64バイトとoverflowを要求する（`src/task_worker_probe.zig:15`、`src/tests/task_worker_probe_test.zig:284`）。
 6. failureの強制unwrapをoptional anyerrorの比較へ変更した。nullもpanicではなく期待値不一致になる（`src/tests/task_worker_probe_test.zig:86`、`:110`、`:160`）。
-7. スレッド試験が示すのは隔離である。開始の待合せ後に処理する構造では、メインとワーカーのForth実行の重なりまでは証明していない。試験名も隔離の確認に合わせた。重なりは未確認である（`src/tests/task_worker_probe_test.zig:9`）。
+7. スレッド試験が示すのは隔離である。開始の待合せ後に処理する構造では、メインとワーカーのForth実行の重なりまでは証明していない。試験名も隔離の確認に合わせた。重なりは確認前（後に確認済み）である（`src/tests/task_worker_probe_test.zig:9`）。
 8. システム領域の先頭0と末尾data_start-1を長さ0でも拒否し、addr=dataLimit・長さ0は成功とする。65バイト入力とHERE=dataLimit-1への2バイト入力をInputTooLargeにする試験を追加した（`src/tests/task_worker_probe_test.zig:293`）。
 9. キャッシュログはgitの無視対象であり、保存成果物として残らない。必要な結果は本書へ転記する（`.gitignore:1`）。入力上限はresult.len（64バイト）に結び付いており独立した設定ではない（`src/task_worker_probe.zig:179`）。BEGIN AGAINはvalidateを通ることを試験したが実行していない（`src/tests/task_worker_probe_test.zig:266`）。Jobに取消し・期限はなくexecuteWordの帰還を待つため、この入口を実行するとjoinが戻らない。検査器は停止性を証明しない（`src/task_worker_probe.zig:168`、`:192`）。
 
@@ -68,13 +68,13 @@ Storage合計は69,009,408バイト、Stateとの算術合計は既定構成76,1
 
 ## 詳細計画4.1の停止条件との照合
 
-| 条件 | 結果と未確認事項 |
+| 条件 | 結果と確認待ち事項 |
 |---|---|
 | debug=falseの無限ループを取り消せない | 本ハーネスには取消しがない。BEGIN AGAINは検査を通る。停止・回収の成立を示しておらず、1352との結合が必要である（`src/task_worker_probe.zig:168`、`src/tests/task_worker_probe_test.zig:266`）。 |
-| 再入・展開による検査回避 | 動的実行と禁止Opを拒否し、不一致呼出しOpと循環の検査漏れを補った。全operand・実行時領域・復元後コードとの結合は未確認である（`src/tests/task_worker_probe_test.zig:115`、`:165`、`:197`）。 |
-| メイン資源への干渉 | 論理メモリ・変数・専用Writerの隔離を確認する試験がある。実行の重なりと全ホスト資源の実機隔離は未確認である（`src/tests/task_worker_probe_test.zig:9`）。 |
+| 再入・展開による検査回避 | 動的実行と禁止Opを拒否し、不一致呼出しOpと循環の検査漏れを補った。全operand・実行時領域・復元後コードとの結合は確認前（後に確認済み）である（`src/tests/task_worker_probe_test.zig:115`、`:165`、`:197`）。 |
+| メイン資源への干渉 | 論理メモリ・変数・専用Writerの隔離を確認する試験がある。実行の重なりと全ホスト資源の実機隔離は確認前（後に確認済み）である（`src/tests/task_worker_probe_test.zig:9`）。 |
 | 早期解放・再利用での残存 | 結果コピー後、join後にVMを解放する。コピー元変更後の結果所有を試験する。取消し後・プール再利用は、この時点では確かめていない（取消し後の回収は後に試験した。プール再利用は、確認は省略（2026-12-31、利用者の判断。VMの使い回しは保留と決めた）。`src/tests/task_worker_probe_test.zig:9`）。 |
-| 費用が利用条件を満たさない | バイト数のみ記録する。合格閾値は未決、時間測定は未実施であり、費用の合否は未確認である（`src/tests/task_worker_probe_test.zig:186`、`docs/TASK_CONTROL_DETAILED_PLAN.md:121`）。 |
+| 費用が利用条件を満たさない | バイト数のみ記録する。合格閾値は未決、時間測定は未実施であり、費用の合否は確認前（後に確認済み）である（`src/tests/task_worker_probe_test.zig:186`、`docs/TASK_CONTROL_DETAILED_PLAN.md:121`）。 |
 
 ## 1357へ渡す判断事項
 

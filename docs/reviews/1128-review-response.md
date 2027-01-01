@@ -14,6 +14,6 @@
 
 実装レビューと最終レビューは高・中の実装欠陥なし。Medium相当とされた試験不足は、pending STOPのtimeout/ack、attach前UNDERRUNS、host再起動ID/Frame解放、実native scopeと外側中断の保持を追加して検証した。
 
-raw入力は新しいPCM待機から既存executionRawPollを呼ぶ。最終静的レビューではPCMでの実raw確認は未確認だったため、専用Windows console/Linux PTYの公開試験を別に追加した。文字/日本語/未完成ESCを残し、WAIT/STOPは-28、CLOSEは-516、その後のCLOSE再試行を確認する。物理キーや実際に聞こえる音の確認とは区別する。
+raw入力は新しいPCM待機から既存executionRawPollを呼ぶ。最終静的レビューではPCMでの実raw確認は確認前（後に確認済み）だったため、専用Windows console/Linux PTYの公開試験を別に追加した。文字/日本語/未完成ESCを残し、WAIT/STOPは-28、CLOSEは-516、その後のCLOSE再試行を確認する。物理キーや実際に聞こえる音の確認とは区別する。
 
 StateをCLOSEせず破棄する埋込みhost、古いIDのあるStateをhost再起動後そのまま完全復元する経路は1053の所有監査へ残す。現在のCLIでは音声停止後にStateを破棄し、LOAD-DICTIONARYの一時StateはPCMを所有しない。workerへwriter/scope/Engineを値コピーしない。

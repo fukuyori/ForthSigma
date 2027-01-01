@@ -34,7 +34,7 @@ controlはringと別のsingle-slot atomic mailbox（open/stop/closeのrequest ge
 
 新streamの有無にかかわらずaudio shutdownをmainのruntime解放前deferへ置く。音threadをjoin可能にし、stop request→device待機解除→callback停止/consumer終了→join→device/pool/ring解放の順。Windows waveOutReset/UnprepareHeader/Close、AudioQueueStop/Disposeとcallback寿命、Linuxのpipe停止/子回収/非ブロック化、Pulse simple/ALSA blocking writeの解除を実APIと照合する。stop期限を過ぎたconsumerへ無理にfreeしない。既存process registryと二重回収しない。
 
-Pulse simpleはblocking writeを外から安全に中断できる前提を置かない。実装の選択肢はPulse asyncへ移行、非blocking ALSA/pipeだけ使う、またはhelper processへ隔離し既存process管理で停止する。ここはClaudeとの比較で確定する。既存音出力を黙って縮小しない。backend差と実機未確認を明記する。
+Pulse simpleはblocking writeを外から安全に中断できる前提を置かない。実装の選択肢はPulse asyncへ移行、非blocking ALSA/pipeだけ使う、またはhelper processへ隔離し既存process管理で停止する。ここはClaudeとの比較で確定する。既存音出力を黙って縮小しない。backend差と実機確認待ちを明記する。
 
 ## 検証と分割
 

@@ -185,7 +185,7 @@ MMLの`V`を機種の音量の段に直接対応させるため、`V-STEPS ( add
 - 声ごとの待ち行列（32項目）が16個になる。
 - `SFX`とMODを、今の専用の再生器から声の集まりへ移す。
 
-**未確認**
+**確認前（後に確認済み）**
 
 - 16声の合成の負荷は測っていない。測る場合は、利用者に他のアプリを止めてもらってから行う。
 - 32声のように更に増やす必要（チャンネルの多い曲の形式など）は、今の対象にない。必要になったらビルド時の数を変える。
@@ -250,7 +250,7 @@ MMLの`V`を機種の音量の段に直接対応させるため、`V-STEPS ( add
 
 - 1つのファイルが1つの機種らしさを表し、3.5節の語で加工を設定する語を定義する（例：`NES-LIKE ( -- )`）。機種名はライブラリの語にだけ現れる。
 - 今の`MSX-SOUND` `ST-SOUND` `NES-SOUND` `C64-SOUND` `SCC-SOUND` `AMIGA-SOUND`、`CHIPS`、`STYLE`、定数`MSX`〜`AMIGA`、`AMIGA-FILTER`は、本体から外してライブラリの語にする。
-- `SOUND ( reg value -- )`はMSXらしさのライブラリへ移す。ライブラリは、PSGのレジスタの書込みを標準の音の設定（`NOISE-MIX`のゲート、`ENVELOPE`、`NOISE-LFSR`、音程と音量の段階のエフェクト）に置き換えて鳴らすので、音のスレッドで鳴り続ける（利用者の決定、2026-11-21）。置き換えの正しさは、今の試験の波形と比べて確かめる（未確認）。
+- `SOUND ( reg value -- )`はMSXらしさのライブラリへ移す。ライブラリは、PSGのレジスタの書込みを標準の音の設定（`NOISE-MIX`のゲート、`ENVELOPE`、`NOISE-LFSR`、音程と音量の段階のエフェクト）に置き換えて鳴らすので、音のスレッドで鳴り続ける（利用者の決定、2026-11-21）。置き換えの正しさは、今の試験の波形と比べて確かめる（確認前、後に確認済み）。
 - `include/`のライブラリを読み込めば、機種ごとのサウンドが使える。本体の語は変わらない。
 - 機種の追加は、ライブラリのファイルを足すだけで、本体を変えない。エフェクトとして足せるのは、3.5節の加工の組合せで表せる音に限る。表せない音（FM合成など、本体に部品のないもの）は、本体に機種によらない部品として足す（利用者の決定、2026-11-21）。部品の名前と単位にも機種名を入れない。
 - ライブラリは`include/`に置き、ZIPとインストーラーの両方で、`sigma.exe`と同じフォルダーの下に`include\`として入れる（利用者の決定、2026-11-21）。今のインストーラーは`examples/`を入れないが、ライブラリは語を使うのに必要なので入れる。
@@ -260,7 +260,7 @@ MMLの`V`を機種の音量の段に直接対応させるため、`V-STEPS ( add
   - 実行ファイルだけを別の場所へ移したとき：`include\`も一緒に移すか、`FPATH PATH+`で場所を足す。
   - 開発中のビルド：実行ファイルは`zig-out/bin/`、`include/`はリポジトリの直下にある。リポジトリの直下を作業ディレクトリにすれば見つかる。ビルドで`include/`を`zig-out/bin/`へ写すかを決める。
   - `SAVESYS`で作ったアプリ：アプリの実行ファイルの隣にも`include\`が要る。`SAVESYS`の前にライブラリを読み込めば、語は辞書に保存されるので実行時には要らない。
-  - シンボリックリンクから起動したとき（Linux、macOS）：実行ファイルの場所をリンクの場所とするか、リンク先の場所とするかは、OSごとの取得方法で変わる。どちらにするかを決め、各OSで確かめる（未確認）。
+  - シンボリックリンクから起動したとき（Linux、macOS）：実行ファイルの場所をリンクの場所とするか、リンク先の場所とするかは、OSごとの取得方法で変わる。どちらにするかを決め、各OSで確かめる（確認前、後に確認済み）。
 - 1191で次のように実装した（2026-11-21）。
   - 起動時の`FPATH`は`~+`、実行ファイルのあるフォルダーの`include`の順。実行ファイルの場所は`SAVESYS`が使うものと同じ取得方法で、LinuxとmacOSではシンボリックリンクのリンク先になる。Windowsでリンクから起動したときと、LinuxとmacOSでの動作は、後に1194で確かめた。
   - `SAVESYS`で作った実行ファイルは、イメージに保存した`FPATH`を使い、既定値で上書きしない。`-Dfiles=false`の構成では設定しない。
@@ -397,7 +397,7 @@ MMLの`V`を機種の音量の段に直接対応させるため、`V-STEPS ( add
 - 原因：`src/core/sound_voice.zig`の`startEnvelope`が、音符を始めるたびにエンベロープの値を0に戻していた。前の実装（`sound_parts.zig`の`Adsr.start`）は、アタックを前の音符が残した音量から続けていた。
 - 対応：鳴っている声で音符が始まるときは、今の音量からエンベロープの最初の区切りを始める。鳴っていなかった声は0から始める。直したあとの冒頭15秒では、上の箇所は1か所で、前と同じになった。試験は`src/tests/sound_voice_test.zig`の「a note on a sounding voice starts its envelope from the level the note before left」。
 - この動きは標準の音の全部の音色に効く（`ADSR`、`ENVELOPE`、MMLの`S`）。`S`のエンベロープのうち最初の区切りが時間0のものは、これまでどおり最初の値から始まる。
-- 直したあとの冒頭15秒（合成した結果のWAV）を利用者が聞き、よくなったと報告した（Windows 11、2026-11-21）。そのあと実行ファイルで`examples/pastoral.fs`を最後まで鳴らし、利用者が問題がないと報告した（Windows 11、2026-11-21）。`fur-elise.fs`、ゲーム4本、`try/`のmarioは聞いていない（未確認、tque 1237）。
+- 直したあとの冒頭15秒（合成した結果のWAV）を利用者が聞き、よくなったと報告した（Windows 11、2026-11-21）。そのあと実行ファイルで`examples/pastoral.fs`を最後まで鳴らし、利用者が問題がないと報告した（Windows 11、2026-11-21）。`fur-elise.fs`、ゲーム4本、`try/`のmarioは聞いていない（確認前（後に確認済み）、tque 1237）。
 
 ## 11. 標準の音と各機種の機能の突き合わせ（1239、2026-11-22）
 
@@ -432,7 +432,7 @@ MMLの`V`を機種の音量の段に直接対応させるため、`V-STEPS ( add
 
 ### 11.3 扱い
 
-- **A（4）：決定済み。鳴っている声の音色を変える手段を足す（利用者の決定、2026-11-22）。** `VOICE-HOLD`で、鳴っている声に同じ音色を指定したとき、位相とエンベロープを続けたまま、音色の今の設定（波形、デューティー、フィルター、変調、段階など）を取り込む。エンベロープの区切りは、音の始まりのものを使い続ける。フィルターが既にかかっている声は、フィルターの状態を保ったまま係数だけを変える。標本の音色で標本が変わったときは、新しい標本の先頭から鳴らす。SIDのパルス幅の変調とフィルターのスイープ、NESの途中のデューティーの切替、SCCの波形の書換えは、Forthのプログラムが音色を設定し直して`VOICE-HOLD`を呼ぶ形で書く。MMLの音符の途中では変えられない。実装は`sound_voice.zig`の`retone`、試験は`src/tests/audio_test.zig`の「VOICE-HOLD with the same instrument takes its settings as they are now, and the envelope goes on」。音は聞いていない（未確認）。
+- **A（4）：決定済み。鳴っている声の音色を変える手段を足す（利用者の決定、2026-11-22）。** `VOICE-HOLD`で、鳴っている声に同じ音色を指定したとき、位相とエンベロープを続けたまま、音色の今の設定（波形、デューティー、フィルター、変調、段階など）を取り込む。エンベロープの区切りは、音の始まりのものを使い続ける。フィルターが既にかかっている声は、フィルターの状態を保ったまま係数だけを変える。標本の音色で標本が変わったときは、新しい標本の先頭から鳴らす。SIDのパルス幅の変調とフィルターのスイープ、NESの途中のデューティーの切替、SCCの波形の書換えは、Forthのプログラムが音色を設定し直して`VOICE-HOLD`を呼ぶ形で書く。MMLの音符の途中では変えられない。実装は`sound_voice.zig`の`retone`、試験は`src/tests/audio_test.zig`の「VOICE-HOLD with the same instrument takes its settings as they are now, and the envelope goes on」。音は聞いていない（確認前、後に確認済み）。
 - **B（8）：決定済み。波形の組合せは標準の音に含めない（利用者の決定、2026-11-22）。** SIDの実際の値は実測の表によるので、要る波形は`WAVETABLE`で鳴らす。圧縮形式（1ビット差分、BRR）の展開は、1188の部品で扱う。3.1節の表をこの内容にした。
 - **D（1、2）：決定済み。満たさない点として残す（利用者の決定、2026-11-22）。** 正確さが要る場合は、エミュレータ向けのモデル（`include/ym2149.fs`）を使う。
 - **C（6）：決定済み。`MASTER-FILTER`を2段にし、1極も選べるようにする（利用者の決定、2026-11-22）。** スタック効果は`( mode hz stage -- )`。`nes-sound.fs`は1段目に1極のハイパス90 Hz、2段目に1極のローパス14 kHzを設定する。`amiga-sound.fs`は1段目に1極のローパス4900 Hz（A500のRC）を設定し、`AMIGA-FILTER`は2段目のLEDフィルター（2極のローパス3275 Hz）だけを入り切りする。基本語`SND-GLOBAL`のキー8が段つきの形で、キー2は1段目（段の番号を取らない形）として残す。
@@ -442,13 +442,13 @@ MMLの`V`を機種の音量の段に直接対応させるため、`V-STEPS ( add
   - 7：`nes-sound.fs`に`NES-SHORT-NOISE`（`15 6 NOISE-LFSR`）を足した。
   - 9：`FILTER`と`MOD-FILTER`のモードに5（ローパス＋バンドパス）、6（バンドパス＋ハイパス）、7（三つすべて）を足した。`c64-sound.fs`に`C64-FILTER ( mode cutoff resonance -- )`を足した。modeはSIDのビットの和（1：ローパス、2：バンドパス、4：ハイパス）、cutoffは0〜2047（30＋cutoff×5.8 Hz）、resonanceは0〜15（9.2節の換算）。フィルターは声ごとに別で、SIDのように送った声をまとめた1つではない。6581の歪みはない。
   - 11：`amiga-sound.fs`の周期の下限を123にした（`docs/PAULA_FORTH.md`のPALの最小）。
-- C・Fの確認：`src/tests/sound_voice_test.zig`の「MASTER-FILTER has two stages, one after the other, of one pole or two」「MIXER 1 takes voice 5 as the DMC, and adds the voices after it as they are」と、`src/tests/audio_test.zig`の「the chip libraries set the steps and the global hooks (tque 1190)」で確かめた。音は聞いていない（未確認）。NESは出力のフィルターが加わり、Amigaはローパスが2極から1極になったので、前の音と変わる。
+- C・Fの確認：`src/tests/sound_voice_test.zig`の「MASTER-FILTER has two stages, one after the other, of one pole or two」「MIXER 1 takes voice 5 as the DMC, and adds the voices after it as they are」と、`src/tests/audio_test.zig`の「the chip libraries set the steps and the global hooks (tque 1190)」で確かめた。音は聞いていない（確認前、後に確認済み）。NESは出力のフィルターが加わり、Amigaはローパスが2極から1極になったので、前の音と変わる。
 - 新旧の比較のやり直し（1241、2026-11-22）：`tests/data/chip-compare/new_probe.zig`を1239の設定（NESの5声と出力の2つのフィルター、Amigaの周期の下限123・1極のローパス・声の左右）に合わせ、`compare-chip-libraries.py --new WORKTREE`を`9582bcb`に実聴のケースと検査プログラムの変更を足した作業ツリーで実行した（[docs/measurements/2026-11-22-chip-libraries-compare.json](measurements/2026-11-22-chip-libraries-compare.json)）。前回（2026-11-21）の新しい側と比べた結果は次のとおり。耳では比べていない。
   - MSX・ST・C64・SCCの17ケースは、基本の周波数、RMS、ゼロ交差の数、倍音が前回と同じだった。
   - NESのパルス2ケースは、RMSが0.14〜0.18 dB下がり、倍音の差は0.14 dB以内だった。ノイズはRMSが0.41 dB下がった。
   - NESの三角波は、RMSが0.66 dB下がった。ゼロ交差の数が1秒に440.7回から562.7回に増え、ゼロ交差から求める基本の周波数が220.2 Hzから281.8 Hzになった。音色の音程の設定は変えておらず、加えたのは直線のフィルターだけなので、周期は変わらない。段のある波形にハイパスがかかって0の近くの交差が増えたことによる、測り方の値と推測される（※推測。波形は見ていない）。このケースの倍音の値は、この基本の周波数をもとにしているので、前回と比べられない。
   - Amigaの2ケースは、RMSの差が0.08 dB以内、倍音の差が0.78 dB以内だった。旧い側とのRMSの差は0.00 dBのままである。
-- 実聴のケース：`tests/scripts/listen-standard-sound.py`に33〜40を足した（33・34は`VOICE-HOLD`でパルス幅とフィルターを動かす、35は`VOICE-PAN`、36は`NES-SHORT-NOISE`、37は`NES-DMC`、38は`C64-FILTER`、39は`AMIGA-SOUND`の声の左右、40は`STE-LEFT`と`STE-RIGHT`）。ケース28は`AMIGA-FILTER`の直列を聞く。28と33〜40は、Windows 11で`--silent`（音量0）で実行し、エラーなく終わった。聞いていない（未確認、tque 1240・1241・1242）。
+- 実聴のケース：`tests/scripts/listen-standard-sound.py`に33〜40を足した（33・34は`VOICE-HOLD`でパルス幅とフィルターを動かす、35は`VOICE-PAN`、36は`NES-SHORT-NOISE`、37は`NES-DMC`、38は`C64-FILTER`、39は`AMIGA-SOUND`の声の左右、40は`STE-LEFT`と`STE-RIGHT`）。ケース28は`AMIGA-FILTER`の直列を聞く。28と33〜40は、Windows 11で`--silent`（音量0）で実行し、エラーなく終わった。聞いていない（確認前（後に確認済み）、tque 1240・1241・1242）。
   - 実聴（1240・1241・1242、2026-11-22）：Linuxの実機（Ubuntu 26.04.1 LTS、PipeWire）で、ReleaseFastの実行ファイルを使い、3組に分けて続けて再生した。組ごとに聞こえるはずの内容を先に伝え、利用者が聞いて答えた。33・34（`VOICE-HOLD`）は「説明どおり」（滑らかで、クリックも鳴り直しもない）、28・36・37・38・40（Amiga・NES・C64・STE）は「説明どおり」、35・39（左右）は「説明どおり」。9ケースとも終了コード0。[記録](measurements/2026-11-22-listening-linux.json)。
 - **E（10）：決定済み。声ごとの左右を設定する語を足し、名前をそろえる（利用者の決定、2026-11-22）。**
   - `VOICE-PAN ( left right voice -- )`：声1〜16の左右の音量（-65535〜65535、負は逆相、既定は65535 65535）。その声が何を鳴らしても効き、`BEEP`と停止のあとも残る。全体の設定で、すぐ効く。基本語`SND-GLOBAL`のキー9。

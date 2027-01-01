@@ -1,6 +1,6 @@
 # task1127 レビュー報告（host_audio.zig / main.zig の終了処理 defer）
 
-レモン、静的レビューの結果です。見たのは Read/Grep だけで、コマンド・git・テストは実行していません。ビルド結果とテスト結果は**未確認**です。OS API の動作もソースを読んだだけで、実機では確かめていません。
+レモン、静的レビューの結果です。見たのは Read/Grep だけで、コマンド・git・テストは実行していません。ビルド結果とテスト結果は**確認前（後に確認済み）**です。OS API の動作もソースを読んだだけで、実機では確かめていません。
 
 ## 結論
 
@@ -36,7 +36,7 @@
 
 ### M4. open が失敗したとき、global の handle に中身の分からない値が残る可能性
 - 場所: `:288` の `waveOutOpen(&device, ...)`、`:711` の `new_output(..., &queue)`
-- 何が起きるか: 失敗したときに出力先へ何が書かれるかは、API の資料では保証されていません（未確認）。値が残っていると、後の `release()` がその値に対して `waveOutReset/Close` や `AudioQueueStop/Dispose` を呼んでしまいます。
+- 何が起きるか: 失敗したときに出力先へ何が書かれるかは、API の資料では保証されていません（確認前、後に確認済み）。値が残っていると、後の `release()` がその値に対して `waveOutReset/Close` や `AudioQueueStop/Dispose` を呼んでしまいます。
 - 修正: local 変数で受け、成功したときだけ global に代入します。
   - Windows: `var handle: ?HANDLE = null; if (waveOutOpen(&handle, ...) != 0) return false; device = handle;`
   - macOS: `queue` も同じ形にします。

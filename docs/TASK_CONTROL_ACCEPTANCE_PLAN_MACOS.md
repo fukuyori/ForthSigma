@@ -78,13 +78,13 @@ rusage_info_v4はUUID16 bytes＋uint64_t 35個、sizeof=296、resident offset=64
 
 sizeはthin Mach-O 64-bit arm64のLC_SEGMENT_64から__TEXT,__textのsection_64.sizeを読む。論理bytesとfile-backed bytes（通常の__textでは同値）と実行体全体bytesを別保存する。fat（32/64、両byte order）、非arm64、欠落/重複section、範囲外/破損command、file-backedでない__textは拒否する。
 
-AはW1導入前35523f676836134c4fbaed19e3d01d2a23ec2a92。Macでのビルド成功は未確認。報告書のgit archive手順で別の作業配置へ展開し、同じZig 0.17.1/native arm64/ReleaseFast/debug=false/strip=true/既定語群・VM容量でビルドする。Aへ存在しないtask-trace/task-acceptanceは渡さない。ソースarchiveと実行体のSHA、コミット、SDK、Zig、コマンド、生ログを保存する。
+AはW1導入前35523f676836134c4fbaed19e3d01d2a23ec2a92。Macでのビルド成功は確認前（後に確認済み）。報告書のgit archive手順で別の作業配置へ展開し、同じZig 0.17.1/native arm64/ReleaseFast/debug=false/strip=true/既定語群・VM容量でビルドする。Aへ存在しないtask-trace/task-acceptanceは渡さない。ソースarchiveと実行体のSHA、コミット、SDK、Zig、コマンド、生ログを保存する。
 
-Aがビルド不能/起動不能ならログと理由を保存し、startup・sizeのA/B比較を未確認のまま残す。別コミットやpatch版Aへの差替え、x86_64実行との比較、Bだけでの合格扱いは行わない。B単独の解析値は参考として区別できる。対照比較の未確認は他の機能検査の証拠を消さないが、1383全体の合格にはしない。A/A'/Bの通常VM・逆アセンブル採取もrunnerでは未対応でありAC-29全体の合格とはしない。
+Aがビルド不能/起動不能ならログと理由を保存し、startup・sizeのA/B比較を確認待ちのまま残す。別コミットやpatch版Aへの差替え、x86_64実行との比較、Bだけでの合格扱いは行わない。B単独の解析値は参考として区別できる。対照比較の確認前（後に確認済み）は他の機能検査の証拠を消さないが、1383全体の合格にはしない。A/A'/Bの通常VM・逆アセンブル採取もrunnerでは未対応でありAC-29全体の合格とはしない。
 
 ## 7. 実機の残りと所要時間
 
-Claudeは [手動手順英語](TASK_CONTROL_ACCEPTANCE_MANUAL.md) / [日本語](TASK_CONTROL_ACCEPTANCE_MANUAL.ja.md) のAC-02/05/18/20/24/25をmacOSで実行し、AC-27（macOS実機）の内訳として記録する。foreground端末のキー、q/Ctrl+C後の端末復帰、所有process/thread/child、I/O、利用可能なnative backendを観察する。画面/音/複合資源の未実装fixture・利用不能機能は未確認のまま残す。SSH pipeの成功を実端末・物理提示の成功にしない。クロスビルドは実機受入れの代わりではない。
+Claudeは [手動手順英語](TASK_CONTROL_ACCEPTANCE_MANUAL.md) / [日本語](TASK_CONTROL_ACCEPTANCE_MANUAL.ja.md) のAC-02/05/18/20/24/25をmacOSで実行し、AC-27（macOS実機）の内訳として記録する。foreground端末のキー、q/Ctrl+C後の端末復帰、所有process/thread/child、I/O、利用可能なnative backendを観察する。画面/音/複合資源の未実装fixture・利用不能機能は確認待ちのまま残す。SSH pipeの成功を実端末・物理提示の成功にしない。クロスビルドは実機受入れの代わりではない。
 
 対話は計画上70分。native観測窓だけの最大は15×100×0.25秒=375秒（起動/回収/guardは別）。※推測です：自動検査・ビルド・smokeに20〜60分、本測定の短い群とAのビルド/比較に10〜30分、手動確認に15〜30分を確保し、全体は約2〜3.5時間を初期枠とする。Macの実測に基づく見積りではない。80%超の追加・ビルド失敗・原因調査・異常guardは別枠。smokeの準備費用で更新する場合も計画を先に改訂・再固定する。実行コマンドは報告書に記載する。
 
@@ -107,11 +107,11 @@ Trial counts, workloads, pacing and extension counts are unchanged. Old runs do 
 
 入力始点はホストがキーを取得した時（peekが先ならその最初の取得）で、NATIVE-INPUTの要求世代へ関連付ける。端末の終点はNATIVE-DRAW行をwriterから排出した時。非同期出力が残った場合は端点を記録せず欠測とする。端末エミュレーターがピクセルへ描く時刻は別途観察する。要求世代の窓反映は同じ行のフレームに対応するcompleteまで。画面33.34ms・端末50msの統計と超過数を保持する。キーの物理的押下、OSの入力待ち時間、compositorやパネルの発光時刻は含まない。D07で本作業が対象とする画面の終点はbackendの描画完了であり、物理提示の合格を主張しない。
 
-最初のフレームは窓を開くため、生記録に残して定常60Hzの期限集計から除外する。2番目の要求を基点に、フレーム番号差から1/60秒の固定期限を算出する。全フレームの要求・完了・待ち端点、期限超過数を保存する。NV-BASELINEを真に定義した別起動では最初の結果だけ取得し、その後のtask投入を止め、同じ入力と描画処理を続ける。基準が周期内に収まる条件で、同じフレーム数・描画負荷・入力列の負荷あり実行と比較する。基準なし、条件不一致、欠測は追加フレームの合格にしない。基準と負荷で描く結果の形が異なる場合も、同一描画負荷を確認するまで比較を未確認とする。
+最初のフレームは窓を開くため、生記録に残して定常60Hzの期限集計から除外する。2番目の要求を基点に、フレーム番号差から1/60秒の固定期限を算出する。全フレームの要求・完了・待ち端点、期限超過数を保存する。NV-BASELINEを真に定義した別起動では最初の結果だけ取得し、その後のtask投入を止め、同じ入力と描画処理を続ける。基準が周期内に収まる条件で、同じフレーム数・描画負荷・入力列の負荷あり実行と比較する。基準なし、条件不一致、欠測は追加フレームの合格にしない。基準と負荷で描く結果の形が異なる場合も、同一描画負荷を確認するまで比較を確認待ちとする。
 
 手動確認は`manual-acceptance-tty.py --native-paint --cases native`。基準用の短い確認は同じ選択に`--native-baseline`を追加する。既存のJob/POSIX supervisorによる所有・回収・端末復旧の保護をそのまま使う。`task-native-bye.fs`は音・窓・Snapshot・実行中workerを残してBYEする。終了コード、所有したprocess/thread/window/audioの生存期間と終了を確認し、音が鳴り止んだことは人の聴取として別記する。macOSの短命の子孫は間欠採取だけで回収済みにしない。
 
-既存ログの集計は`run-acceptance.py --mode smoke --only paint --paint-log <log>`（時刻の差分は計算しない）。承認済み非smokeログはmeasureと既存の`--confirmed`、本版`--plan-sha256`、`--paint-baseline-log`で取り込む。runnerは窓も測定も起動しない。統計が目安内でも目視・聴取・環境一致の未確認を自動で合格にしない。
+既存ログの集計は`run-acceptance.py --mode smoke --only paint --paint-log <log>`（時刻の差分は計算しない）。承認済み非smokeログはmeasureと既存の`--confirmed`、本版`--plan-sha256`、`--paint-baseline-log`で取り込む。runnerは窓も測定も起動しない。統計が目安内でも目視・聴取・環境一致の確認待ちを自動で合格にしない。
 
 ## 60Hz期限の判定の改訂（2026-11-26、利用者の決定 案1、tque 1405・1406）
 

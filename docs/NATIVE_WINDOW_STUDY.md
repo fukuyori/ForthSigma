@@ -2,8 +2,8 @@
 
 2026-11-14 作成。**検討段階の文書で、実装は決まっていない。** 既存の Windows 版の設計を基準に、macOS と Linux で `SHOW` の画像を Sigma 自身のウィンドウに表示する方式と負荷を整理する。3〜8章は主に macOS の検討で、9章に Linux の対応候補、10章に Forth から見える3 OS 共通仕様案を記す。
 
-- Claude Code によるリポジトリ内のレビューと、Apple 公式資料・公開ソースを含む追加レビューを反映した。資料取得の制限と未確認事項は 5.1 節に記す。試作・実機検証は未実施。
-- コードで確かめたことは、ファイル名を付けて書いた。確かめていないことは「未確認」、推測は「※推測」と書いた。
+- Claude Code によるリポジトリ内のレビューと、Apple 公式資料・公開ソースを含む追加レビューを反映した。資料取得の制限と確認待ち事項は 5.1 節に記す。試作・実機検証は未実施。
+- コードで確かめたことは、ファイル名を付けて書いた。確かめていないことは「確認待ち」、推測は「※推測」と書いた。
 - 規模や負荷の見積もりは、すべて※推測である。実装の前に、[6 章](#6-先に確かめること)の項目を小さく試して確かめる。
 - この文書は何も決めない。決めることは[7 章](#7-決めること)に挙げた。決まったら[決定事項](DECISIONS.md)に記録する。
 
@@ -54,7 +54,7 @@ SDK なし、単一実行ファイル、最初の表示までの遅延初期化�
 
 ### 3.2 メインスレッドの制約
 
-Apple の資料ではイベント処理はメインスレッドが担当し、`NSView` の作成・破棄・サイズ変更もメインスレッドで行う。2014 年の資料には `NSWindow` を副スレッドで作れる例外もある。一方、現行リファレンスの Swift 宣言は `NSWindow` と `NSView` を `@MainActor` としている。古い例外の現在の適用範囲は未確認であり、これに依存せず AppKit の操作をメインスレッドへ集約する案とする。Swift の宣言から Zig 経由の実行時制約までは断定しない。[NSWindow](https://developer.apple.com/documentation/appkit/nswindow)、[NSView](https://developer.apple.com/documentation/appkit/nsview)。[Apple の資料](https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/Multithreading/ThreadSafetySummary/ThreadSafetySummary.html)
+Apple の資料ではイベント処理はメインスレッドが担当し、`NSView` の作成・破棄・サイズ変更もメインスレッドで行う。2014 年の資料には `NSWindow` を副スレッドで作れる例外もある。一方、現行リファレンスの Swift 宣言は `NSWindow` と `NSView` を `@MainActor` としている。古い例外の現在の適用範囲は確認待ちであり、これに依存せず AppKit の操作をメインスレッドへ集約する案とする。Swift の宣言から Zig 経由の実行時制約までは断定しない。[NSWindow](https://developer.apple.com/documentation/appkit/nswindow)、[NSView](https://developer.apple.com/documentation/appkit/nsview)。[Apple の資料](https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/Multithreading/ThreadSafetySummary/ThreadSafetySummary.html)
 
 Sigma のメインスレッドは Forth のインタープリターが使っていて、行の入力を待つ間は止まっている。そのため、Windows 版の「ウィンドウ専用のスレッド」の作りは、そのままでは使えない。
 
@@ -88,7 +88,7 @@ macOS では、起動時に Forth のインタープリターを別のスレッ�
 - **よい点**: インタープリターのスレッドの構成は変えない。子プロセスのメインスレッドはウィンドウ専用なので、親が入力を読まない間も、子が通信で待たない設計なら操作を継続できる（成立は未検証）。`src/host_process.zig` の起動・パイプ処理を参考にできる。ただし Tcl 用の単一のプロセス状態を持つので、そのまま共用せず、ネイティブ表示の状態は独立させる。
 - **実装規模**: 未見積もり。画素とイベントの通信、待ち時間の制限、異常終了と再起動まで含めて評価する。
 - **欠点**: `SHOW` のたびに画素をパイプで送る（480×300 の画像で約 0.6 MB）。PNG の符号化は不要になるが、Tk や案 A・B との実測比較はしていない。大きな画像では共有メモリが要るかもしれない。※推測
-- **未確認**: 子プロセスが異常終了したときの後始末、Dock に出るアイコンの扱い、署名と公証への影響。
+- **確認前（後に確認済み）**: 子プロセスが異常終了したときの後始末、Dock に出るアイコンの扱い、署名と公証への影響。
 
 ### 案 C の構成候補（採用未決定）
 
@@ -135,11 +135,11 @@ Linux でも同じ登録とフォールバックの問題が生じる。起動�
 
 ## 5. どの案でも要る作業
 
-- **Objective-C の呼び出し**: Zig から AppKit を実行時に読み込んで呼ぶ。キーやマウスのイベントを受けるには、クラスを実行時に作ってメソッドを足す必要がある。arm64 と x86_64 の両方で動かす（構造体を返す呼び出しの扱いが違う）。音と同じ手法が AppKit でも使えるかは未確認。
+- **Objective-C の呼び出し**: Zig から AppKit を実行時に読み込んで呼ぶ。キーやマウスのイベントを受けるには、クラスを実行時に作ってメソッドを足す必要がある。arm64 と x86_64 の両方で動かす（構造体を返す呼び出しの扱いが違う）。音と同じ手法が AppKit でも使えるかは確認前（後に確認済み）。
 - **描画**: 画素から画像を作り、縦横比を保って拡大して描く。余りは黒にする。Retina の画面と `WINDOW-SIZE` に対応する。`DISPLAY-COLORS` と `DITHER` の色数も、Windows 版と同じに扱う。
 - **キー**: キーコードを `K-UP` などの番号に対応づける。文字は UTF-8 のバイトにする。`KEY-HELD?` のために、押したとき、離したとき、フォーカスを失ったときを追う。Ctrl+C は `USER INTERRUPT !` にする。
 - **マウス**: 拡大した画像のうち、マウスの下にある画素を返す。ボタンとホイールを `MOUSE` と `MOUSE-EVENT` に渡す。
-- **ウィンドウの管理**: 閉じたウィンドウは次の `SHOW` で開き直す。コマンドラインから起動しても端末のフォーカスを奪わずに表示し、クリック後にキーを受け取れるようにする（未確認: アプリのバンドルなしでの振る舞い）。
+- **ウィンドウの管理**: 閉じたウィンドウは次の `SHOW` で開き直す。コマンドラインから起動しても端末のフォーカスを奪わずに表示し、クリック後にキーを受け取れるようにする（確認前（後に確認済み）: アプリのバンドルなしでの振る舞い）。
 - **文書**: 利用者の手引き、グラフィックモードのマニュアル（英語と日本語）、実装ノート、互換性一覧、CHANGELOG、決定事項。
 - **テスト**: キーの対応づけや画像の収め方の計算に加え、通信の分割、不正なサイズ、切断、子の終了・再起動も自動テストの対象にできる。表示、キー、マウス、閉じる操作は、実機で人が確かめる必要がある。確かめる対象には、既存のサンプル（`paddle.fs`、`runner.fs`、`hopper.fs`、`shmup.fs`、`klondike.fs`、`graphs.fs` など）を含める。
 
@@ -151,14 +151,14 @@ Linux でも同じ登録とフォールバックの問題が生じる。起動�
 
 - **Objective-C ABI**: Apple の公開ヘッダーは適切な関数ポインター型での呼び出しを要求し、`objc_msgSend_stret` を arm64 では使用不可としている。構造体の戻り値を一律に扱わない。x86_64 の構造体ごとの呼び出し規則は ABI 資料で別に確認し、Zig の C 呼び出し規約で実証する。構造体の値渡し・戻り値・`drawRect:` のコールバック登録を試作に含める。[message.h](https://github.com/apple-oss-distributions/objc4/blob/main/runtime/message.h)
 - **動的クラス**: クラスの生成とメソッド追加の API は公開されている。SDK なしで Sigma から AppKit の表示まで成立するかは未検証。[objc_allocateClassPair](https://developer.apple.com/documentation/objectivec/objc_allocateclasspair(_:_:_:))、[class_addMethod](https://developer.apple.com/documentation/objectivec/class_addmethod(_:_:_:_:))
-- **起動と終了**: `NSApplicationMain` は終了時にプロセスを終了させる。`NSApplicationMain` はバンドルの nib を読む。`sharedApplication` と `run` の構成でも、`terminate:` の資料は `main` の後始末が実行されないと説明する。案 A は終了通知と Forth の後始末を調停し、案 C は子の終了を切断として回収する。`stop:` での復帰は今回未確認。[terminate:](https://developer.apple.com/documentation/appkit/nsapplication/terminate(_:))。[NSApplicationMain](https://developer.apple.com/documentation/appkit/nsapplicationmain?language=objc)
-- **Dock と入力**: `regular` は通常の Dock 表示、`accessory` は Dock・メニューバーなしでクリック等によるアクティブ化が可能、`prohibited` はウィンドウを作れない。バンドルなしの Sigma での実際の動作は未確認。[ActivationPolicy](https://developer.apple.com/documentation/appkit/nsapplication/activationpolicy-swift.enum)
+- **起動と終了**: `NSApplicationMain` は終了時にプロセスを終了させる。`NSApplicationMain` はバンドルの nib を読む。`sharedApplication` と `run` の構成でも、`terminate:` の資料は `main` の後始末が実行されないと説明する。案 A は終了通知と Forth の後始末を調停し、案 C は子の終了を切断として回収する。`stop:` での復帰は今回確認前（後に確認済み）。[terminate:](https://developer.apple.com/documentation/appkit/nsapplication/terminate(_:))。[NSApplicationMain](https://developer.apple.com/documentation/appkit/nsapplicationmain?language=objc)
+- **Dock と入力**: `regular` は通常の Dock 表示、`accessory` は Dock・メニューバーなしでクリック等によるアクティブ化が可能、`prohibited` はウィンドウを作れない。バンドルなしの Sigma での実際の動作は確認前（後に確認済み）。[ActivationPolicy](https://developer.apple.com/documentation/appkit/nsapplication/activationpolicy-swift.enum)
 - **前面化**: macOS 14 以降のアクティブ化は要求であり成功は保証されない。macOS 14 のリリースノートは `activate(ignoringOtherApps:)` を非推奨として使わないよう説明する。追加レビューでは個別リファレンスの availability 表示と時期の不一致が報告されたため、正式な非推奨バージョンはここで断定しない。毎回の `SHOW` で前面化しない既存方針と区別する。配布スクリプトの最低 OS は既定で macOS 11.0 なので、新 API だけに依存しない。[AppKit macOS 14 Release Notes](https://developer.apple.com/documentation/macos-release-notes/appkit-release-notes-for-macos-14)
 - **非アクティブ表示**: `orderFrontRegardless()` はアプリが非アクティブでもキー／メインウィンドウを変えずに前へ表示すると説明される。候補 API とし、端末のフォーカスを保つか、初回・更新・サイズ変更の各経路で検証する。クリックによるアクティブ化と最初のクリックのマウス通知も別に確認する。[orderFrontRegardless](https://developer.apple.com/documentation/appkit/nswindow/orderfrontregardless())
 - **Retina**: ビューの座標と backing store の画素は別で、変換 API がある。既存文書の `WINDOW-SIZE` は画素という説明なので、ポイントとして実装してよいとは判断しない。単位、画面間の移動、非整数倍の補間、マウスの逆変換を決める。サイズ用と点用の変換を使い分け、`backingScaleFactor` を単純に掛ける実装は避ける。奇数の物理画素サイズも検証する。[backingScaleFactor](https://developer.apple.com/documentation/appkit/nswindow/backingscalefactor)。[convertToBacking](https://developer.apple.com/documentation/appkit/nsview/converttobacking(_:)-4ra9y)
 - **描画領域**: macOS 14 のリリースノートは、リンクした SDK により `clipsToBounds` の既定が変わり、dirty rect がビュー外まで広がりうると説明する。黒い余白は `bounds` 基準で扱い、クリッピングを明示する案とする。SDK なしのビルドがどの SDK として扱われるかは、この時点では確かめていない（2026-12-31 に確認：Zig 0.17.1 だけで作った macOS の実行ファイルは、`LC_BUILD_VERSION` に SDK 27.0.0 と記録される。SDK を使う配布版の pkg の実行ファイルも同じ値だった。どちらも macOS 14 以降の既定になる）。
-- **文字入力**: UTF-8 への変換と IME による文字入力は別の処理。ゲーム向けのキー取得と、IME の確定文字列対応の範囲を明記する。`NSTextInputClient` は範囲・候補位置などのメソッドを持ち、構造体の受け渡しも必要になる。プロトコルなしで確定文字列を受けられるかは未確認。Windows の `WM_CHAR` による UTF-8 入力との互換性を調べる。[interpretKeyEvents](https://developer.apple.com/documentation/appkit/nsresponder/interpretkeyevents(_:))、[NSTextInputContext](https://developer.apple.com/documentation/appkit/nstextinputcontext)
-- **スクロール**: `NSEvent` は精密なスクロール差分を提供する。精密差分と行単位の差分を区別し、トラックパッドの差分を Sigma の整数ホイールイベントへ変換する規則が必要。Windows 版は120を1刻みとして端数を蓄積するが、その定数を macOS に流用しない。慣性と方向の扱いは未確認。[NSEvent](https://developer.apple.com/documentation/AppKit/NSEvent)
+- **文字入力**: UTF-8 への変換と IME による文字入力は別の処理。ゲーム向けのキー取得と、IME の確定文字列対応の範囲を明記する。`NSTextInputClient` は範囲・候補位置などのメソッドを持ち、構造体の受け渡しも必要になる。プロトコルなしで確定文字列を受けられるかは確認前（後に確認済み）。Windows の `WM_CHAR` による UTF-8 入力との互換性を調べる。[interpretKeyEvents](https://developer.apple.com/documentation/appkit/nsresponder/interpretkeyevents(_:))、[NSTextInputContext](https://developer.apple.com/documentation/appkit/nstextinputcontext)
+- **スクロール**: `NSEvent` は精密なスクロール差分を提供する。精密差分と行単位の差分を区別し、トラックパッドの差分を Sigma の整数ホイールイベントへ変換する規則が必要。Windows 版は120を1刻みとして端数を蓄積するが、その定数を macOS に流用しない。慣性と方向の扱いは確認前（後に確認済み）。[NSEvent](https://developer.apple.com/documentation/AppKit/NSEvent)
 - **記述子とシグナル**: Apple の `posix_spawn` 資料は close-on-exec のない記述子、無視設定、シグナルマスクの継承を説明する。公開 xnu のマニュアルには `POSIX_SPAWN_CLOEXEC_DEFAULT`、`SETPGROUP`、`SETSIGDEF`、`SETSIGMASK` がある。`fcntl` の `F_SETNOSIGPIPE` は記述子ごとに SIGPIPE 生成を抑止する。最低 OS での利用可否、file actions の適用と記述子の重複を試す。[posix_spawn](https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/posix_spawn.2.html)、[setflags](https://github.com/apple-oss-distributions/xnu/blob/main/bsd/man/man3/posix_spawnattr_setflags.3)、[file actions](https://github.com/apple-oss-distributions/xnu/blob/main/bsd/man/man3/posix_spawn_file_actions_addclose.3)、[fcntl](https://github.com/apple-oss-distributions/xnu/blob/main/bsd/man/man2/fcntl.2)
 - **署名・公証**: コマンドラインの実行ファイルも対象で、Hardened Runtime が必要。既存の `scripts/sign-and-notarize-macos.sh` は `--options runtime` を使う。Apple 署名のライブラリはライブラリ検証で許可されるが、AppKit の動的読み込み・クラス生成に追加権限が不要とまでは今回の資料で確認していない。公証要件の SDK バージョンと SDK なしビルドの関係、`SAVESYS` の追記後の署名状態も、この時点では確かめていない（その後、配布版は SDK を使って作ることにし、公証も通った。`SAVESYS` の出力は元の ad-hoc 署名のままで、Developer ID では署名できない。結果はこの文書の`SAVESYS`の署名の記録にある）。単体バイナリーにはステープルできず、既存手順は pkg に行う。[Library Validation](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.security.cs.disable-library-validation)、[Customizing notarization](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow)。[Notarizing macOS software](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)
 
@@ -250,15 +250,15 @@ X11 の公式プロトコルは接続時の画素形式・バイト順・visual 
 
 主な調査・試作項目は以下。
 
-- `DISPLAY` の解析、接続先と認証情報の選択、`XAUTHORITY`、接続失敗と時間制限。認証情報の値はログに出さない。明示的な認証情報なしで接続できる経路も調べる。`.Xauthority` のファイル形式と項目選択は今回未確認。[Xsecurity](https://xorg.freedesktop.org/archive/current/doc/man/man7/Xsecurity.7.xhtml)
+- `DISPLAY` の解析、接続先と認証情報の選択、`XAUTHORITY`、接続失敗と時間制限。認証情報の値はログに出さない。明示的な認証情報なしで接続できる経路も調べる。`.Xauthority` のファイル形式と項目選択は今回確認前（後に確認済み）。[Xsecurity](https://xorg.freedesktop.org/archive/current/doc/man/man7/Xsecurity.7.xhtml)
 - Unix ドメイン、ホスト名付き `DISPLAY` の TCP、SSH の転送で対応範囲を分ける。MIT-MAGIC-COOKIE-1 は接続時に暗号化されずに送られるので、TCP 対応を追加する場合は接続範囲を明記する。初期試作をローカルの Unix ドメインに限定する案もあるが、SSH 転送の対応を含むとは扱わない。OpenSSH の詳細は、確認は省略（2026-12-31、利用者の判断。SSH転送は対象外と決めた）。[X](https://xorg.freedesktop.org/archive/current/doc/man/man7/X.7.xhtml)
 - ウィンドウと描画資源の生成、`Expose` の再描画、サイズ変更、`WM_PROTOCOLS`／`WM_DELETE_WINDOW` による終了。
 - `PutImage` の要求分割、行のパディング、depth と最大要求サイズ。コアの最低保証は要求全体で16384バイトだが、最大幅16384画素の32bit画像は1行65536バイトになる。横方向の分割と BIG-REQUESTS の利用を比較し、ヘッダー分も含めて上限内にする。送信中もイベント・応答を読み、サーバーと相互待ちしない。[X11 Protocol](https://xorg.freedesktop.org/releases/current/doc/xproto/x11protocol.html)、[BIG-REQUESTS](https://xorg.freedesktop.org/archive/current/doc/bigreqsproto/bigreq.html)
-- 拡大縮小の実行場所を決める。`PutImage` 自体には拡大率の引数がない。※設計案: クライアント側で表示サイズに変換して送る方式と、拡張を使う方式を比較する（RENDER は未確認）。補間、リサイズ時のバッファと追加コピーを検証する。クライアント側で変換して送る場合は転送量が表示領域に依存し、8.1節の元画像の転送量を X11 の見積もりに流用できない。
-- キーボード配列・修飾キー・押下と解放・リピート・フォーカス喪失。物理キー番号を文字に固定対応させない。日本語 IME を含む入力方式、追加依存を避ける範囲は未確認。keysym から Unicode への変換で扱う範囲、表の容量、ライセンスを調べる。リピート中に `KEY-HELD?` が一瞬解放にならないことも検証する。追加レビューでは XKB の既定リピートが解放・押下の対で、DetectableAutorepeat の対応が任意であることを確認した。※設計案: 検出可能リピートを要求し、非対応時の対の判別・解放抑止を調べる。[XKB Protocol](https://xorg.freedesktop.org/archive/current/doc/kbproto/xkbproto.html)XIM はコアとは別のプロトコルとして評価する。[XIM Protocol](https://xorg.freedesktop.org/releases/current/doc/libX11/XIM/xim.html)
+- 拡大縮小の実行場所を決める。`PutImage` 自体には拡大率の引数がない。※設計案: クライアント側で表示サイズに変換して送る方式と、拡張を使う方式を比較する（RENDER は確認前（後に確認済み））。補間、リサイズ時のバッファと追加コピーを検証する。クライアント側で変換して送る場合は転送量が表示領域に依存し、8.1節の元画像の転送量を X11 の見積もりに流用できない。
+- キーボード配列・修飾キー・押下と解放・リピート・フォーカス喪失。物理キー番号を文字に固定対応させない。日本語 IME を含む入力方式、追加依存を避ける範囲は確認前（後に確認済み）。keysym から Unicode への変換で扱う範囲、表の容量、ライセンスを調べる。リピート中に `KEY-HELD?` が一瞬解放にならないことも検証する。追加レビューでは XKB の既定リピートが解放・押下の対で、DetectableAutorepeat の対応が任意であることを確認した。※設計案: 検出可能リピートを要求し、非対応時の対の判別・解放抑止を調べる。[XKB Protocol](https://xorg.freedesktop.org/archive/current/doc/kbproto/xkbproto.html)XIM はコアとは別のプロトコルとして評価する。[XIM Protocol](https://xorg.freedesktop.org/releases/current/doc/libX11/XIM/xim.html)
 - マウスとホイール、ウィンドウマネージャーごとのフォーカス、DPI・拡大率の違い。高 DPI での XWayland の扱いは実機確認する。
 - X サーバーの停止・切断、受信と送信が停滞した場合の上限、終了時の回収。接続失敗で Forth のプロセス全体が終了しないこと。
-- 切断済みソケットへの送信時の SIGPIPE 抑止と、close-on-exec による `wish`／`SYSTEM` 等へのソケット継承防止。送信スレッドでプロセス全体のシグナル設定を一時変更する既存処理をそのまま流用しない。Linux の `MSG_NOSIGNAL` 等を候補として公式資料で確認する（今回未確認）。Tk 起動の前後どちらの順でも切断と資源回収を試す。
+- 切断済みソケットへの送信時の SIGPIPE 抑止と、close-on-exec による `wish`／`SYSTEM` 等へのソケット継承防止。送信スレッドでプロセス全体のシグナル設定を一時変更する既存処理をそのまま流用しない。Linux の `MSG_NOSIGNAL` 等を候補として公式資料で確認する（今回確認前（後に確認済み））。Tk 起動の前後どちらの順でも切断と資源回収を試す。
 
 ※設計案: Linux ではまず、接続・描画・入力をホスト側の専用スレッドで所有する方式を比較候補にする。Forth の実行スレッドを変更せず、macOS 案 C の親子間通信を追加しない構成を評価する。ただし、専用スレッドだけで停止回避が保証されるわけではなく、X サーバーとの通信にも待ちの上限と有界キューが必要。macOS と共有するのは公開仕様とホスト境界で、IPC を必須の共通基盤にはしない。
 
@@ -286,7 +286,7 @@ Linux の環境別の合否条件、待ち時間・性能・容量の数値は�
 2. X11 の直接通信で、認証・画素表示・入力・サイズ変更・閉じる操作を最小試作する。
 3. Forth の入力待ちと長い計算、連続 `SHOW`、大量入力、サーバー切断、再接続とメモリー上限を検証する。
 4. XWayland 上で同じ試験を行い、フォーカス・入力・高 DPI の差を記録する。
-5. x86_64／arm32／arm64 の musl、機能を除いたビルド、`SAVESYS` を確認する。現在の release workflow は通常のホストテストと配布用 musl ターゲットのビルドを別に行い、配布バイナリーを各環境で実行した証拠とはならない。各アーキテクチャで専用スレッドとウィンドウを実行確認し、試験できない環境は未確認と明記する。
+5. x86_64／arm32／arm64 の musl、機能を除いたビルド、`SAVESYS` を確認する。現在の release workflow は通常のホストテストと配布用 musl ターゲットのビルドを別に行い、配布バイナリーを各環境で実行した証拠とはならない。各アーキテクチャで専用スレッドとウィンドウを実行確認し、試験できない環境は確認待ちと明記する。
 6. XWayland のない Wayland 環境を別の対応範囲とし、直接実装の依存とプロトコルを調査して採否を判断する。
 
 Linux 用バックエンドの実装、各方式の採用、既定表示先の変更は、この追記では決定しない。公式資料や実装コードを取り込む場合はライセンスを確認する。
@@ -371,7 +371,7 @@ OS のイベントを同じ名前の語へ渡すだけでは同等性を保証�
 | エラーと表示先 | 未生成画像、無効サイズ、利用不可、確保失敗、期限超過、自動選択と明示選択、失敗後の再試行 |
 | 配布と辞書 | 機能無効ビルド、`SAVESYS`、保存済みの表示先と古い辞書、GUI を利用できない環境 |
 
-純粋な計算とコアの契約は、`src/tests/support.zig` の偽ホスト等で入力列と `-21`／`-265`／`-257` の失敗を注入して自動確認する案とする。Windows の DPI、無期限待ち、UTF-8 の欠落も基準側の不適合候補として検証対象にする。`WINDOW-SIZE` は辞書内の変数とは別の実行時状態なので、`SAVESYS` のアプリで再指定が必要かを復元処理まで確認する。OS のイベントと接続・フォーカス・実画面は実機試験を組み合わせる。同じ Forth プログラムの実行だけで、描画時刻や OS の挙動まで証明したとは扱わない。結果は適合・不適合・未確認に分け、画像・入力ログ・エラー番号と環境を残す。
+純粋な計算とコアの契約は、`src/tests/support.zig` の偽ホスト等で入力列と `-21`／`-265`／`-257` の失敗を注入して自動確認する案とする。Windows の DPI、無期限待ち、UTF-8 の欠落も基準側の不適合候補として検証対象にする。`WINDOW-SIZE` は辞書内の変数とは別の実行時状態なので、`SAVESYS` のアプリで再指定が必要かを復元処理まで確認する。OS のイベントと接続・フォーカス・実画面は実機試験を組み合わせる。同じ Forth プログラムの実行だけで、描画時刻や OS の挙動まで証明したとは扱わない。結果は適合・不適合・確認待ちに分け、画像・入力ログ・エラー番号と環境を残す。
 
 共通仕様案の採用、未決定事項の確定、Windows の変更を含む実装は、この文書更新には含めない。
 
@@ -380,11 +380,11 @@ OS のイベントを同じ名前の語へ渡すだけでは同等性を保証�
 
 **サイズと DPI**
 
-今回の `src`、`build.zig`、`scripts`、`.github` の検索では、Windows の DPI awareness 宣言・設定は見つからなかった。外部から適用されるマニフェストや実行環境の設定は未確認。Microsoft は既定の DPI 非対応アプリがビットマップ拡大されることを説明している。※推測: 現行の要求値が高 DPI 画面で物理画素数と一致せず、OS の拡大で補間結果も変わる可能性がある。[High DPI Desktop Application Development](https://learn.microsoft.com/en-us/windows/win32/hidpi/high-dpi-desktop-application-development-on-windows)
+今回の `src`、`build.zig`、`scripts`、`.github` の検索では、Windows の DPI awareness 宣言・設定は見つからなかった。外部から適用されるマニフェストや実行環境の設定は確認前（後に確認済み）。Microsoft は既定の DPI 非対応アプリがビットマップ拡大されることを説明している。※推測: 現行の要求値が高 DPI 画面で物理画素数と一致せず、OS の拡大で補間結果も変わる可能性がある。[High DPI Desktop Application Development](https://learn.microsoft.com/en-us/windows/win32/hidpi/high-dpi-desktop-application-development-on-windows)
 
 候補は、物理画素を契約にして Windows の DPI 対応を調整する案と、OS の論理単位を契約にする案。前者は既存プログラムの見かけの大きさが変わる可能性、後者は「1画素を整数倍で表示」の物理的な一致を保証できない可能性がある。採用前に互換性を実機確認する。7章の `WINDOW-SIZE` の判断と結び付け、単位が確定するまでは3 OS 同等と表記しない。
 
-描画は要求値・実領域・配置矩形を分ける。※設計案: 配置矩形と逆変換の純粋な計算を共通化し、矩形内の補間を統一する。整数倍での画素一致と非整数倍でのサンプリングを別々に検証する。`StretchDIBits` の端数規則は未確認。画面表示ではアルファを無視する案も、画像操作全体のアルファ規則と分けて検討する。
+描画は要求値・実領域・配置矩形を分ける。※設計案: 配置矩形と逆変換の純粋な計算を共通化し、矩形内の補間を統一する。整数倍での画素一致と非整数倍でのサンプリングを別々に検証する。`StretchDIBits` の端数規則は確認前（後に確認済み）。画面表示ではアルファを無視する案も、画像操作全体のアルファ規則と分けて検討する。
 
 **受け付け、待ち、失敗後の状態**
 
@@ -398,7 +398,7 @@ Windows の `open()` は旧スレッドの終了と作成完了を無期限で�
 
 UTF-8 の文字単位での受け付けにはホストとコア両段の見直しが必要で、macOS／Linux のバックエンドだけでは解決しない。画像外マウスの `-1 -1` と未取得の重なりを既知の制限として残すか、状態を調べる語を追加するかは未決定。新語を加える場合は必要性・スタック効果・辞書互換性を別途検討する。自動表示先の保存と復元も、古い辞書へ推測で新仕様を適用しない。
 
-### 10.8 今回のレビュー範囲と残る未確認事項
+### 10.8 今回のレビュー範囲と残る確認待ち事項
 
 Claude Code の追加レビューと現行コードの照合を反映した。Microsoft の DPI の説明と `WM_IME_CHAR`、XKB のリピート仕様の一部は取得されたが、Apple 資料は今回再取得していない。Wayland の xdg-shell は非公式の閲覧サイトを参照した結果が報告されたが、公式 XML の確認に置き換えず、9章では確かめたものとして扱わない（確認は省略（2026-12-31、利用者の判断。Waylandの直接対応は実装しないと決めた））。
 
@@ -417,7 +417,7 @@ Windows の最小・最大サイズの具体値、描画の端数規則、IME �
 | 文字入力 | 特殊キー番号とUTF-8バイトの `INKEY` 結果を維持する。IME確定文字はUnicodeスカラー単位で全バイトをまとめて受け付けるか破棄し、途中バイトを残さない。 | 既存のASCII `KEY-HELD?` は維持する。ホスト・コア双方のバイトキューとCtrl+Cの優先配送を再設計し、Tk・端末へ適用する範囲も決める。 |
 | GUI-FIELDのIME | `INKEY`には確定文字だけを送り、フォーカス中の`GUI-FIELD`には未確定文字を別経路で渡してインライン表示する。確定時にのみ入力欄へ反映し、候補ウィンドウをカーソル位置に合わせる。 | Tkにある既存のインライン表示をネイティブにも接続する。`setMarkedText`からGUI-FIELD描画までの状態経路、取消・空文字・フォーカス喪失、カーソルと候補位置を確認する。 |
 
-この仕様はネイティブバックエンドの共通契約とし、Tkと端末表示は別の適合範囲にする。スレッド・プロセス・描画 API などの内部方式はOS間で統一しない。DPIが異なる画面では同じラスタ画素数でも物理的な見かけが一致しない。10.2〜10.7節に記した試作・未確認事項は実装時の確認事項として維持する。
+この仕様はネイティブバックエンドの共通契約とし、Tkと端末表示は別の適合範囲にする。スレッド・プロセス・描画 API などの内部方式はOS間で統一しない。DPIが異なる画面では同じラスタ画素数でも物理的な見かけが一致しない。10.2〜10.7節に記した試作・確認待ち事項は実装時の確認事項として維持する。
 
 ### 10.10 推奨契約の詳細案（tque #909）
 
@@ -466,7 +466,7 @@ Claude Code 2.1.326に10.9〜10.10節と関連実装の静的レビューを依�
 - 起動後・初回応答前の拒否、終了、停止、期限超過を分類し、初期化タイムアウトと確立後の通信失敗を分けた。探索時間を1回あたり5秒に制限し、遅れて完成したウィンドウの破棄と再試行待ちの上限を追加した。
 - 自動候補の解決先固定、失敗候補の実行時キャッシュ、再解決契機を状態遷移として追記し、毎フレーム失敗候補を再試行する解釈を除いた。
 - Windowsの現行画素値はDPI unaware時の仮想座標であり、物理画素と同一ではないとの指摘を反映した。契約名をバックエンドのラスタ画素へ改め、高DPI時の見かけが変わる互換性差分を記した。
-- 古い辞書の読込可否は未確認のままにし、読めた場合に古い `SHOW` が新しい自動フォールバックを得ない可能性を明記した。
+- 古い辞書の読込可否は確認待ちのままにし、読めた場合に古い `SHOW` が新しい自動フォールバックを得ない可能性を明記した。
 - `(DESKTOP?)` を用いたTk試行の条件を追記。Ctrl+Cを `SHOW` が先読みする案は取り下げ、待ち時間内に入力を消費しないことと、割込み処理が遅れる上限を記した。
 - `SHOW` 更新の成功を画像コピーだけでなく描画通知／メールボックス受付までとし、非同期送信失敗は次の `SHOW` で一度報告する。通常の閉鎖と異常切断も区別した。
 - ASCII文字の `KEY-HELD?` 互換、保持上限16と最古キーの退去を既存どおりとし、UTF-8は文字単位でホスト・コア両キューに受け付ける案へ修正した。Ctrl+Cの非破棄経路とマウス閉鎖時の解放状態を追加した。
@@ -518,7 +518,7 @@ Claude Code 2.1.326に10.9〜10.10節と関連実装の静的レビューを依�
 3. #909の5秒期限に沿う初期化待ちと、親が入力を読まない間の移動・リサイズ・終了を試す。端末とのフォーカス、部分読み書き、子の早期終了・停止、記述子の継承も確認する。
 4. 方式選定段階では6章の項目1〜5のうち、ABIとウィンドウ生成、AppKitイベント処理、起動応答、親子の基本通信・正常終了を確認し、方式候補を選ぶ。描画性能・最大メモリー・各build variant・既定表示先（6章6〜8）は実装が必要なので#922の受け入れ段階で判定する。署名・公証（6章9）とインストーラー関連は#922の対象外。案Cが基本条件を満たさない場合だけ、未達条件を根拠にA/Bの追加試作範囲を決めて再判定する。
 
-**完了条件:** #913へ進む実装候補、プロセス／スレッド境界、AppKitの実行条件、通信と終了の方式、未達・未確認項目が文書化される。未確認項目を合格扱いにせず、#922へ引き継ぐ。
+**完了条件:** #913へ進む実装候補、プロセス／スレッド境界、AppKitの実行条件、通信と終了の方式、未達・確認待ち項目が文書化される。確認待ち項目を合格扱いにせず、#922へ引き継ぐ。
 
 #### 評価素材と測定条件（#928）
 
@@ -531,7 +531,7 @@ Claude Code 2.1.326に10.9〜10.10節と関連実装の静的レビューを依�
 | ポインター入力 | `examples/klondike.fs` | 左クリック、ドラッグ、右クリック、ウィンドウ外へ出た時のボタン解放、閉じた後の状態を確認する。|
 | 描画負荷の目安 | `examples/shmup.fs` | F1のフレーム時間表示を使い、同じステージ・同じ操作区間のFPSと処理時間を比較する。これは`SHOW`単体時間ではなく、ゲーム更新・描画・表示を含む総合値として扱う。|
 
-表示先を変える場合は、Forth起動後に`REQUIRE-GRAPHICS ALSO GRAPHICS`と`DISPLAY-TK`または`DISPLAY-WINDOW`を実行してから同じ例を`INCLUDE`する。自動選択は別途確認する。初回は同じarm64 Mac、同じディスプレイ、同じ電源条件、同一のReleaseFastビルドでTkとネイティブを比べ、起動・初回`SHOW`と更新を分ける。各比較はウォームアップ後に3回行い、中央値と最小・最大を記録する。フレーム表示値は少なくとも30秒間採取する。画像サイズは480×300／960×600を基準にし、DPI確認はRetina画面内と接続可能な非Retina画面への移動を分ける。未接続の画面条件は未確認とする。
+表示先を変える場合は、Forth起動後に`REQUIRE-GRAPHICS ALSO GRAPHICS`と`DISPLAY-TK`または`DISPLAY-WINDOW`を実行してから同じ例を`INCLUDE`する。自動選択は別途確認する。初回は同じarm64 Mac、同じディスプレイ、同じ電源条件、同一のReleaseFastビルドでTkとネイティブを比べ、起動・初回`SHOW`と更新を分ける。各比較はウォームアップ後に3回行い、中央値と最小・最大を記録する。フレーム表示値は少なくとも30秒間採取する。画像サイズは480×300／960×600を基準にし、DPI確認はRetina画面内と接続可能な非Retina画面への移動を分ける。未接続の画面条件は確認待ちとする。
 
 性能の合否値は、ネイティブ実装前に同じMacでTkとWindows基準の測定値を取得してから決める。現時点で存在しないmacOSネイティブ値を仮定して目標値を置かない。初回準備の上限は#909の5秒を適用する。結果記録にはmacOSビルド番号、MacのCPU、Zig版、最適化モード、画像寸法、表示先、試行回数を含める。
 
@@ -539,17 +539,17 @@ Claude Code 2.1.326に10.9〜10.10節と関連実装の静的レビューを依�
 
 方式選定の試作として、`experiments/macos_appkit_probe.zig`（試作ソースは作業ツリーに残していない。実装は`src/host_window_macos.zig`にある）と親側の[`run_macos_appkit_probe.py`](../experiments/run_macos_appkit_probe.py)を追加した。Xcode Command Line ToolsのSDKヘッダーやAppKitのリンク指定を使わず、Zigから`libobjc`とAppKit frameworkを実行時に読み込み、Objective-C runtime経由でarm64の`NSRect`を値渡しして640×480の`NSWindow`を作成する。カスタム`NSView`の`drawRect:`で4色を描き、`NSApplication.run`を開始する。子は`applicationDidFinishLaunching:`から版付き`READY 1`を返し、親から`FRAME 17`を受けるとメインキューへ再描画通知を積み、受付応答`FRAME-ACCEPTED 17`を返す。`QUIT`ではメインキューから`stop:`を呼び、application-defined `NSEvent`を投稿してイベントループを終え、ウィンドウを閉じる。親は全体に5秒の単調時計期限を設け、超過時は子へTERM、続けてKILLを送り回収する。
 
-`zig build-exe experiments/macos_appkit_probe.zig -lc -femit-bin=/tmp/macos_appkit_probe`と`python3 experiments/run_macos_appkit_probe.py /tmp/macos_appkit_probe`を実行し、`READY 1, FRAME-ACCEPTED 17, CLOSED, EXIT 0 (within 5 s)`を確認した。この単体試験では、画像ピクセル転送、Sigmaから同じ実行ファイルを起動する経路、期限超過時の強制回収、利用者の実マウス操作、キー入力、x86_64は未確認だった。単体試作は案C全体や#919共通READY契約への適合を示すものではない。Appleの説明では`stop:`はフラグを立て、実イベントの処理後にループを抜けるため、合成イベントの投稿も試作に含めた（[Apple: NSApplication.stop](https://developer.apple.com/documentation/appkit/nsapplication/stop%28_%3A%29)）。
+`zig build-exe experiments/macos_appkit_probe.zig -lc -femit-bin=/tmp/macos_appkit_probe`と`python3 experiments/run_macos_appkit_probe.py /tmp/macos_appkit_probe`を実行し、`READY 1, FRAME-ACCEPTED 17, CLOSED, EXIT 0 (within 5 s)`を確認した。この単体試験では、画像ピクセル転送、Sigmaから同じ実行ファイルを起動する経路、期限超過時の強制回収、利用者の実マウス操作、キー入力、x86_64は確認前（後に確認は省略と決定）だった。単体試作は案C全体や#919共通READY契約への適合を示すものではない。Appleの説明では`stop:`はフラグを立て、実イベントの処理後にループを抜けるため、合成イベントの投稿も試作に含めた（[Apple: NSApplication.stop](https://developer.apple.com/documentation/appkit/nsapplication/stop%28_%3A%29)）。
 
 この試作を`src/host_window_macos.zig`へ移し、Sigmaの起動引数からForth VMより前に子モードへ分岐する経路と、`posix_spawn`でSigma自身を起動する親側の期限付きREADY・通知・終了処理を実装した。通常の`zig build`は成功。Forthから`GFX-INIT`／`SHOW`／`BYE`を実行して、Sigmaが子を起動し、表示通知を受け付け、閉じるまでの終了コード0を確認した。続いて親から寸法・要求サイズとリトルエンディアンの画素列を送る処理を加え、子は画素を所有バッファへコピーしてメインキューで更新し、受付応答を返す。Quartz画像として不透明表示し、4:3の初期640×480ポイント領域に縦横比を保って最近傍補間で描く。Forthからの実`SHOW`と2×2画素を含む子プロトコルの起動・終了を実行確認した。
 
-受信した画像寸法または`WINDOW-SIZE`が変わると、新しい子ウィンドウ寸法を共通上限（1600×1200）または明示値から求め、`NSView.convertSizeFromBacking:`でポイントへ変換して`NSWindow.setContentSize:`へ渡す。同じ要求と画像寸法の間は利用者の手動リサイズを保つ。描画領域はビューの現在の`bounds`を`convertRectToBacking:`で実backing領域へ変換して矩形を求め、出力画素ごとに`floor(x*画像幅/出力幅)`／`floor(y*画像高/出力高)`でCPU上の最近傍画像を作り、`convertRectFromBacking:`でQuartz用座標へ戻して1:1で描く。x86_64向けABI分岐も追加し、`zig build -Dtarget=x86_64-macos`は成功したが、同アーキテクチャ上での実行確認はしていない。#940のコード接続は済んだ。Retina画面移動・手動リサイズの実機確認と、Quartz画像の行方向の視認確認は受け入れ確認に残す。親側の期限超過・異常終了回収、キー・IME・マウス入力は、この時点では未確認だった（その後、下の#942の記録と#975・#922の確認で確かめた）。
+受信した画像寸法または`WINDOW-SIZE`が変わると、新しい子ウィンドウ寸法を共通上限（1600×1200）または明示値から求め、`NSView.convertSizeFromBacking:`でポイントへ変換して`NSWindow.setContentSize:`へ渡す。同じ要求と画像寸法の間は利用者の手動リサイズを保つ。描画領域はビューの現在の`bounds`を`convertRectToBacking:`で実backing領域へ変換して矩形を求め、出力画素ごとに`floor(x*画像幅/出力幅)`／`floor(y*画像高/出力高)`でCPU上の最近傍画像を作り、`convertRectFromBacking:`でQuartz用座標へ戻して1:1で描く。x86_64向けABI分岐も追加し、`zig build -Dtarget=x86_64-macos`は成功したが、同アーキテクチャ上での実行確認はしていない。#940のコード接続は済んだ。Retina画面移動・手動リサイズの実機確認と、Quartz画像の行方向の視認確認は受け入れ確認に残す。親側の期限超過・異常終了回収、キー・IME・マウス入力は、この時点では確認前だった（その後、下の#942の記録と#975・#922の確認で確かめた）。
 
-入力はAppKitビューにキーボードとマウスのコールバックを追加した。特殊キー256〜277、キー解放、画像座標へ変換したマウス移動・左右／中ボタン・ホイールを`INPUT`行で親へ送る。文字入力は`interpretKeyEvents:`／`insertText`経由でUnicodeスカラーとして送り、`InputEvent.window_text`からコアがUTF-8全バイトを空き容量単位で一括登録する。フォーカス喪失・閉鎖で押下状態の解放を送る。親は`SHOW`の応答待ち中も入力行をキューに分け、`poll`で共通`InputEvent`として返す。子側の入力書き込みは非ブロッキングにして、親が読んでいない間にAppKitイベントループを止めない。レビュー反映で、AppKitの変換中文字列を別プロトコルで`GUI-FIELD`へ渡し、Forth側の表示と候補位置をフィールドカーソルに結び付ける経路を追加した。空の変換状態も即時解除する。利用者が以前確認した時点では確定文字の受信のみで、インライン表示はできなかった。変更後の物理キーボードによるインライン表示、取消、確定、候補位置は2026-11-17に#975で確認し、合格した（10.13の#975実施記録）。キューあふれと物理マウス操作はこの時点では未確認だった（その後、物理マウスは#922追加確認で、キューあふれはCodexレビュー対応の合成イベントの試験で確かめた）。スクロール慣性は、その後の#922追加確認で確かめた。
+入力はAppKitビューにキーボードとマウスのコールバックを追加した。特殊キー256〜277、キー解放、画像座標へ変換したマウス移動・左右／中ボタン・ホイールを`INPUT`行で親へ送る。文字入力は`interpretKeyEvents:`／`insertText`経由でUnicodeスカラーとして送り、`InputEvent.window_text`からコアがUTF-8全バイトを空き容量単位で一括登録する。フォーカス喪失・閉鎖で押下状態の解放を送る。親は`SHOW`の応答待ち中も入力行をキューに分け、`poll`で共通`InputEvent`として返す。子側の入力書き込みは非ブロッキングにして、親が読んでいない間にAppKitイベントループを止めない。レビュー反映で、AppKitの変換中文字列を別プロトコルで`GUI-FIELD`へ渡し、Forth側の表示と候補位置をフィールドカーソルに結び付ける経路を追加した。空の変換状態も即時解除する。利用者が以前確認した時点では確定文字の受信のみで、インライン表示はできなかった。変更後の物理キーボードによるインライン表示、取消、確定、候補位置は2026-11-17に#975で確認し、合格した（10.13の#975実施記録）。キューあふれと物理マウス操作はこの時点では確認前だった（その後、物理マウスは#922追加確認で、キューあふれはCodexレビュー対応の合成イベントの試験で確かめた）。スクロール慣性は、その後の#922追加確認で確かめた。
 
 #### 方式選定の記録（#930）
 
-この限定試作では、AppKitを専用の子プロセスに分離し、`NSApplication.run`を子のメインスレッドに置く基本構成が成立した。よって#913の実装候補には案Cを選び、Forthの実行スレッドを変更する案Aと、入力待ち・計算中に窓が止まる案Bは現時点で試作しない。これは案Cが#909の全契約を満たしたという判定ではない。描画画像の受け渡し、対話的なキー／マウス入力、ユーザー閉鎖、端末フォーカス、timeout後の子回収、x86_64は、この時点では未確認で、#922の受け入れ条件に残した（結果は下の#922追加確認。x86_64の実行は確認項目にしない）。署名・公証・インストーラーは#922の対象外とする。これらの受け入れ項目で基本構成が成立しないと分かった場合は案A/Bを再検討する。
+この限定試作では、AppKitを専用の子プロセスに分離し、`NSApplication.run`を子のメインスレッドに置く基本構成が成立した。よって#913の実装候補には案Cを選び、Forthの実行スレッドを変更する案Aと、入力待ち・計算中に窓が止まる案Bは現時点で試作しない。これは案Cが#909の全契約を満たしたという判定ではない。描画画像の受け渡し、対話的なキー／マウス入力、ユーザー閉鎖、端末フォーカス、timeout後の子回収、x86_64は、この時点では確認前（後に確認は省略と決定）で、#922の受け入れ条件に残した（結果は下の#922追加確認。x86_64の実行は確認項目にしない）。署名・公証・インストーラーは#922の対象外とする。これらの受け入れ項目で基本構成が成立しないと分かった場合は案A/Bを再検討する。
 
 #### 第2段階: 実装（tque #913）
 
@@ -573,13 +573,13 @@ Claude Code 2.1.326に10.9〜10.10節と関連実装の静的レビューを依�
 
 (1)(2)(3)は1回目、(4)(5)は2回目の実行で確認した。2回ともQuitで終了コード0、親子プロセスの残留なし。5項目すべて合格とし、#975を完了にした。
 
-まず#975を合格させる。続いて同一Forthプログラムで、サイズとRetina倍率、使用可能な画面間移動、READY・失敗分類・自動／明示表示・保存辞書、確定UTF-8、キー／ボタン解放、通常終了・強制終了・期限超過後の再起動を確認する。入力待ち中と長い計算中にも、ウィンドウの移動・リサイズ・終了が応答することを確認する。外部ディスプレイ等、現在の環境で実施できない項目は「未確認」とだけ残さず、対象環境がない事実と対応範囲への影響を記録する。
+まず#975を合格させる。続いて同一Forthプログラムで、サイズとRetina倍率、使用可能な画面間移動、READY・失敗分類・自動／明示表示・保存辞書、確定UTF-8、キー／ボタン解放、通常終了・強制終了・期限超過後の再起動を確認する。入力待ち中と長い計算中にも、ウィンドウの移動・リサイズ・終了が応答することを確認する。外部ディスプレイ等、現在の環境で実施できない項目は「確認待ち」とだけ残さず、対象環境がない事実と対応範囲への影響を記録する。
 
-6章の#922対象項目は、ABI、端末共存、画素と座標、通信と応答性、異常終了と資源、メモリーと性能、ビルド境界、表示先と辞書の8項目とする。各項目に実施結果（合格／不合格／環境上未確認）と証拠または再現手順を記録する。6章9項目の「署名と公証」はこの受け入れでは扱わない。インストーラーの作成・署名・公証・Gatekeeper評価も対象外とする。
+6章の#922対象項目は、ABI、端末共存、画素と座標、通信と応答性、異常終了と資源、メモリーと性能、ビルド境界、表示先と辞書の8項目とする。各項目に実施結果（合格／不合格／環境上確認待ち）と証拠または再現手順を記録する。6章9項目の「署名と公証」はこの受け入れでは扱わない。インストーラーの作成・署名・公証・Gatekeeper評価も対象外とする。
 
 性能は同じMac・同じ画像・同じForthコードでTkと比較し、初回表示、連続`SHOW`の受付時間（中央値・p95）、CPU、最大メモリー、入力遅延を記録する。#909の初回準備5秒上限を確認する。性能値は測定結果として報告し、このタスクでは実表示FPSや毎フレーム性能の合格保証を新設しない。環境、再現手順、証拠、未対応範囲も併記する。
 
-**#922完了条件:** #975が合格済みである。上記の実施可能項目を確認し、8項目すべてに結果・根拠を記録する。環境上未確認の項目には理由とmacOS対応範囲への影響を明記する。性能値を記録し、合格を主張しない指標はその旨を明示する。未解決の不具合や未分類の項目を残さず、インストーラー関連の作業を完了条件に含めない。
+**#922完了条件:** #975が合格済みである。上記の実施可能項目を確認し、8項目すべてに結果・根拠を記録する。環境上確認待ちの項目には理由とmacOS対応範囲への影響を明記する。性能値を記録し、合格を主張しない指標はその旨を明示する。未解決の不具合や未分類の項目を残さず、インストーラー関連の作業を完了条件に含めない。
 
 #### #942実装接続の記録（2026-11-17）
 

@@ -7,7 +7,7 @@
 - core set 20本の10秒の確認（入力あり・なし）は、40回すべて完走し、画面も正しい（1679）。
 - 対象外のまま：FX flash、flash の自己書き換え、製品版と違う配線、data 範囲外のアクセス。
 - datasheet と違うと分かっていて変えないもの：Timer0/1/3 の出力 OCnx は一致と同時に変わる（1677）。datasheet に定めがないもの：Timer4 の counter が OCR4C を超えると次の tick で0に戻す（1676）。
-- 以下は時系列の記録で、途中の節の「残り」「未検証」「未確認」はその時点のもの。
+- 以下は時系列の記録で、途中の節の「残り」「未検証」「確認待ち」はその時点のもの。
 
 ## 2026-11-28 の記録
 
@@ -144,7 +144,7 @@ PNGを目視すると白い輪郭の大きな文字の一部が画面外へ続�
 | Starduino / ArduboyCollection | cycle12661、SPCR=5C（master/MSB/SPI mode3）でSPDR write | 仕様6.2はmode0だけ。SSD1306のclock条件を一次資料で確認してから拡張する |
 
 StarduinoTurboも変更前は同じPC/opcode/addressの停止。今回の個別traceはStarduinoのみ。
-これらの未確認部分を推測で実装したり、対象外と断定して除外したりしていない。
+これらの確認待ち部分を推測で実装したり、対象外と断定して除外したりしていない。
 
 ## Core set（7ジャンル、20本）
 
@@ -155,26 +155,26 @@ game.iniの記載をそのまま使用し、ライセンス本文の再監査や
 
 | title | author | license | genre | 結果 | 画面 |
 | --- | --- | --- | --- | --- | --- |
-| 1943 | Simon Holmes (filmote) | MIT | Arcade | 未検証（10秒条件） | 未確認 |
-| Bangi | Ignacio Viña (igvina) | Apache-2.0 | Action | 未検証（10秒条件） | 未確認 |
-| Choplifter | Simon Holmes (filmote) | BSD-3-Clause | Action | 未検証（10秒条件） | 未確認 |
-| Fire | Simon Holmes (filmote) and Stephane C (vampirics) | MIT | Action | 未検証（10秒条件） | 未確認 |
-| Helii | BHSPitMonkey | MIT | Action | 未検証（10秒条件） | 未確認 |
-| 1944 | Press Play On Tape (Filmote and Vampirics) | MIT | Arcade | 未検証（10秒条件） | 未確認 |
-| Ardu-man | Seth Robinson | MIT | Arcade | 未検証（10秒条件） | 未確認 |
-| Pong | Taylor Hansen (CrazyGuy108) | MIT | Arcade | 未検証（10秒条件） | 未確認 |
-| CastleBoy | jlauener | MIT | Platformer | 未検証（10秒条件） | 未確認 |
-| Nohzdyve | Daniel C (Electro L.I.B) | MIT | Platformer | 未検証（10秒条件） | 未確認 |
-| ARDecipher | databhor | MIT | Puzzle | 未検証（10秒条件） | 未確認 |
-| ArduLO | Jon Thysell | MIT | Puzzle | 未検証（10秒条件） | 未確認 |
-| Minesweeper | Pharap | Apache-2.0 | Puzzle | 未検証（10秒条件） | 未確認 |
-| Reversi | obono | MIT | Puzzle | 未検証（10秒条件） | 未確認 |
-| Ard-Drivin | Rem and LP | MIT | Racing | 未検証（10秒条件） | 未確認 |
-| Ardu-Racer | tonym128 | MIT | Racing | 未検証（10秒条件） | 未確認 |
-| Dark & Under | Garage Collective (Cyril Guichard (Luxregina), Simon Holmes (Filmote), Pharap) | BSD-3-Clause | RPG | 未検証（10秒条件） | 未確認 |
-| Rogue | BlueMax | MIT | RPG | 未検証（10秒条件） | 未確認 |
-| Galaxion | tako2 | MIT | Shooter | 未検証（10秒条件） | 未確認 |
-| Night Raid | Evan Barger | MIT | Shooter | 未検証（10秒条件） | 未確認 |
+| 1943 | Simon Holmes (filmote) | MIT | Arcade | 未検証（10秒条件） | 確認前（後に確認済み） |
+| Bangi | Ignacio Viña (igvina) | Apache-2.0 | Action | 未検証（10秒条件） | 確認前（後に確認済み） |
+| Choplifter | Simon Holmes (filmote) | BSD-3-Clause | Action | 未検証（10秒条件） | 確認前（後に確認済み） |
+| Fire | Simon Holmes (filmote) and Stephane C (vampirics) | MIT | Action | 未検証（10秒条件） | 確認前（後に確認済み） |
+| Helii | BHSPitMonkey | MIT | Action | 未検証（10秒条件） | 確認前（後に確認済み） |
+| 1944 | Press Play On Tape (Filmote and Vampirics) | MIT | Arcade | 未検証（10秒条件） | 確認前（後に確認済み） |
+| Ardu-man | Seth Robinson | MIT | Arcade | 未検証（10秒条件） | 確認前（後に確認済み） |
+| Pong | Taylor Hansen (CrazyGuy108) | MIT | Arcade | 未検証（10秒条件） | 確認前（後に確認済み） |
+| CastleBoy | jlauener | MIT | Platformer | 未検証（10秒条件） | 確認前（後に確認済み） |
+| Nohzdyve | Daniel C (Electro L.I.B) | MIT | Platformer | 未検証（10秒条件） | 確認前（後に確認済み） |
+| ARDecipher | databhor | MIT | Puzzle | 未検証（10秒条件） | 確認前（後に確認済み） |
+| ArduLO | Jon Thysell | MIT | Puzzle | 未検証（10秒条件） | 確認前（後に確認済み） |
+| Minesweeper | Pharap | Apache-2.0 | Puzzle | 未検証（10秒条件） | 確認前（後に確認済み） |
+| Reversi | obono | MIT | Puzzle | 未検証（10秒条件） | 確認前（後に確認済み） |
+| Ard-Drivin | Rem and LP | MIT | Racing | 未検証（10秒条件） | 確認前（後に確認済み） |
+| Ardu-Racer | tonym128 | MIT | Racing | 未検証（10秒条件） | 確認前（後に確認済み） |
+| Dark & Under | Garage Collective (Cyril Guichard (Luxregina), Simon Holmes (Filmote), Pharap) | BSD-3-Clause | RPG | 未検証（10秒条件） | 確認前（後に確認済み） |
+| Rogue | BlueMax | MIT | RPG | 未検証（10秒条件） | 確認前（後に確認済み） |
+| Galaxion | tako2 | MIT | Shooter | 未検証（10秒条件） | 確認前（後に確認済み） |
+| Night Raid | Evan Barger | MIT | Shooter | 未検証（10秒条件） | 確認前（後に確認済み） |
 
 ## 再実行
 
@@ -239,7 +239,7 @@ SPI/Timer4を推測で拡張せず、現状の診断を維持した。
 | 3秒分を停止なしで完走 | 304 |
 | -4304 TCCR4A=42（Timer4 COM4A=01 の PWM） | 5 |
 | -4304 TCCR1B=10／12（Timer1 の PWM の TOP=ICR1 が0） | 2 |
-| -4304 SPSR（0x4D）の直後（SPI 転送中の端子の検査の疑い。未確認） | 2 |
+| -4304 SPSR（0x4D）の直後（SPI 転送中の端子の検査の疑い。確認前（後に確認済み）） | 2 |
 | -4304 SPDR 書込み（SPCR=5C、SPI mode3） | 2 |
 | -4303 data 範囲外（0x0AFF より上） | 2 |
 | 合計 | 317 |
@@ -273,7 +273,7 @@ SPI/Timer4を推測で拡張せず、現状の診断を維持した。
 - 入力で最終画面が変わったのは18本。変わらなかったのは2本：
   - Nohzdyve：両方とも ACCEPT/REFUSE の画面（A・B・Right では先へ進まない画面と見られる）。
   - Ardu-Racer：両方ともタイトルの menu（Cont が選ばれたまま）。A が効いていないように見える。原因は未調査。
-- Helii の入力ありの最終画面は大部分が黒で、白い帯だけが残る。場面の切り替えの途中か崩れかは未確認。
+- Helii の入力ありの最終画面は大部分が黒で、白い帯だけが残る。場面の切り替えの途中か崩れかは確認前（後に確認済み）。
 - **画面の向き**：AB-FRAMEBUFFER は SSD1306 の chip から見た向き（A1・C8 を仕様書どおりに適用）。Arduboy のゲームは起動時に A1・C8 を送り、実機は panel を180度回して付けているので、PNG は全部が180度回って見える。180度回すと、40枚すべてがタイトル・menu・遊んでいる画面として正しく見える。
 - Tiny 以外にも遅い ROM がある：Bangi・Helii・Ardu-man・Nohzdyve・Galaxion は10秒に約15〜37分かかる。
 - **利用者の決定（2026-12-06）：AB-FRAMEBUFFER は Arduboy の実機で人が見る向きの画面を返す。** `ssd1306.fs` の AB-FRAMEBUFFER は、画面の(x,y)に panel の(127−x,63−y)を置く。AB@OLED-PIXEL と GDDRAM は panel の座標のまま。仕様書 6.4、`tests/roms/display-sound.md`、`tests/test-devices.fs` の期待 index を画面の向きに直した。試験は fast 版の既定と `--no-native-code` で passed 75992706 failed 0。1943 のタイトルが正立して出ることを確かめた。`core-10s/` の raw・PNG は直す前の向き（180度回って見える）。

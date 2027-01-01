@@ -83,4 +83,4 @@ sigma emu/nes/play.fs --help
 - 手元の`1942 .nes`、`scroll.zip`、`moby.zip`、`dropoff7.zip`でも、120画面後に保存し、同じ入力で30画面進めた結果が、同一プロセス・別プロセスの復元後ともに一致。元ファイルのハッシュも不変。
 - ネイティブウィンドウとPCM装置を開き、F3/F4と同じ処理を呼ぶ試験でも、CPUサイクル・PC・画面CRCと描画完了が一致。音声ハンドルを再開でき、試験中のキュー切れ・サンプル損失は0。
 
-結果は `build-state/state-validation.json`、`build-state/state-games.json`、`build-state/legacy-play.log`、`build-state/native-state.log`。F3/F4の物理キー操作と、復元後の音声の実聴は未確認です。
+結果は `build-state/state-validation.json`、`build-state/state-games.json`、`build-state/legacy-play.log`、`build-state/native-state.log`。F3/F4の物理キー操作と、復元後の音声の実聴は、確認は省略（2027-01-01、利用者の判断）。

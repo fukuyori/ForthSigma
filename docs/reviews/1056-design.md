@@ -25,13 +25,13 @@
 - 起動時に1回だけ書く方式では、Windowsで保存したイメージをLinuxで復元すると "windows" が返ります。データ空間に置いても同じ問題が起きます。
 - **推奨:**
   - HOST-OSを呼ぶたびに、固定8バイトの欄へ書き直します。文字列の最長は7文字です（windows/unknown）。
-  - 欄の候補は `0x0dc0` です。16進リテラルの検索では未使用でしたが、計算されたオフセットで使われていないかは未確認です。
+  - 欄の候補は `0x0dc0` です。16進リテラルの検索では未使用でしたが、計算されたオフセットで使われていないかは確認前（後に確認済み）です。
   - 文書には「次のHOST-OSの呼出しかイメージ復元までは有効。書き換え禁止」と記載します。
 
 ### 3. 【中】語群を記録するセルの空きが既存の範囲にない
 - `0x02d0`〜`0x02f8` はgraphics/audio/gui/gameで使用済みで、`0x0300` は `tmp_string_base` です。
 - **推奨:**
-  - `extension_vocabulary_address = 0x0dc8` を新設します（2と同じ空き帯の候補で、未確認）。
+  - `extension_vocabulary_address = 0x0dc8` を新設します（2と同じ空き帯の候補で、確認前（後に確認済み））。
   - magicを変えないため `image_address = null` とします。
   - `library_loading.Group.image_address` のコメントは「組込み語のない語群」を前提に書かれており意味がずれるので、合わせて更新します。
 
@@ -69,7 +69,7 @@
 - `defs.zig` に `extension_builtins` を追加し、`excluded_builtins` に含めます。
 - `words_help.isExcludedName` に REQUIRE-EXTENSION と extension の `definitions` を追加します。
 - `host_os` は `Builtin` enumの末尾に追加します。
-- `require` は埋め込みライブラリを前提にしています。最小限の `src/extension/extension.fs` を置くことを推奨します。ソースファイル表の枠を1つ使うかどうかは未確認です。
+- `require` は埋め込みライブラリを前提にしています。最小限の `src/extension/extension.fs` を置くことを推奨します。ソースファイル表の枠を1つ使うかどうかは確認前（後に確認済み）です。
 - freestanding は既定のオプションでビルドされるため、extensionを含むコンパイル確認になります。
 - `-Dextension=false` のテストを追加します（`audio_test.zig:53` と同じ形）。
 

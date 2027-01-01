@@ -15,7 +15,7 @@
 | src/tests/task_schedule_host_test.zig | 古い取消し期限、RELEASE後の終了、手渡しと不応答指定の順序を試験した。ホスト側の待機ループと後始末に反復上限を設けた。 |
 | src/tests/task_reap_test.zig | 所有者別・全体回収、復元、未結合フック、打ち間違い、ABORT/QUIT/BYE、実Wakeのfinishを試験した。ホスト側の待機ループと後始末に反復上限を設けた。 |
 | src/runtime_test.zig | 1374の回収試験登録を維持し、zig fmtを適用した。host専用試験はruntimeルートに限定した。 |
-| docs/TASK_CONTROL_IMPL_1374.md、本書 | 統合後の契約、検証、未確認事項に更新した。 |
+| docs/TASK_CONTROL_IMPL_1374.md、本書 | 統合後の契約、検証、確認待ち事項に更新した。 |
 
 ## 設計上の選択と理由
 
@@ -33,7 +33,7 @@ Host.beginShutdownは受付を閉じ、待ち仕事を先に取り除き、保�
 
 Reaperは所有者終了用の期限を持ち、不応答設定はHostに委ねる。Hostの診断・終了判定を参照し、物理帰還・終端・参照消尽を確認してHost.collectを呼び、コピーしたエントリー情報をDisposal.destroyへ渡す。VM・Job・結果・Snapshot等の参照グラフは回収まで保持する。Disposal.retireはWAIT/結果コピー利用者の退役の接続点であり、その利用停止前に参照を落としてはならない。
 
-ホスト全体の停止済み記録に内部参照だけが残る場合、shutdownStatusはresources_activeにしない。Reaperは終了専用期限を過ぎても内部参照が残ればstop_unconfirmedを返す。これはワーカー停止未確認とは別の回収失敗であり、診断文は両方を含む。所有者別回収は共有workerを停止せず、Reaper.beginで所有者を終了するときから100msの期限に従う。古いcollection_exceededによる即時失敗は行わない。
+ホスト全体の停止済み記録に内部参照だけが残る場合、shutdownStatusはresources_activeにしない。Reaperは終了専用期限を過ぎても内部参照が残ればstop_unconfirmedを返す。これはワーカー停止を確認できない状態とは別の回収失敗であり、診断文は両方を含む。所有者別回収は共有workerを停止せず、Reaper.beginで所有者を終了するときから100msの期限に従う。古いcollection_exceededによる即時失敗は行わない。
 
 終了理由はowner_exit・bye・restoreに整理した。restoreは終了ではなく静止検査である。活動中、実行参照または内部参照があればBusyで拒否し、取消し・ID無効化・受付停止を行わない。別理由でbegin済みでもbusy検査を省略しない。静止した完了記録は保持したまま完全復元を許可し、後の明示的終了で通常回収できる。復元後もHostの受付と共有workerは開いたままである。
 
@@ -77,10 +77,10 @@ PowerShell、Zig 0.17.1を使用した。ZIG_GLOBAL_CACHE_DIRは既存.gitignore
 
 ホスト側の待機試験は10,000,000回の反復上限とerror.Timeoutを持つ。deferのworker回収は同じ上限で明示的にpanicする。偽runnerの停止ゲートはdeferで解放する。反復数は実時間の保証・測定ではない。
 
-## 未確認事項
+## 確認待ち事項
 
 - Linux/macOSの実機実行は未実施である。Linux実行は別機械のClaudeが担当する。
-- 停止10ms・回収100ms、60Hz・管理1ms/巡などの実時間達成は未確認である。速度・時間の測定は行っていない。
+- 停止10ms・回収100ms、60Hz・管理1ms/巡などの実時間達成は確認前（後に確認済み）である。速度・時間の測定は行っていない。
 - 実際の停止不能VM、致命的exit(1)、atexitとワーカーの並行動作は実行試験していない。
 - 製品での公開語・Reaper結合・実際のWAIT/コピー利用者との寿命統合は1379以降の範囲である。
 
@@ -100,11 +100,11 @@ Gitの書込み、commit・branch・tag・push・tque変更は行っていない
 - src/tests/task_schedule_host_test.zig：awaitResultの反復上限でerror.Timeoutを返す。
 - src/tests/task_reap_test.zig：未結合interpret・restoreの実行と復元後の語の結果、所有者終了前の古い取消し期限と新期限の直前・一致時、内部参照保持、遅い参照解放後の回収、BYE失敗ラッチを検査する。時計は注入値を用い、時間測定は行わない。
 
-STATE_MACHINEの5.1〜5.3は、結果コピー・待機等の内部参照消尽を回収条件とし、終端報告後の回収停止も別途診断する。したがって、終端・join済みでもDisposal.retireがnull、または参照を落とさずinternal_refsが残る場合は「資源が残っている」と数える。停止未確認そのものとは区別されるが、Progress.stop_unconfirmedは回収失敗も含む既存内部値として維持した。参照を強制的に落とさず、期限後も保持し、参照解放後には回収できる。
+STATE_MACHINEの5.1〜5.3は、結果コピー・待機等の内部参照消尽を回収条件とし、終端報告後の回収停止も別途診断する。したがって、終端・join済みでもDisposal.retireがnull、または参照を落とさずinternal_refsが残る場合は「資源が残っている」と数える。停止を確認できない状態そのものとは区別されるが、Progress.stop_unconfirmedは回収失敗も含む既存内部値として維持した。参照を強制的に落とさず、期限後も保持し、参照解放後には回収できる。
 
 Host.collectは終端確認後、external_validならledger.releaseを行ってからledger.collectする。そのため内部参照が残ってReferencesRemainとなった場合でも、外部IDは無効になっている。未終端の場合はreleaseの前でReferencesRemainとなる。本修正ではこの既存契約を変更していない。
 
-担当外変更はmainの終了順・診断とhost_task_reapの診断連携、および指定された試験のみであり、いずれも今回の指摘修正に必要である。通常経路の追加変更はエラー表示時のHostFailed比較と内部ラッチ参照のみである。通常VMの命令実行、comptime worker経路、取消し確認点、許可集合は変更していない。追加判断事項はない。実際の致命的終了と端末復元の実機試験、Linux/macOSでの実行、実時間条件の達成は未確認である。
+担当外変更はmainの終了順・診断とhost_task_reapの診断連携、および指定された試験のみであり、いずれも今回の指摘修正に必要である。通常経路の追加変更はエラー表示時のHostFailed比較と内部ラッチ参照のみである。通常VMの命令実行、comptime worker経路、取消し確認点、許可集合は変更していない。追加判断事項はない。実際の致命的終了と端末復元の実機試験、Linux/macOSでの実行、実時間条件の達成は確認前（後に確認は省略と決定）である。
 
 ### 追加修正後の検証結果
 

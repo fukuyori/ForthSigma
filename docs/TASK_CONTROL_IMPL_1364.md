@@ -28,8 +28,8 @@
 ## レビュー指摘への対応
 
 1. 指摘どおり、従来のfinishは要求なしのqueued→cancelledを通していた。cancel_requestedがfalseならInvalidTransitionで拒否するよう修正し、試験した。待ち期限超過は次項の別APIで扱う。
-2. startでexecution_refを持つ記録数を数え、設定枠数以上ならWorkerOccupiedとする。終端確定後もexecutionStoppedまでは枠を保持する。既定1枠と明示2枠を試験した。停止未確認の記録がある場合は設定枠数によらず新規実行を止める従来の保守的な扱いを維持した。
-3. registerからworker占有検査を除き、停止未確認中でも投入を受け付ける。実行開始だけを拒否し、待ち期限超過で終端にできることを試験した。
+2. startでexecution_refを持つ記録数を数え、設定枠数以上ならWorkerOccupiedとする。終端確定後もexecutionStoppedまでは枠を保持する。既定1枠と明示2枠を試験した。停止を確認できない状態の記録がある場合は設定枠数によらず新規実行を止める従来の保守的な扱いを維持した。
+3. registerからworker占有検査を除き、停止を確認できない状態中でも投入を受け付ける。実行開始だけを拒否し、待ち期限超過で終端にできることを試験した。
 4. tableをtable_for_testingへ改名し、直接操作が試験専用であることをコメントでも示した。Zigのフィールドアクセスを隠蔽するものではない。直接操作は最大serial、別種注入、参照0のrunningという通常APIでは作れない異常状態の回収拒否検査に使用する。
 5. endOwner後のregisterはホスト契約であり、変更していない。
 6. createdへのfinish、queued→succeeded/failed、queued以外へのstart、publish二重呼出し、RELEASE済みで参照0のqueued/runningのcollect、execution_refなしのmarkStopUnconfirmedの拒否を試験した。16件構成でcreated・queued・running・RELEASE済みrunning・未回収終端を混ぜ、すべて上限へ数えられることも試験した。2件のrunningを同時に含む混在試験には明示2枠を使い、既定1枠の契約と区別した。
@@ -56,8 +56,8 @@ Windows PowerShellから、ZIG_GLOBAL_CACHE_DIRをworktree内の.zig-global-cach
 
 台帳は辞書・build_options・語群に依存しない共有runtime試験から検査するため、追加の語群除外構成は実行していない。
 
-## 未確認事項と利用者の判断が必要な事項
+## 確認待ち事項と利用者の判断が必要な事項
 
-worker・キュー・結果所有・実VM・Snapshot・待機登録との結合は未確認である。キュー取得の排他性、結果・診断の封印と公開、取消しトークンへの転送・起床、所有者の新規受理停止、実資源解放は後続管理層で結合検証する必要がある。今回の全体試験成功を、それらの結合完了の証拠とはしない。
+worker・キュー・結果所有・実VM・Snapshot・待機登録との結合は確認前（後に確認済み）である。キュー取得の排他性、結果・診断の封印と公開、取消しトークンへの転送・起床、所有者の新規受理停止、実資源解放は後続管理層で結合検証する必要がある。今回の全体試験成功を、それらの結合完了の証拠とはしない。
 
 速度・時間条件、実利用の応答、追加128 MiB予算は測定しておらず、達成を主張しない。方式の確定・公開、公開語・公開エラー値、VM再利用は引き続き保留である。本修正だけを理由とする新たな利用者判断事項はない。

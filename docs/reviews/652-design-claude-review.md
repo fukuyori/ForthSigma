@@ -108,7 +108,7 @@
 
 **解決**
 - EXEC が最初の所有者になるときは、`NativeScope` に `restart=true` を持たせて SA_RESTART で入れます。設計書の「OS呼出しはpreemptしない」とも合います。
-- 入力の 20ms poll ループと NS の nanosleep は SA_RESTART を付けても再開されません（signal(7) の記載による）。そのため中断の遅れは今と同じです。macOS は未確認です。
+- 入力の 20ms poll ループと NS の nanosleep は SA_RESTART を付けても再開されません（signal(7) の記載による）。そのため中断の遅れは今と同じです。macOS は確認前（後に確認済み）です。
 
 ### M3. 解釈実行は数えられない
 EVALUATE の中の `[BEGIN] [AGAIN]` などは予算の単位に入らないので、上限にも Ctrl+C にもかかりません。
@@ -136,7 +136,7 @@ EVALUATE の中の `[BEGIN] [AGAIN]` などは予算の単位に入らないの�
 **解決**：単調な `exec_count` と、`next_stop = min(各入口の期限, 次の poll)` を使います。1命令あたりの処理は比較 1 回です。期限は飽和加算で求めます。同時に尽きたときは、CLI、外側の順で選びます。
 
 ### M6. Windows の `leave()` で ring を変換すると、cooked の行編集を通らない
-raw の間に受けた Backspace などが、そのままの byte として渡ります。POSIX でも同じことが起きます。OS 側の既存のふるまいと違うかどうかは未確認（※推測）なので、試験項目に入れます。
+raw の間に受けた Backspace などが、そのままの byte として渡ります。POSIX でも同じことが起きます。OS 側の既存のふるまいと違うかどうかは確認前（後に確認済み）（※推測）なので、試験項目に入れます。
 
 ### M7. EXEC の中では cooked の読み取りも guard 付きになる
 `inputGuardActive()` が常に真になるので（`main.zig:2390`）、cooked の Ctrl+C も -28 になります。これは目的どおりの変化です。試験に明示します。
@@ -147,5 +147,5 @@ raw の間に受けた Backspace などが、そのままの byte として渡�
   - 予算のフィールドは、画像のエンコードにも、`image_restore.apply` にも含めません。
   - その別の State は同じ writer を共有するので、`init`/`restore` から ExecutionOps を呼ばないことを規則にします。
   - テストとして「EXEC の中で LOAD した後でも -280 になる」を追加します。
-  - `appendImage` の全体はまだ読んでいません（未確認）。
+  - `appendImage` の全体はまだ読んでいません（確認前、後に確認済み）。
 - **ネイティブの hook**：`checkWorkBlock` の呼び出し元 15 箇所は、すべて `try` で伝えています。-28 が増えたときの後始末は、各所で監査します。

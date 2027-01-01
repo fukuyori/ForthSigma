@@ -2,23 +2,23 @@
 
 ## Linux PCM実聴1149と親998の完了（2026-11-20）
 
-WSL Ubuntu26.04.1へpulseaudio-utilsと依存ライブラリを導入し、静的musl版Sigmaのpacat pipe経由でWSLg PulseAudio RDPSinkへ出力した。AUDIO?=-1を確認し、レモンがmono/stereo左右・MML/SFX混合・破棄と再開・drain後停止・保存アプリ・物理Ctrl+C後の停止とhello入力の全8項目を実聴してＯＫと回答。case1〜7のunderrun0、case8はCATCH=-28/CLOSE=0、全process code0。1149・1133・998を完了した。[環境・コマンド・実聴記録](measurements/2026-11-20-linux-audio-listening.json)。これはWSL/Linux実行体からPulseAudioを経た実出力の確認で、Linux実機のALSA装置確認とは区別する。以降のLinux未確認・AUDIO?=0は当時の記録。
+WSL Ubuntu26.04.1へpulseaudio-utilsと依存ライブラリを導入し、静的musl版Sigmaのpacat pipe経由でWSLg PulseAudio RDPSinkへ出力した。AUDIO?=-1を確認し、レモンがmono/stereo左右・MML/SFX混合・破棄と再開・drain後停止・保存アプリ・物理Ctrl+C後の停止とhello入力の全8項目を実聴してＯＫと回答。case1〜7のunderrun0、case8はCATCH=-28/CLOSE=0、全process code0。1149・1133・998を完了した。[環境・コマンド・実聴記録](measurements/2026-11-20-linux-audio-listening.json)。これはWSL/Linux実行体からPulseAudioを経た実出力の確認で、Linux実機のALSA装置確認とは区別する。以降のLinux確認待ち・AUDIO?=0は当時の記録。
 
 ## Windows実聴1148の受け入れ完了（2026-11-20）
 
 レモンがWindows実装置で8項目を順番に聞き、各項目をokで確認した。48000Hz mono、22050Hz stereo左右、MML/SFXとの混合、破棄と再open、drain後の停止、SAVESYS保存アプリの2音を確認。最後は前面のPowerShellで物理Ctrl+Cを押し、CATCH=-28/CLOSE=0、続くhelloのACCEPTとcode0を記録し、中断後の音の停止も追加確認した。case1〜7のUNDERRUNSはすべて0。Windows11 Pro 10.0.26300、waveOut既定出力（個別endpoint表示名は未取得）。[全実行記録と利用者の確認](measurements/2026-11-20-pcm-windows-listening.json)。
 
-1148を完了。Linux1149は未完了・0%、1133は未完了・auto50%、998は未完了・auto94%。現WSLはAUDIO?=0のため、Linuxの実聴成功とは扱わない。以下の「Windows実聴未確認」はこの受け入れ以前の履歴。
+1148を完了。Linux1149は未完了・0%、1133は未完了・auto50%、998は未完了・auto94%。現WSLはAUDIO?=0のため、Linuxの実聴成功とは扱わない。以下の「Windows実聴確認待ち」はこの受け入れ以前の履歴。
 
 ## 998の残件と語群除外再確認（2026-11-20）
 
 1159（Windows）・1160（Linux）を完了。1129の旧`[DEFINED] REQUIRE-AUDIO / PCM-OPEN`の0 0は有効版でも出るため、audio除外の根拠として撤回する。REQUIRE-AUDIOは辞書に残るparsing語なので、定義内でS" REQUIRE-AUDIO" EVALUATEしCATCHで実行した。両OSそれぞれaudio無効4構成で-275、AUDIOと全7組14語が現在の検索順で見つからないこと、stack深さ0を確認。有効4構成では成功0、ALSO AUDIO後に全7組14語が見つかりstack深さ0。1129保存版のSHAを元の記録と照合した16構成に、YM修正後の通常/audio除外の両OS4実行体も加え、計20件成功。[検査コード](../tests/scripts/verify-pcm-exclusion.py)、[全コマンドと原データ](measurements/2026-11-20-pcm-exclusion-recheck.json)。旧測定JSONは変更しない。
 
-998は未完了・auto88%。実装1125〜1128、自動受け入れ1129、Mac1130は完了を維持。残件は1133配下のWindows実聴1148とLinux実聴1149で、どちらも未完了。[8項目の実行手順](PCM_LISTENING_ACCEPTANCE.md)と専用スクリプトを追加し、両OSでcase1〜7の無音実行、case8の専用console/PTYによる合成キーを確認した。実聴/物理入力は未確認で、スクリプトは明示した--audible時だけ生成音を出す。現WSLはAUDIO?=0、libpulse0/libasound2t64未導入。システムへの導入・設定変更はしていない。
+998は未完了・auto88%。実装1125〜1128、自動受け入れ1129、Mac1130は完了を維持。残件は1133配下のWindows実聴1148とLinux実聴1149で、どちらも未完了。[8項目の実行手順](PCM_LISTENING_ACCEPTANCE.md)と専用スクリプトを追加し、両OSでcase1〜7の無音実行、case8の専用console/PTYによる合成キーを確認した。実聴/物理入力は確認前（後に確認済み）で、スクリプトは明示した--audible時だけ生成音を出す。現WSLはAUDIO?=0、libpulse0/libasound2t64未導入。システムへの導入・設定変更はしていない。
 
 PCM実聴1133は、Windows1148とLinux1149の子タスクに分割した。両方とも未完了・0%。OSごとに実装置の確認と実聴結果を記録し、両方が済むまで親1133を完了にしない。
 
-以前のタスク配置変更時点：Windows/Linuxの実聴1133を998の子に移し、親998は未完了・auto85%へ戻した（現在の再確認結果は冒頭の88%を参照）。実装1125〜1128、自動受け入れ1129、Mac受け入れ1130は完了を維持する。未確認の実聴を最後の統合1057へ集約しない。
+以前のタスク配置変更時点：Windows/Linuxの実聴1133を998の子に移し、親998は未完了・auto85%へ戻した（現在の再確認結果は冒頭の88%を参照）。実装1125〜1128、自動受け入れ1129、Mac受け入れ1130は完了を維持する。確認待ちの実聴を最後の統合1057へ集約しない。
 
 2026-11-20、Zig 0.17.1、基点main `416caf9`。1127のhost寿命差分と1128の公開語は未コミット。この記録を現在状態とする。Mac実機1130は同日9d1c528で実施し合格した（[下記](#mac実機受け入れ1130)）。
 

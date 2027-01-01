@@ -14,7 +14,7 @@ Final read-only review of revised task997 design and pure Tracker milestone ONLY
 レモン、最終レビューの結果です。コマンドの実行とファイルの編集はしていません。読んだのは指定の4ファイル（`docs/PHYSICAL_KEY_DESIGN.md`、`docs/reviews/997-review-response.md`、`src/core/physical_keys.zig`、`src/forth_test.zig`）です。
 
 ## ブロッキングな問題
-**なし。** 1079（設計）と1083（pure Tracker）は閉じてよいと判断します。native接続とForth語の接続（1084/1085以降）は未完了で、今回の範囲に含めていません。テストは今回実行していないため、通るかどうかは未確認です。
+**なし。** 1079（設計）と1083（pure Tracker）は閉じてよいと判断します。native接続とForth語の接続（1084/1085以降）は未完了で、今回の範囲に含めていません。テストは今回実行していないため、通るかどうかは確認前（後に確認済み）です。
 
 ## 確認した項目
 - **overflow**：257件目で `resync_required` が立ち、先の256件は残ります（`physical_keys.zig:29-31`）。以後のedgeは記録されず、heldだけ更新されます。履歴を読み終えた後は、`next` が毎回resyncを返します（:39）。

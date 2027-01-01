@@ -20,7 +20,7 @@ macOSで見つかった違いが2つある。
 
 `python3 tests/scripts/verify-macos-tk-close.py --output docs/measurements/2026-11-23-macos-tk-close.json`
 
-17段階が成功。[結果](measurements/2026-11-23-macos-tk-close.json)。Windowsと同じ期待値（保留、確認、未確認の二度目でのwithdraw、明示的closeを数えない、設定を偽へ戻す、wish再起動への引継ぎ、nativeとの併用、表示label破棄後、利用者のTCL-EVAL結果の保持）がそのまま成り立った。
+17段階が成功。[結果](measurements/2026-11-23-macos-tk-close.json)。Windowsと同じ期待値（保留、確認、確認待ちの二度目でのwithdraw、明示的closeを数えない、設定を偽へ戻す、wish再起動への引継ぎ、nativeとの併用、表示label破棄後、利用者のTCL-EVAL結果の保持）がそのまま成り立った。
 
 ## フレーム提示（1304）
 

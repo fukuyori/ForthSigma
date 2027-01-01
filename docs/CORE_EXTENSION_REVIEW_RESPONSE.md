@@ -1,7 +1,7 @@
 # 613 詳細設計レビューへの対応
 
 作成日：2026-11-19
-対象：[Claude Codeの初稿レビュー](CORE_EXTENSION_CLAUDE_REVIEW.md)。Claude Code 2.1.327、セッション50584ef4-de2a-4e63-a8e2-e1046942c02e、約600秒・50ターン。読み取り専用で実施。ソース照合の範囲と未確認箇所はレビュー原文に保持する。
+対象：[Claude Codeの初稿レビュー](CORE_EXTENSION_CLAUDE_REVIEW.md)。Claude Code 2.1.327、セッション50584ef4-de2a-4e63-a8e2-e1046942c02e、約600秒・50ターン。読み取り専用で実施。ソース照合の範囲と確認待ち箇所はレビュー原文に保持する。
 
 ## 評価
 

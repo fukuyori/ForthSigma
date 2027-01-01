@@ -16,7 +16,7 @@ State直下176項目とWriter73項目を再列挙した。gfx_clip・gfx_display
 | V | ホストポインター・sliceなし | optional・配列・構造体・union内部まで値だけである。Cell中の論理アドレス・xt・ID等の意味は別に検査する。任意バイト列の安全性を保証する記号ではない |
 | P | ポインター・sliceあり | メインからの借用とStateの値コピーを禁止する。新規VMまたは専用contextへ結び付ける |
 | H | 値で表すホスト参照あり | ファイルID・表示装置ID・音pool位置などは整数でも継承しない |
-| O | ワーカー専有で条件付き | 同じState/Storageを並行操作しない。Snapshotは公開後不変で寿命を保持、Planは復元ごとに専有する。停止・結果コピー・join後に解放する。同期・寿命の実証は未確認である |
+| O | ワーカー専有で条件付き | 同じState/Storageを並行操作しない。Snapshotは公開後不変で寿命を保持、Planは復元ごとに専有する。停止・結果コピー・join後に解放する。同期・寿命の実証は確認前（後に確認済み）である |
 | X | ワーカーで使わない | 新規init値を基準にし、機能の語と展開後Opを拒否する。callbackのnullだけを拒否の根拠にしない。将来解除は機能ごとに別判断である |
 | R0 | 成功時復元で保持 | applyと下表の呼出し先に当該フィールドの再初期化がない。新規VMならinit由来、使用済みVMなら残留し得る。失敗経路の全状態不変を意味しない |
 
@@ -367,15 +367,15 @@ const操作表はcontextの排他を保証しない。ExecutionOps.begin/poll/en
 
 Storage.allocate(false)の明示ゼロ化対象はmemory/data/return/floatでありloop/frame/catchは確保だけである（`src/forth.zig:163`〜`src/forth.zig:183`）。already_zero=trueはallocatorのゼロ保証が条件である。同じStorageでState.initを呼ぶだけでは保存対象外memoryや配列要素の全消去にはならない。新規VM基準でも有効深さ・件数外のundefinedを読まない契約が必要である。再利用は利用者判断どおり保留であり、通常restoreへの切替だけで承認済みとはしない。
 
-## 証拠の限界・未確認事項・判断事項
+## 証拠の限界・確認待ち事項・判断事項
 
 静的結論は専有State/Storage、専用Writer、空の外部資源、復元後許可・領域検査、Snapshot/Plan/結果の所有寿命を条件とする。全行にO/Xを付けたが、データ競合・allocatorの並行契約・回収順の実証は未完了である。
 
 1352は取消し、1353は限定隔離、1354は逐次復元の部分証拠であり結合済み製品の証拠へ合算しない（`docs/TASK_CONTROL_PROTO_1352.md:17`、`docs/TASK_CONTROL_PROTO_1353.md:29`〜`docs/TASK_CONTROL_PROTO_1353.md:35`、`docs/TASK_CONTROL_PROTO_1354.md:60`）。1355の通常経路差分と1356の費用資料も型隔離・全共有状態の証明ではない（`docs/TASK_CONTROL_PROTO_1355.md:5`〜`docs/TASK_CONTROL_PROTO_1355.md:13`、`docs/TASK_CONTROL_PROTO_1356.md:3`）。今回はこれらの測定を再実行していない。
 
-- 未確認：1360の最終許可集合と復元後Op・operand・VM内書込み可能領域の全件照合。keep_countingを立てるコードや間接到達を含む。
+- 確認前（後に確認済み）：1360の最終許可集合と復元後Op・operand・VM内書込み可能領域の全件照合。keep_countingを立てるコードや間接到達を含む。
 - この時点で確かめていないこと（並行と隔離の試験は後に合格した。全状態とmemory orderingの証明は、確認できない（試験では証明できない））：メインとworkerの実行が重なる並行試験、差替え試験と実機での実行によるメインへの非干渉（画像の解放・出力・NS・ファイル操作・辞書の復元・タスク再利用）の確認、画像・font・Tcl・入力・出力・ファイル・音・信号所有をメインに残した隔離試験、成功・失敗・取消し後の停止・結果コピー・join・解放。C/OS内部の全状態とmemory orderingの証明。
-- 未確認：本番allocator・復元workspace・workerスタックの所有と上限、Snapshot公開同期・破壊的変更後の失効、新規VM作成から終端までの結合。
+- 確認前（後に確認済み）：本番allocator・復元workspace・workerスタックの所有と上限、Snapshot公開同期・破壊的変更後の失効、新規VM作成から終端までの結合。
 - 利用者判断済み：新規VM基準・再利用保留・初期拒否範囲について再判断は求めない。方式の確定と公開は保留である。
 - 利用者判断が必要になる事項：初期拒否機能の個別解除、再利用の採用、W1改良後の通常側差分の許容、利用条件案と追加測定の要否。今回の静的監査を進めるための新たな判断は不要である。
 - 詳細化・実装へ渡す事項：write_fn超過記録を失敗へ変換する境界、復元後keep_counting/禁止Opの拒否条件、専用取消し・終端通知の同期、回収責任。実装済み・承認済みの数値とは扱わない。

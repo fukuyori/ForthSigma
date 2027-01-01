@@ -6,13 +6,13 @@
 
 `python3 tests/scripts/verify-linux-tk-state.py > docs/measurements/2026-11-23-linux-tk-state-regression.json`
 
-23段階が成功。[結果](measurements/2026-11-23-linux-tk-state-regression.json)。フォーカス、IME用widget、合成キー保持、最小化時のキー解放、復帰、close/reopen、wish再起動、イベントキュー満杯、fullscreen、nativeとの切替え、保存アプリの初期状態を確認した。1299で追加したトップレベルのUnmap時のキー解放を含む実行体である。Windowsの子1347は未確認。1342はOS別の確認を集約する親として維持する。
+23段階が成功。[結果](measurements/2026-11-23-linux-tk-state-regression.json)。フォーカス、IME用widget、合成キー保持、最小化時のキー解放、復帰、close/reopen、wish再起動、イベントキュー満杯、fullscreen、nativeとの切替え、保存アプリの初期状態を確認した。1299で追加したトップレベルのUnmap時のキー解放を含む実行体である。Windowsの子1347は確認前（後に確認済み）。1342はOS別の確認を集約する親として維持する。
 
 ## 閉じる要求の保留（1337）
 
 `python3 tests/scripts/verify-linux-tk-close.py --output docs/measurements/2026-11-23-linux-tk-close-regression.json`
 
-17段階が成功。[結果](measurements/2026-11-23-linux-tk-close-regression.json)。最初の要求の保留、WINDOW-CLOSESでの確認、他の状態照会では確認しないこと、未確認の二度目で閉じること、明示的closeを数えないこと、設定解除、wish再起動への設定引継ぎを確認した。nativeとTkを併用してTkだけを閉じること、表示label破棄後の操作、TCL-EVALの結果を保持することも確認した。
+17段階が成功。[結果](measurements/2026-11-23-linux-tk-close-regression.json)。最初の要求の保留、WINDOW-CLOSESでの確認、他の状態照会では確認しないこと、確認待ちの二度目で閉じること、明示的closeを数えないこと、設定解除、wish再起動への設定引継ぎを確認した。nativeとTkを併用してTkだけを閉じること、表示label破棄後の操作、TCL-EVALの結果を保持することも確認した。
 
 ## フレーム情報（1303）
 

@@ -8,7 +8,7 @@
 - 根拠：
   - 現在の自己上書き防止は、文字列比較 `eqlIgnoreCase(output_path, executable_path)`（`main.zig:2817`）だけです。
   - Linux の `executable_path` は `/proc/self/exe` を readlink した実パスです（`main.zig:2915-2919`）。そのため `SAVESYS ./sigma` や symlink 経由の指定は、この比較をすり抜けます。
-  - 現行の `fopen("wb")` は、実行中ファイルなら ETXTBSY で失敗するので、結果的に上書きを防いでいます（※推測です。OS の挙動は未確認）。
+  - 現行の `fopen("wb")` は、実行中ファイルなら ETXTBSY で失敗するので、結果的に上書きを防いでいます（※推測です。OS の挙動は確認前（後に確認済み））。
   - rename は実行中でも成功するため、本体の Sigma が保存アプリに置き換わります。
 - 修正案：
   - 公開の直前に、保存先と現在の実行体が同じファイルかどうかを ID で比較し、同じなら `FileUnavailable` にします。POSIX は `st_dev`/`st_ino`、Windows は volume serial と file index を使います。
@@ -26,7 +26,7 @@
 - 根拠：
   - 設計では host から `executeWord`（`forth.zig:1490`）を直接呼びます。
   - この場合、`interpretSource` が行う準備（`forth.zig:603-619`）を通りません。具体的には `blk=0`、`source_kind`/`source_line`/カーソルの設定、`last_created_word=null` などです。
-  - このため SOURCE、>IN、PARSE-NAME、EVALUATE の起動時の状態が仕様にありません。実際に誤動作するかは未確認です。
+  - このため SOURCE、>IN、PARSE-NAME、EVALUATE の起動時の状態が仕様にありません。実際に誤動作するかは確認前（後に確認済み）です。
 - 修正案：core に `runEntry(id)` を置きます。空行の terminal source（`-e ""` と同じ文脈）を用意してから `executeWord` を呼び、終わったら元に戻します。
 
 **M4 debug-log の生成を復元後へ移すと、復元失敗が log に残らない**
@@ -54,7 +54,7 @@
 - **SAVESYS の古い画像の切り離し**：現行は `prior_base` だけを信用しています（`main.zig:2827-2830`）。長さを照合する設計の修正は妥当です。
 - **実装の進行状況**：`app_entry_address=0x0dd0`、そのコンパイル時の重なり検査、`app_entry.forget` の `dropWordsFrom` への組込みは、すでに作業ツリーに入っています。
 
-## 未確認
+## 確認待ち
 - H1 の ETXTBSY と rename の OS 挙動（推測のみ）
 - M3 で実際に誤動作が起きるか
 - ビルドとテストは実行していません

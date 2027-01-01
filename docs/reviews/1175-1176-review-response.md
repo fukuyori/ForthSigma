@@ -16,7 +16,7 @@ Windows/Linuxの既定検証は両方成功。6負荷の全PCM/state/ARAMと初�
 
 ## Forth側の等価置換候補
 
-[候補レビュー原文](1175-1176-arshift-claude-review.md)は、使用中のshiftでARSHIFTとの同値性を確認し、本体移行前の評価を推奨している。原文の表のH/Mは同値性/効果の判定欄の表記で、不具合High/Mediumの列挙ではない。速度改善の大きさや全負荷が1倍を超えるかは未確認である。
+[候補レビュー原文](1175-1176-arshift-claude-review.md)は、使用中のshiftでARSHIFTとの同値性を確認し、本体移行前の評価を推奨している。原文の表のH/Mは同値性/効果の判定欄の表記で、不具合High/Mediumの列挙ではない。速度改善の大きさや全負荷が1倍を超えるかは確認前（後に確認済み）である。
 
 SD-ASRだけを既存ARSHIFTへのaliasにし、native/ABI/APIは変更していない。内部で使うshift1/4/5/6/7/10/11について旧helper/候補/独立Pythonの境界115vectorを両OSで照合。候補は1344vectorを含む8構成×20モデル群、6構成×19RAM群も通過した。全6負荷の計時なし検証でPCM/ARAM hash・266state・queueが初回版と一致し、初期ARAM/前状態/A5も照合。oracle mathのASTとharness不変、native332source/8binary現物hash不変も確認した。
 

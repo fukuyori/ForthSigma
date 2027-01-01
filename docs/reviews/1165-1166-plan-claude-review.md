@@ -1,6 +1,6 @@
 # 1165/1166 測定・試聴計画のレビュー（読み取りのみ）
 
-読んだファイルは `.work/1165-1166/plan.md`、`examples/chip8-audio.fs`、`tests/scripts/verify-chip8-audio.py` の3つです。編集・実行・ネットワークアクセスはしていません。native 側の `NTIME`/`CPUTIME` の実装は読んでいないため「未確認」です。
+読んだファイルは `.work/1165-1166/plan.md`、`examples/chip8-audio.fs`、`tests/scripts/verify-chip8-audio.py` の3つです。編集・実行・ネットワークアクセスはしていません。native 側の `NTIME`/`CPUTIME` の実装は読んでいないため「確認待ち」です。
 
 ## High
 
@@ -21,7 +21,7 @@
   - 8kHz ワークロードでは、compaction 後の COUNT の期待値も Python 側で計算して照合します。
 
 **H3. Windows の `CPUTIME` の分解能が測定対象に対して粗い可能性がある**
-- Windows のプロセス CPU 時間は、クロック tick 単位（典型的には約 15.6ms）でしか進まないと推測されます。forthz の `CPUTIME` の実装は未確認です。
+- Windows のプロセス CPU 時間は、クロック tick 単位（典型的には約 15.6ms）でしか進まないと推測されます。forthz の `CPUTIME` の実装は確認前（後に確認済み）です。
 - 1回の計時が数十 ms 程度に収まる場合、CPU 値は量子化されて比較に使えません。
 - 改善案:
   - wall 時間（`NTIME`）を主な指標とし、CPU 値は参考値と明記します。
@@ -54,7 +54,7 @@
 - Linux の測定は「WSL2 上の Linux」と明記し、ネイティブ Linux の性能とは主張しません。
 
 **M5. 出所（provenance）の記録が不足している**
-- `examples/chip8-*.fs` と `scripts/chip8-pitches.py` は未追跡です（会話開始時の git status による。現在の状態は未確認）。ソースのハッシュに加えて、次を記録します。
+- `examples/chip8-*.fs` と `scripts/chip8-pitches.py` は未追跡です（会話開始時の git status による。現在の状態は確認前（後に確認済み））。ソースのハッシュに加えて、次を記録します。
   - git HEAD
   - `git status -sb` の結果
   - 既存のバイナリがどのコミットからビルドされたかの根拠（ビルド時刻、または native ソースの manifest ハッシュとの対応）

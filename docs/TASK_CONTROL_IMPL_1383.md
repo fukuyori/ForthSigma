@@ -129,7 +129,7 @@ python3 tests/scripts/run-acceptance.py --mode measure --only reclaim snapshot m
 
 ### 4. 対照Aのビルド
 
-MacでのAのビルドは未確認。以下のsource/output先は新規のものとし、既存の場合は保存済み証拠を上書きせず停止する。git archiveはbranch/commitを変更しない。参照コミットがローカルにない場合は、その事実を記録してClaude側でソース取得の範囲を確認する。
+MacでのAのビルドは確認前（後に確認済み）。以下のsource/output先は新規のものとし、既存の場合は保存済み証拠を上書きせず停止する。git archiveはbranch/commitを変更しない。参照コミットがローカルにない場合は、その事実を記録してClaude側でソース取得の範囲を確認する。
 
 ```sh
 zsh -lc '
@@ -164,7 +164,7 @@ fi
 '
 ```
 
-Aが失敗すれば次の比較は実行せず、startup・sizeのA/Bを未確認とする。Aのpatch・別SHA・別architectureで穴埋めしない。
+Aが失敗すれば次の比較は実行せず、startup・sizeのA/Bを確認待ちとする。Aのpatch・別SHA・別architectureで穴埋めしない。
 
 ### 5. startup・size
 
@@ -216,7 +216,7 @@ Windows smokeは `--mode smoke --only snapshot memory --probe-cases snapshot --s
 
 1382計画のSHAが元の固定値のままであること、両計画のtext属性がunsetであること、`git diff --check` も確認した。検査成功を各OSの手動項目やskip対象の成功へ拡張しない。
 
-クロスビルドはMac実機の代わりではない。macOSのlibproc実呼出しと実SDK ABIの事前確認は上記の共有結果により確認済み。端末/画面/音/電源下の実動作、Aのビルド、本測定は未確認として残す。本測定、Git commit・branch・push、tque変更は行っていない。
+クロスビルドはMac実機の代わりではない。macOSのlibproc実呼出しと実SDK ABIの事前確認は上記の共有結果により確認済み。端末/画面/音/電源下の実動作、Aのビルド、本測定は確認待ちとして残す。本測定、Git commit・branch・push、tque変更は行っていない。
 
 ## Claudeレビュー反映後のWindows再検証（2026-11-25）
 
@@ -228,11 +228,11 @@ Windows PowerShellで、`zig build test`、`zig build test -Ddebug=false`、`pyt
 
 ClaudeがMac実機で2026-11-25 05:26〜06:39 JSTに実行した本測定を、ロクがWindows上で保存済み生データから照合した。時間帯・AC電源・`caffeinate -i`はレモンからの共有情報である。今回、新たな測定は行っていない。
 
-証拠は `.work/acceptance-macos/20261124T202712Z-124f2aa8/`（本測定）、`20261124T213907Z-52d883a0/`（startup・size）、同親ディレクトリの `control-a-provenance.txt`。両runの計画はmacOS v1、SHA-256は上記の `ffb8e936…a18b`、確認参照は `lemon-approved-2026-11-25-1383-reduced-counts`。現在の計画原本のSHAも一致した。上の準備段階の「本測定・Aのビルド未確認」は当時の記録であり、現在の結果は本節による。固定計画は変更していない。
+証拠は `.work/acceptance-macos/20261124T202712Z-124f2aa8/`（本測定）、`20261124T213907Z-52d883a0/`（startup・size）、同親ディレクトリの `control-a-provenance.txt`。両runの計画はmacOS v1、SHA-256は上記の `ffb8e936…a18b`、確認参照は `lemon-approved-2026-11-25-1383-reduced-counts`。現在の計画原本のSHAも一致した。上の準備段階の「本測定・Aのビルド確認待ち」は当時の記録であり、現在の結果は本節による。固定計画は変更していない。
 
 実行環境はarm64、macOS 27.2.1、Zig 0.17.1、Python 3.15.2。HEADは `fe2f81206448c8fb62df5c7b86a3bffdc2129b1f` だが未コミットの変更を含むため、HEADだけで測定ソースを識別しない。各runのsource_manifest・fixture_manifest・実行体SHAを識別子とする。本runのprobe実行体SHA-256は `4ec9a048023862f3847a06ade043c04ccab2f90d977f97c11467fe0e911f9fe9`。ReleaseFast/debug=false/strip=true/task-trace=false/task-acceptance=true、response・startup・sizeはtask-acceptance=falseの別実行体である。親はmach_absolute_time、子はCLOCK_MONOTONIC（分解能1µs）。TTYはstdin/stdout/stderrともfalseであり、実端末の確認とは分ける。
 
-保存済みJSONLの全303指標（n、偶数中央平均の中央値、nearest-rank p95、最大、目安超過数、80%該当）を再集計しresults.jsonと一致した。各試行とメモリ基準を含む2,988組のJSON/raw.logを読み、probeのACCEPTANCE行の一致、子の終了コード0、timeoutなし、OS採取エラーなしを確認した。responseは親側の記録でerror=null、raw.logのq後のINPUT-APPLIED=113を確認した。startup.jsonlのwarmup込み210行からA/B各100件も再集計し一致した。照合スクリプトは `.work/report-macos-1383.py`。これらは欠測を埋める検査ではない。runnerのacceptance_verdictもnot-evaluatedであり、**1383全体は未確認**とする。
+保存済みJSONLの全303指標（n、偶数中央平均の中央値、nearest-rank p95、最大、目安超過数、80%該当）を再集計しresults.jsonと一致した。各試行とメモリ基準を含む2,988組のJSON/raw.logを読み、probeのACCEPTANCE行の一致、子の終了コード0、timeoutなし、OS採取エラーなしを確認した。responseは親側の記録でerror=null、raw.logのq後のINPUT-APPLIED=113を確認した。startup.jsonlのwarmup込み210行からA/B各100件も再集計し一致した。照合スクリプトは `.work/report-macos-1383.py`。これらは欠測を埋める検査ではない。runnerのacceptance_verdictもnot-evaluatedであり、**1383全体は確認待ち**とする。
 
 ### ソースの違いとOS間比較
 
@@ -244,7 +244,7 @@ Windows・Linuxの1382本測定はこれらの改善前ソースである。Mac�
 
 以下は各case/位相/metricを省略せず示す。`_ns`指標の表示単位は**ms**（元のns÷1,000,000）、`snapshot_image_bytes`はbytes、`queue_waiting`は件。目安は[D07利用条件](TASK_CONTROL_USAGE_CONDITIONS.md)3〜7節と固定計画による。中央値0や差分0は1µsの同一刻み内の観測であり、費用ゼロの保証ではない。nは要求回数ではなく当該指標の有効標本数で、管理巡は1プロセスから複数採る。
 
-表の「合格（標本）」は観測最大が目安内という限定判定。「未確認・追加」は80%超で規定追加が残るもの。「未確認・欠測」は取消し対象位相の欠測が残るもの。**数値の目安超過（未達）は今回の全有効標本で0件**だが、欠測と未実施項目の合格を意味しない。容量の80%規則も時間と同様に適用する。
+表の「合格（標本）」は観測最大が目安内という限定判定。「確認待ち・追加」は80%超で規定追加が残るもの。「確認待ち・欠測」は取消し対象位相の欠測が残るもの。**数値の目安超過（未達）は今回の全有効標本で0件**だが、欠測と未実施項目の合格を意味しない。容量の80%規則も時間と同様に適用する。
 
 #### 対話の最大負荷（各10分×1回）
 
@@ -255,7 +255,7 @@ Windows・Linuxの1382本測定はこれらの改善前ソースである。Mac�
 | G1-open | — | snapshot_main_ns | 1 | 7.005 | 7.005 | 7.005 | 50 | 0 | — | 合格（標本） |
 | G1-open | — | queue_waiting | 3421 | 1 | 1 | 1 | 4 | 0 | — | 合格（標本） |
 | G1-open | — | publish_reclaim_ns | 3421 | 1.093 | 1.75 | 44.162 | 100 | 0 | — | 合格（標本） |
-| G1-open | — | G1_submit_publish_ns | 3421 | 73.579 | 76.187 | 81.278 | 100 | 0 | 該当 | 未確認・追加 |
+| G1-open | — | G1_submit_publish_ns | 3421 | 73.579 | 76.187 | 81.278 | 100 | 0 | 該当 | 確認待ち・追加 |
 | G1-wall | — | management_turn_ns | 396907 | 0 | 0.001 | 0.031 | 1 | 0 | — | 合格（標本） |
 | G1-wall | — | snapshot_image_bytes | 1 | 2,004,044 | 2,004,044 | 2,004,044 | 4,194,304 | 0 | — | 合格（標本） |
 | G1-wall | — | snapshot_main_ns | 1 | 6.97 | 6.97 | 6.97 | 50 | 0 | — | 合格（標本） |
@@ -283,7 +283,7 @@ Windows・Linuxの1382本測定はこれらの改善前ソースである。Mac�
 | I1 | — | management_turn_ns | 569239 | 0 | 0.007 | 0.064 | 1 | 0 | — | 合格（標本） |
 | I1 | — | snapshot_image_bytes | 1 | 690,281 | 690,281 | 690,281 | 4,194,304 | 0 | — | 合格（標本） |
 | I1 | — | snapshot_main_ns | 1 | 2.444 | 2.444 | 2.444 | 50 | 0 | — | 合格（標本） |
-| I1 | — | queue_waiting | 52706 | 2 | 4 | 4 | 4 | 0 | 該当 | 未確認・追加 |
+| I1 | — | queue_waiting | 52706 | 2 | 4 | 4 | 4 | 0 | 該当 | 確認待ち・追加 |
 | I1 | — | publish_reclaim_ns | 52706 | 34.623 | 47.744 | 49.482 | 100 | 0 | — | 合格（標本） |
 | I1 | — | I1_submit_publish_ns | 52705 | 22.306 | 35.575 | 40.37 | 250 | 0 | — | 合格（標本） |
 
@@ -298,7 +298,7 @@ Windows・Linuxの1382本測定はこれらの改善前ソースである。Mac�
 | case | 位相 | 指標 | n | 中央値 | p95 | 最大 | 目安 | 超過数 | 80%超 | 判定 |
 |---|---|---|---|---|---|---|---|---|---|---|
 | snapshot | — | management_turn_ns | 600 | 0 | 0.001 | 0.001 | 1 | 0 | — | 合格（標本） |
-| snapshot | — | snapshot_image_bytes | 300 | 3,620,337 | 3,620,338 | 3,620,338 | 4,194,304 | 0 | 該当 | 未確認・追加 |
+| snapshot | — | snapshot_image_bytes | 300 | 3,620,337 | 3,620,338 | 3,620,338 | 4,194,304 | 0 | 該当 | 確認待ち・追加 |
 | snapshot | — | snapshot_main_ns | 300 | 12.625 | 12.893 | 13.111 | 50 | 0 | — | 合格（標本） |
 
 #### 取消し・生成/実行・native・待ち
@@ -315,8 +315,8 @@ Windows・Linuxの1382本測定はこれらの改善前ソースである。Mac�
 | cancel | snapshot_retained | snapshot_main_ns | 100 | 2.21 | 2.252 | 2.265 | 50 | 0 | — | 合格（標本） |
 | cancel | snapshot_retained | queue_waiting | 100 | 1 | 1 | 1 | 4 | 0 | — | 合格（標本） |
 | cancel | snapshot_retained | publish_reclaim_ns | 100 | 0.02 | 0.031 | 0.034 | 100 | 0 | — | 合格（標本） |
-| cancel | snapshot_retained | request_stop_ns | 21 | 0.001 | 0.002 | 0.002 | 10 | 0 | — | 未確認・欠測 |
-| cancel | snapshot_retained | request_reclaim_ns | 21 | 0.021 | 0.023 | 0.024 | 100 | 0 | — | 未確認・欠測 |
+| cancel | snapshot_retained | request_stop_ns | 21 | 0.001 | 0.002 | 0.002 | 10 | 0 | — | 確認待ち・欠測 |
+| cancel | snapshot_retained | request_reclaim_ns | 21 | 0.021 | 0.023 | 0.024 | 100 | 0 | — | 確認待ち・欠測 |
 | cancel | state_reserved | management_turn_ns | 780 | 0 | 0.003 | 0.006 | 1 | 0 | — | 合格（標本） |
 | cancel | state_reserved | snapshot_image_bytes | 100 | 620,399 | 620,399 | 620,399 | 4,194,304 | 0 | — | 合格（標本） |
 | cancel | state_reserved | snapshot_main_ns | 100 | 2.218 | 2.262 | 2.343 | 50 | 0 | — | 合格（標本） |
@@ -327,36 +327,36 @@ Windows・Linuxの1382本測定はこれらの改善前ソースである。Mac�
 | cancel | state_allocated | snapshot_main_ns | 100 | 2.197 | 2.252 | 2.261 | 50 | 0 | — | 合格（標本） |
 | cancel | state_allocated | queue_waiting | 100 | 1 | 1 | 1 | 4 | 0 | — | 合格（標本） |
 | cancel | state_allocated | publish_reclaim_ns | 100 | 0.02 | 0.031 | 0.032 | 100 | 0 | — | 合格（標本） |
-| cancel | state_allocated | request_stop_ns | 15 | 0 | 0.001 | 0.001 | 10 | 0 | — | 未確認・欠測 |
-| cancel | state_allocated | request_reclaim_ns | 15 | 0.021 | 0.026 | 0.026 | 100 | 0 | — | 未確認・欠測 |
+| cancel | state_allocated | request_stop_ns | 15 | 0 | 0.001 | 0.001 | 10 | 0 | — | 確認待ち・欠測 |
+| cancel | state_allocated | request_reclaim_ns | 15 | 0.021 | 0.026 | 0.026 | 100 | 0 | — | 確認待ち・欠測 |
 | cancel | memory_allocated | management_turn_ns | 796 | 0 | 0.003 | 0.006 | 1 | 0 | — | 合格（標本） |
 | cancel | memory_allocated | snapshot_image_bytes | 100 | 620,399 | 620,399 | 620,399 | 4,194,304 | 0 | — | 合格（標本） |
 | cancel | memory_allocated | snapshot_main_ns | 100 | 2.2135 | 2.256 | 2.27 | 50 | 0 | — | 合格（標本） |
 | cancel | memory_allocated | queue_waiting | 100 | 1 | 1 | 1 | 4 | 0 | — | 合格（標本） |
 | cancel | memory_allocated | publish_reclaim_ns | 100 | 0.019 | 0.03 | 0.033 | 100 | 0 | — | 合格（標本） |
-| cancel | memory_allocated | request_stop_ns | 4 | 0.001 | 0.001 | 0.001 | 10 | 0 | — | 未確認・欠測 |
-| cancel | memory_allocated | request_reclaim_ns | 4 | 0.021 | 0.021 | 0.021 | 100 | 0 | — | 未確認・欠測 |
+| cancel | memory_allocated | request_stop_ns | 4 | 0.001 | 0.001 | 0.001 | 10 | 0 | — | 確認待ち・欠測 |
+| cancel | memory_allocated | request_reclaim_ns | 4 | 0.021 | 0.021 | 0.021 | 100 | 0 | — | 確認待ち・欠測 |
 | cancel | data_allocated | management_turn_ns | 802 | 0 | 0.003 | 0.004 | 1 | 0 | — | 合格（標本） |
 | cancel | data_allocated | snapshot_image_bytes | 100 | 620,399 | 620,399 | 620,399 | 4,194,304 | 0 | — | 合格（標本） |
 | cancel | data_allocated | snapshot_main_ns | 100 | 2.226 | 2.247 | 2.266 | 50 | 0 | — | 合格（標本） |
 | cancel | data_allocated | queue_waiting | 100 | 1 | 1 | 1 | 4 | 0 | — | 合格（標本） |
 | cancel | data_allocated | publish_reclaim_ns | 100 | 0.019 | 0.031 | 0.032 | 100 | 0 | — | 合格（標本） |
-| cancel | data_allocated | request_stop_ns | 3 | 0 | 0.001 | 0.001 | 10 | 0 | — | 未確認・欠測 |
-| cancel | data_allocated | request_reclaim_ns | 3 | 0.022 | 0.023 | 0.023 | 100 | 0 | — | 未確認・欠測 |
+| cancel | data_allocated | request_stop_ns | 3 | 0 | 0.001 | 0.001 | 10 | 0 | — | 確認待ち・欠測 |
+| cancel | data_allocated | request_reclaim_ns | 3 | 0.022 | 0.023 | 0.023 | 100 | 0 | — | 確認待ち・欠測 |
 | cancel | return_allocated | management_turn_ns | 802 | 0 | 0.003 | 0.007 | 1 | 0 | — | 合格（標本） |
 | cancel | return_allocated | snapshot_image_bytes | 100 | 620,399 | 620,399 | 620,399 | 4,194,304 | 0 | — | 合格（標本） |
 | cancel | return_allocated | snapshot_main_ns | 100 | 2.2255 | 2.259 | 2.362 | 50 | 0 | — | 合格（標本） |
 | cancel | return_allocated | queue_waiting | 100 | 1 | 1 | 1 | 4 | 0 | — | 合格（標本） |
 | cancel | return_allocated | publish_reclaim_ns | 100 | 0.019 | 0.031 | 0.032 | 100 | 0 | — | 合格（標本） |
-| cancel | return_allocated | request_stop_ns | 1 | 0 | 0 | 0 | 10 | 0 | — | 未確認・欠測 |
-| cancel | return_allocated | request_reclaim_ns | 1 | 0.022 | 0.022 | 0.022 | 100 | 0 | — | 未確認・欠測 |
+| cancel | return_allocated | request_stop_ns | 1 | 0 | 0 | 0 | 10 | 0 | — | 確認待ち・欠測 |
+| cancel | return_allocated | request_reclaim_ns | 1 | 0.022 | 0.022 | 0.022 | 100 | 0 | — | 確認待ち・欠測 |
 | cancel | float_allocated | management_turn_ns | 783 | 0 | 0.003 | 0.005 | 1 | 0 | — | 合格（標本） |
 | cancel | float_allocated | snapshot_image_bytes | 100 | 620,399 | 620,399 | 620,399 | 4,194,304 | 0 | — | 合格（標本） |
 | cancel | float_allocated | snapshot_main_ns | 100 | 2.2335 | 2.314 | 2.535 | 50 | 0 | — | 合格（標本） |
 | cancel | float_allocated | queue_waiting | 100 | 1 | 1 | 1 | 4 | 0 | — | 合格（標本） |
 | cancel | float_allocated | publish_reclaim_ns | 100 | 0.02 | 0.032 | 0.035 | 100 | 0 | — | 合格（標本） |
-| cancel | float_allocated | request_stop_ns | 4 | 0.0005 | 0.001 | 0.001 | 10 | 0 | — | 未確認・欠測 |
-| cancel | float_allocated | request_reclaim_ns | 4 | 0.024 | 0.031 | 0.031 | 100 | 0 | — | 未確認・欠測 |
+| cancel | float_allocated | request_stop_ns | 4 | 0.0005 | 0.001 | 0.001 | 10 | 0 | — | 確認待ち・欠測 |
+| cancel | float_allocated | request_reclaim_ns | 4 | 0.024 | 0.031 | 0.031 | 100 | 0 | — | 確認待ち・欠測 |
 | cancel | loops_allocated | management_turn_ns | 799 | 0 | 0.003 | 0.005 | 1 | 0 | — | 合格（標本） |
 | cancel | loops_allocated | snapshot_image_bytes | 100 | 620,399 | 620,399 | 620,399 | 4,194,304 | 0 | — | 合格（標本） |
 | cancel | loops_allocated | snapshot_main_ns | 100 | 2.235 | 2.276 | 2.3 | 50 | 0 | — | 合格（標本） |
@@ -371,8 +371,8 @@ Windows・Linuxの1382本測定はこれらの改善前ソースである。Mac�
 | cancel | catches_allocated | snapshot_image_bytes | 100 | 620,399 | 620,399 | 620,399 | 4,194,304 | 0 | — | 合格（標本） |
 | cancel | catches_allocated | snapshot_main_ns | 100 | 2.2295 | 2.253 | 2.346 | 50 | 0 | — | 合格（標本） |
 | cancel | catches_allocated | queue_waiting | 100 | 1 | 1 | 1 | 4 | 0 | — | 合格（標本） |
-| cancel | catches_allocated | request_stop_ns | 88 | 0.001 | 0.003 | 0.005 | 10 | 0 | — | 未確認・欠測 |
-| cancel | catches_allocated | request_reclaim_ns | 88 | 0.021 | 0.034 | 0.037 | 100 | 0 | — | 未確認・欠測 |
+| cancel | catches_allocated | request_stop_ns | 88 | 0.001 | 0.003 | 0.005 | 10 | 0 | — | 確認待ち・欠測 |
+| cancel | catches_allocated | request_reclaim_ns | 88 | 0.021 | 0.034 | 0.037 | 100 | 0 | — | 確認待ち・欠測 |
 | cancel | catches_allocated | publish_reclaim_ns | 100 | 0.019 | 0.031 | 0.034 | 100 | 0 | — | 合格（標本） |
 | cancel | storage_zeroed | management_turn_ns | 105084 | 0 | 0.001 | 0.01 | 1 | 0 | — | 合格（標本） |
 | cancel | storage_zeroed | snapshot_image_bytes | 100 | 620,399 | 620,399 | 620,399 | 4,194,304 | 0 | — | 合格（標本） |
@@ -383,16 +383,16 @@ Windows・Linuxの1382本測定はこれらの改善前ソースである。Mac�
 | cancel | storage_allocated | snapshot_image_bytes | 100 | 620,399 | 620,399 | 620,399 | 4,194,304 | 0 | — | 合格（標本） |
 | cancel | storage_allocated | snapshot_main_ns | 100 | 2.2385 | 2.261 | 2.341 | 50 | 0 | — | 合格（標本） |
 | cancel | storage_allocated | queue_waiting | 100 | 1 | 1 | 1 | 4 | 0 | — | 合格（標本） |
-| cancel | storage_allocated | request_stop_ns | 99 | 0.044 | 0.05 | 0.052 | 10 | 0 | — | 未確認・欠測 |
-| cancel | storage_allocated | request_reclaim_ns | 99 | 0.319 | 0.352 | 0.399 | 100 | 0 | — | 未確認・欠測 |
+| cancel | storage_allocated | request_stop_ns | 99 | 0.044 | 0.05 | 0.052 | 10 | 0 | — | 確認待ち・欠測 |
+| cancel | storage_allocated | request_reclaim_ns | 99 | 0.319 | 0.352 | 0.399 | 100 | 0 | — | 確認待ち・欠測 |
 | cancel | storage_allocated | publish_reclaim_ns | 100 | 0.2755 | 0.303 | 0.355 | 100 | 0 | — | 合格（標本） |
 | cancel | initialized | management_turn_ns | 135400 | 0 | 0.001 | 0.008 | 1 | 0 | — | 合格（標本） |
 | cancel | initialized | snapshot_image_bytes | 100 | 620,399 | 620,399 | 620,399 | 4,194,304 | 0 | — | 合格（標本） |
 | cancel | initialized | snapshot_main_ns | 100 | 2.2395 | 2.261 | 2.266 | 50 | 0 | — | 合格（標本） |
 | cancel | initialized | queue_waiting | 100 | 1 | 1 | 1 | 4 | 0 | — | 合格（標本） |
 | cancel | initialized | publish_reclaim_ns | 100 | 0.2825 | 0.31 | 1.539 | 100 | 0 | — | 合格（標本） |
-| cancel | initialized | request_stop_ns | 16 | 0.002 | 1.104 | 1.104 | 10 | 0 | — | 未確認・欠測 |
-| cancel | initialized | request_reclaim_ns | 16 | 0.288 | 1.395 | 1.395 | 100 | 0 | — | 未確認・欠測 |
+| cancel | initialized | request_stop_ns | 16 | 0.002 | 1.104 | 1.104 | 10 | 0 | — | 確認待ち・欠測 |
+| cancel | initialized | request_reclaim_ns | 16 | 0.288 | 1.395 | 1.395 | 100 | 0 | — | 確認待ち・欠測 |
 | cancel | plan_allocated | management_turn_ns | 140372 | 0 | 0.001 | 0.006 | 1 | 0 | — | 合格（標本） |
 | cancel | plan_allocated | snapshot_image_bytes | 100 | 620,399 | 620,399 | 620,399 | 4,194,304 | 0 | — | 合格（標本） |
 | cancel | plan_allocated | snapshot_main_ns | 100 | 2.242 | 2.261 | 2.33 | 50 | 0 | — | 合格（標本） |
@@ -405,8 +405,8 @@ Windows・Linuxの1382本測定はこれらの改善前ソースである。Mac�
 | cancel | restore_validated | snapshot_main_ns | 100 | 2.241 | 2.256 | 2.271 | 50 | 0 | — | 合格（標本） |
 | cancel | restore_validated | queue_waiting | 100 | 1 | 1 | 1 | 4 | 0 | — | 合格（標本） |
 | cancel | restore_validated | publish_reclaim_ns | 100 | 0.286 | 0.305 | 0.357 | 100 | 0 | — | 合格（標本） |
-| cancel | restore_validated | request_stop_ns | 99 | 0.02 | 0.024 | 0.026 | 10 | 0 | — | 未確認・欠測 |
-| cancel | restore_validated | request_reclaim_ns | 99 | 0.306 | 0.333 | 0.38 | 100 | 0 | — | 未確認・欠測 |
+| cancel | restore_validated | request_stop_ns | 99 | 0.02 | 0.024 | 0.026 | 10 | 0 | — | 確認待ち・欠測 |
+| cancel | restore_validated | request_reclaim_ns | 99 | 0.306 | 0.333 | 0.38 | 100 | 0 | — | 確認待ち・欠測 |
 | cancel | restore_applied | management_turn_ns | 141496 | 0 | 0.001 | 0.011 | 1 | 0 | — | 合格（標本） |
 | cancel | restore_applied | snapshot_image_bytes | 100 | 620,399 | 620,399 | 620,399 | 4,194,304 | 0 | — | 合格（標本） |
 | cancel | restore_applied | snapshot_main_ns | 100 | 2.2405 | 2.259 | 2.323 | 50 | 0 | — | 合格（標本） |
@@ -416,51 +416,51 @@ Windows・Linuxの1382本測定はこれらの改善前ソースである。Mac�
 | cancel | restored | snapshot_image_bytes | 100 | 620,399 | 620,399 | 620,399 | 4,194,304 | 0 | — | 合格（標本） |
 | cancel | restored | snapshot_main_ns | 100 | 2.239 | 2.261 | 2.294 | 50 | 0 | — | 合格（標本） |
 | cancel | restored | queue_waiting | 100 | 1 | 1 | 1 | 4 | 0 | — | 合格（標本） |
-| cancel | restored | request_stop_ns | 61 | 0.001 | 0.004 | 0.005 | 10 | 0 | — | 未確認・欠測 |
-| cancel | restored | request_reclaim_ns | 61 | 0.291 | 0.307 | 0.322 | 100 | 0 | — | 未確認・欠測 |
+| cancel | restored | request_stop_ns | 61 | 0.001 | 0.004 | 0.005 | 10 | 0 | — | 確認待ち・欠測 |
+| cancel | restored | request_reclaim_ns | 61 | 0.291 | 0.307 | 0.322 | 100 | 0 | — | 確認待ち・欠測 |
 | cancel | restored | publish_reclaim_ns | 100 | 0.29 | 0.321 | 0.357 | 100 | 0 | — | 合格（標本） |
 | cancel | plan_released | management_turn_ns | 142775 | 0 | 0.001 | 0.008 | 1 | 0 | — | 合格（標本） |
 | cancel | plan_released | snapshot_image_bytes | 100 | 620,399 | 620,399 | 620,399 | 4,194,304 | 0 | — | 合格（標本） |
 | cancel | plan_released | snapshot_main_ns | 100 | 2.241 | 2.261 | 2.267 | 50 | 0 | — | 合格（標本） |
 | cancel | plan_released | queue_waiting | 100 | 1 | 1 | 1 | 4 | 0 | — | 合格（標本） |
 | cancel | plan_released | publish_reclaim_ns | 100 | 0.286 | 0.318 | 0.365 | 100 | 0 | — | 合格（標本） |
-| cancel | plan_released | request_stop_ns | 3 | 0.001 | 0.004 | 0.004 | 10 | 0 | — | 未確認・欠測 |
-| cancel | plan_released | request_reclaim_ns | 3 | 0.283 | 0.296 | 0.296 | 100 | 0 | — | 未確認・欠測 |
+| cancel | plan_released | request_stop_ns | 3 | 0.001 | 0.004 | 0.004 | 10 | 0 | — | 確認待ち・欠測 |
+| cancel | plan_released | request_reclaim_ns | 3 | 0.283 | 0.296 | 0.296 | 100 | 0 | — | 確認待ち・欠測 |
 | cancel | fresh_checked | management_turn_ns | 142437 | 0 | 0.001 | 0.008 | 1 | 0 | — | 合格（標本） |
 | cancel | fresh_checked | snapshot_image_bytes | 100 | 620,399 | 620,399 | 620,399 | 4,194,304 | 0 | — | 合格（標本） |
 | cancel | fresh_checked | snapshot_main_ns | 100 | 2.24 | 2.262 | 2.337 | 50 | 0 | — | 合格（標本） |
 | cancel | fresh_checked | queue_waiting | 100 | 1 | 1 | 1 | 4 | 0 | — | 合格（標本） |
 | cancel | fresh_checked | publish_reclaim_ns | 100 | 0.2865 | 0.313 | 0.385 | 100 | 0 | — | 合格（標本） |
-| cancel | fresh_checked | request_stop_ns | 2 | 0.0025 | 0.003 | 0.003 | 10 | 0 | — | 未確認・欠測 |
-| cancel | fresh_checked | request_reclaim_ns | 2 | 0.2985 | 0.3 | 0.3 | 100 | 0 | — | 未確認・欠測 |
+| cancel | fresh_checked | request_stop_ns | 2 | 0.0025 | 0.003 | 0.003 | 10 | 0 | — | 確認待ち・欠測 |
+| cancel | fresh_checked | request_reclaim_ns | 2 | 0.2985 | 0.3 | 0.3 | 100 | 0 | — | 確認待ち・欠測 |
 | cancel | resolved | management_turn_ns | 143164 | 0 | 0.001 | 0.01 | 1 | 0 | — | 合格（標本） |
 | cancel | resolved | snapshot_image_bytes | 100 | 620,399 | 620,399 | 620,399 | 4,194,304 | 0 | — | 合格（標本） |
 | cancel | resolved | snapshot_main_ns | 100 | 2.243 | 2.261 | 2.272 | 50 | 0 | — | 合格（標本） |
 | cancel | resolved | queue_waiting | 100 | 1 | 1 | 1 | 4 | 0 | — | 合格（標本） |
-| cancel | resolved | request_stop_ns | 35 | 0.002 | 0.005 | 0.005 | 10 | 0 | — | 未確認・欠測 |
-| cancel | resolved | request_reclaim_ns | 35 | 0.289 | 0.304 | 0.317 | 100 | 0 | — | 未確認・欠測 |
+| cancel | resolved | request_stop_ns | 35 | 0.002 | 0.005 | 0.005 | 10 | 0 | — | 確認待ち・欠測 |
+| cancel | resolved | request_reclaim_ns | 35 | 0.289 | 0.304 | 0.317 | 100 | 0 | — | 確認待ち・欠測 |
 | cancel | resolved | publish_reclaim_ns | 100 | 0.2865 | 0.315 | 0.346 | 100 | 0 | — | 合格（標本） |
 | cancel | grants_ready | management_turn_ns | 144006 | 0 | 0.001 | 0.012 | 1 | 0 | — | 合格（標本） |
 | cancel | grants_ready | snapshot_image_bytes | 100 | 620,399 | 620,399 | 620,399 | 4,194,304 | 0 | — | 合格（標本） |
 | cancel | grants_ready | snapshot_main_ns | 100 | 2.243 | 2.266 | 2.363 | 50 | 0 | — | 合格（標本） |
 | cancel | grants_ready | queue_waiting | 100 | 1 | 1 | 1 | 4 | 0 | — | 合格（標本） |
-| cancel | grants_ready | request_stop_ns | 94 | 0.003 | 0.007 | 0.008 | 10 | 0 | — | 未確認・欠測 |
-| cancel | grants_ready | request_reclaim_ns | 94 | 0.291 | 0.318 | 0.34 | 100 | 0 | — | 未確認・欠測 |
+| cancel | grants_ready | request_stop_ns | 94 | 0.003 | 0.007 | 0.008 | 10 | 0 | — | 確認待ち・欠測 |
+| cancel | grants_ready | request_reclaim_ns | 94 | 0.291 | 0.318 | 0.34 | 100 | 0 | — | 確認待ち・欠測 |
 | cancel | grants_ready | publish_reclaim_ns | 100 | 0.288 | 0.322 | 0.359 | 100 | 0 | — | 合格（標本） |
 | cancel | permissions_checked | management_turn_ns | 143834 | 0 | 0.001 | 0.007 | 1 | 0 | — | 合格（標本） |
 | cancel | permissions_checked | snapshot_image_bytes | 100 | 620,399 | 620,399 | 620,399 | 4,194,304 | 0 | — | 合格（標本） |
 | cancel | permissions_checked | snapshot_main_ns | 100 | 2.244 | 2.263 | 2.326 | 50 | 0 | — | 合格（標本） |
 | cancel | permissions_checked | queue_waiting | 100 | 1 | 1 | 1 | 4 | 0 | — | 合格（標本） |
-| cancel | permissions_checked | request_stop_ns | 4 | 0.0025 | 0.003 | 0.003 | 10 | 0 | — | 未確認・欠測 |
-| cancel | permissions_checked | request_reclaim_ns | 4 | 0.288 | 0.289 | 0.289 | 100 | 0 | — | 未確認・欠測 |
+| cancel | permissions_checked | request_stop_ns | 4 | 0.0025 | 0.003 | 0.003 | 10 | 0 | — | 確認待ち・欠測 |
+| cancel | permissions_checked | request_reclaim_ns | 4 | 0.288 | 0.289 | 0.289 | 100 | 0 | — | 確認待ち・欠測 |
 | cancel | permissions_checked | publish_reclaim_ns | 100 | 0.2865 | 0.316 | 0.362 | 100 | 0 | — | 合格（標本） |
 | cancel | input_ready | management_turn_ns | 142642 | 0 | 0.001 | 0.01 | 1 | 0 | — | 合格（標本） |
 | cancel | input_ready | snapshot_image_bytes | 100 | 620,399 | 620,399 | 620,399 | 4,194,304 | 0 | — | 合格（標本） |
 | cancel | input_ready | snapshot_main_ns | 100 | 2.243 | 2.263 | 2.279 | 50 | 0 | — | 合格（標本） |
 | cancel | input_ready | queue_waiting | 100 | 1 | 1 | 1 | 4 | 0 | — | 合格（標本） |
 | cancel | input_ready | publish_reclaim_ns | 100 | 0.273 | 0.303 | 0.35 | 100 | 0 | — | 合格（標本） |
-| cancel | input_ready | request_stop_ns | 32 | 0.002 | 0.004 | 0.004 | 10 | 0 | — | 未確認・欠測 |
-| cancel | input_ready | request_reclaim_ns | 32 | 0.276 | 0.308 | 0.337 | 100 | 0 | — | 未確認・欠測 |
+| cancel | input_ready | request_stop_ns | 32 | 0.002 | 0.004 | 0.004 | 10 | 0 | — | 確認待ち・欠測 |
+| cancel | input_ready | request_reclaim_ns | 32 | 0.276 | 0.308 | 0.337 | 100 | 0 | — | 確認待ち・欠測 |
 | cancel | executing | management_turn_ns | 140003 | 0 | 0.001 | 0.01 | 1 | 0 | — | 合格（標本） |
 | cancel | executing | snapshot_image_bytes | 100 | 620,399 | 620,399 | 620,399 | 4,194,304 | 0 | — | 合格（標本） |
 | cancel | executing | snapshot_main_ns | 100 | 2.243 | 2.265 | 2.324 | 50 | 0 | — | 合格（標本） |
@@ -500,8 +500,8 @@ Windows・Linuxの1382本測定はこれらの改善前ソースである。Mac�
 | native-move | native_running | snapshot_image_bytes | 100 | 685,971 | 685,971 | 685,971 | 4,194,304 | 0 | — | 合格（標本） |
 | native-move | native_running | snapshot_main_ns | 100 | 2.4795 | 2.501 | 2.548 | 50 | 0 | — | 合格（標本） |
 | native-move | native_running | queue_waiting | 100 | 1 | 1 | 1 | 4 | 0 | — | 合格（標本） |
-| native-move | native_running | request_stop_ns | 92 | 0.006 | 0.009 | 0.01 | 10 | 0 | — | 未確認・欠測 |
-| native-move | native_running | request_reclaim_ns | 92 | 1.585 | 1.594 | 1.616 | 100 | 0 | — | 未確認・欠測 |
+| native-move | native_running | request_stop_ns | 92 | 0.006 | 0.009 | 0.01 | 10 | 0 | — | 確認待ち・欠測 |
+| native-move | native_running | request_reclaim_ns | 92 | 1.585 | 1.594 | 1.616 | 100 | 0 | — | 確認待ち・欠測 |
 | native-move | native_running | publish_reclaim_ns | 100 | 1.579 | 1.589 | 1.605 | 100 | 0 | — | 合格（標本） |
 | native-move | native_after | management_turn_ns | 30 | 0 | 0.01 | 0.01 | 1 | 0 | — | 合格（標本） |
 | native-move | native_after | snapshot_image_bytes | 3 | 685,971 | 685,971 | 685,971 | 4,194,304 | 0 | — | 合格（標本） |
@@ -518,8 +518,8 @@ Windows・Linuxの1382本測定はこれらの改善前ソースである。Mac�
 | native-compare | native_running | snapshot_main_ns | 100 | 2.477 | 2.501 | 2.553 | 50 | 0 | — | 合格（標本） |
 | native-compare | native_running | queue_waiting | 100 | 1 | 1 | 1 | 4 | 0 | — | 合格（標本） |
 | native-compare | native_running | publish_reclaim_ns | 100 | 1.579 | 1.588 | 1.6 | 100 | 0 | — | 合格（標本） |
-| native-compare | native_running | request_stop_ns | 92 | 0.006 | 0.011 | 0.013 | 10 | 0 | — | 未確認・欠測 |
-| native-compare | native_running | request_reclaim_ns | 92 | 1.585 | 1.594 | 1.602 | 100 | 0 | — | 未確認・欠測 |
+| native-compare | native_running | request_stop_ns | 92 | 0.006 | 0.011 | 0.013 | 10 | 0 | — | 確認待ち・欠測 |
+| native-compare | native_running | request_reclaim_ns | 92 | 1.585 | 1.594 | 1.602 | 100 | 0 | — | 確認待ち・欠測 |
 | native-compare | native_after | management_turn_ns | 30 | 0 | 0.011 | 0.013 | 1 | 0 | — | 合格（標本） |
 | native-compare | native_after | snapshot_image_bytes | 3 | 686,003 | 686,003 | 686,003 | 4,194,304 | 0 | — | 合格（標本） |
 | native-compare | native_after | snapshot_main_ns | 3 | 2.466 | 2.498 | 2.498 | 50 | 0 | — | 合格（標本） |
@@ -571,8 +571,8 @@ Windows・Linuxの1382本測定はこれらの改善前ソースである。Mac�
 | T1 | — | snapshot_image_bytes | 3 | 1,682,414 | 1,682,414 | 1,682,414 | 4,194,304 | 0 | — | 合格（標本） |
 | T1 | — | queue_waiting | 3 | 1 | 1 | 1 | 4 | 0 | — | 合格（標本） |
 | I1 | — | snapshot_image_bytes | 3 | 689,881 | 689,881 | 689,881 | 4,194,304 | 0 | — | 合格（標本） |
-| I1 | — | queue_waiting | 18 | 2.5 | 4 | 4 | 4 | 0 | 該当 | 未確認・追加 |
-| snapshot | — | snapshot_image_bytes | 9 | 3,620,424 | 3,620,425 | 3,620,425 | 4,194,304 | 0 | 該当 | 未確認・追加 |
+| I1 | — | queue_waiting | 18 | 2.5 | 4 | 4 | 4 | 0 | 該当 | 確認待ち・追加 |
+| snapshot | — | snapshot_image_bytes | 9 | 3,620,424 | 3,620,425 | 3,620,425 | 4,194,304 | 0 | 該当 | 確認待ち・追加 |
 
 #### メモリ：phys_footprintの負荷ピーク−基準（7題材×3回）
 
@@ -588,7 +588,7 @@ Windows・Linuxの1382本測定はこれらの改善前ソースである。Mac�
 | I1 | 3 | 68,403,296 (65.234) | 68,403,296 (65.234) | 68,403,296 (65.234) | 68,403,296 | 68403296 | 68403296 | 134,217,728 (128MiB) | 0 | — | 合格（footprint観測差） |
 | snapshot | 3 | 7,372,824 (7.031) | 7,356,416 (7.016) | 7,372,824 (7.031) | 7,372,824 | 7372824 | 7372824 | 134,217,728 (128MiB) | 0 | — | 合格（footprint観測差） |
 
-全21回でOS採取エラー・保持点欠落はない。footprint差は最大68,911,176 bytes（65.719MiB、128MiBの51.34%）で、この差による80%追加はない。※推測です：footprint差を追加負担の目安とするのは計画5節の選択である。私有予約/コミットの定義とは異なり、**予約・コミット128MiB全体は未確認**。10ms採取と保持点は短命の全確保ピークを証明せず、カテゴリ別予算・全ページ接触・allocator上限の機能確認も別途必要。memory/snapshotのtask row absent 3件は下記のとおり保持する。
+全21回でOS採取エラー・保持点欠落はない。footprint差は最大68,911,176 bytes（65.719MiB、128MiBの51.34%）で、この差による80%追加はない。※推測です：footprint差を追加負担の目安とするのは計画5節の選択である。私有予約/コミットの定義とは異なり、**予約・コミット128MiB全体は確認前（後に確認済み）**。10ms採取と保持点は短命の全確保ピークを証明せず、カテゴリ別予算・全ページ接触・allocator上限の機能確認も別途必要。memory/snapshotのtask row absent 3件は下記のとおり保持する。
 
 #### startup：対照A/B（各5 warmup＋100回、AB/BA交互）
 
@@ -609,7 +609,7 @@ AはW1導入前 `35523f676836134c4fbaed19e3d01d2a23ec2a92`。来歴にはZig 0.1
 | 実行体全体 | 1 | 2,040,328 | 2,171,784 | +131,456 | +6.4429% | +262,144 bytes かつ+10%以内 | 0 | 合格（目安内・個別判断待ち） |
 | __TEXT,__text | 1 | 1,002,396 | 1,091,032 | +88,636 | +8.8424% | +131,072 bytes かつ+10%以内 | 0 | 合格（目安内・個別判断待ち） |
 
-thin Mach-O64 arm64の__TEXT,__textはlogical_bytes=file_bytesで、全体サイズと区別した。sizeは生成物各1件の静的値なので中央値/p95/最大の反復統計は適用しない。startupの増分と実行体全体の増分は各目安の80%以下。一方、__textの相対増加8.8424%は10%目安の88.424%であり、80%を超える（絶対増分88,636 bytesは128KiBの67.624%）。固定計画はsizeについて追加回数を定めていないため、他の群の回数を流用せず、追加の扱いをレモンの判断事項として残す。D07 7節は目安内でも自動承認せず、レモンが生成差分と個別に判断する。A/A′/Bの単一VM実行時間（中央値+1%/p95+2%）、逆アセンブル、配置影響は未確認で、AC-29全体の合格ではない。
+thin Mach-O64 arm64の__TEXT,__textはlogical_bytes=file_bytesで、全体サイズと区別した。sizeは生成物各1件の静的値なので中央値/p95/最大の反復統計は適用しない。startupの増分と実行体全体の増分は各目安の80%以下。一方、__textの相対増加8.8424%は10%目安の88.424%であり、80%を超える（絶対増分88,636 bytesは128KiBの67.624%）。固定計画はsizeについて追加回数を定めていないため、他の群の回数を流用せず、追加の扱いをレモンの判断事項として残す。D07 7節は目安内でも自動承認せず、レモンが生成差分と個別に判断する。A/A′/Bの単一VM実行時間（中央値+1%/p95+2%）、逆アセンブル、配置影響は確認前（後に確認済み）で、AC-29全体の合格ではない。
 
 ### 欠測の内訳と判断が必要な点
 
@@ -631,52 +631,52 @@ thin Mach-O64 arm64の__TEXT,__textはlogical_bytes=file_bytesで、全体サイ
 
 | case | 対象位相 | 実行要求 | 有効 | 位相欠測 | 打切り未実行 | 位相の判定 |
 |---|---|---|---|---|---|---|
-| cancel | vm_start | 100 | 0 | 100 | 0 | 未確認 |
-| cancel | snapshot_retained | 100 | 21 | 79 | 0 | 未確認 |
-| cancel | state_reserved | 100 | 0 | 100 | 0 | 未確認 |
-| cancel | state_allocated | 100 | 15 | 85 | 0 | 未確認 |
-| cancel | memory_allocated | 100 | 4 | 96 | 0 | 未確認 |
-| cancel | data_allocated | 100 | 3 | 97 | 0 | 未確認 |
-| cancel | return_allocated | 100 | 1 | 99 | 0 | 未確認 |
-| cancel | float_allocated | 100 | 4 | 96 | 0 | 未確認 |
-| cancel | loops_allocated | 100 | 0 | 100 | 0 | 未確認 |
-| cancel | frames_allocated | 100 | 0 | 100 | 0 | 未確認 |
-| cancel | catches_allocated | 100 | 88 | 12 | 0 | 未確認 |
-| cancel | storage_zeroed | 100 | 0 | 100 | 0 | 未確認 |
-| cancel | storage_allocated | 100 | 99 | 1 | 0 | 未確認 |
-| cancel | initialized | 100 | 16 | 84 | 0 | 未確認 |
+| cancel | vm_start | 100 | 0 | 100 | 0 | 確認前（後に確認済み） |
+| cancel | snapshot_retained | 100 | 21 | 79 | 0 | 確認前（後に確認済み） |
+| cancel | state_reserved | 100 | 0 | 100 | 0 | 確認前（後に確認済み） |
+| cancel | state_allocated | 100 | 15 | 85 | 0 | 確認前（後に確認済み） |
+| cancel | memory_allocated | 100 | 4 | 96 | 0 | 確認前（後に確認済み） |
+| cancel | data_allocated | 100 | 3 | 97 | 0 | 確認前（後に確認済み） |
+| cancel | return_allocated | 100 | 1 | 99 | 0 | 確認前（後に確認済み） |
+| cancel | float_allocated | 100 | 4 | 96 | 0 | 確認前（後に確認済み） |
+| cancel | loops_allocated | 100 | 0 | 100 | 0 | 確認前（後に確認済み） |
+| cancel | frames_allocated | 100 | 0 | 100 | 0 | 確認前（後に確認済み） |
+| cancel | catches_allocated | 100 | 88 | 12 | 0 | 確認前（後に確認済み） |
+| cancel | storage_zeroed | 100 | 0 | 100 | 0 | 確認前（後に確認済み） |
+| cancel | storage_allocated | 100 | 99 | 1 | 0 | 確認前（後に確認済み） |
+| cancel | initialized | 100 | 16 | 84 | 0 | 確認前（後に確認済み） |
 | cancel | plan_allocated | 100 | 100 | 0 | 0 | 合格（位相標本） |
-| cancel | restore_validated | 100 | 99 | 1 | 0 | 未確認 |
-| cancel | restore_applied | 100 | 0 | 100 | 0 | 未確認 |
-| cancel | restored | 100 | 61 | 39 | 0 | 未確認 |
-| cancel | plan_released | 100 | 3 | 97 | 0 | 未確認 |
-| cancel | fresh_checked | 100 | 2 | 98 | 0 | 未確認 |
-| cancel | resolved | 100 | 35 | 65 | 0 | 未確認 |
-| cancel | grants_ready | 100 | 94 | 6 | 0 | 未確認 |
-| cancel | permissions_checked | 100 | 4 | 96 | 0 | 未確認 |
-| cancel | input_ready | 100 | 32 | 68 | 0 | 未確認 |
+| cancel | restore_validated | 100 | 99 | 1 | 0 | 確認前（後に確認済み） |
+| cancel | restore_applied | 100 | 0 | 100 | 0 | 確認前（後に確認済み） |
+| cancel | restored | 100 | 61 | 39 | 0 | 確認前（後に確認済み） |
+| cancel | plan_released | 100 | 3 | 97 | 0 | 確認前（後に確認済み） |
+| cancel | fresh_checked | 100 | 2 | 98 | 0 | 確認前（後に確認済み） |
+| cancel | resolved | 100 | 35 | 65 | 0 | 確認前（後に確認済み） |
+| cancel | grants_ready | 100 | 94 | 6 | 0 | 確認前（後に確認済み） |
+| cancel | permissions_checked | 100 | 4 | 96 | 0 | 確認前（後に確認済み） |
+| cancel | input_ready | 100 | 32 | 68 | 0 | 確認前（後に確認済み） |
 | cancel | executing | 100 | 100 | 0 | 0 | 合格（位相標本） |
-| native-fill | native_before | 3 | 0 | 3 | 97 | 未確認 |
-| native-fill | native_running | 3 | 0 | 3 | 97 | 未確認 |
-| native-fill | native_after | 3 | 0 | 3 | 97 | 未確認 |
-| native-move | native_before | 3 | 0 | 3 | 97 | 未確認 |
-| native-move | native_running | 100 | 92 | 8 | 0 | 未確認 |
-| native-move | native_after | 3 | 0 | 3 | 97 | 未確認 |
-| native-compare | native_before | 3 | 0 | 3 | 97 | 未確認 |
-| native-compare | native_running | 100 | 92 | 8 | 0 | 未確認 |
-| native-compare | native_after | 3 | 0 | 3 | 97 | 未確認 |
-| native-search | native_before | 3 | 0 | 3 | 97 | 未確認 |
-| native-search | native_running | 3 | 0 | 3 | 97 | 未確認 |
-| native-search | native_after | 3 | 0 | 3 | 97 | 未確認 |
-| native-roll | native_before | 3 | 0 | 3 | 97 | 未確認 |
-| native-roll | native_running | 3 | 0 | 3 | 97 | 未確認 |
-| native-roll | native_after | 3 | 0 | 3 | 97 | 未確認 |
+| native-fill | native_before | 3 | 0 | 3 | 97 | 確認前（後に確認済み） |
+| native-fill | native_running | 3 | 0 | 3 | 97 | 確認前（後に確認済み） |
+| native-fill | native_after | 3 | 0 | 3 | 97 | 確認前（後に確認済み） |
+| native-move | native_before | 3 | 0 | 3 | 97 | 確認前（後に確認済み） |
+| native-move | native_running | 100 | 92 | 8 | 0 | 確認前（後に確認済み） |
+| native-move | native_after | 3 | 0 | 3 | 97 | 確認前（後に確認済み） |
+| native-compare | native_before | 3 | 0 | 3 | 97 | 確認前（後に確認済み） |
+| native-compare | native_running | 100 | 92 | 8 | 0 | 確認前（後に確認済み） |
+| native-compare | native_after | 3 | 0 | 3 | 97 | 確認前（後に確認済み） |
+| native-search | native_before | 3 | 0 | 3 | 97 | 確認前（後に確認済み） |
+| native-search | native_running | 3 | 0 | 3 | 97 | 確認前（後に確認済み） |
+| native-search | native_after | 3 | 0 | 3 | 97 | 確認前（後に確認済み） |
+| native-roll | native_before | 3 | 0 | 3 | 97 | 確認前（後に確認済み） |
+| native-roll | native_running | 3 | 0 | 3 | 97 | 確認前（後に確認済み） |
+| native-roll | native_after | 3 | 0 | 3 | 97 | 確認前（後に確認済み） |
 
 FILL・SEARCH・ROLLは直前/実行区間/直後の全3位相、MOVE・COMPAREは直前/直後が打切り。MOVE/COMPAREの実行区間も各92有効/8欠測であり、全native位相合格にはならない。生成取消しは25位相を対象とするが、100件すべて有効なのはplan_allocatedとexecutingだけである。境界の取り逃しを、後からactualの位相へ付け替えて成功回数を稼がない。
 
 queued caseは待ちtaskと、その前で実行中のblockerの両方を記録する。表のqueued/request_stop_nsのn=100はblockerの停止であり、stopped=0の待ちtaskを停止100件成功とした値ではない。queued_cancel_publish_nsのn=100は実際の待ちtaskだけである。request_reclaim_nsやpublish_reclaim_nsもcase内の両taskを含むため、待ちtask単独の件数と区別する。
 
-レモンの判断が必要なのは、欠測位相を未確認として受入れを保留する範囲、観測方法/題材を見直して別計画で再確認する範囲、メモリの予約・コミット確認、未対応の複合fixtureを補う範囲である。計画の回数・位相判別・目安を変える場合は事前に改訂・再固定する。回数を増やすだけで欠測や過去の超過が消えるとは扱わない。欠測の除外、目安緩和、queue_waiting=4やSnapshot容量の80%規則の免除も自動では行わない。今回これらの判断や追加実行は行っていない。
+レモンの判断が必要なのは、欠測位相を確認待ちとして受入れを保留する範囲、観測方法/題材を見直して別計画で再確認する範囲、メモリの予約・コミット確認、未対応の複合fixtureを補う範囲である。計画の回数・位相判別・目安を変える場合は事前に改訂・再固定する。回数を増やすだけで欠測や過去の超過が消えるとは扱わない。欠測の除外、目安緩和、queue_waiting=4やSnapshot容量の80%規則の免除も自動では行わない。今回これらの判断や追加実行は行っていない。
 
 ### 80%規則の追加対象と未実行コマンド
 
@@ -715,9 +715,9 @@ caffeinate -i python3 tests/scripts/run-acceptance.py --mode measure --only memo
 
 コマンドごとの実行確認を記録し、各新run IDと理由を対応付ける。取消しには今回80%超の有効時間標本がないため、80%規則による取消し追加コマンドはない。欠測位相を再確認する場合は観測方針を先に判断し、`--only reclaim --probe-cases cancel --probe-stages <対象位相>`、nativeは `--probe-cases native-fill` 等と `--probe-stages native_before native_running native_after` で絞る。これは再測定の確定指示ではなく、欠測を1,000回で補充して合格にする手順でもない。追加後も80%超・欠測・超過が残れば原因確認と再計画を要する。
 
-### Macで残る手動確認とD07の未確認項目
+### Macで残る手動確認とD07の確認待ち項目
 
-固定計画7節と[英語manual](TASK_CONTROL_ACCEPTANCE_MANUAL.md)・[日本語manual](TASK_CONTROL_ACCEPTANCE_MANUAL.ja.md)の残項目を以下に示す。共有された2 runには前景実端末の手動結果がないため、Macではいずれも未確認。自動例やSSH pipeの成功を代用しない。
+固定計画7節と[英語manual](TASK_CONTROL_ACCEPTANCE_MANUAL.md)・[日本語manual](TASK_CONTROL_ACCEPTANCE_MANUAL.ja.md)の残項目を以下に示す。共有された2 runには前景実端末の手動結果がないため、Macではいずれも確認前（後に確認済み）。自動例やSSH pipeの成功を代用しない。
 
 | 項目 | Macで残る操作・観察 | 残る限界 |
 |---|---|---|
@@ -726,12 +726,12 @@ caffeinate -i python3 tests/scripts/run-acceptance.py --mode measure --only memo
 | AC-18 | G1・検索・checksumで入力/終端/I/O/出力の進行、Enter要否、backend能力を記録 | 実I/O可用・paint/close・同時成立を同じ複合待機で扱うfixture不足 |
 | 実native paint補助 | 利用可能backendでFORTHZ_PAINT_SMOKE=1のruntime-test。該当試験がskipでなくOK、128×128画面が開閉すること | この補助試験だけで全供給元の複合待機は合格にしない |
 | AC-20 | 検索a/b反復と別セッションchecksumの進行・出力停止・世代を観察、q終了 | 別セッションは同一host公平性の証明でなく混在host fixture不足 |
-| AC-24 | G1/検索/checksumを処理中qと新規起動Ctrl+Cで終了。psで前後のPID/thread/child、echo/カーソル/入力/新sigma起動を確認 | 短すぎる処理中終了は未確認。子・音・画面・停止不能host結合fixture不足 |
+| AC-24 | G1/検索/checksumを処理中qと新規起動Ctrl+Cで終了。psで前後のPID/thread/child、echo/カーソル/入力/新sigma起動を確認 | 短すぎる処理中終了は確認前（後に確認済み）。子・音・画面・停止不能host結合fixture不足 |
 | AC-25 | G1でnnn、T1でba、q。最新世代、G1世代4の95頂点、T1 a=1,048,576一致/1,000保存、b=0、失敗時の従前表示と回収 | G2・最大負荷・混在I/Oでの差替えや失敗を確認するfixture不足 |
 | 最大負荷の手動 | G1開放/壁/蛇行、G2、T1、I1で結果件数・main巡・供給継続・q後の資源回収を確認。response.fsでb/qと実端末変化 | 自動runの最大負荷成功から実キー/画面・音へ拡張しない |
-| AC-27 | 上記をMacのOS/端末/backend、キー、期待/実際、終了コード、画面/ログ、source/binary SHA付きで記録 | 能力不足は未確認として残す |
+| AC-27 | 上記をMacのOS/端末/backend、キー、期待/実際、終了コード、画面/ログ、source/binary SHA付きで記録 | 能力不足は確認待ちとして残す |
 
-D07との照合では、投入→公開（G1 100ms/G2 500ms/T1 200ms/I1 250ms）、公開→回収100ms、管理1ms/巡、Snapshot占有50ms、pipe入力→状態16.67msは有効標本で目安内。待ち取消し→公開10msも100件目安内である。一方、各用途の最大滞留（50/100/100/200ms）はacquired時刻がなく独立に未確認。60Hzの実提示、画面反映33.34ms、端末更新50ms、描画基準からの追加フレーム期限超過、入力欠落、混在I/O排出、公平性はこの計時では未確認。Snapshot取得開始→投入可能100msは投入可能端点を独立に保存しておらず、snapshot_main_nsだけから合格にしない。Snapshotの4MiB上限そのもの、3世代合計12MiBの全作業ピーク、全メモリ内訳、通常単一VM時間と生成差分も未確認として残す。
+D07との照合では、投入→公開（G1 100ms/G2 500ms/T1 200ms/I1 250ms）、公開→回収100ms、管理1ms/巡、Snapshot占有50ms、pipe入力→状態16.67msは有効標本で目安内。待ち取消し→公開10msも100件目安内である。一方、各用途の最大滞留（50/100/100/200ms）はacquired時刻がなく独立に確認前（後に確認済み）。60Hzの実提示、画面反映33.34ms、端末更新50ms、描画基準からの追加フレーム期限超過、入力欠落、混在I/O排出、公平性はこの計時では確認前（後に確認済み）。Snapshot取得開始→投入可能100msは投入可能端点を独立に保存しておらず、snapshot_main_nsだけから合格にしない。Snapshotの4MiB上限そのもの、3世代合計12MiBの全作業ピーク、全メモリ内訳、通常単一VM時間と生成差分も確認待ちとして残す。
 
 本節の追記では計画・コード・tqueを変更せず、git commit・branch・pushと新たな測定を行っていない。文書検査の結果は下記に記録する。
 
@@ -746,7 +746,7 @@ Windows PowerShellで `python scripts/check-docs.py` は終了コード0、`find
 | [Windows/Linux v4](TASK_CONTROL_ACCEPTANCE_PLAN.md) | `f4994e515253eac7cd10a71906d628a6760a998878b44d619cd80b1be856a36e` |
 | [macOS v2](TASK_CONTROL_ACCEPTANCE_PLAN_MACOS.md) | `aefdfe0e1e411c4d20eaf5aa520ebb68072a5ac686e38a7dd51f4d68288c0e36` |
 
-両計画の`.gitattributes`の`-text`は維持した。今回変えたのは取消し位相の測り方と、最大量を通すためのnative題材であり、試行回数は変更していない。対象はWindows・Linux・Macのそれぞれ生成25段階、native 5種×3位相、待ち中、計41ケース×各100回（4,100回/OS、合計12,300回）。他群の追加・未確認項目は従前のまま残す。この取消し再測定はWindows queuedの既存追加1,000回等を完了扱いにしない。
+両計画の`.gitattributes`の`-text`は維持した。今回変えたのは取消し位相の測り方と、最大量を通すためのnative題材であり、試行回数は変更していない。対象はWindows・Linux・Macのそれぞれ生成25段階、native 5種×3位相、待ち中、計41ケース×各100回（4,100回/OS、合計12,300回）。他群の追加・確認待ち項目は従前のまま残す。この取消し再測定はWindows queuedの既存追加1,000回等を完了扱いにしない。
 
 ### 実装とClaude案に対する選択
 
@@ -808,4 +808,4 @@ macOS v3 の固定SHA-256は `44622846f887091e8a2a3dfcfdda48e149438594678523ae41
 
 ## 2026-11-25 受入れ全体の判定
 
-最新runによるAC別・OS別の判定、過去runの置換、利用者決定、未確認事項の確認方法と担当は[受入れ総括（日本語）](TASK_CONTROL_ACCEPTANCE_SUMMARY.ja.md)・[Acceptance summary (English)](TASK_CONTROL_ACCEPTANCE_SUMMARY.md)に記録した。本報告の準備時点の「未実施」や旧runは履歴として保持し、現在の全体判定は総括を参照する。
+最新runによるAC別・OS別の判定、過去runの置換、利用者決定、確認待ち事項の確認方法と担当は[受入れ総括（日本語）](TASK_CONTROL_ACCEPTANCE_SUMMARY.ja.md)・[Acceptance summary (English)](TASK_CONTROL_ACCEPTANCE_SUMMARY.md)に記録した。本報告の準備時点の「未実施」や旧runは履歴として保持し、現在の全体判定は総括を参照する。

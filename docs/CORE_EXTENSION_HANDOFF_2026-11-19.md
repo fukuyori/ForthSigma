@@ -219,7 +219,7 @@ Windows/Linuxの通常・除外の8構成で各13モデル検査群、音声有�
 
 ## 音源8対象の先行照合1139完了（2026-11-20）
 
-[8対象の音源監査](AUDIO_TARGET_AUDIT.md)と[資料/ソース指紋・タスク出力](measurements/2026-11-20-audio-target-audit.json)を保存した。CHIP-8、ZX Spectrum、SNES、Apple IIに機種固有の状態/時刻/PCM生成の不足があり、機種別親1163/1168/1173/1178を999直下へ追加。各機種に仕様実装・Windows・Linux・Macの子を置き、Macの未確認を末尾へまとめない。1140は新4件への依存も保持し、モデル/変種の対象と保留理由を最終確認する。Forth先行は既存の利用者決定で、今回最終採否を決めていない。[レビュー評価](reviews/1139-review-response.md)、最終High/Mediumなし。
+[8対象の音源監査](AUDIO_TARGET_AUDIT.md)と[資料/ソース指紋・タスク出力](measurements/2026-11-20-audio-target-audit.json)を保存した。CHIP-8、ZX Spectrum、SNES、Apple IIに機種固有の状態/時刻/PCM生成の不足があり、機種別親1163/1168/1173/1178を999直下へ追加。各機種に仕様実装・Windows・Linux・Macの子を置き、Macの確認待ちを末尾へまとめない。1140は新4件への依存も保持し、モデル/変種の対象と保留理由を最終確認する。Forth先行は既存の利用者決定で、今回最終採否を決めていない。[レビュー評価](reviews/1139-review-response.md)、最終High/Mediumなし。
 
 1139は完了、新4機種は未着手。YM2149のMac1154はtodo、1138は未完了・auto80%。999は未完了・auto52%（未着手4枝を追加したため表示が下がった。工数比ではない）。1140は未完了で依存待ち。次はCHIP-8の仕様/実装1164から着手し、対象変種と波形・timer境界を先に確定する。今回の監査差分は未コミット。
 
@@ -227,11 +227,11 @@ Windows/Linuxの通常・除外の8構成で各13モデル検査群、音声有�
 
 WSL Ubuntu26.04.1へpulseaudio-utilsを導入し、Linux静的musl版→pacat→WSLg PulseAudio RDPSink→Windows出力で、レモンがPCM全8項目、NES4声/DMC単独/混合、SID3声、Paula4声stereo/左右分離、YM2149デモ/noise/envelopeの計20caseを聞いて確認した。各音源の物理Ctrl+C後の停止・再再生はCATCH=-28、handle=0、REPLAY-OK handle=0、PCMはclose0/hello入力、全process code0。記録したunderrunはすべて0。最後にPulse sink-inputとpacat processが残らないことも確認した。[環境・全コマンド・実聴結果・ソース本文](measurements/2026-11-20-linux-audio-listening.json)。Linux実機ALSA装置の確認とは区別する。
 
-1149/1151/1158/1156/1162と親1133/998/1132/1136/1137を完了。1138はtodo・auto80%、Mac1154はtodo。999は未完了・auto68%。今回のLinux記録は未コミット。以下のLinux未確認やAUDIO?=0は当時の状態。
+1149/1151/1158/1156/1162と親1133/998/1132/1136/1137を完了。1138はtodo・auto80%、Mac1154はtodo。999は未完了・auto68%。今回のLinux記録は未コミット。以下のLinux確認待ちやAUDIO?=0は当時の状態。
 
 ## Linux PCM実聴1149と親998の完了（2026-11-20）
 
-WSL Ubuntu26.04.1へpulseaudio-utilsと依存ライブラリを導入し、静的musl版Sigmaのpacat pipe経由でWSLg PulseAudio RDPSinkへ出力した。AUDIO?=-1を確認し、レモンがmono/stereo左右・MML/SFX混合・破棄と再開・drain後停止・保存アプリ・物理Ctrl+C後の停止とhello入力の全8項目を実聴してＯＫと回答。case1〜7のunderrun0、case8はCATCH=-28/CLOSE=0、全process code0。1149・1133・998を完了した。[環境・コマンド・実聴記録](measurements/2026-11-20-linux-audio-listening.json)。これはWSL/Linux実行体からPulseAudioを経た実出力の確認で、Linux実機のALSA装置確認とは区別する。以降のLinux未確認・AUDIO?=0は当時の記録。
+WSL Ubuntu26.04.1へpulseaudio-utilsと依存ライブラリを導入し、静的musl版Sigmaのpacat pipe経由でWSLg PulseAudio RDPSinkへ出力した。AUDIO?=-1を確認し、レモンがmono/stereo左右・MML/SFX混合・破棄と再開・drain後停止・保存アプリ・物理Ctrl+C後の停止とhello入力の全8項目を実聴してＯＫと回答。case1〜7のunderrun0、case8はCATCH=-28/CLOSE=0、全process code0。1149・1133・998を完了した。[環境・コマンド・実聴記録](measurements/2026-11-20-linux-audio-listening.json)。これはWSL/Linux実行体からPulseAudioを経た実出力の確認で、Linux実機のALSA装置確認とは区別する。以降のLinux確認待ち・AUDIO?=0は当時の記録。
 
 ## 今回のコミット対象（2026-11-20）
 
@@ -253,7 +253,7 @@ YM2149のForthモデル・native固定音量0修正と検証/測定、PCM語群�
 
 レモンがWindows実装置で8項目を順番に聞き、各項目をokで確認した。48000Hz mono、22050Hz stereo左右、MML/SFXとの混合、破棄と再open、drain後の停止、SAVESYS保存アプリの2音を確認。最後は前面のPowerShellで物理Ctrl+Cを押し、CATCH=-28/CLOSE=0、続くhelloのACCEPTとcode0を記録し、中断後の音の停止も追加確認した。case1〜7のUNDERRUNSはすべて0。Windows11 Pro 10.0.26300、waveOut既定出力（個別endpoint表示名は未取得）。[全実行記録と利用者の確認](measurements/2026-11-20-pcm-windows-listening.json)。
 
-1148を完了。Linux1149は未完了・0%、1133は未完了・auto50%、998は未完了・auto94%。現WSLはAUDIO?=0のため、Linuxの実聴成功とは扱わない。以下の「Windows実聴未確認」はこの受け入れ以前の履歴。
+1148を完了。Linux1149は未完了・0%、1133は未完了・auto50%、998は未完了・auto94%。現WSLはAUDIO?=0のため、Linuxの実聴成功とは扱わない。以下の「Windows実聴確認待ち」はこの受け入れ以前の履歴。
 
 ## PCM998の再確認と実聴準備（2026-11-20）
 
@@ -275,11 +275,11 @@ Mac1154では新ビルドのnative fixed-zero回帰・core/host検査、Forth通
 
 ## 現在状態：Mac受け入れ結果の取り込み（2026-11-20）
 
-mainは9baef92（NES/DMC・SIDのMac受け入れ記録まで取り込み済み）。1144/1143と親1132/1136は完了。Paulaの1145/1146は完了、Mac1147と親1137は未完了（auto66%）のまま。999はauto52%。未コミットのPaula実装・測定・タスク配置の文書は保全した。以下の節は各作業時点の記録であり、Mac未確認や古い進捗表示は、この現在状態と各Mac受け入れ節を優先する。
+mainは9baef92（NES/DMC・SIDのMac受け入れ記録まで取り込み済み）。1144/1143と親1132/1136は完了。Paulaの1145/1146は完了、Mac1147と親1137は未完了（auto66%）のまま。999はauto52%。未コミットのPaula実装・測定・タスク配置の文書は保全した。以下の節は各作業時点の記録であり、Mac確認待ちや古い進捗表示は、この現在状態と各Mac受け入れ節を優先する。
 
 ## 最新追記：NES/SID音源例のMac実機受け入れ1144/1143（2026-11-20）
 
-この節を最新状態とする。基点main `1f1a67c`。macOS 27.2.1 / Apple M5で1144（NES APU/DMC）と1143（SID）を実施し合格した。tqueの1144・1143を完了にした（親1132・1136は後に実聴の子を移したため未完了）。全検査がWindows/Linuxの記録と一致し、Ghosttyで実聴とCtrl+C中断・再再生を確認した。結果は[NES](NES_DMC_FORTH.md#mac実機受け入れ1144)、[SID](SID_FORTH.md#mac実機受け入れ1143)。合成中のCtrl+CはOS終了になる（既存規則、20回中7回）。Windows/Linuxの実聴はNES 1150/1151、SID 1157/1158で未確認。
+この節を最新状態とする。基点main `1f1a67c`。macOS 27.2.1 / Apple M5で1144（NES APU/DMC）と1143（SID）を実施し合格した。tqueの1144・1143を完了にした（親1132・1136は後に実聴の子を移したため未完了）。全検査がWindows/Linuxの記録と一致し、Ghosttyで実聴とCtrl+C中断・再再生を確認した。結果は[NES](NES_DMC_FORTH.md#mac実機受け入れ1144)、[SID](SID_FORTH.md#mac実機受け入れ1143)。合成中のCtrl+CはOS終了になる（既存規則、20回中7回）。Windows/Linuxの実聴はNES 1150/1151、SID 1157/1158で確認前（後に確認済み）。
 
 ## 最新追記：Paulaの実装・Windows/Linux確認、Mac未完了（2026-11-20）
 
@@ -297,7 +297,7 @@ PCM実聴1133は、Windows1148とLinux1149の子タスクに分割した。両�
 
 ## 最新追記：実機確認を各機能の配下へ移動（2026-11-20）
 
-利用者の「最後にまとめないで」に従い、1057の末尾へ集約していた未確認を移動した。1133（Windows/Linux PCM実聴）は998 PCM配下、1143（Mac SID）は1136 SID配下、1144（Mac NES APU/DMC）は1132 NES配下で管理する。確認を残す親998/1136/1132は未完了へ戻し、実装・検証済みの子タスクは完了を維持した。依存先は完了済みの実装・受け入れ項目へ付け替え、子から親への循環依存を避けた。
+利用者の「最後にまとめないで」に従い、1057の末尾へ集約していた確認待ちを移動した。1133（Windows/Linux PCM実聴）は998 PCM配下、1143（Mac SID）は1136 SID配下、1144（Mac NES APU/DMC）は1132 NES配下で管理する。確認を残す親998/1136/1132は未完了へ戻し、実装・検証済みの子タスクは完了を維持した。依存先は完了済みの実装・受け入れ項目へ付け替え、子から親への循環依存を避けた。
 
 現在は998=auto85%、1136=auto66%、1132=auto66%、999=auto33%。均等平均であり、実装を取り消した意味ではない。3件は着手可能で、他機種の実装を待つ条件はない。Mac確認を残して次の実装へ進めることと、確認自体を最後の工程へ移すことは区別する。以下の1136/1132/998完了や999=42%等は、確認タスクを各機能へ戻す前の記録。
 
@@ -313,7 +313,7 @@ Mac上のSID例、生成波形の実聴、実機/ROM照合は、この時点で�
 
 mainは816129a（汎用試作までpush済み）。4声/DMC・対象一覧修正の今回の差分は未コミット。DMCのreader/buffer/DAC/loop/IRQ、専用32KB map、非線形5声混合と8kHz直接DACをForth側に追加し、1135とNES1132のモデル・実測・採否を完了した。定義したzero DMA-delayのAPU単独の範囲はForthに維持する。CPU/PPUや実機DMA/bus競合、ROM互換を完了した意味ではない。
 
-[現行5声の契約・結果](NES_DMC_FORTH.md)、[レビュー採否](reviews/1135-review-response.md)、[全測定・ソース指紋](measurements/2026-11-20-nes-dmc.json)を参照。Windows/Linuxの通常/除外の4構成で回帰12+DMC8検査群が成功し、最終ClaudeレビューはHigh/Mediumなし。旧1134の生データは変更せず、当時のソース本文と固定出力SHAを保存した。Mac上の新しいNES例と生成波形の実聴は未確認。既存PCMのMac1130は完了済み。
+[現行5声の契約・結果](NES_DMC_FORTH.md)、[レビュー採否](reviews/1135-review-response.md)、[全測定・ソース指紋](measurements/2026-11-20-nes-dmc.json)を参照。Windows/Linuxの通常/除外の4構成で回帰12+DMC8検査群が成功し、最終ClaudeレビューはHigh/Mediumなし。旧1134の生データは変更せず、当時のソース本文と固定出力SHAを保存した。Mac上の新しいNES例と生成波形の実聴は確認前（後に確認済み）。既存PCMのMac1130は完了済み。
 
 999は7枝のauto28%。共通1131とNES1132が100、SID1136/Paula1137/ST1138/先行照合1139/最終採否1140は0で、工数比ではない。最終1140は機種別作業と照合に依存する。不足を見つけたら子タスクと1140の依存へ追加する。次はSID1136の資料・再現範囲の確定と実装/実測、または先行照合1139を進める。以下の21%/25%とDMC未着手は各時点の履歴。
 
@@ -331,7 +331,7 @@ NESを最初に進める指示は、他機種を対象外にする決定では�
 
 ## 最新追記：NES APUのForth 4声試作1134（2026-11-20）
 
-現在のmainは816129a（汎用合成1131までcommit/push済み）。利用者がNES APUを最初の機種に指定し、NTSC 4声のレジスタモデルと予定書込み、frame IRQ、まとめ処理をForth側に追加した。今回の差分は未コミット。1134完了、1132は50%。対象漏れ修正後の999は25%（子タスクの均等平均）。次は1135のDMCと残る互換性・負荷再測定。既存PCMのMac1130はdde0547で完了済みで、今回のNES例のMac実行は未確認。
+現在のmainは816129a（汎用合成1131までcommit/push済み）。利用者がNES APUを最初の機種に指定し、NTSC 4声のレジスタモデルと予定書込み、frame IRQ、まとめ処理をForth側に追加した。今回の差分は未コミット。1134完了、1132は50%。対象漏れ修正後の999は25%（子タスクの均等平均）。次は1135のDMCと残る互換性・負荷再測定。既存PCMのMac1130はdde0547で完了済みで、今回のNES例のMac実行は確認前（後に確認済み）。
 
 [仕様・資料・測定と採否](NES_APU_FORTH.md)、[レビュー採否](reviews/1134-review-response.md)、[原データ](measurements/2026-11-20-nes-apu.json)を参照。4構成各12検査群が成功。1クロック版/まとめ処理版/Pythonの出力・状態を照合し、累計1024件で止まった予定表を未処理1024件と領域回収へ直した。Claudeの実装・文書再レビューまで反映し、High/Mediumの残件なし。
 
@@ -339,7 +339,7 @@ NESを最初に進める指示は、他機種を対象外にする決定では�
 
 ## 最新追記：PCMのMac実機受け入れ1130（2026-11-20）
 
-この節を最新状態とする。基点main `9d1c528`。macOS 27.2.1 / Apple M5でPCM06（1130）を実施し合格した。tqueの1130と親998を完了にした。core1124成功・host152成功、11構成、専用PTY、AudioQueue実装置での1000回開閉（fd/thread不変）・再生中終了50回、Ghosttyでの実聴（単独・左右・混合・破棄と再開・drain・保存アプリ）とCtrl+C中断を確認した。結果は[実装記録](PCM_PUBLIC_IMPLEMENTATION.md#mac実機受け入れ1130)。以下の「Mac実機1130は未完了」は当時の記録。LinuxのPulseAudio/ALSA実装置とWindowsの実聴は未確認のまま（tque 1133）。
+この節を最新状態とする。基点main `9d1c528`。macOS 27.2.1 / Apple M5でPCM06（1130）を実施し合格した。tqueの1130と親998を完了にした。core1124成功・host152成功、11構成、専用PTY、AudioQueue実装置での1000回開閉（fd/thread不変）・再生中終了50回、Ghosttyでの実聴（単独・左右・混合・破棄と再開・drain・保存アプリ）とCtrl+C中断を確認した。結果は[実装記録](PCM_PUBLIC_IMPLEMENTATION.md#mac実機受け入れ1130)。以下の「Mac実機1130は未完了」は当時の記録。LinuxのPulseAudio/ALSA実装置とWindowsの実聴は確認待ちのまま（tque 1133）。
 
 ## Forth音源の先行試作1131（2026-11-20、Mac受け入れ統合前の記録）
 
@@ -353,7 +353,7 @@ NESを最初に進める指示は、他機種を対象外にする決定では�
 
 この節を最新状態とする。基点mainは416caf9（PCM設計/内部までpush済み）。その後1127・1128・1129を実装/自動検証し、差分は未コミット。1128/1129はtque完了、親998は83%。Mac実機1130は未完了で残す。保存アプリのMac受け入れ1124/1069/1066はc822e53で統合済み。
 
-[PCM公開語の実装・検証記録](PCM_PUBLIC_IMPLEMENTATION.md)、[Claudeレビュー採否](reviews/1128-review-response.md)、[測定一次データ](measurements/2026-11-20-pcm-public.json)を参照。7公開語、State所有、CLOSE中断時の再試行、完全復元busy/辞書追記保持、英日HELPを実装した。Claude最終静的レビューはHigh/Mediumなし。Windows/Linuxの22構成、専用console/PTY入力保持、core各1124成功、host162/167成功、zig build test、全参考書の照合が成功。可聴音・Linux実音声装置・Mac実機は未確認。
+[PCM公開語の実装・検証記録](PCM_PUBLIC_IMPLEMENTATION.md)、[Claudeレビュー採否](reviews/1128-review-response.md)、[測定一次データ](measurements/2026-11-20-pcm-public.json)を参照。7公開語、State所有、CLOSE中断時の再試行、完全復元busy/辞書追記保持、英日HELPを実装した。Claude最終静的レビューはHigh/Mediumなし。Windows/Linuxの22構成、専用console/PTY入力保持、core各1124成功、host162/167成功、zig build test、全参考書の照合が成功。可聴音・Linux実音声装置・Mac実機は確認前（後に確認済み）。
 
 再開時はGit/tqueと最新JSONのソース指紋を照合する。以下の「未実装」「次は1128」等は各時点の履歴。次のMac受け入れは1130のタイトルと親998を再照合して進める。
 
@@ -365,13 +365,13 @@ NESを最初に進める指示は、他機種を対象外にする決定では�
 - [1127の実装・検証](PCM_HOST_LIFETIME_IMPLEMENTATION.md)、[レビュー採否](reviews/1127-review-response.md)、[原データ/ソース指紋](measurements/2026-11-20-audio-lifetime.json)を参照。Claudeの指摘を修正し、最後の限定再レビューは対象に高・中の指摘なし。
 - 音声threadのstop/join、device/callback終了、libraryはjoin後unload、pool freeを実装。未停止時は領域を保持し再start拒否。通常deferとflush後に専用hard exitでstatus1。時計故障・初期化途中・一時的/恒久的cleanup失敗も照合。
 - Windows host160成功15除外、Linux host165成功17除外、graphics/audio/extension/debug全除外host158成功15除外、全失敗0。Windows zig build test成功。別プロセスの阻害fixtureはWindows/Linux各3回status1。実waveOut20回/途中open、Linux pipe EOF/TERM/KILL・ALSA差替え・native資源数を確認。Macはhost/fixture cross compileのみ。
-- Windows通常/THROW/保存アプリからのaudio起動を確認。Linux GNUは装置なしsilentで終了。**Linux Pulse/ALSA実装置、実際に聞く音、Mac実機は未確認。** 公開PCM語・stream Frameのhost確保は1128で未実装なので、PCMアプリが使えると報告しない。
+- Windows通常/THROW/保存アプリからのaudio起動を確認。Linux GNUは装置なしsilentで終了。**Linux Pulse/ALSA実装置、実際に聞く音、Mac実機は確認前（後に確認済み）。** 公開PCM語・stream Frameのhost確保は1128で未実装なので、PCMアプリが使えると報告しない。
 
 再開時はGit/tqueと最新JSONのLF正規化ソース指紋を照合する。1128は採用設計のms/中断/closing再試行・同一processのhandle検査・完全復元busy/append保持を実装する。workerが残る間にState/runtimeやstream storageを参照させない。1130のMac実機を未完了で残して開発を続ける。
 
 ## 最新追記：保存アプリ起動のMac実機受け入れ（2026-11-20）
 
-この節を最新状態とする。基点main `6512916`。macOS 27.2.1 / Apple M5 / Zig 0.17.1で1124を実施して合格し、tqueの1124・1069・1066を完了にした。生成実行体の公開試験（通常と10構成）、image除外、補助確認、Ghosttyでの実端末Ctrl+C（status1、その後のecho正常）を確認した。結果は[実装記録](SAVED_APPLICATION_STARTUP_IMPLEMENTATION.md#mac実機受け入れ1124)。下の節の「Mac実機1124（未確認）」は当時の記録。
+この節を最新状態とする。基点main `6512916`。macOS 27.2.1 / Apple M5 / Zig 0.17.1で1124を実施して合格し、tqueの1124・1069・1066を完了にした。生成実行体の公開試験（通常と10構成）、image除外、補助確認、Ghosttyでの実端末Ctrl+C（status1、その後のecho正常）を確認した。結果は[実装記録](SAVED_APPLICATION_STARTUP_IMPLEMENTATION.md#mac実機受け入れ1124)。下の節の「Mac実機1124（確認待ち）」は当時の記録。
 
 ## PCMの設計・内部リング（2026-11-20、Mac受け入れ統合前の記録）
 
@@ -391,7 +391,7 @@ NESを最初に進める指示は、他機種を対象外にする決定では�
 
 この節を最新状態とする。Git基点main `d9e88f2`、origin/mainとの差分コミットなし。サイズ/速度の記録と保存アプリ起動の実装・文書が未コミット。コミット・タグ・pushは行っていない。
 
-- 保存アプリ1066は設計1067・実装1068を完了し、受け入れ1069をWindows/Linux1123（完了）とMac実機1124（未確認）へ分割した。親1066はauto83%、1069はauto50%。番号は再開時にタイトル・親子関係で照合する。
+- 保存アプリ1066は設計1067・実装1068を完了し、受け入れ1069をWindows/Linux1123（完了）とMac実機1124（確認前、後に確認済み）へ分割した。親1066はauto83%、1069はauto50%。番号は再開時にタイトル・親子関係で照合する。
 - APP-ENTRY! / APP-ENTRY@ / APP-ENTRY-OFF、保存実行体からの一度だけの自動起動、アプリ引数と--sigmaホストprefix、起動回避、rootの寿命/画像検査、SAVESYS原子的公開を実装。新Builtinにより画像ABIが変わる。既存画像はソースから保存し直す。
 - Claude Codeへ設計・metadata・実装と限定再レビューを読み取り専用で依頼し、採否を別保存した。最終限定レビューは対象に高・中の具体的欠陥なし。POSIXのumask変更を除き、Windows drive-relativeのtempと診断準備順を整理した。
 - Windows core1097成功10除外/host151成功12除外、Linux core1097成功10除外/host155成功15除外。22構成の生成実行体試験、専用console/PTYの中断、破損画像/自己別名/readonly/日本語pathを確認。Mac aarch64はcore/hostクロスコンパイルのみ成功。
@@ -664,7 +664,7 @@ Zig 0.17.1。詳細は[実装・検証記録](CORE_EXTENSION_IMPLEMENTATION.md)�
 | Windows結合試験 | 通常・extension除外それぞれ38件成功 |
 | WSL/Linux通常構成 | core1027成功・8skip、host98成功・5skip、runtime15/15成功。HOST-OS実出力はlinux |
 | WSL/Linux extension除外 | core1023成功・12skip、host98成功・5skip、runtime15/15、結合38件成功 |
-| Mac向け | aarch64-macos、graphics/audio/float除外、extension有効でcore/host/runtimeの14/14ステップがコンパイル成功。実行は未確認 |
+| Mac向け | aarch64-macos、graphics/audio/float除外、extension有効でcore/host/runtimeの14/14ステップがコンパイル成功。実行は確認前（後に確認済み） |
 | OS非依存性 | Cortex-M0+ freestandingのコンパイル成功 |
 | 全語リファレンス | 1536項目、HELP1322項目を照合。文書例28件、独立例136件、選択器5試験、動作回帰19件が成功 |
 | 共通基盤の先行検証 | Windows独立コンソール36ケース、Linux NSの期限・信号復帰・PTY5ケースも実施済み。物理キーボード操作の確認とは別 |
@@ -677,7 +677,7 @@ Zig 0.17.1。詳細は[実装・検証記録](CORE_EXTENSION_IMPLEMENTATION.md)�
 - `.work/900-review/`、`.work/p05b-ns-check/sigma-only.json`：共通基盤・NSの先行検証。
 - `.work/1056-windows/bin/sigma.exe`、`.work/1056-linux/bin/sigma`：検証用実行体。インストール済みアプリやリリース版の更新ではない。
 
-## Claude Codeレビューと未確認事項
+## Claude Codeレビューと確認待ち事項
 
 900では4回、1056・1036では3回の読み取り専用レビューを実施した。原文・依頼・評価・採用判断を別々に保存した。
 

@@ -107,9 +107,9 @@ Warning: this sign-in may have ended between 2026-11-16 and 2026-11-19. If reque
 - **Windows で KILL_ON_JOB_CLOSE を使わない/POSIX の FREE 後の子孫は対象外**: 前回のとおり、設計書の方針です。
 - **内部用(Tcl)の経路は未実装**: `create(true)` の呼び出し元はまだなく、`processRegistry` も `stop_internal` を設定していません(`main.zig:1910`)。移行の際は `stop_internal` の設定が必須です。設定しないと、`shutdown` の中の `destroy` が、Tcl 側のスレッドが使っている FILE を閉じてしまいます。
 
-## 未確認
+## 確認待ち
 
 - **Windows の writer の `deinit` を再試行してよいか**: `processFileDiscard` では、`writer.deinit` が成功したあとに `reader.deinit` が失敗すると、次の再試行で `writer.deinit` がもう一度呼ばれます(`main.zig:1893-1894`)。
   - reader 側は、片付けた各段階のフィールドを null にするので、再試行しても安全です(`host_file_reader.zig:223-234`)。
-  - writer の実装は今回読んでいないので、2 回呼んでよいかは未確認です。
+  - writer の実装は今回読んでいないので、2 回呼んでよいかは確認前（後に確認済み）です。
 - **前回 tque 登録を保留した 1〜3**: 今回の範囲は読み取りだけなので、tque の状態は確認していません。

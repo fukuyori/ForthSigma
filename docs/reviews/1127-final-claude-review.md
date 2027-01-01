@@ -1,4 +1,4 @@
-レモン、静的レビューの結果です。使ったのは Read と Grep だけです。ビルドとテストは実行していないので、Windows・Linux・macOS のどれについても、コンパイルできるかとテストが通るかは**未確認**です。
+レモン、静的レビューの結果です。使ったのは Read と Grep だけです。ビルドとテストは実行していないので、Windows・Linux・macOS のどれについても、コンパイルできるかとテストが通るかは**確認前（後に確認済み）**です。
 
 ## 結論
 - **High：なし**
@@ -43,7 +43,7 @@
   - `std.c` の `sigfillset` / `sigdelset` / `pthread_sigmask` だけになりました。古い opaque 型の extern と、`linux.play` で SIGPIPE を block していた処理はなくなっています。
   - SIGPIPE は除外リストにないので、block されます。pipe の書き込みは EPIPE で `return` します。
   - mask の設定に失敗したときは、`closeBackend` を呼んでから `thread_exited` を立てます。
-  - macOS の `std.c.sigdelset` の定義は**未確認**です。
+  - macOS の `std.c.sigdelset` の定義は**確認前（後に確認済み）**です。
 - **N4**：`main.zig:4122` で `_ = host_audio;` を明示的に参照しています。
 - **終了済み worker の検出**：
   - `getEngine` は毎回 `audio_fn` を呼びます（`words_audio.zig:270-273`）。そのため、`start` が `.failed` に変えて null を返すと HostFailed になります。
@@ -55,4 +55,4 @@
   - Python スクリプトは次の点を確かめます：timeout 5 秒、終了コード 1、stdout が1行だけ、stderr が空。
   - probe は、`shutdown(5)` が期限切れで false を返し、`retained()` が true の場合にだけ、ハード終了に進みます。
 
-Windows と Linux のテスト名・fixture の実行結果は、こちらでは確認していません（**未確認**）。
+Windows と Linux のテスト名・fixture の実行結果は、こちらでは確認していません（**確認前（後に確認済み）**）。

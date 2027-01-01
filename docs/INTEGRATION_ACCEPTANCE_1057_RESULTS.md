@@ -26,8 +26,8 @@ Initial snapshot legend (current P/F/U/N codes are defined in Final aggregation)
 | W1 | 20261126-201122-54d17ba8 | 92617e7c6b8ca97079f074adce11d0710c37594c | tests/scripts/integration-acceptance.py --functional --configs M1 | 33fd1c0bb941fd67757fbe747d262b98c7d669a09ad835db1dd6517ec46d7215 |
 | WT | 20261126-192325-012b4581 | 92617e7c6b8ca97079f074adce11d0710c37594c | tests/scripts/integration-acceptance.py --functional --configs M0 --backend tk --frames 240 | ada16933277ed86814d64f6b2695fb97f74ad411070aa0d19fba4e00663de626 |
 | WC | 20261126-192425-c5f0d86e | 92617e7c6b8ca97079f074adce11d0710c37594c | tests/scripts/integration-acceptance.py --functional --configs M0 --backend terminal --frames 240 | 35bf40136528507ab09b09d02a5630e869b80a95e623574ba930720df4d49c4b |
-| L | 20261126-193548-e41e290a | 未確認 / unknown | Claude確認済み要約 / supplied Claude-checked summary | 未取得 / unavailable |
-| A | 20261126-193548-73ed9e3e | 未確認 / unknown | macOS: descendant lifetime tracking absent | 未取得 / unavailable |
+| L | 20261126-193548-e41e290a | 確認前（後に確認は省略と決定） / unknown | Claude確認済み要約 / supplied Claude-checked summary | 未取得 / unavailable |
+| A | 20261126-193548-73ed9e3e | 確認前（後に確認は省略と決定） / unknown | macOS: descendant lifetime tracking absent | 未取得 / unavailable |
 | A6 | 1425, four path/search pairs each | 765b6cca36e05edb0c3a60d65fe8571901ecae5f | M0 native, formal 1,200-frame measurement | `.work/1425-summary.json` (contains SHA-256 for each output.bin) |
 | A7 | 1425 re-measurement, two path/search pairs each | 6b6a7ac plus the 1440 working tree | M0 native, formal 1,200-frame measurement | `.work/1425b-runs.txt` on the Mac |
 
@@ -157,7 +157,7 @@ Supplemental update (1461, 1462, 1466): the 1447 statements in this section are 
 
 IA-14 P:S14; IA-15 U:V; IA-16 P:S16; IA-17 P:S17; IA-18 P:S18.
 
-## 5. Remaining unverified / 現在の未確認（1447）
+## 5. Remaining unverified / 現在の確認待ち（1447）
 
 Supplemental update (1461, 1462, 1466): the 1447 statements in this section are retained as superseded history. Current IA-14–18 are all P (IA-15 P:S15). See the final section for the remaining 59 unverified cells.
 
@@ -484,7 +484,7 @@ Discrepancies: initial §3/5 did not reflect later completions, and initial IA-1
 | macOS | 225 | 0 | 261 | 162 |
 | Total / 合計 | 626 | 0 | 868 | 450 |
 
-| Unverified code / 未確認コード | Cells / セル数 |
+| Unverified code / 確認待ちコード | Cells / セル数 |
 |---|---:|
 | U:B | 552 |
 | U:C | 23 |
@@ -512,10 +512,10 @@ Discrepancies: initial §3/5 did not reflect later completions, and initial IA-1
 | U:H | Required human observation absent for this configuration/backend, or scenario outside the tested M0-only IA-05 scope; perform relevant MNL-01/03/04/05 and retain reply/raw hash / M0の観察を流用しない。 |
 | U:T | No formal IA-06 baseline/load pairs and listening for this cell; use frozen §8 and MNL-02 if extending scope. Non-M0 is supplemental, not a new plan requirement / 非M0・非nativeへの追加確認は計画拡張時のみ。 |
 | U:K | Native capability/unsupported-wait or non-EXTENSION graphics observation missing; collect capabilities, rejection where unsupported, and deadline/input/cancellation termination on this backend / IA-07能力観察を同じ実行で記録。 |
-| U:Q | Linux L has OS-level functional passes, but §2 and the historical table leave the backend unknown. Do not allocate these passes to native; import the original manifest/backend and assign the existing evidence, or rerun on the specified backend / Linux自動合格は維持するがbackend未取得のためnativeセルを未確認とする。 |
+| U:Q | Linux L has OS-level functional passes, but §2 and the historical table leave the backend unknown. Do not allocate these passes to native; import the original manifest/backend and assign the existing evidence, or rerun on the specified backend / Linux自動合格は維持するがbackend未取得のためnativeセルを確認待ちとする。 |
 | U:R | Append/startup passes do not prove full restore. Per OS, link bound PCM/task/window and D2 real child/pipe Zig test outputs; additionally test actual pending native paint/restore for graphics. Substituted window tests remain substituted / IA-11完全復元の実行記録と実paint競合が不足。 |
 | U:I | Linux/macOS M10 static image-boundary verdict absent; inspect existing C11 image/58-word records and link exact evidence for no SAVESYS/APP words; no saved app / M10は新たな保存起動を要求しない。 |
-| U:V | Later run provenance incomplete: import remote manifest, tested HEAD+dirty diff, recording revision, binary/tool hashes, OS/backend/audio route and raw-log hashes; link human replies. Keep unknown fields unknown / 実行版・記録版・生ログの不足を埋めるまでIA-15全体は未確認。 |
+| U:V | Later run provenance incomplete: import remote manifest, tested HEAD+dirty diff, recording revision, binary/tool hashes, OS/backend/audio route and raw-log hashes; link human replies. Keep unknown fields unknown / 実行版・記録版・生ログの不足を埋めるまでIA-15全体は確認前（後に確認は省略と決定）。 |
 | N:X11 | M11 is Linux-only by design / M11は設計上Linux専用。 |
 | N:X10 | image=false: saved-app conditions IA-01–12 excluded / 保存題材が設計上存在しない。 |
 | N:X3 | M7 has no staged runtime resource acquisitions / 故障注入対象資源なし。 |
@@ -658,7 +658,7 @@ Cross-builds do not establish native execution. IA-16 WSL/pacat/RDPSink and nati
 | macOS | 275 | 0 | 211 | 162 |
 | Total / 合計 | 841 | 0 | 653 | 450 |
 
-| Unverified code / 未確認コード | Cells / セル数 |
+| Unverified code / 確認待ちコード | Cells / セル数 |
 |---|---:|
 | U:B | 552 |
 | U:C | 23 |
@@ -768,7 +768,7 @@ All 108 rows × 18 conditions = 1,944 cells were recounted. Exactly 22 cells cha
 | macOS | 282 | 0 | 204 | 162 |
 | Total / 合計 | 863 | 0 | 631 | 450 |
 
-| Unverified code / 未確認コード | Cells / セル数 |
+| Unverified code / 確認待ちコード | Cells / セル数 |
 |---|---:|
 | U:B | 552 |
 | U:C | 14 |
@@ -843,7 +843,7 @@ All OS references below mean Windows, Linux and macOS. Only previously unverifie
 | macOS | 461 | 0 | 19 | 168 |
 | Total / 合計 | 1405 | 0 | 59 | 480 |
 
-| Unverified code / 未確認コード | Cells / セル数 |
+| Unverified code / 確認待ちコード | Cells / セル数 |
 |---|---:|
 | U:H | 53 |
 | U:T | 6 |

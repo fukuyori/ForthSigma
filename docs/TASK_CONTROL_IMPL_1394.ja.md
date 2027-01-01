@@ -2,13 +2,13 @@
 
 [English](TASK_CONTROL_IMPL_1394.md)
 
-2026-11-25、ロク。開始時はmain `8ad71bb`。実装とWindowsの機能確認を実施。本測定、窓の内容の目視、聴取、macOS・Linuxでの実行は未確認。commit・branch・tag・push・tque変更は行っていない。
+2026-11-25、ロク。開始時はmain `8ad71bb`。実装とWindowsの機能確認を実施。本測定、窓の内容の目視、聴取、macOS・Linuxでの実行は確認前（後に確認済み）。commit・branch・tag・push・tque変更は行っていない。
 
 最終確認時のHEADは、83832ffを経て1390の`47c169b`へ進んでいた。このセッションではGitの変更操作は行っていない。各ビルドとネイティブ実行のソース・実行体の証拠はそれぞれのログに保持し、開始時のHEADを最終HEADとは扱わない。
 
 ## 1. 範囲と所有
 
-U1 / AC-02/05/25向けに、G1（256×256開放盤面）、T1（1MiB検索）の窓版と、音・窓・workerを保持してBYEする題材を追加した。指定されたbuild.zig、src/forth.zig、src/core/runtime_base.zig、tests/scripts/single-vm-ab.pyは編集していない（git diffで確認）。既存・並行作業の音および画面・音の文書の差分は保持した。tque show 1394は保存先lockへのAccess deniedで失敗。現行の題名・親・状態は未確認。保存先へアクセス可能な環境で照会のみを再実行する。
+U1 / AC-02/05/25向けに、G1（256×256開放盤面）、T1（1MiB検索）の窓版と、音・窓・workerを保持してBYEする題材を追加した。指定されたbuild.zig、src/forth.zig、src/core/runtime_base.zig、tests/scripts/single-vm-ab.pyは編集していない（git diffで確認）。既存・並行作業の音および画面・音の文書の差分は保持した。tque show 1394は保存先lockへのAccess deniedで失敗。現行の題名・親・状態は確認前（後に確認済み）。保存先へアクセス可能な環境で照会のみを再実行する。
 
 ## 2. 題材と観測
 
@@ -16,7 +16,7 @@ U1 / AC-02/05/25向けに、G1（256×256開放盤面）、T1（1MiB検索）の
 
 `task-native-bye.fs`は440Hzの持続音と窓を保持する。busy workerの有限期限が切れたら更新し、qでは新しいworkerのRUNNINGを確認して直ちにBYEする。この時点で音・窓・task・Snapshotを保持し、題材自身では解放せずアプリの終了処理に任せる。RUNNINGの表明、終了コード0、端末復旧、所有プロセスの残存なしを観測した。実際に音が鳴って止まったことと窓が消えたことは、人の観察が必要であり、終了コードから推定しない。
 
-手動ツールに`--native-paint --cases native`と、初回結果の取得後は投入を止めて同じ描画を続ける`--native-baseline`を追加した。既存のJob/sessionによる封じ込めと回収処理は変更していない。自己検査は成功（所有した子・孫の回収、外側のダミーの生存、起動失敗の保護）。POSIXでの安全性の実行確認はClaudeがmacOS/Linuxで行う。AC全体の判定は未確認を維持する。
+手動ツールに`--native-paint --cases native`と、初回結果の取得後は投入を止めて同じ描画を続ける`--native-baseline`を追加した。既存のJob/sessionによる封じ込めと回収処理は変更していない。自己検査は成功（所有した子・孫の回収、外側のダミーの生存、起動失敗の保護）。POSIXでの安全性の実行確認はClaudeがmacOS/Linuxで行う。AC全体の判定は確認待ちを維持する。
 
 ## 3. 時刻の端点と集計
 

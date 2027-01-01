@@ -82,7 +82,7 @@ Read/Grep/Globでソースと記録を読んだだけです。ビルドもテス
   - frames と close のJSONには、スクリプトが出力しない `commit` と `environment.platform/zig` が入っています。あとから手で足したものなので、文書にそう明記すべきです。
   - `LINUX_TK_DISPLAY_VALIDATION.md` の13行のコマンドは `.work/1037/linux-tk-close.json` に出力しますが、リンク先は `measurements/...-close-regression.json` で、一致しません。19行の frames のコマンドには出力先が書かれていません。
 - **【低】Tkの記録は今回の修正を含まない実行体のもの**：Tkの記録の実行体（SHA-256 `399a…`）は、WINDOW-ON の記録の実行体（`ae5f…`）と違います。差分は native 側だけなので影響は小さいと推測しますが、「HEAD e7514 の実行体」かどうかは記録からは確かめられません。
-- **【低】確認していないことが書かれていない**：`GRAPHICS_AND_SOUND(.ja).md` と `CORE_EXTENSION_DETAILED_DESIGN.md` の9行に、「通常サイズが作業領域に入らない場合は未確認」が書かれていません（検証記録の30行にはあります）。所見2のとおり、ソースの上でも仕様と合わないので、書き足すべきです。
+- **【低】確認していないことが書かれていない**：`GRAPHICS_AND_SOUND(.ja).md` と `CORE_EXTENSION_DETAILED_DESIGN.md` の9行に、「通常サイズが作業領域に入らない場合は確認待ち」が書かれていません（検証記録の30行にはあります）。所見2のとおり、ソースの上でも仕様と合わないので、書き足すべきです。
 - **【低】書き方が強すぎる**：`LINUX_WINDOW_ON_VALIDATION.md` 13行の「移動先の中央」は、上で書いたとおり全画面前の位置と区別できていない証拠に基づいています。
 - **一致を確認した点**：記録の `source_sha256` の `a8ab…` は、`translation-sources.json` の値と一致します。ファイルそのもののハッシュは、私は計算していません。
 

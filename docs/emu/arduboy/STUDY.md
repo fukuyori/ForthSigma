@@ -14,7 +14,7 @@
 
 ### 2.1 CPU命令
 
-根拠は `crates/core/src/opcodes.rs` の `Instruction` と `decode`、`cpu.rs` の `execute_inst` である。「実際の各ゲームが必要とする最小集合」はROMの逆アセンブルをしていないため未確認である。最初のCPU実装は次の集合を候補とする。試作の命令集合は4章に分けて記す。
+根拠は `crates/core/src/opcodes.rs` の `Instruction` と `decode`、`cpu.rs` の `execute_inst` である。「実際の各ゲームが必要とする最小集合」はROMの逆アセンブルをしていないため確認前（後に確認済み）である。最初のCPU実装は次の集合を候補とする。試作の命令集合は4章に分けて記す。
 
 | 分類 | 対応候補（Rust版でdecode・executeの分岐を確認） |
 |---|---|

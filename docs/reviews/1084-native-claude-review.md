@@ -71,7 +71,7 @@ Read-only implementation review for task1084 native physical-key input (part of9
 - **L3. 音量キーとPowerの扱い**：127〜129（Mute/VolUp/VolDown）と102（Power）がWindows・Mac両方の表で`supported=true`になります。設計の「ページの違う音量・メディアキーは対象外」と一致していません。表から除くか文書に書くか、どちらかに決める必要があります。
 - **L4. X11の`PAUS`**：ハードウェア上、実際の解放時刻はありません。H2に合わせるなら`supported=false`です。
 - **L5. XKBのMenuキー**：xkeyboard-configのevdevでは、正式名が`COMP`で`MENU`は別名だと理解しています（要照合）。GetNamesは正式名を返すので、Menuキーが未対応になる可能性があります。
-- **L6. 表の長さ**：`windows`/`darwin`は`[_]u8`なので、長さを型で保証していません。windows表が256件ちょうどかは数えていません（未確認）。`[256]u8`/`[128]u8`に変えてください。
+- **L6. 表の長さ**：`windows`/`darwin`は`[_]u8`なので、長さを型で保証していません。windows表が256件ちょうどかは数えていません（確認前、後に確認済み）。`[256]u8`/`[128]u8`に変えてください。
 - **L7. コメント**：`src/host_x11.zig:333`のコメントは「NewKeyboardNotify + MapNotify」ですが、値0x43はNamesNotify（bit6）も含みます。値は正しく、コメントだけ直せば済みます。
 
 ## 問題を確認しなかった項目（コードを読んだ範囲）

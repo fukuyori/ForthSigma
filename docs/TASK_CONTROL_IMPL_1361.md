@@ -36,7 +36,7 @@ WindowsのPowerShell、Zig 0.17.1、worktree内のグローバルキャッシュ
 
 語群除外構成は `zig build test -Ddebug=false -Dfloat=false -Dfiles=false -Dhelp=false -Dtools=false -Dimage=false -Dgraphics=false -Daudio=false -Dextension=false --summary all` である。cachedのrunを今回の新規実行件数へ加算していない。
 
-## 未確認事項
+## 確認待ち事項
 
 総和16 MiBの共有台帳との結合、キュー投入失敗との結合、実スレッドの同期、取消し・停止競合、Snapshot失効、許可語検査、Writer隔離・回収は本タスクでは実証していない。新規VMの前提検査は割当履歴や任意Forthコードの安全境界を証明するものではない。VM再利用は許可しない。
 

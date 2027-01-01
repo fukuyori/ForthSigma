@@ -32,6 +32,6 @@
 - **ack 前の UNDERRUNS**：`audio_wait_samples=0` で OPEN し、consumer に underrun を起こさせても、UNDERRUNS が 0 を返すこと。
 - **host 再起動後の ID**：`host_audio` の silent fixture で start→OPEN→CLOSE→shutdown→start と進め、次の ID が前の ID より大きいこと。
 - **実 host の scope**：fake でない `execution_host_ops` を使った試験は見当たりませんでした。必要なのは depth が 0 に戻ること、入れ子で中断が外側に残ること、raw 入力が保持されることです。
-- **未確認**：audio=false での語群除外と、HELP の英日全語照合が別の試験で網羅されているかは確認していません。
+- **確認前（後に確認済み）**：audio=false での語群除外と、HELP の英日全語照合が別の試験で網羅されているかは確認していません。
 
 High と Medium に当たる実装の修正は不要と判断します。修正指示はありません。

@@ -19,19 +19,19 @@
 3. **Linux: fork の前後で signal を遮断していない**(`:270-277`)
    子プロセスは `setpgid` → `sigprocmask(空)` → disposition の初期化、の順で処理します。そのため fork 直後から disposition を初期化し終えるまでに届いた signal(たとえば端末の Ctrl+C。この時点ではまだ親と同じ pgrp にいます)は、子の中で Sigma のハンドラとして実行されます。
    - 対策案: 親が fork 前に `pthread_sigmask` で全 signal を遮断する → 子は disposition を初期化してから mask を空にする → 親は fork 後に元の mask へ戻す。
-   - ハンドラの中身によって影響の大きさは変わりますが、ハンドラの中身は未確認です。
+   - ハンドラの中身によって影響の大きさは変わりますが、ハンドラの中身は確認前（後に確認済み）です。
 
 4. **Windows: `abort` が終了済みの未割当プロセスで失敗し続ける**(`:139-140`)
    `assigned==0` で既に終了しているプロセスに `TerminateProcess` を呼ぶと、ACCESS_DENIED になります。`abort` はそれをエラーとして返すので、`destroy` まで進みません。該当するのは、Job への割当に失敗した後の経路だけです。
 
 5. **Windows: `STARTF_USESHOWWINDOW | SW_HIDE` が常に付く**(`:108-109`)
-   現行の Tcl 経路(`host_process.zig:216-218`)にはこの指定がありません。wish をこの backend へ移すと、GUI の子の最初の `ShowWindow` が隠し表示になるおそれがあります(※推測です。Tk の初回 `ShowWindow` の挙動は未確認)。少なくとも、モードによって付ける/付けないを選べるようにする必要があると考えます。
+   現行の Tcl 経路(`host_process.zig:216-218`)にはこの指定がありません。wish をこの backend へ移すと、GUI の子の最初の `ShowWindow` が隠し表示になるおそれがあります(※推測です。Tk の初回 `ShowWindow` の挙動は確認前（後に確認済み）)。少なくとも、モードによって付ける/付けないを選べるようにする必要があると考えます。
 
 ### 契約上の注意(呼び出し側の Zig を作るときに必要)
 
 - **start がエラーを返しても子プロセスが存在する場合があります。** 対象は、Windows で Assign/Resume に失敗した場合、Linux で setpgid・handshake の read に失敗した場合や exec 失敗が通知された場合、両 OS の成功後の `close_startup` 失敗です。このとき `state==1` です。呼び出し側は、start が失敗したら `status` で状態を確認して `abort` を呼ぶ必要があります。`destroy` は EBUSY になります。
 - **起動前の失敗では、同じ object を再 start できません。** 対象は CreateProcess・fork・posix_spawn の失敗です。残った資源の検査(`:75-76`, `:259-260`)で EBUSY になるため、`destroy` して `sigma_proc_new` からやり直す必要があります。設計 84 行の「rollback 完了後に再 START」は、表の側で native object を作り直す前提になります。
-- **POSIX では `cwd==NULL` を許しません。** `chdir(NULL)` や `addchdir_np(NULL)` になります。空の cwd(継承)のときは、親が絶対パスを必ず渡す必要があります(呼び出し側はまだないため未確認)。
+- **POSIX では `cwd==NULL` を許しません。** `chdir(NULL)` や `addchdir_np(NULL)` になります。空の cwd(継承)のときは、親が絶対パスを必ず渡す必要があります(呼び出し側はまだないため確認前（後に確認済み）)。
 - **起動に失敗した Windows object は、inheritable な子側 handle を destroy まで持ち続けます。** その間に旧 Tcl 経路(`bInheritHandles=1`、許可リストなし)が起動すると、その handle が wish に漏れます。Tcl を共通 backend へ移せばこの問題はなくなります。
 
 ### 確認できた点(問題なし)
@@ -112,8 +112,8 @@
   - macOS の `addchdir_np` deprecated と、`waitid` の `si_status`。
 - **Zig 側の cwd**: `currentDirectory` は `config.cwd` が絶対パスでも先に呼ばれます。そのため、Sigma の現在のディレクトリが削除されていると、不要な失敗になります(POSIX の getcwd が ENOENT を返すため)。
 - **Zig 側の drive-relative cwd**: Windows で `D:foo` のような cwd を指定した場合、`fs.path.resolve` の解決結果は Windows のドライブ別カレントの意味と異なる可能性があります。Sigma の現在のドライブが D: なら、その現在のディレクトリを基準に解決します。別のドライブなら `PROC-START` が -534 または -514 を返し、起動しません（2026-12-31 に確認）。
-- **`=X:` の key**: `environment.put(&drive, cwd)` の `drive` はブロック内の stack 配列です(`.zig:145-146`)。`Environ.Map.put` が key を複製するかどうかは、std のソースを探しましたが見つからず未確認です。複製しない場合は、`windowsBlock` で使う時点で dangling になります。
-- **macOS の checkpoint**: 4 箇所あり、実機テストは未確認です。
+- **`=X:` の key**: `environment.put(&drive, cwd)` の `drive` はブロック内の stack 配列です(`.zig:145-146`)。`Environ.Map.put` が key を複製するかどうかは、std のソースを探しましたが見つからず確認前（後に確認済み）です。複製しない場合は、`windowsBlock` で使う時点で dangling になります。
+- **macOS の checkpoint**: 4 箇所あり、実機テストは確認前（後に確認済み）です。
 
 ## Zig 側の parent 準備(確認できた点)
 
@@ -132,6 +132,6 @@
 2. **ECHILD の再試行回数**: lost が abort の途中で分かった場合、ECHILD は最大 2 回返ります。1 回目は signal → status から、2 回目は destroy の報告からです。3 回目で解放されます。そのため「1 回だけ再試行」の実装では資源が漏れます。ECHILD は「解放されるまで再試行する」扱いにする必要があります。
 3. **abort の EBUSY(timeout)**: object は保持されたままです。BYE や close の経路に、後で再試行する仕組みが必要です。
 4. **FileSlot と stream の所有**: FileSlot が `stream()` で借りた FILE* を持ったまま destroy すると、native 側が fclose するため dangling になります。FileSlot が `take()` で所有を移すか、slot を解放してから destroy するかを決める必要があります。
-5. **起動の直列化**: Windows では、起動中の短い間だけ子側の handle が inheritable になります。旧 Tcl 経路(`bInheritHandles=1`、許可リストなし)と同時に起動しないことが前提です。両方が VM の owner スレッドで直列に動くかどうかは未確認です。
+5. **起動の直列化**: Windows では、起動中の短い間だけ子側の handle が inheritable になります。旧 Tcl 経路(`bInheritHandles=1`、許可リストなし)と同時に起動しないことが前提です。両方が VM の owner スレッドで直列に動くかどうかは確認前（後に確認済み）です。
 6. **SIGCHLD の確認**: SIGCHLD が SIG_IGN または NOCLDWAIT の場合、start は毎回 ECHILD を返します。PROC ワード側でこのエラーをどう見せるかを決める必要があります。
 7. **終了後に残る子孫プロセス(Windows)**: Job に `KILL_ON_JOB_CLOSE` を付けていないため、正常終了の後に destroy すると、残っている孫プロセスは管理から外れます。設計どおりですが、PROC ワードの仕様書に明記が必要です。

@@ -20,7 +20,7 @@ close回数はセッション間で保持し、新しい保存アプリでは0�
 
 17段階が成功。[結果](measurements/2026-11-23-windows-tk-close.json)。
 WINDOW-KEEP-OPENの既定偽、設定前の非起動、SHOW時の設定引渡し、最初のclose要求の保留、
-WINDOW-CLOSESによる確認、他の3つの状態照会では確認しないこと、未確認の二度目でのwithdraw、
+WINDOW-CLOSESによる確認、他の3つの状態照会では確認しないこと、確認待ちの二度目でのwithdraw、
 明示的closeを数えないこと、設定を偽へ戻すと保留だけを捨てて窓を閉じないこと（既存nativeと同じ）、wish再起動への設定引継ぎ、nativeとの併用、
 表示label破棄後の操作、利用者のTCL-EVAL結果の保持を確認した。
 

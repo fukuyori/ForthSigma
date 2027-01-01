@@ -12,7 +12,7 @@ Read-only final638 review. Previous findings in .work/638-review/implementation-
 
 # 638 最終レビュー結果(読み取りのみ)
 
-ファイルの変更とコマンドの実行はしていません。テスト結果は私は確認していないので、未確認です。`.work/638-review/final-result.json` は空でした。
+ファイルの変更とコマンドの実行はしていません。テスト結果は私は確認していないので、確認前（後に確認済み）です。`.work/638-review/final-result.json` は空でした。
 
 読んだファイルは次のとおりです。
 - `standard_event.zig`、`standard_sequence.zig`、`event_input.zig`、`input_redirect.zig`

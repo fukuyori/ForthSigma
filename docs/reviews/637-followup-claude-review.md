@@ -24,7 +24,7 @@ Follow-up read-only review after your final review in .work/637-review/final-res
 - 今回追加された POSIX の poll 前後の確認（1291、1294 行）は、errno が 0 のまま -1 を返します。その結果、Ctrl+C による中断が EOF として記録されます。
 - 次に1バイト読めるまで、stdin に対する `fileEof` は true を返します（`main.zig:928`）。KEY や ACCEPT は `input_failure` で -28 になるので、影響は stdin の EOF 判定だけです。
 - 1305–1306 行の EINTR 経路では errno が EINTR のまま残るので、この問題は起きません。
-- Windows の `utf8_console.readByte` も、UserInterrupt や HostFailed を latch した後、errno を設定せずに -1 を返します。同じ現象になるとコードからは読めます。修正前から同じだったかは、差分を見ていないので未確認です。
+- Windows の `utf8_console.readByte` も、UserInterrupt や HostFailed を latch した後、errno を設定せずに -1 を返します。同じ現象になるとコードからは読めます。修正前から同じだったかは、差分を見ていないので確認前（後に確認済み）です。
 - 修正案: 割込みや latch で -1 を返すときは errno を設定するか、`input_failure` が設定されている間は `stdin_eof` を更新しないようにします。
 
 ### 2. 低（試験スクリプトのみ）: `python -O` で実行すると、試験の中身が実行されない

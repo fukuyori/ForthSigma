@@ -2,15 +2,15 @@
 
 ## Linux PCM実聴1149と親998の完了（2026-11-20）
 
-WSL Ubuntu26.04.1へpulseaudio-utilsと依存ライブラリを導入し、静的musl版Sigmaのpacat pipe経由でWSLg PulseAudio RDPSinkへ出力した。AUDIO?=-1を確認し、レモンがmono/stereo左右・MML/SFX混合・破棄と再開・drain後停止・保存アプリ・物理Ctrl+C後の停止とhello入力の全8項目を実聴してＯＫと回答。case1〜7のunderrun0、case8はCATCH=-28/CLOSE=0、全process code0。1149・1133・998を完了した。[環境・コマンド・実聴記録](measurements/2026-11-20-linux-audio-listening.json)。これはWSL/Linux実行体からPulseAudioを経た実出力の確認で、Linux実機のALSA装置確認とは区別する。以降のLinux未確認・AUDIO?=0は当時の記録。
+WSL Ubuntu26.04.1へpulseaudio-utilsと依存ライブラリを導入し、静的musl版Sigmaのpacat pipe経由でWSLg PulseAudio RDPSinkへ出力した。AUDIO?=-1を確認し、レモンがmono/stereo左右・MML/SFX混合・破棄と再開・drain後停止・保存アプリ・物理Ctrl+C後の停止とhello入力の全8項目を実聴してＯＫと回答。case1〜7のunderrun0、case8はCATCH=-28/CLOSE=0、全process code0。1149・1133・998を完了した。[環境・コマンド・実聴記録](measurements/2026-11-20-linux-audio-listening.json)。これはWSL/Linux実行体からPulseAudioを経た実出力の確認で、Linux実機のALSA装置確認とは区別する。以降のLinux確認待ち・AUDIO?=0は当時の記録。
 
 ## Windows実聴1148の受け入れ完了（2026-11-20）
 
 レモンがWindows実装置で8項目を順番に聞き、各項目をokで確認した。48000Hz mono、22050Hz stereo左右、MML/SFXとの混合、破棄と再open、drain後の停止、SAVESYS保存アプリの2音を確認。最後は前面のPowerShellで物理Ctrl+Cを押し、CATCH=-28/CLOSE=0、続くhelloのACCEPTとcode0を記録し、中断後の音の停止も追加確認した。case1〜7のUNDERRUNSはすべて0。Windows11 Pro 10.0.26300、waveOut既定出力（個別endpoint表示名は未取得）。[全実行記録と利用者の確認](measurements/2026-11-20-pcm-windows-listening.json)。
 
-1148を完了。Linux1149は未完了・0%、1133は未完了・auto50%、998は未完了・auto94%。現WSLはAUDIO?=0のため、Linuxの実聴成功とは扱わない。以下の「Windows実聴未確認」はこの受け入れ以前の履歴。
+1148を完了。Linux1149は未完了・0%、1133は未完了・auto50%、998は未完了・auto94%。現WSLはAUDIO?=0のため、Linuxの実聴成功とは扱わない。以下の「Windows実聴確認待ち」はこの受け入れ以前の履歴。
 
-準備時点の記録（Windowsは上記のとおり確認済み、Linuxは未確認）。以下は確認用スクリプトと無音の実行検査であり、聞こえ方の合格を意味しない。998の子1133配下に1148/1149を残す。
+準備時点の記録（Windowsは上記のとおり確認済み、Linuxは確認前（後に確認済み））。以下は確認用スクリプトと無音の実行検査であり、聞こえ方の合格を意味しない。998の子1133配下に1148/1149を残す。
 
 ## 実行するもの
 
@@ -47,7 +47,7 @@ python3 tests/scripts/pcm-listen.py .work/1138/matrix/linux/bin/sigma --case 1 -
 
 今回のWSL（Ubuntu26.04.1）ではPULSE_SERVER=unix:/mnt/wslg/PulseServerでsocketはあるが、libpulse0/libasound2t64は未導入でAUDIO?=0だった。現在の環境では実聴を実施していない。PulseAudio/ALSAが利用できるLinux環境で上記を実行するか、現環境の音声環境を整えた後にAUDIO?を再確認する。今回システムへのパッケージ導入・設定変更はしていない。
 
-## 検証済みと未確認の境界
+## 検証済みと確認待ちの境界
 
 Windows/Linux両方でcase1〜7を無音で実行し、stereo22.05kHzの容量制約、部分書込みの再試行、drain/close、保存アプリの起動と終了を確認した。case8は専用の非表示console/PTYへ合成キーを注入してCATCH=-28/CLOSE=0と後続ACCEPTを検証した。合成キーはabcdeとEnterを使い、物理キーボードによるhelloの確認とは区別する。
 

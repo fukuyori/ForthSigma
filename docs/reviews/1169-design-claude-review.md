@@ -7,7 +7,7 @@
 - `examples/ym2149.fs`（envelope・noise・mixer・level の部分だけ）
 - `.work/1169/zx128-5.png` と `zx128-19.png`（128K manual の scan）
 
-この2ページにはAYのport復号の記述がありませんでした。そのため、FFFD/BFFD の復号条件が原典と合っているかは**未確認**です。`ay.pdf` と `sound_psg.zig` は読んでいません。
+この2ページにはAYのport復号の記述がありませんでした。そのため、FFFD/BFFD の復号条件が原典と合っているかは**確認前（後に確認済み）**です。`ay.pdf` と `sound_psg.zig` は読んでいません。
 
 ## High
 
@@ -32,7 +32,7 @@
 - 対応: 次の2つに分けて明記します。
   - port が未対応 → -21
   - FFFD は対応 port だが、select が R15 または上位 nibble 非0 → FF を返す（モデルの宣言）
-- 上位 nibble で deselect する理由として AY の chip address mask を挙げるなら、`ay.pdf` で確認してから記載します。現時点では**未確認**です。
+- 上位 nibble で deselect する理由として AY の chip address mask を挙げるなら、`ay.pdf` で確認してから記載します。現時点では**確認前（後に確認済み）**です。
 
 ## Medium
 

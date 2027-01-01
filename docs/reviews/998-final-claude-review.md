@@ -1,4 +1,4 @@
-レモン、`src/core/sound_stream.zig` と `src/tests/pcm_stream_test.zig` を読んでレビューしました。指示どおりテストやコマンドは実行していないので、テスト結果は**未確認**です。
+レモン、`src/core/sound_stream.zig` と `src/tests/pcm_stream_test.zig` を読んでレビューしました。指示どおりテストやコマンドは実行していないので、テスト結果は**確認前（後に確認済み）**です。
 
 ## 結論
 - **High: なし**

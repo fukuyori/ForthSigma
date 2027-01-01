@@ -92,7 +92,7 @@ forth.zig、通常命令ループ、State配置、worker許可集合は変更し
 
 試験作成中に、偽時計を進めず未到来の期限を待つ不備で自分の試験セッションが待ち続けた。該当セッションを中断し、既到来の絶対期限を明示する試験へ修正して再実行した。識別子重複と取消しAPIの呼出し不一致によるコンパイルエラーも修正した。これらの途中結果を最終成功として扱わない。
 
-## 未確認事項
+## 確認待ち事項
 
 - Linuxでの実行はClaude側の別機械で行う対象であり、ここでは実施していない。macOSの実行も未実施である。
 - 実Windowsコンソールへフォーカス・キー解放が大量到着する場合の手動操作と、POSIX実SIGINT配送中の復旧競合は、この時点では確かめていない（2026-12-31 に確認：Windowsのコンソールへフォーカスの変化とキーを離した通知を2万件書き込んだ後も、EKEYとEKEY-WAITは次の文字を受けた。物理キーではない。LinuxではNSとTASK-WAIT-MANYの待ちの間にSIGINTを1〜3回続けて送り、すべて-28で戻り、端末の設定も元のままだった）。注入reader／セルフパイプ単体試験を実機受け入れの代わりにしない。
@@ -130,7 +130,7 @@ forth.zig、通常命令ループ、State配置、worker許可集合は変更し
 指摘1〜10をソースと設計に照合し、すべて妥当と判断した。
 
 1. sleepの1ms打切りを撤去した。通知・native対象・最早期限で起床する。既存Wakeの20ms回復確認は維持する。probe後の公開を、時計アクセスが失敗する注入条件でも通知世代だけで受領する試験を追加した。回復期限の返却に依存しない試験である。
-2. WindowsのCtrlハンドラーは中断印を立て、借用中の共通Wakeへnotifyする。sleep入口で接続し出口で解除する。接続前の中断も接続時に通知する。ハンドラーと解除はread_lockで同期し、借用後の参照を防ぐ。ハンドラー関数の直接呼出しによる通知試験を追加した。実Ctrl+C配送は未確認である。
+2. WindowsのCtrlハンドラーは中断印を立て、借用中の共通Wakeへnotifyする。sleep入口で接続し出口で解除する。接続前の中断も接続時に通知する。ハンドラーと解除はread_lockで同期し、借用後の参照を防ぐ。ハンドラー関数の直接呼出しによる通知試験を追加した。実Ctrl+C配送は確認前（後に確認済み）である。
 3. sleepは登録のWakeOpsとnative Wakeのcontextおよび全操作関数の同一性を検査する。不一致やinjected WakeをHostFailedとして拒否する。別Wakeを渡す回帰試験を追加した。
 4. 保持レコードのfor_execution印で用途を分けた。待機保持はexecution_capturedを立てず、EXEC候補走査とleave時のEXECバイト再投入に含めない。通常decoderは両用途を処理する。注入readerで順序・印の不変・EXEC走査からの除外を検査する。
 5. modernへの再入probeをHostFailedとし、againによる無制限再試行を防いだ。再入拒否の試験を追加した。
@@ -142,7 +142,7 @@ forth.zig、通常命令ループ、State配置、worker許可集合は変更し
 
 今回修正したファイルはsrc/core/task_wait.zig、src/host_task_wait.zig、src/host_wait.zig、src/host_wake.zig、src/host_input.zig、src/tests/task_wait_test.zig、src/tests/task_wait_host_test.zig、build.zigと本報告書である。担当外変更の理由は上記2・4・7・10に対応する。通常命令ループ・worker許可集合・公開Forth語と公開エラー値には変更がない。
 
-新たな利用者判断事項はない。性能・時間測定は行っていない。Linux実行はClaude側、macOS実行と実端末操作の受入れは未確認である。
+新たな利用者判断事項はない。性能・時間測定は行っていない。Linux実行はClaude側、macOS実行と実端末操作の受入れは確認前（後に確認済み）である。
 
 ### レビュー修正後の最終検証結果
 

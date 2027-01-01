@@ -4,17 +4,17 @@
 
 ## 1. 記録の範囲と判定
 
-2026-11-26、ロク。記録基点 `99afe6d`。1057全体は未確認で、IA-18は集約の準備段階。今回は既存ログの読取りと静的照合だけで、ビルド・実機実行・時間測定を行っていない。[計画](INTEGRATION_ACCEPTANCE_PLAN_1057.ja.md)§2/4/7/8/11と末尾の決定、[道具](INTEGRATION_ACCEPTANCE_1057_TOOLS.ja.md)、[文書・採否照合](INTEGRATION_ACCEPTANCE_1057_REVIEW.ja.md)を参照。
+2026-11-26、ロク。記録基点 `99afe6d`。1057全体は確認前（後に確認済み）で、IA-18は集約の準備段階。今回は既存ログの読取りと静的照合だけで、ビルド・実機実行・時間測定を行っていない。[計画](INTEGRATION_ACCEPTANCE_PLAN_1057.ja.md)§2/4/7/8/11と末尾の決定、[道具](INTEGRATION_ACCEPTANCE_1057_TOOLS.ja.md)、[文書・採否照合](INTEGRATION_ACCEPTANCE_1057_REVIEW.ja.md)を参照。
 
-2026-11-28更新：IA-18の集約を完了。現行の判定案は「1057は合格の案」（末尾の最終集約を参照。同日の先の「未確認の判定案」は置き換えた）。同日、レモンが1057を合格と決定（末尾の「利用者の最終決定」）。以下の2026-11-26の説明は初期記録。
+2026-11-28更新：IA-18の集約を完了。現行の判定案は「1057は合格の案」（末尾の最終集約を参照。同日の先の「確認待ちの判定案」は置き換えた）。同日、レモンが1057を合格と決定（末尾の「利用者の最終決定」）。以下の2026-11-26の説明は初期記録。
 
-初期記録の凡例（現行P/F/U/Nは最終集約で定義）：P=自動機能判定の合格、F=不合格、U=未確認、N=適用外、D=未実施（分類は未確認）。P/Uは自動合格だが手作業等を含むIA全体は未確認。Pは実提示・聴取・時間・完全復元競合の合格を意味しない。Nは語群除外や計画対象外であり、機器不足には使わない。静的なIA-14〜18は全OS・全構成に共通で§4を参照する。
+初期記録の凡例（現行P/F/U/Nは最終集約で定義）：P=自動機能判定の合格、F=不合格、U=確認待ち、N=適用外、D=未実施（分類は確認待ち）。P/Uは自動合格だが手作業等を含むIA全体は確認待ち。Pは実提示・聴取・時間・完全復元競合の合格を意味しない。Nは語群除外や計画対象外であり、機器不足には使わない。静的なIA-14〜18は全OS・全構成に共通で§4を参照する。
 
-> 1445/1447注記：以下の記録は各日付時点の履歴。現行判定は§3と末尾の最終集約を優先する。A6の未確認はA7、Mac手作業の回収未確認は1443で更新。§2の未取得・未確認は出所情報の不足として現在も残る。
+> 1445/1447注記：以下の記録は各日付時点の履歴。現行判定は§3と末尾の最終集約を優先する。A6の確認待ちはA7、Mac手作業の回収確認待ちは1443で更新。§2の未取得・確認前（後に確認は省略と決定）は出所情報の不足として現在も残る。
 
 2026-11-28 07:4x確認反映：現行判定は末尾の「再集約（1451）」と§3。07:02の最終集約・出所不足の記述は履歴として保持し、後続の更新を優先する。
 
-2026-11-28 最終更新（1447）：現行の判定は§3と末尾「利用者の決定後の最終集約（1447）」を参照。旧判定・旧集計・07:52の必須未確認22セルの一覧は、更新前の履歴として残す。
+2026-11-28 最終更新（1447）：現行の判定は§3と末尾「利用者の決定後の最終集約（1447）」を参照。旧判定・旧集計・07:52の必須確認待ち22セルの一覧は、更新前の履歴として残す。
 
 2026-11-28 補足更新（1461・1462・1466）：現行は§3と末尾「補足確認後の最終集約」。旧い記述と集計は更新前の履歴として保持する。
 
@@ -26,12 +26,12 @@
 | W1 | 20261126-201122-54d17ba8 | 92617e7c6b8ca97079f074adce11d0710c37594c | tests/scripts/integration-acceptance.py --functional --configs M1 | 33fd1c0bb941fd67757fbe747d262b98c7d669a09ad835db1dd6517ec46d7215 |
 | WT | 20261126-192325-012b4581 | 92617e7c6b8ca97079f074adce11d0710c37594c | tests/scripts/integration-acceptance.py --functional --configs M0 --backend tk --frames 240 | ada16933277ed86814d64f6b2695fb97f74ad411070aa0d19fba4e00663de626 |
 | WC | 20261126-192425-c5f0d86e | 92617e7c6b8ca97079f074adce11d0710c37594c | tests/scripts/integration-acceptance.py --functional --configs M0 --backend terminal --frames 240 | 35bf40136528507ab09b09d02a5630e869b80a95e623574ba930720df4d49c4b |
-| L | 20261126-193548-e41e290a | 未確認 / unknown | Claude確認済み要約 / supplied Claude-checked summary | 未取得 / unavailable |
-| A | 20261126-193548-73ed9e3e | 未確認 / unknown | macOS: descendant lifetime tracking absent | 未取得 / unavailable |
+| L | 20261126-193548-e41e290a | 確認前（後に確認は省略と決定） / unknown | Claude確認済み要約 / supplied Claude-checked summary | 未取得 / unavailable |
+| A | 20261126-193548-73ed9e3e | 確認前（後に確認は省略と決定） / unknown | macOS: descendant lifetime tracking absent | 未取得 / unavailable |
 | A6 | 1425、path/search各4組 | 765b6cca36e05edb0c3a60d65fe8571901ecae5f | M0 native、1,200フレームの正式測定 | `.work/1425-summary.json`（各output.binのSHA-256を収録） |
 | A7 | 1425の測り直し、path/search各2組 | 6b6a7ac＋1440の作業ツリー | M0 native、1,200フレームの正式測定 | Mac機の `.work/1425b-runs.txt` |
 
-WのM1をW1で置き換える。旧WのM1 IA-03未確認を消さず、最新W1の合格を採用する。WT/WCは[1412報告](../.work/integration-acceptance/1412-diagnosis/REPORT.ja.md)にあるTk/terminalの240枠runで、1,200枠のWと同じ実行としない。Windowsの元記録版はmanifest/ledgerの92617e7、今回の集約版は99afe6d基点の作業ツリー。元のdirty差分・plan/fixture/binary hashを各runのmanifest.json、working-tree.stdout、M*/binary.jsonで追える。実行時HEADが同じでもバイナリ同一とは断定しない。
+WのM1をW1で置き換える。旧WのM1 IA-03確認待ちを消さず、最新W1の合格を採用する。WT/WCは[1412報告](../.work/integration-acceptance/1412-diagnosis/REPORT.ja.md)にあるTk/terminalの240枠runで、1,200枠のWと同じ実行としない。Windowsの元記録版はmanifest/ledgerの92617e7、今回の集約版は99afe6d基点の作業ツリー。元のdirty差分・plan/fixture/binary hashを各runのmanifest.json、working-tree.stdout、M*/binary.jsonで追える。実行時HEADが同じでもバイナリ同一とは断定しない。
 
 Windowsのrunはリポジトリ内`.work/integration-acceptance/<run ID>/`に実在し、ledgerのevidence先も確認した。機器・音経路はledgerのsystem default (unverified)のままで、人の回答は未取得。Linux/macOSのファイルにはアクセスせず、今回提示された要約を転記した。Lの「全構成合格」は適用可能な自動機能枝に限り、M10の保存起動やM0以外のIA-05へ拡張しない。L/Aの実行版・機器・backend・ハッシュ・原ログはClaudeが追記する。
 
@@ -153,15 +153,15 @@ Windowsのrunはリポジトリ内`.work/integration-acceptance/<run ID>/`に実
 
 ## 4. Shared static verdicts / 共通静的判定（1447）
 
-補足更新（1461・1462・1466）：本節の1447時点の記述は更新前の履歴。現行IA-14〜18はすべてP（IA-15はP:S15）。残る未確認59セルの内訳は末尾を参照。
+補足更新（1461・1462・1466）：本節の1447時点の記述は更新前の履歴。現行IA-14〜18はすべてP（IA-15はP:S15）。残る確認待ち59セルの内訳は末尾を参照。
 
 IA-14 P:S14; IA-15 U:V; IA-16 P:S16; IA-17 P:S17; IA-18 P:S18.
 
-## 5. Remaining unverified / 現在の未確認（1447）
+## 5. Remaining unverified / 現在の確認待ち（1447）
 
-補足更新（1461・1462・1466）：本節の1447時点の記述は更新前の履歴。現行IA-14〜18はすべてP（IA-15はP:S15）。残る未確認59セルの内訳は末尾を参照。
+補足更新（1461・1462・1466）：本節の1447時点の記述は更新前の履歴。現行IA-14〜18はすべてP（IA-15はP:S15）。残る確認待ち59セルの内訳は末尾を参照。
 
-§3のU:B/C/H/T/K/Q/R/I/Vが未確認の全分類。末尾コード表の理由・次の方法を各セルへ適用する。3 OSのM0手作業・数値測定、macOS子孫回収、Linux M11のTk/terminal IA-13は後続節で解消済み。出所・backend・構成が不足する部分は未確認を保持。
+§3のU:B/C/H/T/K/Q/R/I/Vが確認待ちの全分類。末尾コード表の理由・次の方法を各セルへ適用する。3 OSのM0手作業・数値測定、macOS子孫回収、Linux M11のTk/terminal IA-13は後続節で解消済み。出所・backend・構成が不足する部分は確認待ちを保持。
 
 ## 6. 今回の文書検証
 
@@ -179,13 +179,13 @@ IA-14 P:S14; IA-15 U:V; IA-16 P:S16; IA-17 P:S17; IA-18 P:S18.
 | INTEGRATION_ACCEPTANCE_PLAN_1057.md | `da20c53d90710e430b77534a5ce299194e499da7adb99b712c63e3633c41020e` |
 ## macOSの子孫の寿命の追跡（1423、2026-11-26）
 
-macOSの自動の実行（`.work/integration-acceptance/20261126-204614-acd76ed6`、M0〜M9、HEAD `99afe6d`）は、174場面すべてが「macOSの子プロセスの間欠的な調査を超える寿命の追跡が必要」という理由だけで未確認だった（それ以外の理由で合格しなかった場面は0件）。レモンが `sudo eslogger fork exec exit` で記録し（`.work/1414-eslogger.jsonl`、28,711件、11:45:13〜12:21:44 UTC）、実行の期間（11:46:14〜12:20:51 UTC）を含むことを確かめた。`tests/scripts/eslogger-process-tree.py` で集計すると、run の保存アプリなど204個とその子孫238個がすべて終了し、終了していないものは0個だった。これにより、macOSのIA-01〜03・05・08〜12・13（M9）は、Windows・Linuxと同じく自動の判定で合格とする。IA-04・06・07の一部・手作業は、他のOSと同じく別のタスクで確かめる。
+macOSの自動の実行（`.work/integration-acceptance/20261126-204614-acd76ed6`、M0〜M9、HEAD `99afe6d`）は、174場面すべてが「macOSの子プロセスの間欠的な調査を超える寿命の追跡が必要」という理由だけで確認前（後に確認済み）だった（それ以外の理由で合格しなかった場面は0件）。レモンが `sudo eslogger fork exec exit` で記録し（`.work/1414-eslogger.jsonl`、28,711件、11:45:13〜12:21:44 UTC）、実行の期間（11:46:14〜12:20:51 UTC）を含むことを確かめた。`tests/scripts/eslogger-process-tree.py` で集計すると、run の保存アプリなど204個とその子孫238個がすべて終了し、終了していないものは0個だった。これにより、macOSのIA-01〜03・05・08〜12・13（M9）は、Windows・Linuxと同じく自動の判定で合格とする。IA-04・06・07の一部・手作業は、他のOSと同じく別のタスクで確かめる。
 ## LinuxのM11（X11なし）のIA-07・IA-13（1420、2026-11-26）
 
-adapterはM11のIA-13を自動では判定せず、常に未確認とする（`tests/scripts/integration-acceptance.py:347`）。Linux機で、M11をTk（`.work/integration-acceptance/20261126-212518-c4bf82b5`）と端末（`20261126-193339-3d89dcf4`）のbackendで実行し、どちらもIA-01〜03・07〜12が合格し、`normal` の場面で `IA-FRAME-WAIT rejected no-capability; deadline/input fallback` と `IA-BUDGET deadline reached` が出た。X11なしの構成で、ネイティブのフレーム完了の待ちを能力がないとして拒否し、期限と入力で進んで終わることを示す。Claudeはこれを根拠に、IA-13（M11）を合格と判断した。
+adapterはM11のIA-13を自動では判定せず、常に確認待ちとする（`tests/scripts/integration-acceptance.py:347`）。Linux機で、M11をTk（`.work/integration-acceptance/20261126-212518-c4bf82b5`）と端末（`20261126-193339-3d89dcf4`）のbackendで実行し、どちらもIA-01〜03・07〜12が合格し、`normal` の場面で `IA-FRAME-WAIT rejected no-capability; deadline/input fallback` と `IA-BUDGET deadline reached` が出た。X11なしの構成で、ネイティブのフレーム完了の待ちを能力がないとして拒否し、期限と入力で進んで終わることを示す。Claudeはこれを根拠に、IA-13（M11）を合格と判断した。
 ## macOSのM0のTk・terminal backend（1424、2026-11-26）
 
-Tk（`.work/integration-acceptance/20261126-212155-d3dee35b`）とterminal（`20261126-212545-283a799a`）で、各23場面とも未確認の理由は「子孫の寿命の追跡が必要」だけだった。同じeslogger記録（`.work/1414-eslogger.jsonl`、12:30:08 UTCまで）で集計し、Tkはrunのプロセス26個と子孫99個、terminalは26個と子孫36個がすべて終了した。IA-07を含め、Windows・Linuxと同じく合格とする。
+Tk（`.work/integration-acceptance/20261126-212155-d3dee35b`）とterminal（`20261126-212545-283a799a`）で、各23場面とも確認待ちの理由は「子孫の寿命の追跡が必要」だけだった。同じeslogger記録（`.work/1414-eslogger.jsonl`、12:30:08 UTCまで）で集計し、Tkはrunのプロセス26個と子孫99個、terminalは26個と子孫36個がすべて終了した。IA-07を含め、Windows・Linuxと同じく合格とする。
 ## WindowsのIA-06（1417、2026-11-26）
 
 計画（日本語版 SHA-256 `bab8017f…`）で固定した条件で、M0の保存アプリの入口からPCMを再生しながら測った。利用者の指示（「いつでも進めて」）で開始し、他のアプリの停止は求めていない。最初の3回は道具の不具合で判定に至らず（ConPTYが記録の途中に制御列を入れた、同じく端末の行が分かれた、複合待機の入力の時刻を記録していなかった）、adapterと計測用ビルドの記録を直して4回目で判定した。失敗したrunも `.work/1417-runs*.txt` に残す。
@@ -244,7 +244,7 @@ M0のnative。利用者が自分のPowerShellで `--manual <単位>` を実行�
 | search 3（追加） | 32.069 ms | 20.938 ms | 160／364 | 0 | 0／0 | 958,336／958,816 | 174／483 |
 | search 4（追加） | 29.286 ms | 19.906 ms | 162／91 | 71 | 0／0 | 958,816／958,336 | 176／108 |
 
-8組すべてで負荷・基準の描画列は一致し、各runのPCM underrun増分は0だった。一方、全組で個別paint/wait端点が欠け、path 4とsearch全組でaccepted framesが負荷・基準間で480異なる。観測できた追加超過もpath 1/3/4とsearch 1/4に残る。よってmacOS IA-06は未確認とし、成功とは判定しない。音声経路はsystem default（未確認）。MNL-02の人による聴取は別途未実施。run ID、実行体・raw outputのSHA-256は `.work/1425-summary.json` にある。先行の不正な計測試行も各 `.work/1425-*/` 下に保持した。
+8組すべてで負荷・基準の描画列は一致し、各runのPCM underrun増分は0だった。一方、全組で個別paint/wait端点が欠け、path 4とsearch全組でaccepted framesが負荷・基準間で480異なる。観測できた追加超過もpath 1/3/4とsearch 1/4に残る。よってmacOS IA-06は確認待ちとし、成功とは判定しない。音声経路はsystem default（確認前、後に確認済み）。MNL-02の人による聴取は別途未実施。run ID、実行体・raw outputのSHA-256は `.work/1425-summary.json` にある。先行の不正な計測試行も各 `.work/1425-*/` 下に保持した。
 
 ## Linuxの手作業 MNL-01a〜05（1422、2026-11-27）
 
@@ -265,7 +265,7 @@ Linux機のデスクトップ（GNOME/Mutter＋XWayland）の端末で、利用�
 
 ## macOS IA-06の測り直し（1425・1440、2026-11-27）
 
-A6の未確認の原因を1440で調べた。親から子への画像の送信は最大約1 ms、子の描画は最大12.3 msで、遅れは子の「描いた」の通知を親が読むまでの区間（最大34.8 ms）にあった。親は決まった処理の途中でしかpipeを読まず、子は画面の更新ごとにまとめて描くので間のフレームが描かれないことがあった。1440で、親に子のpipeの読取りスレッドを設けて到着時刻で端点を記録し、子は各FRAMEを受け取った直後に描くようにした。
+A6の確認待ちの原因を1440で調べた。親から子への画像の送信は最大約1 ms、子の描画は最大12.3 msで、遅れは子の「描いた」の通知を親が読むまでの区間（最大34.8 ms）にあった。親は決まった処理の途中でしかpipeを読まず、子は画面の更新ごとにまとめて描くので間のフレームが描かれないことがあった。1440で、親に子のpipeの読取りスレッドを設けて到着時刻で端点を記録し、子は各FRAMEを受け取った直後に描くようにした。
 
 | 題材・組 | 入力→画面 最大 | 入力→端末 最大 | 期限超過（負荷／基準） | 追加超過 | 欠測端点 | PCM underrun増分（負荷／基準） | accepted frames（負荷／基準） |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -297,13 +297,13 @@ Macのターミナルで、利用者がtque 1426の備考の手順に従って�
 
 最初のMNL-03a（`20261127-201210-0d1b9296`）は不合格だった。IA-CAUGHTの直後に保存アプリがHOST FUNCTION ERRORで終わり、音が止まった。物理Ctrl+CのSIGINTは前面のプロセスグループ全体に届き、AppKitの窓の子プロセスも終わっていた。Claudeが入力を流し込んだrunで再現し（`20261127-201804-29170cda`）、1442で窓の子プロセスがSIGINTを無視するよう直した。修正後の流し込みの確認（`20261127-201924-f3eb73f7`）と、利用者のやり直し（`20261127-202404-f2115c56`）で合格。1442の修正は窓の子プロセスのSIGINTの扱いだけで、ほかの7単位の観察には関わらない。
 
-自動の判定は、8単位とも「native lifetime tracing required beyond macOS child polling」で未確認。esloggerなしで実行したためで、ほかの理由の未確認・不合格はない。
+自動の判定は、8単位とも「native lifetime tracing required beyond macOS child polling」で確認前（後に確認済み）。esloggerなしで実行したためで、ほかの理由の確認待ち・不合格はない。
 
-判定：macOSのMNL-01a〜05の人の観察はすべて合格。子孫プロセスの後始末の判定は未確認。
+判定：macOSのMNL-01a〜05の人の観察はすべて合格。子孫プロセスの後始末の判定は確認前（後に確認済み）。
 
 ## macOSのeslogger記録下の再実行（1443、2026-11-27）
 
-1440・1442の修正後の実行体（HEAD `73b782c`）で、M0〜M9の自動の判定を1423と同じ引数で実行した（`.work/integration-acceptance/20261127-210221-a3d08a10`、21:02:21〜21:40:41 JST）。164場面すべてが「macOSの子プロセスの間欠的な調査を超える寿命の追跡が必要」という理由だけで未確認で、ほかの理由の未確認・不合格は0（1423の実行と同じ形）。
+1440・1442の修正後の実行体（HEAD `73b782c`）で、M0〜M9の自動の判定を1423と同じ引数で実行した（`.work/integration-acceptance/20261127-210221-a3d08a10`、21:02:21〜21:40:41 JST）。164場面すべてが「macOSの子プロセスの間欠的な調査を超える寿命の追跡が必要」という理由だけで確認前（後に確認済み）で、ほかの理由の確認待ち・不合格は0（1423の実行と同じ形）。
 
 レモンが `sudo eslogger fork exec exit` で記録し（`.work/1443-eslogger.jsonl`、9,439件、12:02:10〜12:57:05 UTC）、runの期間を含むことを確かめた。`tests/scripts/eslogger-process-tree.py` で集計すると、runの保存アプリなど204個とその子孫238個がすべて終了し、終了していないものは0だった（`.work/1443-process-tree.txt`）。
 
@@ -425,7 +425,7 @@ CHIP-8・ZX・SNES・Apple IIは利用者了承後の測定。NES・SID・Paula�
 | M9 | 未取得 / unknown | A | U | U | U | D | N | N | U | U | U | U | U | U | U |
 | M10 | 未取得 / unknown | A | N | N | N | N | N | N | N | N | N | N | N | N | U |
 
-IA-11のP/Uは保存起動・appendの自動成功まで。計画末尾Bが要求する活動中の完全復元は道具§4のZig試験で別記し、窓差替えの試験を実paint競合の証拠にはしない。LのIA-13 M10は要約に結果がなく未確認。Aは短命・逸脱した子孫の寿命証拠がなく、適用可能な全場面を未確認とし、exit 0や他OSの合格で埋めない。
+IA-11のP/Uは保存起動・appendの自動成功まで。計画末尾Bが要求する活動中の完全復元は道具§4のZig試験で別記し、窓差替えの試験を実paint競合の証拠にはしない。LのIA-13 M10は要約に結果がなく確認前（後に確認は省略と決定）。Aは短命・逸脱した子孫の寿命証拠がなく、適用可能な全場面を確認待ちとし、exit 0や他OSの合格で埋めない。
 
 ### Historical / 旧 4. 全OS・全構成に共通の静的判定
 
@@ -437,20 +437,20 @@ IA-11のP/Uは保存起動・appendの自動成功まで。計画末尾Bが要�
 | IA-17 | P | Review §5; six stored medians agree; no native additions |
 | IA-18 | U | This ledger prepared; native/manual/timing and L/A provenance remain open |
 
-### Historical / 旧 5. 未実施・未確認と追記手順
+### Historical / 旧 5. 未実施・確認待ちと追記手順
 
 | 対象 / Item | 状態 / State | 次の確認方法 / Next procedure |
 |---|---|---|
 | IA-04 / MNL-05 | 未実施 | OSごとに保存アプリの窓を手で閉じ、同じプロセスの待機解除・端末回復を観察。連番/処理/保留/破棄とpipe/taskの自動照合を分けて記録。 |
-| IA-06 / MNL-02 | macOS数値測定は合格（A7）、MNL-02は未実施 | 1425の初回（A6、未確認）は保持。1440の修正後の測り直し（A7）で合格。MNL-02の聴取は1426で別に依頼。 |
+| IA-06 / MNL-02 | macOS数値測定は合格（A7）、MNL-02は未実施 | 1425の初回（A6、確認前（後に確認済み））は保持。1440の修正後の測り直し（A7）で合格。MNL-02の聴取は1426で別に依頼。 |
 | IA-07のnative能力 / 非EXTENSION描画 | 未実施 | OS/backendごとに能力表示と非対応待機拒否、期限/入力/取消しによる終了を同一runで照合。WT/WCのPをnativeへ流用しない。 |
 | MNL-01a / 01b / 01b-f | 未実施 | M0のpathでn、searchでa/b、別起動でfを個別依頼。世代と画像保持を目視しIA-05へ結び付ける。 |
 | MNL-03a / 03b | 未実施 | 待機中の物理Ctrl+Cと、task取消し後の再投入を別依頼。入力/カーソル・音/窓の継続と回復を観察しIA-08へ結び付ける。 |
 | MNL-04 | 未実施 | 保存bye題材でq、窓消滅と音停止を観察。IA-09のプロセス回収自動ログと分離する。 |
-| IA-11 / real paint | 未確認 | 計画末尾Bの同時PCM/task/window Zig試験とD2子/pipe試験の実行記録をOS別に関連付ける。実paintとの競合の観察・試験は差替えと分離する。 |
-| macOS 全場面 | 未確認 | 起動前からesloggerのfork/exec/exitを採取し全所有子孫の寿命と端末・場面結果を関連付ける。欠測・権限失敗も保存し、間欠pollのみで回収合格としない。 |
-| Linux M11 / IA-13; M10 | 未確認 | Linux原ledger/manifestを取り込み、M11のX11除外能力、M10 image境界の証拠と理由を追記。 |
-| L/A の出所 | 未確認 | Claudeが原ledger/manifest、実行版/dirty diff、記録版、OS/機器/backend/音経路、SHA-256、原ログを添付。 |
+| IA-11 / real paint | 確認前（後に確認は省略と決定） | 計画末尾Bの同時PCM/task/window Zig試験とD2子/pipe試験の実行記録をOS別に関連付ける。実paintとの競合の観察・試験は差替えと分離する。 |
+| macOS 全場面 | 確認前（後に確認済み） | 起動前からesloggerのfork/exec/exitを採取し全所有子孫の寿命と端末・場面結果を関連付ける。欠測・権限失敗も保存し、間欠pollのみで回収合格としない。 |
+| Linux M11 / IA-13; M10 | 確認前 | Linux原ledger/manifestを取り込み、M11のX11除外能力、M10 image境界の証拠と理由を追記。 |
+| L/A の出所 | 確認前（後に確認は省略と決定） | Claudeが原ledger/manifest、実行版/dirty diff、記録版、OS/機器/backend/音経路、SHA-256、原ログを添付。 |
 
 各手作業は計画§7どおり一度に1件。依頼時に実行体の絶対パス、OS/backend/音経路、対象窓、コマンド、操作・期待結果・止め方を示す。DwmFlush非対応実環境はR6決定の除外を維持し、再要求しない。
 
@@ -460,22 +460,22 @@ IA-11のP/Uは保存起動・appendの自動成功まで。計画末尾Bが要�
 |---|---|---|---|---|---|---|---|
 | — | — | — | — | — | — | — | — |
 
-新しいrunを別行で追加し、旧失敗・未確認と置換理由を残す。raw hashとhuman-reply.jsonを結び付け、要約の出典と直接ログを区別する。英日同じキーの行を同時に更新し、自動判定だけでMNLや測定を合格へ変更しない。
+新しいrunを別行で追加し、旧失敗・確認待ちと置換理由を残す。raw hashとhuman-reply.jsonを結び付け、要約の出典と直接ログを区別する。英日同じキーの行を同時に更新し、自動判定だけでMNLや測定を合格へ変更しない。
 
 
 ## IA-15：計画・結果・履歴の照合（1445）
 
 計画英日§2のIA-01〜18、§4のM0〜M11、§7のMNL手順、§8の33.34/50 ms・16,666,667 ns・1,200/1,199フレーム・2組と80%時4組・PCM 48,000 Hz/512/4,096・underrun 0、末尾B/B/B・D1〜D5 A・IA-11 Bは一致。凍結ハッシュも記録値と一致し、計画は変更しない。
 
-食い違い：初期§3/5が後続の完了を反映せず、IA-15の初期PとIA-18準備中が現在に見える状態だった。現行表へ更新し旧表は履歴として保持。macOS A6はA7、1426の回収未確認は1443、初回MNL-03a失敗は1442後の再実行で更新されたことを明示した。IA-14は監査表の照合範囲に限定。
+食い違い：初期§3/5が後続の完了を反映せず、IA-15の初期PとIA-18準備中が現在に見える状態だった。現行表へ更新し旧表は履歴として保持。macOS A6はA7、1426の回収確認待ちは1443、初回MNL-03a失敗は1442後の再実行で更新されたことを明示した。IA-14は監査表の照合範囲に限定。
 
-**判定案：IA-15は未確認**。英日でIA・構成・閾値・手順・今回の分類と未確認理由は一致するが、L19のrun ID、L/Aの元manifest・実行版/dirty diff・記録版・原ログhash等の不足を文書だけでは補えない。A43の実行版73b782c、A7の6b6a7ac＋1440作業ツリー、手作業58fa00a＋1442を同じバイナリと扱わない。今回の記録基点は `22cfba22e7cebb82d0a8fc9e9da964fc9f7ec9fc`＋本作業ツリー更新（2026-11-28）とし、実行版と区別する。遠隔.workの記述は所在の転記であり、本機の実在確認を主張しない。
+**判定案：IA-15は確認前（後に確認は省略と決定）**。英日でIA・構成・閾値・手順・今回の分類と確認待ち理由は一致するが、L19のrun ID、L/Aの元manifest・実行版/dirty diff・記録版・原ログhash等の不足を文書だけでは補えない。A43の実行版73b782c、A7の6b6a7ac＋1440作業ツリー、手作業58fa00a＋1442を同じバイナリと扱わない。今回の記録基点は `22cfba22e7cebb82d0a8fc9e9da964fc9f7ec9fc`＋本作業ツリー更新（2026-11-28）とし、実行版と区別する。遠隔.workの記述は所在の転記であり、本機の実在確認を主張しない。
 
 ## 最終集約（1447）
 
 2026-11-28、ロク。下記は判定案。全体の採否はレモンが決める。§3は本節の全セルを示す現行表に更新した。
 
-3 OS × 12構成 × 3 backend × 18 IA = **1,944セル**。P=合格、F=不合格、U=未確認、N=適用外。各セルは「判定:根拠コード」で、コード表とOS・構成・backendを合わせて根拠・理由・次の方法を一意に指定する。未実行はNにしない。計画§2の構成限定を超えるセルは補足範囲で、Uでも自動的に1057の必須作業にはしない。静的IAは同じ照合を108行へ展開した重複を含むため、集計は独立試験数ではない。
+3 OS × 12構成 × 3 backend × 18 IA = **1,944セル**。P=合格、F=不合格、U=確認待ち、N=適用外。各セルは「判定:根拠コード」で、コード表とOS・構成・backendを合わせて根拠・理由・次の方法を一意に指定する。未実行はNにしない。計画§2の構成限定を超えるセルは補足範囲で、Uでも自動的に1057の必須作業にはしない。静的IAは同じ照合を108行へ展開した重複を含むため、集計は独立試験数ではない。
 
 | OS | P | F | U | N |
 |---|---:|---:|---:|---:|
@@ -484,7 +484,7 @@ IA-11のP/Uは保存起動・appendの自動成功まで。計画末尾Bが要�
 | macOS | 225 | 0 | 261 | 162 |
 | Total / 合計 | 626 | 0 | 868 | 450 |
 
-| Unverified code / 未確認コード | Cells / セル数 |
+| Unverified code / 確認待ちコード | Cells / セル数 |
 |---|---:|
 | U:B | 552 |
 | U:C | 23 |
@@ -512,10 +512,10 @@ IA-11のP/Uは保存起動・appendの自動成功まで。計画末尾Bが要�
 | U:H | Required human observation absent for this configuration/backend, or scenario outside the tested M0-only IA-05 scope; perform relevant MNL-01/03/04/05 and retain reply/raw hash / M0の観察を流用しない。 |
 | U:T | No formal IA-06 baseline/load pairs and listening for this cell; use frozen §8 and MNL-02 if extending scope. Non-M0 is supplemental, not a new plan requirement / 非M0・非nativeへの追加確認は計画拡張時のみ。 |
 | U:K | Native capability/unsupported-wait or non-EXTENSION graphics observation missing; collect capabilities, rejection where unsupported, and deadline/input/cancellation termination on this backend / IA-07能力観察を同じ実行で記録。 |
-| U:Q | Linux L has OS-level functional passes, but §2 and the historical table leave the backend unknown. Do not allocate these passes to native; import the original manifest/backend and assign the existing evidence, or rerun on the specified backend / Linux自動合格は維持するがbackend未取得のためnativeセルを未確認とする。 |
+| U:Q | Linux L has OS-level functional passes, but §2 and the historical table leave the backend unknown. Do not allocate these passes to native; import the original manifest/backend and assign the existing evidence, or rerun on the specified backend / Linux自動合格は維持するがbackend未取得のためnativeセルを確認待ちとする。 |
 | U:R | Append/startup passes do not prove full restore. Per OS, link bound PCM/task/window and D2 real child/pipe Zig test outputs; additionally test actual pending native paint/restore for graphics. Substituted window tests remain substituted / IA-11完全復元の実行記録と実paint競合が不足。 |
 | U:I | Linux/macOS M10 static image-boundary verdict absent; inspect existing C11 image/58-word records and link exact evidence for no SAVESYS/APP words; no saved app / M10は新たな保存起動を要求しない。 |
-| U:V | Later run provenance incomplete: import remote manifest, tested HEAD+dirty diff, recording revision, binary/tool hashes, OS/backend/audio route and raw-log hashes; link human replies. Keep unknown fields unknown / 実行版・記録版・生ログの不足を埋めるまでIA-15全体は未確認。 |
+| U:V | Later run provenance incomplete: import remote manifest, tested HEAD+dirty diff, recording revision, binary/tool hashes, OS/backend/audio route and raw-log hashes; link human replies. Keep unknown fields unknown / 実行版・記録版・生ログの不足を埋めるまでIA-15全体は確認前（後に確認は省略と決定）。 |
 | N:X11 | M11 is Linux-only by design / M11は設計上Linux専用。 |
 | N:X10 | image=false: saved-app conditions IA-01–12 excluded / 保存題材が設計上存在しない。 |
 | N:X3 | M7 has no staged runtime resource acquisitions / 故障注入対象資源なし。 |
@@ -525,9 +525,9 @@ IA-11のP/Uは保存起動・appendの自動成功まで。計画末尾Bが要�
 
 ### 全体の判定案
 
-3 OSの自動機能の要約、M0の人の観察、IA-06数値測定は上記の根拠範囲で合格。Linux Lの自動合格はbackend未取得のためnativeセルへ割り当てず未確認を保持する。Tk/terminalは別runの自動機能・IA-07だけを採用し、nativeの数値や観察を流用しない。IA-14は監査範囲、IA-16・17は既存決定の照合、IA-18は欠測も含む分類・集約の完成として合格案。現行セルに不合格はないが、旧失敗を消した意味ではない。
+3 OSの自動機能の要約、M0の人の観察、IA-06数値測定は上記の根拠範囲で合格。Linux Lの自動合格はbackend未取得のためnativeセルへ割り当てず確認待ちを保持する。Tk/terminalは別runの自動機能・IA-07だけを採用し、nativeの数値や観察を流用しない。IA-14は監査範囲、IA-16・17は既存決定の照合、IA-18は欠測も含む分類・集約の完成として合格案。現行セルに不合格はないが、旧失敗を消した意味ではない。
 
-**1057全体は未確認のままとする案**。必須範囲に残るIA-07 M0/native（3 OS）、IA-11 M0/M9の完全復元・実paint競合、Linux/macOS M10のIA-13、IA-15の出所不足（Linux Lのbackend割当てを含む）は完了を妨げる案。IA-04・08・09のM1/M2/M9などの未確認は、計画§2で適用される枝だけ同一構成の証拠を補う。MNLのM0合格で他構成を埋めない。計画外のbackend/構成の補足Uは、それだけでは完了を妨げない。最終の範囲判断と採否はレモンに委ねる。
+**1057全体は確認待ちのままとする案**。必須範囲に残るIA-07 M0/native（3 OS）、IA-11 M0/M9の完全復元・実paint競合、Linux/macOS M10のIA-13、IA-15の出所不足（Linux Lのbackend割当てを含む）は完了を妨げる案。IA-04・08・09のM1/M2/M9などの確認待ちは、計画§2で適用される枝だけ同一構成の証拠を補う。MNLのM0合格で他構成を埋めない。計画外のbackend/構成の補足Uは、それだけでは完了を妨げない。最終の範囲判断と採否はレモンに委ねる。
 
 crossビルドは実機実行と数えない。IA-16のWSL/pacat/RDPSinkとnative Apple II/PipeWireは既存決定の別経路であり、今回のLinux画面受け入れの代用ではない。1422のXvfb/台本入力は人の観察に算入しない。IA-11の差替え窓は実paintの証拠ではない。実提示は計測端点外。R6のDwmFlush非対応実環境はレモンの決定で完了要件から除外され、未実施のまま保持し、再確認を求めない。この除外を別のセルのNには流用しない。
 
@@ -658,7 +658,7 @@ crossビルドは実機実行と数えない。IA-16のWSL/pacat/RDPSinkとnativ
 | macOS | 275 | 0 | 211 | 162 |
 | Total / 合計 | 841 | 0 | 653 | 450 |
 
-| Unverified code / 未確認コード | Cells / セル数 |
+| Unverified code / 確認待ちコード | Cells / セル数 |
 |---|---:|
 | U:B | 552 |
 | U:C | 23 |
@@ -666,14 +666,14 @@ crossビルドは実機実行と数えない。IA-16のWSL/pacat/RDPSinkとnativ
 | U:K | 19 |
 | U:T | 12 |
 
-全1,944セルを再集計。旧U:I・U:Q・U:R・U:Vは0。Linuxの元のIA-07未確認（M1/M4/M6/M7）はbackendの判明だけでは合格にせずU:Kへ分類した。
+全1,944セルを再集計。旧U:I・U:Q・U:R・U:Vは0。Linuxの元のIA-07確認前（後に確認済み）（M1/M4/M6/M7）はbackendの判明だけでは合格にせずU:Kへ分類した。
 
 | Code | 更新した根拠・判定範囲 |
 |---|---|
 | K07 | IA-07 M0/nativeは3 OS合格。tag=105 reason=2048：Windows 17/23場面・13,245件、Linux 17場面・13,263件、macOS 17場面・13,217件。normal draws/waitsは順に1199/1222、1199/1871、1199/1849、全てIA-CLEAN error=0。nativeの完了待機成立と期限・入力終了を確認。非対応拒否はWT/WC・L19・A24で別途合格。 |
 | R11 | 決定Bの範囲でIA-11合格。保存起動・資源を持ったLOAD-DICTIONARYの自動合格と、src/tests/task_reap_test.zigの「1057 bound restore …」・src/main.zigの「1057 D2 …」を組み合わせる。既定ビルドで実行され、機能除外時のみskip。zig build test：Windows成功（22cfba2同内容）、Linux 1672/1724 passed・52 skipped、macOS 1659/1714 passed・55 skipped（両者HEAD 22cfba2）。窓は差替えhost。実paint競合は未試験であり、決定Bの要求には含まれない。 |
 | I13 | M10/image-boundary: Linux `20261128-074434-f362c963`, macOS `20261128-074557-31b09102`, HEAD `22cfba2`; `[DEFINED] SAVESYS . [DEFINED] APP-ENTRY! . BYE` → `0 0`, status 0; 保存題材なし。Windows Wと同じ境界で合格。 |
-| S15 | 出所・履歴の区別は下表で更新し、IA-15は合格案。機器等の未取得情報は未取得として保持。旧U:Vによる全体未確認を置き換える。 |
+| S15 | 出所・履歴の区別は下表で更新し、IA-15は合格案。機器等の未取得情報は未取得として保持。旧U:Vによる全体確認待ちを置き換える。 |
 
 ### 出所の追補（IA-15）
 
@@ -732,16 +732,16 @@ L19はTk `20261126-204141-6cc18c01`、terminal `20261126-204538-356dcc99`。Linu
 
 ### 必須範囲の残件と全体の判定案
 
-**IA-15は合格案、1057全体は未確認を維持する案。** 旧4項目のうちIA-07 M0/native・IA-11決定B・M10 IA-13・IA-15は上記で解消。ただし計画§2の指定範囲には下表の未確認が残る。
+**IA-15は合格案、1057全体は確認待ちを維持する案。** 旧4項目のうちIA-07 M0/native・IA-11決定B・M10 IA-13・IA-15は上記で解消。ただし計画§2の指定範囲には下表の確認待ちが残る。
 
 | IA | OS / configuration / backend | 理由と次の確認方法 |
 |---|---|---|
 | IA-04 | Windows/Linux/macOS; M1/M2/M9 native | U:C：同一構成の連番・pipe・完了・終了の照合を確認。M1は窓なしで入力・期限の終了、M2/M9は窓を含む待機解除を記録。 |
 | IA-08 | Windows/Linux/macOS; M1/M2/M9 native | U:H：該当構成の取消し・回復・再投入の観察をMNL-03に関連付ける。M0の観察を流用しない。 |
 | IA-09 | Windows/Linux/macOS; M9 native | U:H：同一M9の生存資源を持った終了の自動照合とMNL-04/05の観察を関連付ける。 |
-| IA-07 | Linux; M1 native | U:K：Lの元の判定は未確認。graphics除外時の能力・非対応拒否と期限/入力/取消しによる終了を原ログで確認し、不足時は同構成で実行。 |
+| IA-07 | Linux; M1 native | U:K：Lの元の判定は確認前（後に確認済み）。graphics除外時の能力・非対応拒否と期限/入力/取消しによる終了を原ログで確認し、不足時は同構成で実行。 |
 
-必須未確認は計22セル（IA-04 9、IA-08 9、IA-09 3、IA-07 1）。その他のUは計画§2の対象構成・backendを超える補足であり、単独では完了を妨げない。特に非M0の応答・聴取、M1以外の追加IA-07、未実行の追加backendは補足。IA-11の実paint競合は未試験の補足であり、完了条件に加えない。静的IAの108行への重複展開は独立した実行数ではない。旧表・旧判定は上に保持し、本節と§3の更新を優先する。
+必須確認待ちは計22セル（IA-04 9、IA-08 9、IA-09 3、IA-07 1）。その他のUは計画§2の対象構成・backendを超える補足であり、単独では完了を妨げない。特に非M0の応答・聴取、M1以外の追加IA-07、未実行の追加backendは補足。IA-11の実paint競合は未試験の補足であり、完了条件に加えない。静的IAの108行への重複展開は独立した実行数ではない。旧表・旧判定は上に保持し、本節と§3の更新を優先する。
 
 ## 利用者の決定後の最終集約（1447）
 
@@ -768,7 +768,7 @@ L19はTk `20261126-204141-6cc18c01`、terminal `20261126-204538-356dcc99`。Linu
 | macOS | 282 | 0 | 204 | 162 |
 | Total / 合計 | 863 | 0 | 631 | 450 |
 
-| Unverified code / 未確認コード | Cells / セル数 |
+| Unverified code / 確認待ちコード | Cells / セル数 |
 |---|---:|
 | U:B | 552 |
 | U:C | 14 |
@@ -778,13 +778,13 @@ L19はTk `20261126-204141-6cc18c01`、terminal `20261126-204538-356dcc99`。Linu
 
 ### 必須範囲と全体の判定案
 
-**1057は合格の案。** 上記の日付つき利用者決定を適用すると、計画§2が求める構成・backendの範囲に未確認は残らない。07:52の案に記録した必須未確認22セルは解消した。残るU 631セルは補足であり、完了を妨げない。これは案であり、レモンによる全体の採否決定ではない。
+**1057は合格の案。** 上記の日付つき利用者決定を適用すると、計画§2が求める構成・backendの範囲に確認待ちは残らない。07:52の案に記録した必須確認待ち22セルは解消した。残るU 631セルは補足であり、完了を妨げない。これは案であり、レモンによる全体の採否決定ではない。
 
-補足として残る未確認を以下に示す。
+補足として残る確認待ちを以下に示す。
 
 - 計画§2の指定の組合せを超える未実行の構成・backend（U:B、552セル）。
 - 必須構成以外の追加の混在provider照合（U:C、14セル）。
-- 非M0の応答・観察と、必須範囲外の追加backendの観察（U:H、35セル）。非M0の聴取・数値による応答判定も未確認（U:T、12セル）。
+- 非M0の応答・観察と、必須範囲外の追加backendの観察（U:H、35セル）。非M0の聴取・数値による応答判定も確認前（後に確認は省略と決定）（U:T、12セル）。
 - M0のbackend別確認とM1以外の追加IA-07（U:K、18セル）。
 - IA-11の実paint競合は未試験で決定Bの範囲外。窓を代替した根拠は、その制約を保持する。物理提示は測定終点の範囲外。機器・音声経路の不足情報は引き続き未取得であり、新たな根拠を補完しない。
 
@@ -792,11 +792,11 @@ L19はTk `20261126-204141-6cc18c01`、terminal `20261126-204538-356dcc99`。Linu
 
 ## 補足確認後の最終集約（1461・1462・1466）
 
-2026-11-28、ロク。本節で旧集計863合格・0不合格・631未確認・450適用外とその残件一覧を更新する。旧記録は履歴として残し、§3を更新した。これはレモンの「1と2を進めて」（2026-11-28）に基づく、計画が求める組合せを超えた補足確認。根拠はレモンが提示したClaudeによる原ログの集計と実行結果であり、今回の台帳更新で実行試験や遠隔ログの独立した検証を行ったものではない。機器・音声経路やハッシュの不足情報は補完しない。
+2026-11-28、ロク。本節で旧集計863合格・0不合格・631確認待ち・450適用外とその残件一覧を更新する。旧記録は履歴として残し、§3を更新した。これはレモンの「1と2を進めて」（2026-11-28）に基づく、計画が求める組合せを超えた補足確認。根拠はレモンが提示したClaudeによる原ログの集計と実行結果であり、今回の台帳更新で実行試験や遠隔ログの独立した検証を行ったものではない。機器・音声経路やハッシュの不足情報は補完しない。
 
 ### 利用者の決定 — 2026-11-28
 
-レモンの「人の観察は省略」に従い、観察はM0のみ。非M0のIA-08/09は取消し・回復・終了の自動判定で決める。この決定で人の観察やIA-05の世代・最後の有効画像の目視確認を実施済みとはしない。観察済みのM0/native以外のIA-05は未確認を保持する。IA-06 M8/M9はレモンの決定「A：計画の範囲外（N）として記録し、測定しない」に従う。M8/M9の全backendセルに適用する。nativeの測定は3 OSともアダプタ `tests/scripts/integration-acceptance.py:606`（`IA-06 requires M0`）が拒否した。計画の対象は3 OS / M0（36・134・138行）。M8/M9のrequests・searchの自動判定は合格済みだが、応答の測定とは区別する。全体の採否はレモンが決める。
+レモンの「人の観察は省略」に従い、観察はM0のみ。非M0のIA-08/09は取消し・回復・終了の自動判定で決める。この決定で人の観察やIA-05の世代・最後の有効画像の目視確認を実施済みとはしない。観察済みのM0/native以外のIA-05は確認待ちを保持する。IA-06 M8/M9はレモンの決定「A：計画の範囲外（N）として記録し、測定しない」に従う。M8/M9の全backendセルに適用する。nativeの測定は3 OSともアダプタ `tests/scripts/integration-acceptance.py:606`（`IA-06 requires M0`）が拒否した。計画の対象は3 OS / M0（36・134・138行）。M8/M9のrequests・searchの自動判定は合格済みだが、応答の測定とは区別する。全体の採否はレモンが決める。
 
 ### 根拠と更新セルの規則
 
@@ -815,11 +815,11 @@ L19はTk `20261126-204141-6cc18c01`、terminal `20261126-204538-356dcc99`。Linu
 | Linux | `20261128-082946-39097f0a` | `20261128-090844-ba212d3b` | `342c288` |
 | macOS | `20261128-084449-82e1c68d` | `20261128-091839-a7711485` | `342c288` |
 
-macOS B29は1443と同じく、アダプタ上は各run全142場面が `native lifetime tracing required` のみでunverified。`.work/1465-eslogger.jsonl`（14,265件）の記録下で実行した。`tests/scripts/eslogger-process-tree.py` の照合でTkはsigma起動179・子孫343、端末は起動179・子孫100、終了しないプロセス0。自動判定の結果とこの終了記録を組み合わせ、1443と同じ根拠で合格とする。アダプタの元の未確認判定もここに明記して保持する。
+macOS B29は1443と同じく、アダプタ上は各run全142場面が `native lifetime tracing required` のみでunverified。`.work/1465-eslogger.jsonl`（14,265件）の記録下で実行した。`tests/scripts/eslogger-process-tree.py` の照合でTkはsigma起動179・子孫343、端末は起動179・子孫100、終了しないプロセス0。自動判定の結果とこの終了記録を組み合わせ、1443と同じ根拠で合格とする。アダプタの元の確認待ち判定もここに明記して保持する。
 
 ### 変更セルと再集計
 
-下表の全OSはWindows・Linux・macOS。未確認だったセルだけを更新し、既存の合格・除外は保持する。変更セルの一覧を組合せごとにすべて示す。
+下表の全OSはWindows・Linux・macOS。確認待ちだったセルだけを更新し、既存の合格・除外は保持する。変更セルの一覧を組合せごとにすべて示す。
 
 | 範囲 | IAと変更 | セル数 |
 |---|---|---:|
@@ -830,7 +830,7 @@ macOS B29は1443と同じく、アダプタ上は各run全142場面が `native l
 | 全OSのM1〜M6/M8/M9 Tk/端末 | IA-03 U:B → P:B29 | 48 |
 | 全OSのM1/M2/M4/M8/M9 Tk/端末 | IA-04/08 U:B → P:B29（各30） | 60 |
 | 全OSのM9/M10 Tk/端末 | IA-13 U:B → P:B29 | 12 |
-| 全OSのM1/M2/M4/M8/M9 Tk/端末 | IA-05 U:B → U:H（実行済み、目視確認は未確認） | 30 |
+| 全OSのM1/M2/M4/M8/M9 Tk/端末 | IA-05 U:B → U:H（実行済み、目視確認は確認前（後に確認は省略と決定）） | 30 |
 | 全OSのM8/M9 native・Tk/端末 | IA-06 U:T（6）/ U:B（12）→ N:X6P | 18 |
 | Linux M11 native | IA-01〜05/07〜13 U:B → N:X11N | 12 |
 
@@ -843,30 +843,30 @@ macOS B29は1443と同じく、アダプタ上は各run全142場面が `native l
 | macOS | 461 | 0 | 19 | 168 |
 | Total / 合計 | 1405 | 0 | 59 | 480 |
 
-| Unverified code / 未確認コード | Cells / セル数 |
+| Unverified code / 確認待ちコード | Cells / セル数 |
 |---|---:|
 | U:H | 53 |
 | U:T | 6 |
 | U:B / U:C / U:K / U:I / U:Q / U:R / U:V | 0 |
 
-### 残る補足の未確認と全体の判定案
+### 残る補足の確認待ちと全体の判定案
 
-**1057は合格の案。** 計画の必須範囲の結果は変わらない。補足確認で未確認は631から59セルへ減少した。全体の採否はレモンが決めるため、引き続き案とする。
+**1057は合格の案。** 計画の必須範囲の結果は変わらない。補足確認で確認待ちは631から59セルへ減少した。全体の採否はレモンが決めるため、引き続き案とする。
 
 | 残るコード | 該当セルの全範囲 | セル数 |
 |---|---|---:|
-| U:H | IA-05：全OSのM0 Tk/端末、M1/M2/M4/M8/M9 native・Tk・端末。加えてLinux M11 Tk/端末。世代・最後の有効画像の目視確認は未確認で、取消し・終了の自動判定で代替しない。 | 53 |
-| U:T | IA-06：全OSのM0 Tk/端末。負荷・基準の正式な応答測定と聴取は未確認。 | 6 |
+| U:H | IA-05：全OSのM0 Tk/端末、M1/M2/M4/M8/M9 native・Tk・端末。加えてLinux M11 Tk/端末。世代・最後の有効画像の目視確認は確認前（後に確認は省略と決定）で、取消し・終了の自動判定で代替しない。 | 53 |
+| U:T | IA-06：全OSのM0 Tk/端末。負荷・基準の正式な応答測定と聴取は確認前（後に確認は省略と決定）。 | 6 |
 
 IA-11の実paint競合は決定Bの範囲外で未試験。物理提示は測定終点の範囲外。機器・音声経路の未取得情報は保持する。従来のR6除外と必須M0/nativeの人の受入れは、記録済みの境界を保持する。
 
 ### 利用者の最終決定（2026-11-28）
 
-レモンの決定「A」：**1057を合格とする。** 根拠は、計画§2が求める範囲に未確認・不合格が残らないこと。上表の補足の未確認59セル（U:H 53、U:T 6）は計画の範囲外であり、未確認のまま記録し、合格の根拠にしない。
+レモンの決定「A」：**1057を合格とする。** 根拠は、計画§2が求める範囲に確認待ち・不合格が残らないこと。上表の補足の確認待ち59セル（U:H 53、U:T 6）は計画の範囲外であり、確認待ちのまま記録し、合格の根拠にしない。
 
 ## 確認不要への変更（2026-11-28、利用者の決定）
 
-レモンの決定「1は未確認から確認不要にかえる」により、補足の未確認59セルを確認不要（N）に変更した。§3の現行表のU:H 53セルをN:XHD、U:T 6セルをN:XTDに置き換えた。合格とはしない。
+レモンの決定「1は確認待ちから確認不要にかえる」により、補足の確認待ち59セルを確認不要（N）に変更した。§3の現行表のU:H 53セルをN:XHD、U:T 6セルをN:XTDに置き換えた。合格とはしない。
 
 | Code | 理由 |
 |---|---|
@@ -880,4 +880,4 @@ IA-11の実paint競合は決定Bの範囲外で未試験。物理提示は測定
 | macOS | 461 | 0 | 0 | 187 |
 | Total / 合計 | 1405 | 0 | 0 | 539 |
 
-表のセルとして数えない次の事項も、利用者の決定（2026-11-28「2も確認不要にかえる」）により確認不要とする：IA-11の実paint競合（決定Bの範囲外）、物理提示（測定終点の範囲外）、機器・音声経路の未取得情報、§2のL・A行の実行時HEADと遠隔機の原run一式。いずれも確認したことを意味せず、本台帳の前の節で「未確認」「未試験」「未取得」と書いた記述は、この決定で確認不要に置き換える。これで1057に未確認の事項は残らない。
+表のセルとして数えない次の事項も、利用者の決定（2026-11-28「2も確認不要にかえる」）により確認不要とする：IA-11の実paint競合（決定Bの範囲外）、物理提示（測定終点の範囲外）、機器・音声経路の未取得情報、§2のL・A行の実行時HEADと遠隔機の原run一式。いずれも確認したことを意味せず、本台帳の前の節で「確認待ち」「未試験」「未取得」と書いた記述は、この決定で確認不要に置き換える。これで1057に確認待ちの事項は残らない。

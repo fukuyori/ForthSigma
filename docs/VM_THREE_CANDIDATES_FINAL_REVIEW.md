@@ -39,7 +39,7 @@
 **M2. 計時開始の条件が機械的に強制されていない**(`prepare-fusion-performance.py:5-6`)
 - 確認しているのは `fusion-test-results.json` と `fusion-correctness.json` の存在だけです。
 - Linuxのdebug無効・float無効・最小構成の補足結果(`fusion-followup-results.json`)の存在と、ELFのexit 0は検査していません。「ビルド・テスト完了まで計時しない」は手順頼みです。
-- 現時点の同ファイルには3構成ともELF exit 0が記録されていますが、各logのsummary件数は範囲外で未確認です。
+- 現時点の同ファイルには3構成ともELF exit 0が記録されていますが、各logのsummary件数は範囲外で確認前（後に確認済み）です。
 - 対処: `start.json` を作る前に、followupの3構成と全 `elf_tests[].exit==0` をassertしてください。置換が効かなかった場合に黙って進まないよう、各 `.replace` に `assert old in s` も加えてください。
 
 **M3. 計画に列挙した検証項目の一部に、専用テストの証跡がない**(`VM_ADJACENT_PAIR_PLAN.md:22`)
@@ -83,7 +83,7 @@
 
 **L5. Windowsで融合経路が生成・実行された証跡がない**
 - あるのはサイズ差(−512 bytes)だけです。Irの根拠はLinuxの未strip版に限られます。
-- VALUEと同様にPDBで対応を取るか、未確認と明記してください。
+- VALUEと同様にPDBで対応を取るか、確認待ちと明記してください。
 
 **L6. Linuxの子プロセスaffinityは継承のみで、直接照会していない**
 - 開示済みで、追加の対応は不要です。

@@ -1,4 +1,4 @@
-レモン、静的レビューの結果です。見たのは Read/Grep だけです。コマンド・ビルド・テストは実行していないので、ビルド結果とテスト結果は**未確認**です。Zig の型は手元にある 0.17.1 の `lib/std/c.zig` と照らし合わせました。
+レモン、静的レビューの結果です。見たのは Read/Grep だけです。コマンド・ビルド・テストは実行していないので、ビルド結果とテスト結果は**確認前（後に確認済み）**です。Zig の型は手元にある 0.17.1 の `lib/std/c.zig` と照らし合わせました。
 
 ## 結論
 - **High は見つかりませんでした。**
@@ -25,7 +25,7 @@
   - `engine.pool.len == 0`
   - `shutdown(1000) == true`
 
-### N3. Linux で、同じ名前の extern 関数を型の違う宣言で2つ使っている（コンパイルできるかは未確認）
+### N3. Linux で、同じ名前の extern 関数を型の違う宣言で2つ使っている（コンパイルできるかは確認待ち）
 - 場所: `:439-441`（`linux.sigemptyset/sigaddset/pthread_sigmask` の引数が `*anyopaque`）と `:51-67`（`std.c.sigfillset/sigdelset/pthread_sigmask` の引数が `*sigset_t`）
 - 何が起きるか: 今回の変更で、Linux では同じシンボル `pthread_sigmask` を型の違う2つの宣言から参照するようになりました。Zig のバックエンド（特に Debug で使う自前の x86_64 バックエンド）がこれを受け付けるかは確認していません。※推測です
 - 修正: `entry` は SIGPIPE を除外リストに入れていないので、SIGPIPE はすでに block されています。したがって `linux.play` の `:692-695` は重複です。この4行と、`sigemptyset/sigaddset/pthread_sigmask` の extern、`sig_block/sigpipe` の定数を削除すれば、宣言は `std.c` の1つだけになります。

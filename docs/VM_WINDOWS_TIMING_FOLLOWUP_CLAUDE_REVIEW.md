@@ -109,7 +109,7 @@
 - cancelの終了コードと最終statusの出力を検査していません(`capture-admin.py:34-35`)。
 - session残存時も「Capture incomplete」としか出ません(同38行)。
 - 最終statusが「not recording」かを`cleanup_confirmed`として記録してください。
-- 未確認なら、instance名と手動の`wpr -cancel -instancename <名前>`を表示するのが必要です。
+- 確認待ちなら、instance名と手動の`wpr -cancel -instancename <名前>`を表示するのが必要です。
 - 文書89〜95行にも、窓を閉じた場合などの復旧手順を1行追記してください。instance名は開始前に`capture.json`へ保存されるので復旧は可能です。
 
 ### L6(Low)事前確認の失敗が記録に残らない
@@ -215,7 +215,7 @@
 | --- | --- | --- |
 | M1 WPR絶対パス | 済 | `GetSystemDirectoryW`で取得し存在確認、全呼出しを置換(`capture-admin.py:28-37,59`) |
 | M2 `assert`排除 | 済 | 明示的な`raise`に置換、psutil版の照合を追加(同9-27行)。`-O`でのpreflight成功が`admin-validation.json`に記録 |
-| M3 cleanup判定 | 済(M5とL11を除く) | `stop_exit`、`cancel_exit`、`cleanup_confirmed`、`manual_cancel`を保存し、未確認なら失敗終了(同115-135行)。復旧手順は文書106行 |
+| M3 cleanup判定 | 済(M5とL11を除く) | `stop_exit`、`cancel_exit`、`cleanup_confirmed`、`manual_cancel`を保存し、確認待ちなら失敗終了(同115-135行)。復旧手順は文書106行 |
 | M4 `voluntary`の意味 | 済 | 文書102行と、両summaryの各行の`context_counter_semantics` |
 | L1 二重計上 | 済 | `analyze.py:12`がuser+system+idle。CPU0合計は6.5秒(`summary.json:101`)、文書77行 |
 | L2 共通threadのみ | 済 | 文書73行と`limits` |

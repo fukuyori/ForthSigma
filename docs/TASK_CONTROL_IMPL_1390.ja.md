@@ -45,7 +45,7 @@ B複製の一致は再現性確認だけで、配置感度を解消しない。C
 
 ## Claudeの本測定コマンド
 
-リポジトリルートで実行。Python 3.12以降、Zig 0.17.1、git、GNU objdumpまたは互換llvm-objdumpが必要。Macは `--objdump llvm-objdump` 等、__textとMach-Oを読めるものを指定する。Windows/macOSでの実行は未確認。以下の100回・反復10,000,000・独立2runは**提案**であり、採用する値と環境メモ・確認参照を利用者が実行前に確定する。異なる環境・設定を合算しない。出力先は毎回未使用の名前とする。
+リポジトリルートで実行。Python 3.12以降、Zig 0.17.1、git、GNU objdumpまたは互換llvm-objdumpが必要。Macは `--objdump llvm-objdump` 等、__textとMach-Oを読めるものを指定する。Windows/macOSでの実行は確認前（後に確認済み）。以下の100回・反復10,000,000・独立2runは**提案**であり、採用する値と環境メモ・確認参照を利用者が実行前に確定する。異なる環境・設定を合算しない。出力先は毎回未使用の名前とする。
 
 Linux/macOS（Macではobjdump引数を対応ツールに変更）：
 

@@ -110,7 +110,7 @@
 3. スレッドが最後の処理として立てる `thread_exited` を、5 ms ごとに期限まで見ます。
 4. 立っていれば join し、VM のスレッドで装置を解放します。期限を過ぎたら detach し、**装置もメモリも解放せず**「未完了」を debug log に記録して終了処理を続けます（現状と同じく、残りはプロセスの終了で片付きます）。
 
-`pthread_timedjoin_np` は musl と mac での可否が未確認なので使いません。defer は `main.zig:3687` と `3688` の間に登録します。こうすると、window を閉じる直前に実行され、runtime の解放と `storage.free` より必ず前になります。`state==.failed` で装置だけが開いている場合も解放します。
+`pthread_timedjoin_np` は musl と mac での可否が確認待ちなので使いません。defer は `main.zig:3687` と `3688` の間に登録します。こうすると、window を閉じる直前に実行され、runtime の解放と `storage.free` より必ず前になります。`state==.failed` で装置だけが開いている場合も解放します。
 
 | backend | 停止の方法 | 解放（join の後） |
 |---|---|---|

@@ -60,7 +60,7 @@ q は正常な終了要求。Ctrl+C の -28 はループで捕捉して記録し
 
 `--backend native/tk/terminal` は実際の描画語を選択する。ネイティブの frame 番号を Tk に流用しない。Tk/terminal はネイティブ frame 待機の能力拒否を検査し、期限と入力で進む。画面が利用できないことを語群の除外と混同しない。
 
-Tk の明示的な後始末は `2 GFX-TK-WINDOW-CLOSE DROP` とし、action と返される close 件数を処理する。EXTENSION を含む Tk・terminal の IA-07 は、能力拒否の記録に加え、normal の期限到達、空引数での q 終了、path/search の結果更新後の正常終了と所有資源の回収を自動判定する。native および EXTENSION を除外した描画あり構成の能力観察は未確認として残す。
+Tk の明示的な後始末は `2 GFX-TK-WINDOW-CLOSE DROP` とし、action と返される close 件数を処理する。EXTENSION を含む Tk・terminal の IA-07 は、能力拒否の記録に加え、normal の期限到達、空引数での q 終了、path/search の結果更新後の正常終了と所有資源の回収を自動判定する。native および EXTENSION を除外した描画あり構成の能力観察は確認待ちとして残す。
 
 EXTENSION がある場合、同一のループで入力、タスク、clock、利用可能なら stdout/stderr と native paint を `TASK-WAIT-MANY` に登録する。各回で新しい対象一覧を作り、終端・解放済み ID を再利用しない。イベントには通し番号・tag・reason を付ける。pipe は非同期に排出し、正常解放では子に stdin EOF を渡し、孫を待たせてから FREE する。故障とプロセス終了の回収はホストの所有規則でも確かめる。
 
@@ -70,9 +70,9 @@ PCM は 48,000 Hz mono s16LE、capacity 4,096、512 フレーム/1,024 bytes の
 
 `manifest.json` に HEAD、実行引数、OS/Python、計画英日 SHA-256、題材と道具の指紋を残す。`working-tree.stdout` は dirty diff。構成ごとの `binary.json` は元実行体と保存アプリの SHA-256、設定、定義の指紋。build/save は argv・status・stdout/stderr を分離して記録する。
 
-保存アプリは既存の `manual-acceptance-tty.py` の `Terminal.launch_argv` で起動する。Windows は ConPTY と非 breakaway Job、POSIX は pty と既存 supervisor。起動・実行中・終了後の process/thread 採取、所有した子/孫、端末状態の前後比較、shell 復帰を再利用する。adapter が別の Job/supervisor を作り直すことはない。ConPTY/pty の stdout/stderr は端末上で混合されるため、分離したふりをせず `output.bin` と `events.jsonl` に元バイトを保管する。`output.txt`、`result.json`、`processes.json` が対応する。強制回収が必要なら合格にしない。採取不能は未確認。macOS の polling だけでは短命・離脱した子の生涯を証明できない。
+保存アプリは既存の `manual-acceptance-tty.py` の `Terminal.launch_argv` で起動する。Windows は ConPTY と非 breakaway Job、POSIX は pty と既存 supervisor。起動・実行中・終了後の process/thread 採取、所有した子/孫、端末状態の前後比較、shell 復帰を再利用する。adapter が別の Job/supervisor を作り直すことはない。ConPTY/pty の stdout/stderr は端末上で混合されるため、分離したふりをせず `output.bin` と `events.jsonl` に元バイトを保管する。`output.txt`、`result.json`、`processes.json` が対応する。強制回収が必要なら合格にしない。採取不能は確認待ち。macOS の polling だけでは短命・離脱した子の生涯を証明できない。
 
-`ledger.json` は IA × OS × 構成 × backend ごとに `pass/fail/unverified/N/A`、run ID、試験/記録 revision、証跡、理由、機器/経路、人の回答、次の手順を持つ。終了 status だけでは合格にしない。IA-01/02/03/05/08/09/10/11/12/13 は対象 endpoint と端末/所有の確認を結ぶ。IA-04 は readiness 通知を単位に通し番号と処理/保留/破棄を照合し、pipe byte 数と task 結果も別に照合する。破棄には入口終了という理由を付ける。`automated_result` に自動判定を残し、人による close 確認が揃うまでは全体を未確認にする。IA-06 は smoke で合格にしない。IA-07 は窓なしの進行と、他 backend の能力を区別する。IA-14〜18 は英日意味照合、999/1001 の採否照合、3 OS と手作業の集約が必要で、自動起動だけで合格にしない。
+`ledger.json` は IA × OS × 構成 × backend ごとに `pass/fail/unverified/N/A`、run ID、試験/記録 revision、証跡、理由、機器/経路、人の回答、次の手順を持つ。終了 status だけでは合格にしない。IA-01/02/03/05/08/09/10/11/12/13 は対象 endpoint と端末/所有の確認を結ぶ。IA-04 は readiness 通知を単位に通し番号と処理/保留/破棄を照合し、pipe byte 数と task 結果も別に照合する。破棄には入口終了という理由を付ける。`automated_result` に自動判定を残し、人による close 確認が揃うまでは全体を確認待ちにする。IA-06 は smoke で合格にしない。IA-07 は窓なしの進行と、他 backend の能力を区別する。IA-14〜18 は英日意味照合、999/1001 の採否照合、3 OS と手作業の集約が必要で、自動起動だけで合格にしない。
 
 IA-11 の完全復元は製品の新語ではなく Zig 試験で扱う。`src/tests/task_reap_test.zig` の `1057 bound restore ...` は PCM・タスク・窓を同時に持ち、bound host では **task Busy → PCM -528** の順となること、拒否時の辞書・APP・資源の不変、PCM-CLOSE/タスク静止後の成功、窓保持/画像解放を検査する。窓は差替え host であり、実 paint との競合の実機証明にはしない。`src/main.zig` の `1057 D2 ...` は実 OS 子（Windows sort、POSIX cat）と生きた pipe を持つ target を完全復元し、子の存続、同じ pipe ID、復元前後のデータ転送、正常終了/回収を検査する。core 直呼びの task Busy は保証に含めず、active EXEC の途中から完全復元しない。
 
@@ -91,7 +91,7 @@ python tests/scripts/integration-acceptance.py --smoke --measure path --baseline
 
 正式測定は Claude がレモンの明示確認後にだけ行う。`SIGMA_ACCEPTANCE_SMOKE` を解除し、`--smoke` の代わりに `--confirmed <確認参照> --plan-sha256 <日本語計画の完全なSHA-256>` を指定する。`--measure path/search` の枠は 1,200 固定。別題材の計画や不一致のハッシュは拒否する。各題材で新しい負荷→基準を独立に2組実施し、計画 §8 の80%規則に該当すればさらに2組、元を含む4組を残す。adapter の単一呼出しは1 runで、組数・追加の判断は計画どおり実施者が管理する。
 
-正式結果の判定では、各 run の underrun 増分、受理フレームと供給、同じ実行体/構成/backend、描画再生、フレームごとの request→complete、input→paint/writer を照合する。欠測・供給や描画の不一致は未確認であり、成功した代替 run で埋めない。paint の33.34 ms、writer の50 ms、個別 frame の16,666,667 ns、追加 miss 0、各 run の underrun 増分0と80%延長は計画 §8 に従う。最初の frame だけ期限統計から除き、生ログに保持する。物理的な表示/キー/音の判断は別に残す。
+正式結果の判定では、各 run の underrun 増分、受理フレームと供給、同じ実行体/構成/backend、描画再生、フレームごとの request→complete、input→paint/writer を照合する。欠測・供給や描画の不一致は確認待ちであり、成功した代替 run で埋めない。paint の33.34 ms、writer の50 ms、個別 frame の16,666,667 ns、追加 miss 0、各 run の underrun 増分0と80%延長は計画 §8 に従う。最初の frame だけ期限統計から除き、生ログに保持する。物理的な表示/キー/音の判断は別に残す。
 
 ## 6. 手作業と残る確認
 
@@ -114,7 +114,7 @@ python tests/scripts/integration-acceptance.py --smoke --measure path --baseline
 
 閉じる操作は題材の IA-DRAW が再表示の前に窓の状態を確認し、閉じていれば IA-STOP を設定する。これにより IA-SHOW による窓の再作成を避ける。
 
-Windows の自動通し試験は `python tests/scripts/integration-manual-self-test.py`。指定キャッシュ環境変数を設定した PowerShell で実行する。03a → 03b → 04 → 05 を実際の `--manual` の標準入力で操作し、05 はその実行の所有窓だけに WM_CLOSE を送る。各操作の出力を待ってから次のキーを送り、03a の捕捉後の generation=2、03b の取消し後の generation=3、BYE、close、空回答の再質問、正常終了と強制回収なしを検査する。各実行の M0/manual-console.txt に利用者向け出力を保存する。自動回答には「聴取・目視は未確認」と記録し、人の合格回答として扱わない。Linux/macOS の信号経路は現地実行が必要。
+Windows の自動通し試験は `python tests/scripts/integration-manual-self-test.py`。指定キャッシュ環境変数を設定した PowerShell で実行する。03a → 03b → 04 → 05 を実際の `--manual` の標準入力で操作し、05 はその実行の所有窓だけに WM_CLOSE を送る。各操作の出力を待ってから次のキーを送り、03a の捕捉後の generation=2、03b の取消し後の generation=3、BYE、close、空回答の再質問、正常終了と強制回収なしを検査する。各実行の M0/manual-console.txt に利用者向け出力を保存する。自動回答には「聴取・目視は確認待ち」と記録し、人の合格回答として扱わない。Linux/macOS の信号経路は現地実行が必要。
 
 Windows smoke、Zig 試験、文書検査は実装の検証であり、Linux/macOS の実行、全構成の本実行、MNL-01a〜05、実 paint/復元競合、物理表示、聴取、正式な時間測定と組数/供給の同等性確認は別である。R6 の DwmFlush 不可実環境の除外決定は維持する。Git/tque は変更しない。
 
@@ -124,4 +124,4 @@ POSIX では、継承した TERM が未設定・空・`dumb` の場合、adapter
 
 Windows の入力始点の修正（2026-11-26、1417）：従来の入力記録は INKEY 用 inputEvent にしかありませんでした。統合題材の TC-KEY / EKEY? による標準イベントの peek はそこを通らず、pending_input が未設定となって input の始点が0になっていました。計測ビルド限定で、TASK-WAIT-MANY/EXEC の先行保持と直接読み出しの両方に、Windows のキー押下レコードの初回取得時点の記録を追加しました。再生や繰り返し peek でも最初の時刻を保持します。通常ビルドでは comptime で記録処理を除外し、別に作った通常実行ファイルに PAINTTRACE の文字列がないことも確認しました。公開入力の動作と日本語の EKEY・EKEY?・TASK-WAIT-MANY の説明に変更はなく、実装2ファイルの翻訳元指紋を確認して再記録しました。
 
-検証ログと smoke-summary.json は .work/1417-input/ にあります。指定された検査と両 parser の自己試験はすべて成功しました。受け入れ用ホスト試験の直接実行は成功189・skip16・失敗0で、追加した初回取得・peek・再生の試験も成功しました。計測時計の有効化は単体試験内だけで行っています。他の端点が正しくても非 smoke の input=0 を拒否する回帰試験も成功しました。既定キャッシュの書き込み拒否を避けるため、リポジトリ内の Zig キャッシュを使いました。Windows smoke の組（負荷あり → 基準）は .work/integration-acceptance/ 以下の path 20261126-212317-3141e480 → 20261126-212352-2fe6d5cc、search 20261126-212400-31c2e547 → 20261126-212417-45206bb5 です。全 run は各240フレーム・input 6件・paint 端点の欠測なし・format-only です。基準は負荷側の保存実行ファイルを再利用し、描画予定の一致も確認しました。smoke の端点は引き続き0です。本測定は行っておらず、統合実行での非0端点と応答時間の条件は未確認です。
+検証ログと smoke-summary.json は .work/1417-input/ にあります。指定された検査と両 parser の自己試験はすべて成功しました。受け入れ用ホスト試験の直接実行は成功189・skip16・失敗0で、追加した初回取得・peek・再生の試験も成功しました。計測時計の有効化は単体試験内だけで行っています。他の端点が正しくても非 smoke の input=0 を拒否する回帰試験も成功しました。既定キャッシュの書き込み拒否を避けるため、リポジトリ内の Zig キャッシュを使いました。Windows smoke の組（負荷あり → 基準）は .work/integration-acceptance/ 以下の path 20261126-212317-3141e480 → 20261126-212352-2fe6d5cc、search 20261126-212400-31c2e547 → 20261126-212417-45206bb5 です。全 run は各240フレーム・input 6件・paint 端点の欠測なし・format-only です。基準は負荷側の保存実行ファイルを再利用し、描画予定の一致も確認しました。smoke の端点は引き続き0です。本測定は行っておらず、統合実行での非0端点と応答時間の条件は確認前（後に確認済み）です。

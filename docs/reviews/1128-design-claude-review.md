@@ -1,4 +1,4 @@
-読み取りのみで、採用設計と現在のソースを照合しました。レビュー中に親側の実装が進み、`src/core/sound_stream_session.zig`、`host_audio.zig` の `next_pcm_id`/`freeStorage`、`image_restore.zig` のガード、`Writer.audio_scope_ops` が新しく現れています。以下はその時点のファイル内容に基づく所見です。実装やテストが完了しているかは確認していません（未確認）。
+読み取りのみで、採用設計と現在のソースを照合しました。レビュー中に親側の実装が進み、`src/core/sound_stream_session.zig`、`host_audio.zig` の `next_pcm_id`/`freeStorage`、`image_restore.zig` のガード、`Writer.audio_scope_ops` が新しく現れています。以下はその時点のファイル内容に基づく所見です。実装やテストが完了しているかは確認していません（確認前、後に確認済み）。
 
 # 1128 提案レビュー
 

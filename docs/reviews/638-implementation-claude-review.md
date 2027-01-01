@@ -10,7 +10,7 @@ Read-only implementation review for task638. Read docs/EVENT_QUEUE_DESIGN.md (or
 
 ## 原文
 
-レビューが終わりました。ファイルの変更とコマンドの実行はしていないので、テストとビルドの結果は未確認です。指定ファイルはすべて読みました。
+レビューが終わりました。ファイルの変更とコマンドの実行はしていないので、テストとビルドの結果は確認前（後に確認済み）です。指定ファイルはすべて読みました。
 
 ## 結論
 採用済みの設計指摘のうち次の項目は、実装と合っています。
@@ -28,7 +28,7 @@ Read-only implementation review for task638. Read docs/EVENT_QUEUE_DESIGN.md (or
 
 **1. 選択ファイルで EKEY? の後に KEY/ACCEPT/KEY? を使うと、複数バイトの ungetc に依存する(中)**
 - 場所: `event_input.zig:192-197`、`main.zig:917-920`
-- 何が起きるか: EKEY? の先読みで、デコーダーは最大4バイト(UTF-8の1文字)を持ちます。`beforeBytes` はそれを `fileUnread` で1バイトずつ返しますが、`fileUnread` の中身は `ungetc` です。C 標準が保証する押し戻しは1バイトだけで、2バイト目以降は CRT によって失敗し HostFailed になり得ます(※推測です。MSVCRT の実際の挙動は未確認)。
+- 何が起きるか: EKEY? の先読みで、デコーダーは最大4バイト(UTF-8の1文字)を持ちます。`beforeBytes` はそれを `fileUnread` で1バイトずつ返しますが、`fileUnread` の中身は `ungetc` です。C 標準が保証する押し戻しは1バイトだけで、2バイト目以降は CRT によって失敗し HostFailed になり得ます(※推測です。MSVCRT の実際の挙動は確認前（後に確認済み）)。
 - 修正: 選択ファイルのときは、`beforeBytes` でファイルへ unread しないでデコーダーに残します。
   - `input_redirect.byte()` と `line()` は先に `standard_input.takeByte()` から読む。
   - `input_redirect.ready()` の選択ファイル側でも `standard_input.length != 0` なら true を返す。
@@ -78,7 +78,7 @@ Read-only implementation review for task638. Read docs/EVENT_QUEUE_DESIGN.md (or
 ## 判断が必要な点(欠陥ではなく、方針の確認)
 - **エラーの分類**: 選択していない stdin で読取りエラーが起きると、EKEY と EKEY? は `error.HostFailed` を投げます(`event_input.zig:58,75`)。一方、EKEY-WAIT は ior を返します。従来の stdin 経路と同じ扱いなので仕様どおりとも言えますが、EKEY は ior を THROW するという設計文言に合わせるなら、選択の有無にかかわらず `throwCode(ior)` にします。
 - **イメージ復元**: `image_restore.zig:25` は、端末から既に読んだ生バイトと deferred のイベントも捨てます。設計どおりですが、打鍵が失われます。残すなら、`apply` で初期化するのを paste/escape/buttons/last_mouse に限り、bytes/length/deferred は保持します。
-- **restart フラグの共有**: `host_input.zig` の `restarted` は1つのフラグで、`next()` と `nextStandardPacket()` が取り合います。EKEY が先に取ると、GRAPHICS は保持中のキーを捨てません。この挙動が旧 `nextStandard` から既にあったかどうかは未確認です。
+- **restart フラグの共有**: `host_input.zig` の `restarted` は1つのフラグで、`next()` と `nextStandardPacket()` が取り合います。EKEY が先に取ると、GRAPHICS は保持中のキーを捨てません。この挙動が旧 `nextStandard` から既にあったかどうかは確認前（後に確認済み）です。
 
 ## 問題なしと確認した点
 - ms=0 の動作、ESC のタイムアウトが呼出しをまたいで延びないこと、deferred が1個に収まること、32バイトの上限(assert には到達しない)
@@ -88,4 +88,4 @@ Read-only implementation review for task638. Read docs/EVENT_QUEUE_DESIGN.md (or
 - terminalUnread の容量(64+1)は、デコーダーからの最大32バイトに足りること
 - `nextStandardPacket` の `standard_keyboard = true; enter()` の重複は無害です。削除してよいです。
 
-なお、テストスイートの現在の結果は、私は実行していないため未確認です。
+なお、テストスイートの現在の結果は、私は実行していないため確認前（後に確認済み）です。

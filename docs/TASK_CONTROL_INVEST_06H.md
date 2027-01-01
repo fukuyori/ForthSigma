@@ -7,7 +7,7 @@ Zig 0.17.1のソースを追い、既定で無効の診断を追加した。Linu
 Windowsでは診断の動作と指定の試験を確認する。時刻値の評価はしない。
 コミット・ブランチ・タグ・push・tqueの変更は行わない。
 
-`TASK_CONTROL_IMPL_1380.md` のLinux追記は停止未確認の履歴と待ち期限切れを示すが、遅れた段階の実測は含まない。
+`TASK_CONTROL_IMPL_1380.md` のLinux追記は停止を確認できない状態の履歴と待ち期限切れを示すが、遅れた段階の実測は含まない。
 `TASK_CONTROL_USAGE_CONDITIONS.md` 5節および10節のD07は要求→停止10 ms以内という採用条件であり、OSを含む時間保証ではない。
 以下ではソースから分かる事実と、Linuxで確認すべき仮説を分ける。
 
@@ -20,7 +20,7 @@ Windowsでは診断の動作と指定の試験を確認する。時刻値の評�
 5. 許可されたbuiltinのZig実装は同期実行であり、メモリ操作は既定64 KiBの仕事量制限を受ける。SEARCHは入力量だけでなく積による仕事量も検査する。64 KiBは時間の上限ではない。任意の外部nativeコールバックを無条件に許可しているわけではなく、`task_permissions` と `task_policy` が実行語・Opを制限する。
 6. 検出すると `TaskCancelled` で戻る。`runOperations` のエラー処理はこれを通常のForth CATCHで握りつぶさず返す。Context解除、grant解放、VM解放、Snapshot実行参照の解放等のdeferが走る。`Execution.run` はこれをcancelled結果へ変換する。成功帰還後の遅い取消しで成功を取り消す検査は行わない（D04）。結果コピーや解放はForthの確認間隔とは別の区間である。
 7. queueの `work` はrunnerから戻った後、`Job.seal` でcleanupを行い結果を格納する。gateを取り直してsealed化し、readyをrelease storeし、activeをnullへ戻す。これがcleanupを含む物理的な返却である。その後common Wakeへnotifyする。待ち中取消しでは次のhost pollがready公開と通知を担う。
-8. `Host.poll` はqueueのreadyをacquire loadして終端を取り込み、既存のexecution_refを先に解消し、未観測の取得済み完了も処理する。`finishAcquired` は `ledger.finish` と `executionStopped` を呼ぶ。最後にもう一度clockを読み `checkStopDeadlines` を呼ぶ。`terminal && !execution_ref` を停止済みとし、未停止かつ `now > deadline` ならstop_exceededを保持する。execution_refがあり、`markUnresponsiveFor` が同じactive jobを確認した場合だけ停止未確認を台帳へ記録する。期限が過ぎたことを停止完了とは扱わない。
+8. `Host.poll` はqueueのreadyをacquire loadして終端を取り込み、既存のexecution_refを先に解消し、未観測の取得済み完了も処理する。`finishAcquired` は `ledger.finish` と `executionStopped` を呼ぶ。最後にもう一度clockを読み `checkStopDeadlines` を呼ぶ。`terminal && !execution_ref` を停止済みとし、未停止かつ `now > deadline` ならstop_exceededを保持する。execution_refがあり、`markUnresponsiveFor` が同じactive jobを確認した場合だけ停止を確認できない状態を台帳へ記録する。期限が過ぎたことを停止完了とは扱わない。
 
 `release` は外部IDを無効にしてqueue.cancelを呼ぶが、単独では `requestCancel` のStopDiagnosticを作らない。差替えではそれに先立って旧entryのrequestCancelが呼ばれる。queue内部の差替え取消しが先に起きた場合、token設定がrequestCancelより早いこともある。
 

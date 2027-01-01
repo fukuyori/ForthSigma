@@ -591,15 +591,15 @@ restore/restoreFreshはどちらもPCM所有中（audio_pcm_handle != 0）を-52
 
 ### 5.1 評価
 
-新規Storageでは、ゼロ済み論理メモリ、State.init、専用Writer、空の画像・font・Tcl、audio_pcm_handle=0、借用Guardなしという条件で、列挙した後始末からメイン資源を操作する経路はないと静的に判断する。Storage.allocateのalready_zeroはallocatorがゼロを保証する場合の指定であり、任意allocatorにtrueを渡してよいという意味ではない（`src/forth.zig:159`、`src/forth.zig:177`）。並行実行試験は未確認である。
+新規Storageでは、ゼロ済み論理メモリ、State.init、専用Writer、空の画像・font・Tcl、audio_pcm_handle=0、借用Guardなしという条件で、列挙した後始末からメイン資源を操作する経路はないと静的に判断する。Storage.allocateのalready_zeroはallocatorがゼロを保証する場合の指定であり、任意allocatorにtrueを渡してよいという意味ではない（`src/forth.zig:159`、`src/forth.zig:177`）。並行実行試験は確認前（後に確認済み）である。
 
 再利用Storageと再利用Stateは分けて扱う。Storageだけ再利用しState.initをやり直しても、事前の資源回収を省くと旧Stateのホスト資源を失う。Stateも使い回してrestoreだけ行う場合、画像のrelease、Tclのpartial処理、block buffer保持、font buffer保持、復元で触れない実行時設定が残る。restoreFreshを再利用にそのまま使用する案は不適合である。通常restoreへの切替だけで再利用の隔離が成立するとも判定しない。
 
 提案は、停止・結果コピー完了後に専用資源を回収し、Storageの論理メモリ全域をゼロにし、State.initを行ってからrestoreFreshする基準手順である。全スロット・font・Tcl・block状態が空であることを確認する。再利用を省略初期化で最適化する場合は、全State項目を対象に1053/1362で別途判断・試験する。本書はその実装を行っていない。
 
-## 6. 未確認事項と判断が必要な事項
+## 6. 確認待ち事項と判断が必要な事項
 
-- 未確認：1351の最終許可語・specialize/inline後のOpと、本表の到達条件との全件突合せ。初期候補は確定仕様ではない。
+- 確認前（後に確認済み）：1351の最終許可語・specialize/inline後のOpと、本表の到達条件との全件突合せ。初期候補は確定仕様ではない。
 - この時点で確かめていないこと（並行試験は後に3つのOSで行った。反復再利用は、確認は省略（2026-12-31、利用者の判断。VMの使い回しは保留と決めた））：成功・失敗・取消し後の反復再利用、メインの画像・物理キー・Tcl・入力・出力を保持した並行試験。速度・時間の測定は行っていない。
 - 確認できない：C/OS内部のプロセス共有状態、全変数のロック規約・memory orderingの証明。理由は、CライブラリーとOSの内部まで含めた証明が、試験でもソースの読解でも完結しないため（2026-12-31、利用者の判断）。atomic変数があることだけをワーカー許可の根拠にしない。
 - 判断事項：専用write_fnの超過記録と失敗への変換、取消し専用経路とexecution_opsの役割分担。メインのExecutionOpsを流用しない。

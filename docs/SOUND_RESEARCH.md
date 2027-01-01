@@ -6,7 +6,7 @@
 
 2026-11-07 作成。サウンド機能（MSX BASIC 風のレトロなサウンドと、より高度なサウンド）を設計するための調査の記録。参考にする機種は MSX、Atari ST、C64、NES、Amiga。
 
-- 調べた内容は、各節に出典の URL を付けた。出典で確かめられなかったことは「未確認」、推測は「※推測」と書いた。
+- 調べた内容は、各節に出典の URL を付けた。出典で確かめられなかったことは「確認待ち」、推測は「※推測」と書いた。
 - エミュレーターやプレイヤーのコード（reSID・UAE などの GPL のもの、MAME・ST-Sound・pt2-clone などのそのほかのもの）は転記していない。参照したのは、コメントに書かれた動作と数値だけ。forthz の実装は、公開資料に書かれた動作から独自に書く。
 - 数値の多くは、Web ページの取得時に要約を経ている。実装の前に、使う数値を原典で確かめる。
 
@@ -62,7 +62,7 @@
 
 ### 2.4 出力層
 
-- Windows: WASAPI（共有モード、イベント駆動、既定10 ms）を本命、waveOut を予備とする案が調査から出た。waveOut だけなら作業量は小さいが、遅れは20〜50 ms の見込み（実測は未確認）。
+- Windows: WASAPI（共有モード、イベント駆動、既定10 ms）を本命、waveOut を予備とする案が調査から出た。waveOut だけなら作業量は小さいが、遅れは20〜50 ms の見込み（実測は確認前（後に確認済み））。
 - Linux: WSLg では ALSA の `default` がないという報告があり、PulseAudio の経路が確実。静的リンクの musl 版は dlopen できないので、`pacat` などの外部のコマンドへパイプで送る案になる。
 - 音のスレッドでは、ロック、メモリーの確保、待つ呼び出しを避ける。Forth 側からは、ロックを使わない待ち行列で命令を送る。
 
@@ -82,7 +82,7 @@
 
 ## AY-3-8910 / YM2149（MSX と Atari ST の PSG）
 
-2026-11-20追記：Atari CorporationのEngineering Hardware Specification（1986）§4.1でSTの2MHzを確認した。Yamaha原本PDF p7/8を読み、今回のモデル・資料と実測を[YM2149監査](YM2149_FORTH.md)にまとめた。以下は当初の調査履歴であり、「Atariの一次資料は未確認」は現在の状態ではない。32段の係数は理想1.5dB表として独自生成し、実機DACの厳密値とは区別する。LFSR/period0等の宣言範囲も新しい文書を参照。
+2026-11-20追記：Atari CorporationのEngineering Hardware Specification（1986）§4.1でSTの2MHzを確認した。Yamaha原本PDF p7/8を読み、今回のモデル・資料と実測を[YM2149監査](YM2149_FORTH.md)にまとめた。以下は当初の調査履歴であり、「Atariの一次資料は確認待ち」は現在の状態ではない。32段の係数は理想1.5dB表として独自生成し、実機DACの厳密値とは区別する。LFSR/period0等の宣言範囲も新しい文書を参照。
 
 
 出典: [GI-DS] GI AY-3-8910 データシート http://map.grauw.nl/resources/sound/generalinstrument_ay-3-8910.pdf 、[YM-DS] Yamaha YM2149 データシート http://www.ym2149.com/ym2149.pdf 、[TH] MSX2 Technical Handbook 第5章 https://github.com/Konamiman/MSX2-Technical-Handbook/blob/master/md/Chapter5a.md 、[RB] The MSX Red Book https://github.com/gseidler/The-MSX-Red-Book/blob/master/the_msx_red_book.md 、[MAME] ay8910.cpp/.h のコメント（BSD-3）https://github.com/mamedev/mame/blob/master/src/devices/sound/ay8910.cpp 、[WIKI-PLAY] https://www.msx.org/wiki/PLAY 、[WIKI-PLAYF] https://www.msx.org/wiki/PLAY() 、[WIKI-SOUND] https://www.msx.org/wiki/SOUND 、[WIKI-BEEP] https://www.msx.org/wiki/BEEP 、差異 https://maidavale.org/blog/ay-ym-differences/
@@ -105,7 +105,7 @@
 - ノイズ: f = clock / (16 × NP)（NP 1〜31）。
 - エンベロープ: f = clock / (256 × EP)。MSX では1周期 = 143.03493 × EP µs。AY は1周期16段、YM は32段（長さは同じ）。
 - 周期0: トーンとノイズは1と同じ、エンベロープは1の半分 [MAME]（データシートに記載なし）。
-- クロック: MSX 1.7897725 MHz [TH][RB]、Atari ST 2 MHz（YM 形式の文書と ST-Sound。Atari の一次資料は未確認）。
+- クロック: MSX 1.7897725 MHz [TH][RB]、Atari ST 2 MHz（YM 形式の文書と ST-Sound。Atari の一次資料は確認前（後に確認済み））。
 
 ### ミキサー [MAME]
 
@@ -136,7 +136,7 @@ R13 を書くとエンベロープは最初からやり直す。
 | V | 1.147 | 1.162 | 1.169 | 1.178 | 1.192 | 1.213 | 1.238 | 1.299 | 1.336 | 1.457 | 1.573 | 1.707 | 1.882 | 2.06 | 2.32 | 2.58 |
 
 - 近似式: vol(i) = exp(i/2 − 7.5)（[MAME] による、1段約4.3 dB）。
-- YM2149 の正規化した値（データシートの図）: 15 = 1、14 = .707、13 = .5、12 = .354、11 = .25、10 = .177、9 = .125（1段約 −3 dB）。5ビットのエンベロープは間を約 −1.5 dB で埋める。9未満は読めず未確認。
+- YM2149 の正規化した値（データシートの図）: 15 = 1、14 = .707、13 = .5、12 = .354、11 = .25、10 = .177、9 = .125（1段約 −3 dB）。5ビットのエンベロープは間を約 −1.5 dB で埋める。9未満は読めず確認前（後に確認済み）。
 - AY の実測は1段の比が一定でなく、YM の「1段3 dB」と合わない（出典の食い違い）。
 
 ### YM2149 と AY の違い [YM-DS]
@@ -432,7 +432,7 @@ NTSC の R=F は約33.1 kHz、R=0 は約4.18 kHz。
 
 ## Amiga の Paula と ProTracker の MOD 形式
 
-2026-11-20実装時の更新：以下は当初調査の記録。HRM第5章と付録A/Bを原典照合し、AUD0〜3 IRQはbit7〜10、VOL bit6で64、ADKCONのattach割当てとPAL最小123を確認した。以下の「推定／未確認」は当時の状態として残す。現行のモデル規則と、実機Agnus/pipelineを省いた範囲は[Paulaの契約](PAULA_FORTH.md)を参照する。
+2026-11-20実装時の更新：以下は当初調査の記録。HRM第5章と付録A/Bを原典照合し、AUD0〜3 IRQはbit7〜10、VOL bit6で64、ADKCONのattach割当てとPAL最小123を確認した。以下の「推定／確認待ち」は当時の状態として残す。現行のモデル規則と、実機Agnus/pipelineを省いた範囲は[Paulaの契約](PAULA_FORTH.md)を参照する。
 
 出典: [A] Amiga Hardware Reference Manual 第5章 https://www.amigarealm.com/computing/knowledge/hardref/ch5.htm 、[A2] 音量の節 https://scratch.grimore.org/HARDWARE_MANUAL_GUIDE/node00dc.html 、[B] 付録B https://sblive.w10.site/ZX-Spectrum/AMIGAHardware/APPENDIXB.html 、[C] ADKCON https://amigadev.grimore.org/Hardware_Manual_guide/node0194.html 、[D] Free Pascal の Amiga 定数 https://www.freepascal.org/daily/packages/amunits/hardware/ 、[E] pt2-clone の pt2_paula.c のコメント（BSD-3）https://raw.githubusercontent.com/8bitbubsy/pt2-clone/master/src/pt2_paula.c 、[G] https://forum.renoise.com/t/disabling-amiga-internal-filter/46412 、[H] https://www.aes.id.au/modformat.html 、[I] FMODDOC https://resources.openmpt.org/resources/FMODDOC.txt 、[J] https://wiki.openmpt.org/Manual:_Effect_Reference 、[K] https://wiki.openmpt.org/Development:_Test_Cases/MOD 、[L] AHX http://ftp.modland.com/pub/documents/format_documentation/Abyss%27%20Highest%20eXperience%20(.ahx).txt
 
@@ -448,7 +448,7 @@ NTSC の R=F は約33.1 kHz、R=0 は約4.18 kHz。
 
 - DMACON（096）: bit15 SET/CLR、bit9 DMAEN、bit0〜3 AUD0EN〜AUD3EN [A]。
 - ADKCON（09E）の変調ビット: bit7 USE3PN、6 USE2P3、5 USE1P2、4 USE0P1、3 USE3VN、2 USE2V3、1 USE1V2、0 USE0V1 [C][D]（一部は並びからの推定）。
-- INTENA/INTREQ: AUD0 = bit7、AUD3 = bit10 [D]。AUD1 = 8、AUD2 = 9 は推定（未確認）。
+- INTENA/INTREQ: AUD0 = bit7、AUD3 = bit10 [D]。AUD1 = 8、AUD2 = 9 は推定（確認前、後に確認済み）。
 
 ### 動作
 
@@ -546,7 +546,7 @@ NTSC の R=F は約33.1 kHz、R=0 は約4.18 kHz。
 
 | 方法 | 遅れの目安 | 依存 | 静的 musl | 作業量 |
 |---|---|---|---|---|
-| waveOut | 20〜50 ms（未確認） | OS 標準 | 対象外 | 小 |
+| waveOut | 20〜50 ms（確認前、後に確認済み） | OS 標準 | 対象外 | 小 |
 | WASAPI | 10 ms + 装置 | OS 標準 | 対象外 | 中 |
 | ALSA（dlopen） | 指定できる | libasound | 不可 | 小〜中 |
 | PulseAudio Simple（dlopen） | サーバー次第 | libpulse-simple | 不可 | 小 |

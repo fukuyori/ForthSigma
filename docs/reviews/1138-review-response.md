@@ -13,7 +13,7 @@
 | fast境界 | 採用。count>=newperiodなら次step、noise奇数step位相、保持中env除外を含める。queue/標本のmasterclock境界を越えない |
 | bus選択の簡素化 | 採用。raw8bit一つでselect0..15/非選択を決め、不要なlastvalid状態を持たない。dataはevent適用時のselectへ書く |
 | PORT/PIN query | PORTはCPU latchと駆動mask、PINはモデルのpin値を返すよう分離。未適用queueをqueryで勝手に消費しない |
-| 未確認だった資料 | YM2149 PDFのtap/seed・period0・未使用bit等はnative由来/モデル宣言として記録。2MHzはAtari Corporation §4.1、メーカーp7/8のclock/32levels/portsを原典確認。FF8800/02は原著register listingの値を照合し、鏡像/waitを含む実機保証としない |
+| 確認待ちだった資料 | YM2149 PDFのtap/seed・period0・未使用bit等はnative由来/モデル宣言として記録。2MHzはAtari Corporation §4.1、メーカーp7/8のclock/32levels/portsを原典確認。FF8800/02は原著register listingの値を照合し、鏡像/waitを含む実機保証としない |
 
 独立Forthの不足補完と、既存native SOUNDの互換維持を分けた。SOUNDは0..13の非同期writeのままで、I/O実周辺機器を操作するnative語を足していない。Forthは点標本、nativeはstep平均なので、両者のPCM一致を採否条件にしない。Pythonの1masterclock実装とForth両経路/手計算/固定PCMを照合し、共通仕様誤りと実機未検証を残す。
 

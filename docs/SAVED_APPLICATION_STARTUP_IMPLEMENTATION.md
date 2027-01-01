@@ -67,7 +67,7 @@ python tests/scripts/verify-saved-application-windows.py zig-out/bin/sigma.exe
 
 Macでは上の公開試験が生成した実行体を実際に別プロセスで起動し、専用PTYのSIGINTも検査する。termiosは既存の実行制御試験と同様、kernelの入力状態PENDINだけを比較から除く。debug除外版は公開試験へ`--no-debug`、files除外版は`--no-files`を付ける。image除外は通常起動で3語不在を確認し、登録済み画像の自動起動を拒否することを確認する。
 
-さらに実端末で、下の保存実行体を起動しCtrl+Cを押す。USER INTERRUPTとstatus1、次のshell入力・echoが正常であることを確認する。使用端末名・macOS版・機種・Zig版、実行コマンド、出力・終了コード・除外構成を記録する。実機未確認のまま1124・1069を完了にしない。
+さらに実端末で、下の保存実行体を起動しCtrl+Cを押す。USER INTERRUPTとstatus1、次のshell入力・echoが正常であることを確認する。使用端末名・macOS版・機種・Zig版、実行コマンド、出力・終了コード・除外構成を記録する。実機確認待ちのまま1124・1069を完了にしない。
 
 ```sh
 mkdir -p .work

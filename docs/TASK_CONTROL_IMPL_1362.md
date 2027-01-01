@@ -47,9 +47,9 @@ PowerShell、Zig 0.17.1で実行する。`ZIG_GLOBAL_CACHE_DIR`はworktree内の
 
 最終実行結果とGit状態を末尾に記録した。
 
-## 未確認事項と利用者判断
+## 確認待ち事項と利用者判断
 
-実スレッド、キュー・台帳、共有転送量16 MiBの予約・解放、完了データの封印・release公開・acquire受領、待機通知、実行途中に別スレッドから要求する取消し、停止・回収期限、実機の隔離、性能条件は本タスクでは未確認である。1364・1366・1373以降の結合検証事項である。std.testing.allocatorでの成功は本番allocatorの並行契約の証明ではない。
+実スレッド、キュー・台帳、共有転送量16 MiBの予約・解放、完了データの封印・release公開・acquire受領、待機通知、実行途中に別スレッドから要求する取消し、停止・回収期限、実機の隔離、性能条件は本タスクでは確認前（後に確認済み）である。1364・1366・1373以降の結合検証事項である。std.testing.allocatorでの成功は本番allocatorの並行契約の証明ではない。
 
 VM再利用（全初期化による再利用を含む）は保留である。再開には利用者判断に加え、1354の残留表（非アクティブstack/frame/catch、random、source、block、Tcl、gfx等）と`CORE_EXTENSION_WORKER_STATE_AUDIT.md`のState・Writer・到達先の全項目を再確認し、所有資源の回収を初期化より先に行う契約、借用参照・callbackの遮断、全初期化、成功・失敗・取消し後の隔離と回収を検証する必要がある。restore／restoreFreshだけで全残留が消えるとは扱わない。
 

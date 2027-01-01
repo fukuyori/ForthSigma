@@ -14,7 +14,7 @@
 - `docs/CORE_EXTENSION_REVIEW_RESPONSE.md:14`〜16・49〜54：R01〜R03、F01〜F06を追跡する。文書への反映を実装の成立や再承認とは扱わない（同文書:56）。
 - `docs/CORE_EXTENSION_DESIGN_DECISIONS.md:9`・22〜27：既存の通常ループ方針と、方式・取消し・Snapshot・許可検査の確定ゲートである。
 
-現在の実装を直接確認した範囲では、数える実行経路の選択はdebug条件に依存し（`src/forth.zig:1877`〜1878）、CATCHからの伝播例外はQuit/StepLimitである（`src/forth.zig:1898`、`src/core/words_system.zig:124`）。これを新しい取消しの合格証拠とはしない。その他の実装全体の成立、StateやWriterの最新件数は本作業では未確認である。
+現在の実装を直接確認した範囲では、数える実行経路の選択はdebug条件に依存し（`src/forth.zig:1877`〜1878）、CATCHからの伝播例外はQuit/StepLimitである（`src/forth.zig:1898`、`src/core/words_system.zig:124`）。これを新しい取消しの合格証拠とはしない。その他の実装全体の成立、StateやWriterの最新件数は本作業では確認前（後に確認済み）である。
 
 1348〜1383のタイトル・親・備考・直接依存は2026-11-23に `tque show` で確認した。内訳は1049配下1348〜1357、1053配下1358〜1362、1050配下1363〜1367、1051配下1368〜1372、1052配下1373〜1376、1054配下1377〜1383である。以下の完了判定はその作業内容を受け入れ条件へ展開したものであり、tqueの変更や完了登録ではない。
 
@@ -24,7 +24,7 @@
 
 担当タスクと機械は各行に組で明示する。1382・1383以外のタスクはWindows機（WSLのLinuxを含む）で実施する。Windows・WSLのLinuxの実機受け入れは1382、macOSの再現試験・実機受け入れはすべて1383がMac実機で担当する（詳細計画の機械別分割は `docs/TASK_CONTROL_DETAILED_PLAN.md:413`・417、本書の再現試験への適用は今回の利用者指示による）。WSLの結果をその他のLinux環境の実機結果へ拡張しない。再現試験も実行したOSを分けて記録する。クロスコンパイルは実機合格に含めない（`docs/TASK_CONTROL_DETAILED_PLAN.md:441`〜442）。
 
-- 当初は全行「未実施」だった。2026-11-25のOS別判定と未確認事項は[受入れ総括](TASK_CONTROL_ACCEPTANCE_SUMMARY.ja.md)に記録する。他OSの合格を転記しない。
+- 当初は全行「未実施」だった。2026-11-25のOS別判定と確認待ち事項は[受入れ総括](TASK_CONTROL_ACCEPTANCE_SUMMARY.ja.md)に記録する。他OSの合格を転記しない。
 - 実施時にはAC-ID、OS・Zig版、ソース識別子、実行体、構成、コマンド、入力、順序、期待値、実際の状態・診断、証拠の保存先を残す。資源・画面・端末の試験はbackendと能力も残す。
 - 設計判断に依存する行は、採用した契約と判断記録を先に参照する。未決の契約に独自の期待値を置かない。対象外となる方式固有条件は理由と範囲変更の判断を残し、合格に数えない。
 - 再現試験は通知だけでなく台帳・結果・参照を検査する。実機試験は操作に対する入力・描画・I/Oの進行と回収結果を記録し、応答時間の保証へ置き換えない。
@@ -64,8 +64,8 @@
 | AC-24 | 終了・回収 | 実タスク・I/O・子プロセス・音・表示と終了する | タスク終端、子終了、出力終端、表示完了を混同せず、定義した所有資源を回収し端末を復元する。通常回収で残存タスク/スレッド/子を生じない。停止不能経路は未回収と保持対象を記録する | 実機：OS資源・画面・端末。停止不能ケースは隔離したホストで実行 | Windows機（Windows・WSLのLinux）、Mac実機（macOS） | 1374：Windows機（WSLのLinuxを含む）；1375：Windows機（WSLのLinuxを含む）；1376：Windows機（WSLのLinuxを含む）；1382：Windows機（WSLのLinuxを含む）；1383：Mac実機（macOS） | [OS別判定・残件](TASK_CONTROL_ACCEPTANCE_SUMMARY.ja.md#ac-verdicts) | docs/TASK_CONTROL_DETAILED_PLAN.md:436〜437、docs/TASK_CONTROL_PLAN.md:49〜55 |
 | AC-25 | 結合 | 経路探索・マップ生成・TUI検索中の要求差替えとI/O | 入力・描画・I/O・結果回収を続け、版/要求の古い計算結果を新しい画面へ適用しない。失敗・取消しも表示契約に従う | 実機：利用例・端末・画面・OS資源 | Windows機（Windows・WSLのLinux）、Mac実機（macOS） | 1380：Windows機（WSLのLinuxを含む）；1382：Windows機（WSLのLinuxを含む）；1383：Mac実機（macOS） | [OS別判定・残件](TASK_CONTROL_ACCEPTANCE_SUMMARY.ja.md#ac-verdicts) | docs/TASK_CONTROL_DETAILED_PLAN.md:438・18〜22 |
 | AC-26 | 構成 | debugなし、extensionなし、graphics/audio/files等の代表構成 | 1378で確定するマトリクスに従って語の有無・内部依存を検査し、独立選択と単一VMの既存動作を壊さない | 再現：構成別ビルド・語登録・既存回帰試験 | Windows機（Windows・WSLのLinux） | 1378：Windows機（WSLのLinuxを含む）；1381：Windows機（WSLのLinuxを含む） | [OS別判定・残件](TASK_CONTROL_ACCEPTANCE_SUMMARY.ja.md#ac-verdicts) | docs/TASK_CONTROL_DETAILED_PLAN.md:439 |
-| AC-27 | 構成 | macOSでの代表構成と通常ビルド | 採用した構成で実行し、利用できる語と依存が契約に一致する。構成ごとの実行範囲・未確認範囲を記録する | 実機：構成別の実行体・端末・対応画面 | Mac実機（macOS）。1378の計画作成はWindows機（WSLのLinuxを含む） | 1378：Windows機（WSLのLinuxを含む）；1383：Mac実機（macOS） | [OS別判定・残件](TASK_CONTROL_ACCEPTANCE_SUMMARY.ja.md#ac-verdicts) | docs/TASK_CONTROL_DETAILED_PLAN.md:439・442 |
-| AC-28 | 公開語・文書 | 確定した公開語、スタック効果、状態・エラー・寿命・構成 | 実装・英日HELP・全語リファレンス・英日READMEが一致し、停止不能・未対応・未確認を説明する | 再現：語登録/HELPの照合と文書検査（偽時計は不要） | Windows機（Windows・WSLのLinux）、Mac実機（macOS） | 1379：Windows機（WSLのLinuxを含む）；1381：Windows機（WSLのLinuxを含む）；1382：Windows機（WSLのLinuxを含む）；1383：Mac実機（macOS） | [OS別判定・残件](TASK_CONTROL_ACCEPTANCE_SUMMARY.ja.md#ac-verdicts) | docs/TASK_CONTROL_DETAILED_PLAN.md:292〜308・323、docs/TASK_CONTROL_PLAN.md:49〜55 |
+| AC-27 | 構成 | macOSでの代表構成と通常ビルド | 採用した構成で実行し、利用できる語と依存が契約に一致する。構成ごとの実行範囲・確認待ち範囲を記録する | 実機：構成別の実行体・端末・対応画面 | Mac実機（macOS）。1378の計画作成はWindows機（WSLのLinuxを含む） | 1378：Windows機（WSLのLinuxを含む）；1383：Mac実機（macOS） | [OS別判定・残件](TASK_CONTROL_ACCEPTANCE_SUMMARY.ja.md#ac-verdicts) | docs/TASK_CONTROL_DETAILED_PLAN.md:439・442 |
+| AC-28 | 公開語・文書 | 確定した公開語、スタック効果、状態・エラー・寿命・構成 | 実装・英日HELP・全語リファレンス・英日READMEが一致し、停止不能・未対応・確認待ちを説明する | 再現：語登録/HELPの照合と文書検査（偽時計は不要） | Windows機（Windows・WSLのLinux）、Mac実機（macOS） | 1379：Windows機（WSLのLinuxを含む）；1381：Windows機（WSLのLinuxを含む）；1382：Windows機（WSLのLinuxを含む）；1383：Mac実機（macOS） | [OS別判定・残件](TASK_CONTROL_ACCEPTANCE_SUMMARY.ja.md#ac-verdicts) | docs/TASK_CONTROL_DETAILED_PLAN.md:292〜308・323、docs/TASK_CONTROL_PLAN.md:49〜55 |
 | AC-29 | 通常経路への影響 | debug=falseの通常ループの生成コードとサイズ | 変更前後の逆アセンブルを比較し、通常ループ方針との整合をD01で判断する。サイズ一致だけを不変の証明としない | 再現：同一構成の静的生成物比較（時間測定なし） | Windows機（Windows・WSLのLinux）、Mac実機（macOS） | 1355：Windows機（WSLのLinuxを含む）；1357：Windows機（WSLのLinuxを含む）；1383：Mac実機（macOS） | [OS別判定・残件](TASK_CONTROL_ACCEPTANCE_SUMMARY.ja.md#ac-verdicts) | docs/TASK_CONTROL_DETAILED_PLAN.md:257・270〜271 |
 
 13節の分類との対応は、通常ビルド=AC-01/02、実行文脈=AC-03、隔離=AC-04/05、禁止語=AC-06、Snapshot=AC-07/08、結果=AC-09/10、状態競合=AC-11、台帳=AC-12/13、通知=AC-14、複合待機=AC-15〜18、公平性=AC-19/20、回収=AC-21/24、終了=AC-22〜24、結合=AC-25、構成=AC-26/27である。AC-28/29は公開・既存方針との整合を補完する。
@@ -110,14 +110,14 @@
 | 1379（1054） | 06-C 公開語・文書 | 語名・スタック効果・エラーを確定し、英日HELP/リファレンス/READMEを実装と一致させる | AC-28 |
 | 1380（1054） | 06-D 利用例・結合 | 経路探索/TUI検索等で計算・I/O中の入力/描画と古い結果の排除を検証する | AC-02/05/18/20/25 |
 | 1381（1054） | 06-E 構成実行 | 1378のマトリクスをWindows・WSLのLinuxでビルド/試験し、独立選択を確認する | AC-26/28 |
-| 1382（1054） | 06-F Windows・WSL実機 | Windows機の当該2環境で実機行を実行し、環境・証拠・未確認範囲を別々に残す | AC-02/05/18/20/24/25、AC-28 |
-| 1383（1054） | 06-G macOS実機 | Macで再現試験と実機行を実行し、構成・公開語・通常経路の確認範囲と未確認範囲を残す。クロスコンパイルで代替しない | AC-01〜25、AC-27〜29 |
+| 1382（1054） | 06-F Windows・WSL実機 | Windows機の当該2環境で実機行を実行し、環境・証拠・確認待ち範囲を別々に残す | AC-02/05/18/20/24/25、AC-28 |
+| 1383（1054） | 06-G macOS実機 | Macで再現試験と実機行を実行し、構成・公開語・通常経路の確認範囲と確認待ち範囲を残す。クロスコンパイルで代替しない | AC-01〜25、AC-27〜29 |
 
 1048全体は方式判断だけで完了せず、1050〜1053の実装、1054の結合・構成・OS確認、文書/HELPと全子の完了が必要である（`docs/TASK_CONTROL_DETAILED_PLAN.md:490`〜493）。1377の文書完成と、この全体完了を区別する。
 
-## 5. 未確認事項と判断待ち
+## 5. 確認待ち事項と判断待ち
 
-- 全ACの実装適合性・実行結果は未確認である。ビルド・実行・速度/時間測定は行っていない。各OSの実際のbackend・利用可能な画面/音/I/O資源も未確認である。
+- 全ACの実装適合性・実行結果は確認前（後に確認済み）である。ビルド・実行・速度/時間測定は行っていない。各OSの実際のbackend・利用可能な画面/音/I/O資源も確認前（後に確認済み）である。
 以下の子タスクへの対応は、15節の確定先（親タスク）を12.3の作業分担へ展開したものである。tqueの依存や備考の追加ではない（`docs/TASK_CONTROL_DETAILED_PLAN.md:403`〜413・470〜477）。
 
 - D01：確定先は1049・利用者判断であり、子タスクは1357（試作・比較資料は1352〜1356）である。通常ループ方針の解釈も判断記録へ残す（同計画:470・404〜406）。

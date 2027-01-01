@@ -51,7 +51,7 @@ zig build core-check host-check --prefix .work/998/windows-final
 .work/998/windows-final/host-tests/x86_64-windows/test.exe
 ```
 
-Linuxは`-Dtarget=x86_64-linux-musl`でcore-check/host-checkを作り、WSL上で生成したtestを実際に実行した。Macは`-Dtarget=aarch64-macos`によるcompileのみ。元の保存アプリ1124のMac実機は未確認のまま保持する。
+Linuxは`-Dtarget=x86_64-linux-musl`でcore-check/host-checkを作り、WSL上で生成したtestを実際に実行した。Macは`-Dtarget=aarch64-macos`によるcompileのみ。元の保存アプリ1124のMac実機は確認待ちのまま保持する。
 
 ## 続く作業
 

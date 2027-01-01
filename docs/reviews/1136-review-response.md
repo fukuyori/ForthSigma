@@ -28,7 +28,7 @@ POTとwrite-only readは-21、readonly writeは-24、未処理1024件、同時�
 
 - M1採用：heavyはSR=F0でsustainを保ち、PW=2048を設定。SYNC/RING/noise混在と3声全noiseを分け、128件のGATE切替を加えた。8kHzはcycle0設定だけを先に置き、描画中に周波数writeを補充する。未来のGATEを先に積むと時刻順を壊すため、8kHz条件には混ぜない。最終ADSR/フィルター状態とclippingを記録する。
 - M2採用：5負荷それぞれについて、測定外のForth実行で32768frame全体を保存し、Pythonと全byte照合してから7processの計測を行う。各測定回も最後のbuffer和・cycle・clip数を検査する。
-- M3採用：SOUND_RESEARCHの旧表は当初の調査経路として保持し、先頭に追加照合した1995年報告と現行の出力bit選択を追記。資料を読んでいないClaudeの出典未確認と、ロクによる本文照合を区別した。
+- M3採用：SOUND_RESEARCHの旧表は当初の調査経路として保持し、先頭に追加照合した1995年報告と現行の出力bit選択を追記。資料を読んでいないClaudeの出典確認待ちと、ロクによる本文照合を区別した。
 - Low対応：TEST中のnoise=0とパルス極性の設計案との差を明記し、未使用SI-OLDを削除。SI-SLOWがRESETで戻らないとの指摘は、実装の`0 SI-SLOW !`と異なるため不採用。実行して0に戻ることも試験に追加した。
 - 独立性の限界を明記し、フィルターは係数128・damping92667の正負1入力から2substepのstateを手計算して照合。配線・パルス・ringの手計算、全16attack周期48点、state制限/出力clipの独立試験も追加した。Python/Forth共通の仕様の読み違いまでは除去できず、実機の正解値とはしない。
 

@@ -70,13 +70,13 @@ PowerShell、Zig 0.17.1で実行した。既定の外部キャッシュはAccess
 | `zig fmt --check src/host_task_wait.zig src/forth_test.zig src/runtime_test.zig src/tests/task_wait_reproduction_test.zig src/tests/task_wait_reproduction_host_test.zig` | 成功（終了コード0） |
 | `git diff --check` | 成功（終了コード0） |
 
-## 6. 未確認事項と利用者の判断
+## 6. 確認待ち事項と利用者の判断
 
 Linux・macOSでの実行は行っていない。Linux実行は別機械の担当へ渡す。Windows実コンソールへのフォーカス・キー解放投入、実reader/writer、POSIX fdの通知消費各境界、実ウィンドウのclose・最小化・再表示、macOS子のPAINTED処理は今回新しく検証していない。
 
 W07の実worker帰還との競合全種、W08の封印直前RELEASE、W09の実callback終了同期、W10〜W13・W15・W17・W18の全条件網羅も今回の追加試験の範囲外である。既存試験の成功をこれらすべての再現成功として扱わない。飢餓に関する検査は合成eventsに対する本番スケジューラの有限quota・巡回順序・run_again判断についてであり、実OS供給元の処理費用の保証ではない。
 
-要求→停止10ms、回収100ms、60Hz・管理1ms/巡、追加メモリ128MiB等の実測・最終受入れは未確認である。今回は新たな利用者判断を必要とする仕様変更はない。方式採用、公開API、性能受入れの保留を維持する。
+要求→停止10ms、回収100ms、60Hz・管理1ms/巡、追加メモリ128MiB等の実測・最終受入れは確認前（後に確認済み）である。今回は新たな利用者判断を必要とする仕様変更はない。方式採用、公開API、性能受入れの保留を維持する。
 
 ## 7. レビュー反映
 

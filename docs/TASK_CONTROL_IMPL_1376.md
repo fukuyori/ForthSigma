@@ -42,7 +42,7 @@ Zig 0.17.1にはstd.process.Child.runが存在しない。インストール済�
 
 .github/workflows/release.ymlのWindows、Ubuntu、Ubuntu ARM、macOSの各ジョブはzig build testを実行するため、子プロセス検査も同じ手順に含まれる。今回CI自体の実行結果は取得していない。
 
-### 3. 停止未確認の保持と遅延復帰
+### 3. 停止を確認できない状態の保持と遅延復帰
 
 workerがrunnerへ進入した直後に同期点で止める。完全復元のbusy拒否が取消しを起こさないことを確認し、RELEASE後にBYE回収を開始する。偽時計で回収期限を超過させ、複数回pollする。stop_unconfirmed、診断のID・所有者・要求時刻・期限超過・stoppedが偽であること、実行参照、台帳1件、Snapshot参照2、入力Budget 3バイト、thread保持、destroy 0回を確認する。
 
@@ -86,9 +86,9 @@ PowerShellでworktree内のZIG_GLOBAL_CACHE_DIRを使用する。Zig 0.17.1、Wi
 
 親driver単体もx86_64-linux、aarch64-linux、aarch64-macosでzig build-exe -fno-emit-binによるコンパイル確認に成功した。クロス先での実行はしていない。変更Zigファイルのfmt対象はbuild.zig、src/tests/task_reap_child_driver.zig、src/tests/task_reap_reproduction_host_test.zig、src/runtime_test.zigである。
 
-## 未確認事項と利用者の判断
+## 確認待ち事項と利用者の判断
 
-Linux・macOS実機の実行、CIの各OSでの実行は未確認である。クロスビルド成功を実機での停止・join成立とは扱わない。Linux実行は別機械で行う予定である。
+Linux・macOS実機の実行、CIの各OSでの実行は確認前（後に確認済み）である。クロスビルド成功を実機での停止・join成立とは扱わない。Linux実行は別機械で行う予定である。
 
 10ms／100ms、60Hz、管理1ms／巡、128MiBの実測・受入れ判定は行っていない。Forthの任意の途中命令で取消す試験ではない。Budgetの検査はホスト所有の入力Bufferが対象であり、アプリ全体の転送予算への統合完了を主張しない。
 

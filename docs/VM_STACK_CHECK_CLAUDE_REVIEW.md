@@ -12,7 +12,7 @@
 - `build-test.py` は `stack-check-20261116/baseline` の Linux ビルドをしていません。
 - JSON の `source_manifest.baseline` がどのツリーのハッシュかは明記がなく、rot3 側ツリーとの同一性を示す記録もありません。
 - 私が確認できた範囲では、rot3 baseline の 2R@ 節は同一です。`words_stack.zig` と `forth.zig` のハッシュは過去の測定記録にある採用版の値と一致します。関数アドレス `0x1175160` と他関数の計数も両版で一致します。
-- rot3 ツリー全体が同一かどうかは未確認です。JSON に rot3 baseline のソースハッシュか、流用の旨を追記してください。
+- rot3 ツリー全体が同一かどうかは確認前です。JSON に rot3 baseline のソースハッシュか、流用の旨を追記してください。
 
 ## 実装の確認結果（問題なし）
 

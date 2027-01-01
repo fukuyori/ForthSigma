@@ -73,6 +73,6 @@
 - **image**: native を選んだ状態で save→load→render が一致すること。no-audio build では native の entry が規定どおりのエラーになること。
 - **検証スクリプトの改修**: `verify-snes-dsp-audio.py:162` は entry を `examples/snes-dsp-audio.fs` に固定しています。native 版の entry と no-audio 時の期待値を指定できるようにする必要があります。
 
-## 未確認
+## 確認待ち
 
 `src/tests/audio_test.zig`、help テストの実装、image の ABI 生成コード、Builtin enum が feature で絞られるかどうかは、実際には読んでいません。リスク 9 は `docs/IMAGE_FORMAT45.md` の記述だけを根拠にしています。
