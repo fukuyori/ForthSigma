@@ -1,0 +1,3706 @@
+{
+ "task": 4673,
+ "note": "display numbers are of the time of measuring: 0 and 1 are 1920x1080 at 100%, 2 is 1920x1280 at 150%, 3 is 2560x1440 at 100%",
+ "runs": {
+  "time-base-0-window": {
+   "date": "2027-01-01T15:03:21",
+   "task": 4673,
+   "displays": {
+    "0": {
+     "rect": [
+      -1920,
+      55,
+      1920,
+      1080
+     ],
+     "scale": 1.0,
+     "hz": 60.0
+    },
+    "1": {
+     "rect": [
+      2560,
+      69,
+      1920,
+      1080
+     ],
+     "scale": 1.0,
+     "hz": 60.0
+    },
+    "2": {
+     "rect": [
+      374,
+      1440,
+      1920,
+      1280
+     ],
+     "scale": 1.5,
+     "hz": 60.0
+    },
+    "3": {
+     "rect": [
+      0,
+      0,
+      2560,
+      1440
+     ],
+     "scale": 1.0,
+     "hz": 59.951
+    }
+   },
+   "sigma_sha256": "7eb17b86fb138d20fef7bc8a0b062f6efe068f380d10652b519ce96edc26a8aa",
+   "group": "base",
+   "display": 0,
+   "full": false,
+   "unit": "microseconds a frame, each value the mean of frames_a_run frames",
+   "seconds": 30.7,
+   "exit_code": 0,
+   "fault": null,
+   "cases": [
+    {
+     "case": "320x200 at 3 times (whole factor, 960x600)",
+     "pixels": [
+      960,
+      600
+     ],
+     "rect": [
+      0,
+      0,
+      960,
+      600
+     ],
+     "display": null,
+     "frames_a_run": 200,
+     "nearest": [
+      377,
+      383,
+      377,
+      362,
+      350,
+      356,
+      352,
+      351,
+      352,
+      362
+     ],
+     "smooth": [
+      362,
+      357,
+      354,
+      372,
+      354,
+      355,
+      363,
+      354,
+      350,
+      349
+     ],
+     "late": 0,
+     "nearest_us": {
+      "median": 359.0,
+      "min": 350,
+      "max": 383
+     },
+     "smooth_us": {
+      "median": 354.5,
+      "min": 349,
+      "max": 372
+     },
+     "2026-11-22_us": {
+      "nearest": 313.5,
+      "smooth": 314.0
+     }
+    },
+    {
+     "case": "320x200 in 700x500 (2.1875 times)",
+     "pixels": [
+      700,
+      500
+     ],
+     "rect": [
+      0,
+      31,
+      700,
+      437
+     ],
+     "display": null,
+     "frames_a_run": 200,
+     "nearest": [
+      228,
+      230,
+      225,
+      227,
+      241,
+      236,
+      234,
+      239,
+      233,
+      238
+     ],
+     "smooth": [
+      1003,
+      1006,
+      1020,
+      1020,
+      1022,
+      1021,
+      1009,
+      1000,
+      1004,
+      1007
+     ],
+     "late": 0,
+     "nearest_us": {
+      "median": 233.5,
+      "min": 225,
+      "max": 241
+     },
+     "smooth_us": {
+      "median": 1008.0,
+      "min": 1000,
+      "max": 1022
+     },
+     "2026-11-22_us": {
+      "nearest": 210.0,
+      "smooth": 930.5
+     }
+    },
+    {
+     "case": "320x200 stretched to 1700x1000",
+     "pixels": [
+      1700,
+      1000
+     ],
+     "rect": [
+      0,
+      0,
+      1700,
+      1000
+     ],
+     "display": null,
+     "frames_a_run": 200,
+     "nearest": [
+      902,
+      890,
+      897,
+      904,
+      848,
+      895,
+      885,
+      901,
+      892,
+      891
+     ],
+     "smooth": [
+      2170,
+      2167,
+      2173,
+      2166,
+      2162,
+      2167,
+      2145,
+      2143,
+      2222,
+      2347
+     ],
+     "late": 0,
+     "nearest_us": {
+      "median": 893.5,
+      "min": 848,
+      "max": 904
+     },
+     "smooth_us": {
+      "median": 2167.0,
+      "min": 2143,
+      "max": 2347
+     },
+     "2026-11-22_us": {
+      "nearest": 791.0,
+      "smooth": 1961.0
+     }
+    },
+    {
+     "case": "640x400 in 1700x1000 (2.5 times)",
+     "pixels": [
+      1700,
+      1000
+     ],
+     "rect": [
+      50,
+      0,
+      1600,
+      1000
+     ],
+     "display": null,
+     "frames_a_run": 200,
+     "nearest": [
+      992,
+      968,
+      954,
+      982,
+      997,
+      906,
+      914,
+      907,
+      909,
+      898
+     ],
+     "smooth": [
+      3378,
+      3341,
+      3342,
+      3391,
+      3328,
+      3319,
+      3406,
+      3309,
+      3335,
+      3334
+     ],
+     "late": 0,
+     "nearest_us": {
+      "median": 934.0,
+      "min": 898,
+      "max": 997
+     },
+     "smooth_us": {
+      "median": 3338.0,
+      "min": 3309,
+      "max": 3406
+     },
+     "2026-11-22_us": {
+      "nearest": 771.5,
+      "smooth": 3005.0
+     }
+    },
+    {
+     "case": "1280x800 made smaller in 700x500",
+     "pixels": [
+      700,
+      500
+     ],
+     "rect": [
+      0,
+      31,
+      700,
+      437
+     ],
+     "display": null,
+     "frames_a_run": 200,
+     "nearest": [
+      328,
+      333,
+      334,
+      340,
+      332,
+      333,
+      340,
+      329,
+      338,
+      336
+     ],
+     "smooth": [
+      4737,
+      4756,
+      4600,
+      4606,
+      4570,
+      4549,
+      4574,
+      4557,
+      4620,
+      4533
+     ],
+     "late": 0,
+     "nearest_us": {
+      "median": 333.5,
+      "min": 328,
+      "max": 340
+     },
+     "smooth_us": {
+      "median": 4587.0,
+      "min": 4533,
+      "max": 4756
+     },
+     "2026-11-22_us": {
+      "nearest": 279.0,
+      "smooth": 4251.5
+     }
+    }
+   ],
+   "output": [
+    "320x200 at 3 times (whole factor, 960x600): pixels 960 600 rect 0 0 960 600 ",
+    "  nearest   377   383   377   362   350 us a frame; late 0 ",
+    "  smooth    362   357   354   372   354 us a frame; late 0 ",
+    "  nearest   356   352   351   352   362 us a frame; late 0 ",
+    "  smooth    355   363   354   350   349 us a frame; late 0 ",
+    "320x200 in 700x500 (2.1875 times): pixels 700 500 rect 0 31 700 437 ",
+    "  nearest   228   230   225   227   241 us a frame; late 0 ",
+    "  smooth   1003  1006  1020  1020  1022 us a frame; late 0 ",
+    "  nearest   236   234   239   233   238 us a frame; late 0 ",
+    "  smooth   1021  1009  1000  1004  1007 us a frame; late 0 ",
+    "320x200 stretched to 1700x1000: pixels 1700 1000 rect 0 0 1700 1000 ",
+    "  nearest   902   890   897   904   848 us a frame; late 0 ",
+    "  smooth   2170  2167  2173  2166  2162 us a frame; late 0 ",
+    "  nearest   895   885   901   892   891 us a frame; late 0 ",
+    "  smooth   2167  2145  2143  2222  2347 us a frame; late 0 ",
+    "640x400 in 1700x1000 (2.5 times): pixels 1700 1000 rect 50 0 1600 1000 ",
+    "  nearest   992   968   954   982   997 us a frame; late 0 ",
+    "  smooth   3378  3341  3342  3391  3328 us a frame; late 0 ",
+    "  nearest   906   914   907   909   898 us a frame; late 0 ",
+    "  smooth   3319  3406  3309  3335  3334 us a frame; late 0 ",
+    "1280x800 made smaller in 700x500: pixels 700 500 rect 0 31 700 437 ",
+    "  nearest   328   333   334   340   332 us a frame; late 0 ",
+    "  smooth   4737  4756  4600  4606  4570 us a frame; late 0 ",
+    "  nearest   333   340   329   338   336 us a frame; late 0 ",
+    "  smooth   4549  4574  4557  4620  4533 us a frame; late 0 ",
+    "depth 0 "
+   ]
+  },
+  "time-five-1-window": {
+   "date": "2027-01-01T15:03:52",
+   "task": 4673,
+   "displays": {
+    "0": {
+     "rect": [
+      -1920,
+      55,
+      1920,
+      1080
+     ],
+     "scale": 1.0,
+     "hz": 60.0
+    },
+    "1": {
+     "rect": [
+      2560,
+      69,
+      1920,
+      1080
+     ],
+     "scale": 1.0,
+     "hz": 60.0
+    },
+    "2": {
+     "rect": [
+      374,
+      1440,
+      1920,
+      1280
+     ],
+     "scale": 1.5,
+     "hz": 60.0
+    },
+    "3": {
+     "rect": [
+      0,
+      0,
+      2560,
+      1440
+     ],
+     "scale": 1.0,
+     "hz": 59.951
+    }
+   },
+   "sigma_sha256": "7eb17b86fb138d20fef7bc8a0b062f6efe068f380d10652b519ce96edc26a8aa",
+   "group": "five",
+   "display": 1,
+   "full": false,
+   "unit": "microseconds a frame, each value the mean of frames_a_run frames",
+   "seconds": 31.1,
+   "exit_code": 0,
+   "fault": null,
+   "cases": [
+    {
+     "case": "320x200 at 3 times (whole factor, 960x600)",
+     "pixels": [
+      960,
+      600
+     ],
+     "rect": [
+      0,
+      0,
+      960,
+      600
+     ],
+     "display": 1,
+     "frames_a_run": 200,
+     "nearest": [
+      349,
+      354,
+      367,
+      360,
+      381,
+      369,
+      373,
+      365,
+      368,
+      363
+     ],
+     "smooth": [
+      363,
+      376,
+      352,
+      365,
+      361,
+      363,
+      372,
+      358,
+      365,
+      374
+     ],
+     "late": 0,
+     "nearest_us": {
+      "median": 366.0,
+      "min": 349,
+      "max": 381
+     },
+     "smooth_us": {
+      "median": 364.0,
+      "min": 352,
+      "max": 376
+     },
+     "2026-11-22_us": {
+      "nearest": 313.5,
+      "smooth": 314.0
+     }
+    },
+    {
+     "case": "320x200 in 700x500 (2.1875 times)",
+     "pixels": [
+      700,
+      500
+     ],
+     "rect": [
+      0,
+      31,
+      700,
+      437
+     ],
+     "display": 1,
+     "frames_a_run": 200,
+     "nearest": [
+      238,
+      235,
+      238,
+      236,
+      253,
+      246,
+      251,
+      241,
+      251,
+      224
+     ],
+     "smooth": [
+      1030,
+      1050,
+      1038,
+      1028,
+      1018,
+      1029,
+      1044,
+      1036,
+      1030,
+      1052
+     ],
+     "late": 0,
+     "nearest_us": {
+      "median": 239.5,
+      "min": 224,
+      "max": 253
+     },
+     "smooth_us": {
+      "median": 1033.0,
+      "min": 1018,
+      "max": 1052
+     },
+     "2026-11-22_us": {
+      "nearest": 210.0,
+      "smooth": 930.5
+     }
+    },
+    {
+     "case": "320x200 stretched to 1700x1000",
+     "pixels": [
+      1700,
+      1000
+     ],
+     "rect": [
+      0,
+      0,
+      1700,
+      1000
+     ],
+     "display": 1,
+     "frames_a_run": 200,
+     "nearest": [
+      902,
+      882,
+      895,
+      880,
+      880,
+      897,
+      925,
+      910,
+      917,
+      900
+     ],
+     "smooth": [
+      2158,
+      2174,
+      2164,
+      2201,
+      2227,
+      2165,
+      2204,
+      2212,
+      2204,
+      2188
+     ],
+     "late": 0,
+     "nearest_us": {
+      "median": 898.5,
+      "min": 880,
+      "max": 925
+     },
+     "smooth_us": {
+      "median": 2194.5,
+      "min": 2158,
+      "max": 2227
+     },
+     "2026-11-22_us": {
+      "nearest": 791.0,
+      "smooth": 1961.0
+     }
+    },
+    {
+     "case": "640x400 in 1700x1000 (2.5 times)",
+     "pixels": [
+      1700,
+      1000
+     ],
+     "rect": [
+      50,
+      0,
+      1600,
+      1000
+     ],
+     "display": 1,
+     "frames_a_run": 200,
+     "nearest": [
+      862,
+      865,
+      865,
+      898,
+      866,
+      883,
+      871,
+      876,
+      885,
+      853
+     ],
+     "smooth": [
+      3318,
+      3366,
+      3353,
+      3318,
+      3350,
+      3302,
+      3351,
+      3321,
+      3313,
+      3282
+     ],
+     "late": 0,
+     "nearest_us": {
+      "median": 868.5,
+      "min": 853,
+      "max": 898
+     },
+     "smooth_us": {
+      "median": 3319.5,
+      "min": 3282,
+      "max": 3366
+     },
+     "2026-11-22_us": {
+      "nearest": 771.5,
+      "smooth": 3005.0
+     }
+    },
+    {
+     "case": "1280x800 made smaller in 700x500",
+     "pixels": [
+      700,
+      500
+     ],
+     "rect": [
+      0,
+      31,
+      700,
+      437
+     ],
+     "display": 1,
+     "frames_a_run": 200,
+     "nearest": [
+      476,
+      480,
+      493,
+      481,
+      494,
+      491,
+      500,
+      486,
+      491,
+      491
+     ],
+     "smooth": [
+      4594,
+      4617,
+      4609,
+      4637,
+      4677,
+      4711,
+      4701,
+      4750,
+      4702,
+      4694
+     ],
+     "late": 0,
+     "nearest_us": {
+      "median": 491.0,
+      "min": 476,
+      "max": 500
+     },
+     "smooth_us": {
+      "median": 4685.5,
+      "min": 4594,
+      "max": 4750
+     },
+     "2026-11-22_us": {
+      "nearest": 279.0,
+      "smooth": 4251.5
+     }
+    }
+   ],
+   "output": [
+    "320x200 at 3 times (whole factor, 960x600): pixels 960 600 rect 0 0 960 600 display 1 frames 200 ",
+    "  nearest    349    354    367    360    381 us a frame; late 0 ",
+    "  smooth     363    376    352    365    361 us a frame; late 0 ",
+    "  nearest    369    373    365    368    363 us a frame; late 0 ",
+    "  smooth     363    372    358    365    374 us a frame; late 0 ",
+    "320x200 in 700x500 (2.1875 times): pixels 700 500 rect 0 31 700 437 display 1 frames 200 ",
+    "  nearest    238    235    238    236    253 us a frame; late 0 ",
+    "  smooth    1030   1050   1038   1028   1018 us a frame; late 0 ",
+    "  nearest    246    251    241    251    224 us a frame; late 0 ",
+    "  smooth    1029   1044   1036   1030   1052 us a frame; late 0 ",
+    "320x200 stretched to 1700x1000: pixels 1700 1000 rect 0 0 1700 1000 display 1 frames 200 ",
+    "  nearest    902    882    895    880    880 us a frame; late 0 ",
+    "  smooth    2158   2174   2164   2201   2227 us a frame; late 0 ",
+    "  nearest    897    925    910    917    900 us a frame; late 0 ",
+    "  smooth    2165   2204   2212   2204   2188 us a frame; late 0 ",
+    "640x400 in 1700x1000 (2.5 times): pixels 1700 1000 rect 50 0 1600 1000 display 1 frames 200 ",
+    "  nearest    862    865    865    898    866 us a frame; late 0 ",
+    "  smooth    3318   3366   3353   3318   3350 us a frame; late 0 ",
+    "  nearest    883    871    876    885    853 us a frame; late 0 ",
+    "  smooth    3302   3351   3321   3313   3282 us a frame; late 0 ",
+    "1280x800 made smaller in 700x500: pixels 700 500 rect 0 31 700 437 display 1 frames 200 ",
+    "  nearest    476    480    493    481    494 us a frame; late 0 ",
+    "  smooth    4594   4617   4609   4637   4677 us a frame; late 0 ",
+    "  nearest    491    500    486    491    491 us a frame; late 0 ",
+    "  smooth    4711   4701   4750   4702   4694 us a frame; late 0 ",
+    "depth 0 "
+   ]
+  },
+  "time-screens-0-full": {
+   "date": "2027-01-01T15:04:53",
+   "task": 4673,
+   "displays": {
+    "0": {
+     "rect": [
+      -1920,
+      55,
+      1920,
+      1080
+     ],
+     "scale": 1.0,
+     "hz": 60.0
+    },
+    "1": {
+     "rect": [
+      2560,
+      69,
+      1920,
+      1080
+     ],
+     "scale": 1.0,
+     "hz": 60.0
+    },
+    "2": {
+     "rect": [
+      374,
+      1440,
+      1920,
+      1280
+     ],
+     "scale": 1.5,
+     "hz": 60.0
+    },
+    "3": {
+     "rect": [
+      0,
+      0,
+      2560,
+      1440
+     ],
+     "scale": 1.0,
+     "hz": 59.951
+    }
+   },
+   "sigma_sha256": "7eb17b86fb138d20fef7bc8a0b062f6efe068f380d10652b519ce96edc26a8aa",
+   "group": "screens",
+   "display": 0,
+   "full": true,
+   "unit": "microseconds a frame, each value the mean of frames_a_run frames",
+   "seconds": 29.0,
+   "exit_code": 0,
+   "fault": null,
+   "cases": [
+    {
+     "case": "320x200 over the screen",
+     "pixels": [
+      1920,
+      1080
+     ],
+     "rect": [
+      96,
+      0,
+      1728,
+      1080
+     ],
+     "display": 0,
+     "frames_a_run": 200,
+     "nearest": [
+      1000,
+      990,
+      994,
+      984,
+      994,
+      985
+     ],
+     "smooth": [
+      2777,
+      2764,
+      2773,
+      2762,
+      2799,
+      2761
+     ],
+     "late": 0,
+     "nearest_us": {
+      "median": 992.0,
+      "min": 984,
+      "max": 1000
+     },
+     "smooth_us": {
+      "median": 2768.5,
+      "min": 2761,
+      "max": 2799
+     }
+    },
+    {
+     "case": "640x400 over the screen",
+     "pixels": [
+      1920,
+      1080
+     ],
+     "rect": [
+      96,
+      0,
+      1728,
+      1080
+     ],
+     "display": 0,
+     "frames_a_run": 200,
+     "nearest": [
+      1003,
+      1000,
+      996,
+      996,
+      994,
+      998
+     ],
+     "smooth": [
+      4437,
+      4413,
+      4408,
+      4394,
+      4398,
+      4364
+     ],
+     "late": 0,
+     "nearest_us": {
+      "median": 997.0,
+      "min": 994,
+      "max": 1003
+     },
+     "smooth_us": {
+      "median": 4403.0,
+      "min": 4364,
+      "max": 4437
+     }
+    },
+    {
+     "case": "1280x800 over the screen",
+     "pixels": [
+      1920,
+      1080
+     ],
+     "rect": [
+      96,
+      0,
+      1728,
+      1080
+     ],
+     "display": 0,
+     "frames_a_run": 200,
+     "nearest": [
+      1107,
+      1085,
+      1118,
+      1139,
+      1128,
+      1100
+     ],
+     "smooth": [
+      9059,
+      9065,
+      9118,
+      9128,
+      9063,
+      9072
+     ],
+     "late": 0,
+     "nearest_us": {
+      "median": 1112.5,
+      "min": 1085,
+      "max": 1139
+     },
+     "smooth_us": {
+      "median": 9068.5,
+      "min": 9059,
+      "max": 9128
+     }
+    },
+    {
+     "case": "1920x1080 over the screen",
+     "pixels": [
+      1920,
+      1080
+     ],
+     "rect": [
+      0,
+      0,
+      1920,
+      1080
+     ],
+     "display": 0,
+     "frames_a_run": 200,
+     "nearest": [
+      1476,
+      1471,
+      1483,
+      1457,
+      1468,
+      1481
+     ],
+     "smooth": [
+      1400,
+      1476,
+      1484,
+      1467,
+      1439,
+      1430
+     ],
+     "late": 0,
+     "nearest_us": {
+      "median": 1473.5,
+      "min": 1457,
+      "max": 1483
+     },
+     "smooth_us": {
+      "median": 1453.0,
+      "min": 1400,
+      "max": 1484
+     }
+    }
+   ],
+   "output": [
+    "320x200 over the screen: pixels 1920 1080 rect 96 0 1728 1080 display 0 frames 200 ",
+    "  nearest   1000    990    994 us a frame; late 0 ",
+    "  smooth    2777   2764   2773 us a frame; late 0 ",
+    "  nearest    984    994    985 us a frame; late 0 ",
+    "  smooth    2762   2799   2761 us a frame; late 0 ",
+    "640x400 over the screen: pixels 1920 1080 rect 96 0 1728 1080 display 0 frames 200 ",
+    "  nearest   1003   1000    996 us a frame; late 0 ",
+    "  smooth    4437   4413   4408 us a frame; late 0 ",
+    "  nearest    996    994    998 us a frame; late 0 ",
+    "  smooth    4394   4398   4364 us a frame; late 0 ",
+    "1280x800 over the screen: pixels 1920 1080 rect 96 0 1728 1080 display 0 frames 200 ",
+    "  nearest   1107   1085   1118 us a frame; late 0 ",
+    "  smooth    9059   9065   9118 us a frame; late 0 ",
+    "  nearest   1139   1128   1100 us a frame; late 0 ",
+    "  smooth    9128   9063   9072 us a frame; late 0 ",
+    "1920x1080 over the screen: pixels 1920 1080 rect 0 0 1920 1080 display 0 frames 200 ",
+    "  nearest   1476   1471   1483 us a frame; late 0 ",
+    "  smooth    1400   1476   1484 us a frame; late 0 ",
+    "  nearest   1457   1468   1481 us a frame; late 0 ",
+    "  smooth    1467   1439   1430 us a frame; late 0 ",
+    "depth 0 "
+   ]
+  },
+  "time-screens-1-full": {
+   "date": "2027-01-01T15:05:23",
+   "task": 4673,
+   "displays": {
+    "0": {
+     "rect": [
+      -1920,
+      55,
+      1920,
+      1080
+     ],
+     "scale": 1.0,
+     "hz": 60.0
+    },
+    "1": {
+     "rect": [
+      2560,
+      69,
+      1920,
+      1080
+     ],
+     "scale": 1.0,
+     "hz": 60.0
+    },
+    "2": {
+     "rect": [
+      374,
+      1440,
+      1920,
+      1280
+     ],
+     "scale": 1.5,
+     "hz": 60.0
+    },
+    "3": {
+     "rect": [
+      0,
+      0,
+      2560,
+      1440
+     ],
+     "scale": 1.0,
+     "hz": 59.951
+    }
+   },
+   "sigma_sha256": "7eb17b86fb138d20fef7bc8a0b062f6efe068f380d10652b519ce96edc26a8aa",
+   "group": "screens",
+   "display": 1,
+   "full": true,
+   "unit": "microseconds a frame, each value the mean of frames_a_run frames",
+   "seconds": 30.0,
+   "exit_code": 0,
+   "fault": null,
+   "cases": [
+    {
+     "case": "320x200 over the screen",
+     "pixels": [
+      1920,
+      1080
+     ],
+     "rect": [
+      96,
+      0,
+      1728,
+      1080
+     ],
+     "display": 1,
+     "frames_a_run": 200,
+     "nearest": [
+      1018,
+      1026,
+      1107,
+      1006,
+      1049,
+      1029
+     ],
+     "smooth": [
+      2779,
+      2776,
+      2780,
+      2791,
+      2785,
+      2764
+     ],
+     "late": 0,
+     "nearest_us": {
+      "median": 1027.5,
+      "min": 1006,
+      "max": 1107
+     },
+     "smooth_us": {
+      "median": 2779.5,
+      "min": 2764,
+      "max": 2791
+     }
+    },
+    {
+     "case": "640x400 over the screen",
+     "pixels": [
+      1920,
+      1080
+     ],
+     "rect": [
+      96,
+      0,
+      1728,
+      1080
+     ],
+     "display": 1,
+     "frames_a_run": 200,
+     "nearest": [
+      1034,
+      1015,
+      1018,
+      1012,
+      1016,
+      1025
+     ],
+     "smooth": [
+      4420,
+      4478,
+      4433,
+      4455,
+      4490,
+      4426
+     ],
+     "late": 0,
+     "nearest_us": {
+      "median": 1017.0,
+      "min": 1012,
+      "max": 1034
+     },
+     "smooth_us": {
+      "median": 4444.0,
+      "min": 4420,
+      "max": 4490
+     }
+    },
+    {
+     "case": "1280x800 over the screen",
+     "pixels": [
+      1920,
+      1080
+     ],
+     "rect": [
+      96,
+      0,
+      1728,
+      1080
+     ],
+     "display": 1,
+     "frames_a_run": 200,
+     "nearest": [
+      1244,
+      1246,
+      1253,
+      1252,
+      1269,
+      1239
+     ],
+     "smooth": [
+      9108,
+      9053,
+      9108,
+      9159,
+      9193,
+      9204
+     ],
+     "late": 0,
+     "nearest_us": {
+      "median": 1249.0,
+      "min": 1239,
+      "max": 1269
+     },
+     "smooth_us": {
+      "median": 9133.5,
+      "min": 9053,
+      "max": 9204
+     }
+    },
+    {
+     "case": "1920x1080 over the screen",
+     "pixels": [
+      1920,
+      1080
+     ],
+     "rect": [
+      0,
+      0,
+      1920,
+      1080
+     ],
+     "display": 1,
+     "frames_a_run": 200,
+     "nearest": [
+      1715,
+      1688,
+      1719,
+      1664,
+      1652,
+      1659
+     ],
+     "smooth": [
+      1699,
+      1719,
+      1682,
+      1642,
+      1653,
+      1665
+     ],
+     "late": 0,
+     "nearest_us": {
+      "median": 1676.0,
+      "min": 1652,
+      "max": 1719
+     },
+     "smooth_us": {
+      "median": 1673.5,
+      "min": 1642,
+      "max": 1719
+     }
+    }
+   ],
+   "output": [
+    "320x200 over the screen: pixels 1920 1080 rect 96 0 1728 1080 display 1 frames 200 ",
+    "  nearest   1018   1026   1107 us a frame; late 0 ",
+    "  smooth    2779   2776   2780 us a frame; late 0 ",
+    "  nearest   1006   1049   1029 us a frame; late 0 ",
+    "  smooth    2791   2785   2764 us a frame; late 0 ",
+    "640x400 over the screen: pixels 1920 1080 rect 96 0 1728 1080 display 1 frames 200 ",
+    "  nearest   1034   1015   1018 us a frame; late 0 ",
+    "  smooth    4420   4478   4433 us a frame; late 0 ",
+    "  nearest   1012   1016   1025 us a frame; late 0 ",
+    "  smooth    4455   4490   4426 us a frame; late 0 ",
+    "1280x800 over the screen: pixels 1920 1080 rect 96 0 1728 1080 display 1 frames 200 ",
+    "  nearest   1244   1246   1253 us a frame; late 0 ",
+    "  smooth    9108   9053   9108 us a frame; late 0 ",
+    "  nearest   1252   1269   1239 us a frame; late 0 ",
+    "  smooth    9159   9193   9204 us a frame; late 0 ",
+    "1920x1080 over the screen: pixels 1920 1080 rect 0 0 1920 1080 display 1 frames 200 ",
+    "  nearest   1715   1688   1719 us a frame; late 0 ",
+    "  smooth    1699   1719   1682 us a frame; late 0 ",
+    "  nearest   1664   1652   1659 us a frame; late 0 ",
+    "  smooth    1642   1653   1665 us a frame; late 0 ",
+    "depth 0 "
+   ]
+  },
+  "time-screens-2-full": {
+   "date": "2027-01-01T15:09:04",
+   "task": 4673,
+   "displays": {
+    "0": {
+     "rect": [
+      -1920,
+      55,
+      1920,
+      1080
+     ],
+     "scale": 1.0,
+     "hz": 60.0
+    },
+    "1": {
+     "rect": [
+      2560,
+      69,
+      1920,
+      1080
+     ],
+     "scale": 1.0,
+     "hz": 60.0
+    },
+    "2": {
+     "rect": [
+      374,
+      1440,
+      1920,
+      1280
+     ],
+     "scale": 1.5,
+     "hz": 60.0
+    },
+    "3": {
+     "rect": [
+      0,
+      0,
+      2560,
+      1440
+     ],
+     "scale": 1.0,
+     "hz": 59.951
+    }
+   },
+   "sigma_sha256": "7eb17b86fb138d20fef7bc8a0b062f6efe068f380d10652b519ce96edc26a8aa",
+   "group": "screens",
+   "display": 2,
+   "full": true,
+   "unit": "microseconds a frame, each value the mean of frames_a_run frames",
+   "seconds": 20.2,
+   "exit_code": 0,
+   "fault": null,
+   "cases": [
+    {
+     "case": "320x200 over the screen",
+     "pixels": [
+      1920,
+      1280
+     ],
+     "rect": [
+      0,
+      40,
+      1920,
+      1200
+     ],
+     "display": 2,
+     "frames_a_run": 200,
+     "nearest": [
+      1073,
+      1091,
+      1100,
+      1087,
+      1097,
+      1086
+     ],
+     "smooth": [
+      1092,
+      1116,
+      1102,
+      1090,
+      1082,
+      1077
+     ],
+     "late": 0,
+     "nearest_us": {
+      "median": 1089.0,
+      "min": 1073,
+      "max": 1100
+     },
+     "smooth_us": {
+      "median": 1091.0,
+      "min": 1077,
+      "max": 1116
+     }
+    },
+    {
+     "case": "640x400 over the screen",
+     "pixels": [
+      1920,
+      1280
+     ],
+     "rect": [
+      0,
+      40,
+      1920,
+      1200
+     ],
+     "display": 2,
+     "frames_a_run": 200,
+     "nearest": [
+      1095,
+      1101,
+      1099,
+      1097,
+      1101,
+      1113
+     ],
+     "smooth": [
+      1096,
+      1089,
+      1098,
+      1102,
+      1096,
+      1093
+     ],
+     "late": 0,
+     "nearest_us": {
+      "median": 1100.0,
+      "min": 1095,
+      "max": 1113
+     },
+     "smooth_us": {
+      "median": 1096.0,
+      "min": 1089,
+      "max": 1102
+     }
+    },
+    {
+     "case": "1280x800 over the screen",
+     "pixels": [
+      1920,
+      1280
+     ],
+     "rect": [
+      0,
+      40,
+      1920,
+      1200
+     ],
+     "display": 2,
+     "frames_a_run": 200,
+     "nearest": [
+      1233,
+      1237,
+      1247,
+      1245,
+      1246,
+      1249
+     ],
+     "smooth": [
+      6695,
+      6679,
+      6708,
+      6664,
+      6672,
+      6682
+     ],
+     "late": 0,
+     "nearest_us": {
+      "median": 1245.5,
+      "min": 1233,
+      "max": 1249
+     },
+     "smooth_us": {
+      "median": 6680.5,
+      "min": 6664,
+      "max": 6708
+     }
+    },
+    {
+     "case": "1920x1080 over the screen",
+     "pixels": [
+      1920,
+      1280
+     ],
+     "rect": [
+      0,
+      100,
+      1920,
+      1080
+     ],
+     "display": 2,
+     "frames_a_run": 200,
+     "nearest": [
+      1456,
+      1435,
+      1435,
+      1447,
+      1429,
+      1433
+     ],
+     "smooth": [
+      1426,
+      1436,
+      1443,
+      1434,
+      1425,
+      1421
+     ],
+     "late": 0,
+     "nearest_us": {
+      "median": 1435.0,
+      "min": 1429,
+      "max": 1456
+     },
+     "smooth_us": {
+      "median": 1430.0,
+      "min": 1421,
+      "max": 1443
+     }
+    }
+   ],
+   "output": [
+    "320x200 over the screen: pixels 1920 1280 rect 0 40 1920 1200 display 2 frames 200 ",
+    "  nearest   1073   1091   1100 us a frame; late 0 ",
+    "  smooth    1092   1116   1102 us a frame; late 0 ",
+    "  nearest   1087   1097   1086 us a frame; late 0 ",
+    "  smooth    1090   1082   1077 us a frame; late 0 ",
+    "640x400 over the screen: pixels 1920 1280 rect 0 40 1920 1200 display 2 frames 200 ",
+    "  nearest   1095   1101   1099 us a frame; late 0 ",
+    "  smooth    1096   1089   1098 us a frame; late 0 ",
+    "  nearest   1097   1101   1113 us a frame; late 0 ",
+    "  smooth    1102   1096   1093 us a frame; late 0 ",
+    "1280x800 over the screen: pixels 1920 1280 rect 0 40 1920 1200 display 2 frames 200 ",
+    "  nearest   1233   1237   1247 us a frame; late 0 ",
+    "  smooth    6695   6679   6708 us a frame; late 0 ",
+    "  nearest   1245   1246   1249 us a frame; late 0 ",
+    "  smooth    6664   6672   6682 us a frame; late 0 ",
+    "1920x1080 over the screen: pixels 1920 1280 rect 0 100 1920 1080 display 2 frames 200 ",
+    "  nearest   1456   1435   1435 us a frame; late 0 ",
+    "  smooth    1426   1436   1443 us a frame; late 0 ",
+    "  nearest   1447   1429   1433 us a frame; late 0 ",
+    "  smooth    1434   1425   1421 us a frame; late 0 ",
+    "depth 0 "
+   ]
+  },
+  "time-screens-3-full": {
+   "date": "2027-01-01T15:06:17",
+   "task": 4673,
+   "displays": {
+    "0": {
+     "rect": [
+      -1920,
+      55,
+      1920,
+      1080
+     ],
+     "scale": 1.0,
+     "hz": 60.0
+    },
+    "1": {
+     "rect": [
+      2560,
+      69,
+      1920,
+      1080
+     ],
+     "scale": 1.0,
+     "hz": 60.0
+    },
+    "2": {
+     "rect": [
+      374,
+      1440,
+      1920,
+      1280
+     ],
+     "scale": 1.5,
+     "hz": 60.0
+    },
+    "3": {
+     "rect": [
+      0,
+      0,
+      2560,
+      1440
+     ],
+     "scale": 1.0,
+     "hz": 59.951
+    }
+   },
+   "sigma_sha256": "7eb17b86fb138d20fef7bc8a0b062f6efe068f380d10652b519ce96edc26a8aa",
+   "group": "screens",
+   "display": 3,
+   "full": true,
+   "unit": "microseconds a frame, each value the mean of frames_a_run frames",
+   "seconds": 54.2,
+   "exit_code": 0,
+   "fault": null,
+   "cases": [
+    {
+     "case": "320x200 over the screen",
+     "pixels": [
+      2560,
+      1440
+     ],
+     "rect": [
+      128,
+      0,
+      2304,
+      1440
+     ],
+     "display": 3,
+     "frames_a_run": 200,
+     "nearest": [
+      1675,
+      1667,
+      1660,
+      1685,
+      1722,
+      1705
+     ],
+     "smooth": [
+      4242,
+      4279,
+      4291,
+      4411,
+      4421,
+      4335
+     ],
+     "late": 0,
+     "nearest_us": {
+      "median": 1680.0,
+      "min": 1660,
+      "max": 1722
+     },
+     "smooth_us": {
+      "median": 4313.0,
+      "min": 4242,
+      "max": 4421
+     }
+    },
+    {
+     "case": "640x400 over the screen",
+     "pixels": [
+      2560,
+      1440
+     ],
+     "rect": [
+      128,
+      0,
+      2304,
+      1440
+     ],
+     "display": 3,
+     "frames_a_run": 200,
+     "nearest": [
+      1684,
+      1680,
+      1660,
+      1651,
+      1628,
+      1666
+     ],
+     "smooth": [
+      5897,
+      5797,
+      5889,
+      5774,
+      5984,
+      5872
+     ],
+     "late": 0,
+     "nearest_us": {
+      "median": 1663.0,
+      "min": 1628,
+      "max": 1684
+     },
+     "smooth_us": {
+      "median": 5880.5,
+      "min": 5774,
+      "max": 5984
+     }
+    },
+    {
+     "case": "1280x800 over the screen",
+     "pixels": [
+      2560,
+      1440
+     ],
+     "rect": [
+      128,
+      0,
+      2304,
+      1440
+     ],
+     "display": 3,
+     "frames_a_run": 200,
+     "nearest": [
+      1814,
+      1799,
+      1803,
+      1843,
+      1827,
+      1817
+     ],
+     "smooth": [
+      10402,
+      10386,
+      10414,
+      10365,
+      10315,
+      10281
+     ],
+     "late": 0,
+     "nearest_us": {
+      "median": 1815.5,
+      "min": 1799,
+      "max": 1843
+     },
+     "smooth_us": {
+      "median": 10375.5,
+      "min": 10281,
+      "max": 10414
+     }
+    },
+    {
+     "case": "1920x1080 over the screen",
+     "pixels": [
+      2560,
+      1440
+     ],
+     "rect": [
+      0,
+      0,
+      2560,
+      1440
+     ],
+     "display": 3,
+     "frames_a_run": 200,
+     "nearest": [
+      2309,
+      2319,
+      2320,
+      2333,
+      2323,
+      2306
+     ],
+     "smooth": [
+      14491,
+      14438,
+      14552,
+      14534,
+      14560,
+      14463
+     ],
+     "late": 0,
+     "nearest_us": {
+      "median": 2319.5,
+      "min": 2306,
+      "max": 2333
+     },
+     "smooth_us": {
+      "median": 14512.5,
+      "min": 14438,
+      "max": 14560
+     }
+    }
+   ],
+   "output": [
+    "320x200 over the screen: pixels 2560 1440 rect 128 0 2304 1440 display 3 frames 200 ",
+    "  nearest   1675   1667   1660 us a frame; late 0 ",
+    "  smooth    4242   4279   4291 us a frame; late 0 ",
+    "  nearest   1685   1722   1705 us a frame; late 0 ",
+    "  smooth    4411   4421   4335 us a frame; late 0 ",
+    "640x400 over the screen: pixels 2560 1440 rect 128 0 2304 1440 display 3 frames 200 ",
+    "  nearest   1684   1680   1660 us a frame; late 0 ",
+    "  smooth    5897   5797   5889 us a frame; late 0 ",
+    "  nearest   1651   1628   1666 us a frame; late 0 ",
+    "  smooth    5774   5984   5872 us a frame; late 0 ",
+    "1280x800 over the screen: pixels 2560 1440 rect 128 0 2304 1440 display 3 frames 200 ",
+    "  nearest   1814   1799   1803 us a frame; late 0 ",
+    "  smooth   10402  10386  10414 us a frame; late 0 ",
+    "  nearest   1843   1827   1817 us a frame; late 0 ",
+    "  smooth   10365  10315  10281 us a frame; late 0 ",
+    "1920x1080 over the screen: pixels 2560 1440 rect 0 0 2560 1440 display 3 frames 200 ",
+    "  nearest   2309   2319   2320 us a frame; late 0 ",
+    "  smooth   14491  14438  14552 us a frame; late 0 ",
+    "  nearest   2333   2323   2306 us a frame; late 0 ",
+    "  smooth   14534  14560  14463 us a frame; late 0 ",
+    "depth 0 "
+   ]
+  },
+  "time-large-0-window": {
+   "date": "2027-01-01T15:06:48",
+   "task": 4673,
+   "displays": {
+    "0": {
+     "rect": [
+      -1920,
+      55,
+      1920,
+      1080
+     ],
+     "scale": 1.0,
+     "hz": 60.0
+    },
+    "1": {
+     "rect": [
+      2560,
+      69,
+      1920,
+      1080
+     ],
+     "scale": 1.0,
+     "hz": 60.0
+    },
+    "2": {
+     "rect": [
+      374,
+      1440,
+      1920,
+      1280
+     ],
+     "scale": 1.5,
+     "hz": 60.0
+    },
+    "3": {
+     "rect": [
+      0,
+      0,
+      2560,
+      1440
+     ],
+     "scale": 1.0,
+     "hz": 59.951
+    }
+   },
+   "sigma_sha256": "7eb17b86fb138d20fef7bc8a0b062f6efe068f380d10652b519ce96edc26a8aa",
+   "group": "large",
+   "display": 0,
+   "full": false,
+   "unit": "microseconds a frame, each value the mean of frames_a_run frames",
+   "seconds": 30.2,
+   "exit_code": 0,
+   "fault": null,
+   "cases": [
+    {
+     "case": "2560x1440 large image",
+     "pixels": [
+      1700,
+      1000
+     ],
+     "rect": [
+      0,
+      22,
+      1700,
+      956
+     ],
+     "display": 0,
+     "frames_a_run": 50,
+     "nearest": [
+      1981,
+      2003,
+      2022,
+      1916,
+      1917,
+      1878
+     ],
+     "smooth": [
+      20229,
+      20640,
+      19868,
+      19653,
+      19548,
+      19828
+     ],
+     "late": 0,
+     "nearest_us": {
+      "median": 1949.0,
+      "min": 1878,
+      "max": 2022
+     },
+     "smooth_us": {
+      "median": 19848.0,
+      "min": 19548,
+      "max": 20640
+     }
+    },
+    {
+     "case": "3840x2160 large image",
+     "pixels": [
+      1700,
+      1000
+     ],
+     "rect": [
+      0,
+      22,
+      1700,
+      956
+     ],
+     "display": 0,
+     "frames_a_run": 50,
+     "nearest": [
+      3696,
+      3547,
+      3656,
+      3743,
+      3703,
+      3707
+     ],
+     "smooth": [
+      33703,
+      34754,
+      34291,
+      33472,
+      33201,
+      33090
+     ],
+     "late": 0,
+     "nearest_us": {
+      "median": 3699.5,
+      "min": 3547,
+      "max": 3743
+     },
+     "smooth_us": {
+      "median": 33587.5,
+      "min": 33090,
+      "max": 34754
+     }
+    },
+    {
+     "case": "7680x4320 large image",
+     "pixels": [
+      1700,
+      1000
+     ],
+     "rect": [
+      0,
+      22,
+      1700,
+      956
+     ],
+     "display": 0,
+     "frames_a_run": 10,
+     "nearest": [
+      11070,
+      11135,
+      11097,
+      10265,
+      10429,
+      10478
+     ],
+     "smooth": [
+      85755,
+      86481,
+      86891,
+      85940,
+      87313,
+      86551
+     ],
+     "late": 0,
+     "nearest_us": {
+      "median": 10774.0,
+      "min": 10265,
+      "max": 11135
+     },
+     "smooth_us": {
+      "median": 86516.0,
+      "min": 85755,
+      "max": 87313
+     }
+    }
+   ],
+   "output": [
+    "2560x1440 large image: pixels 1700 1000 rect 0 22 1700 956 display 0 frames 50 ",
+    "  nearest   1981   2003   2022 us a frame; late 0 ",
+    "  smooth   20229  20640  19868 us a frame; late 0 ",
+    "  nearest   1916   1917   1878 us a frame; late 0 ",
+    "  smooth   19653  19548  19828 us a frame; late 0 ",
+    "3840x2160 large image: pixels 1700 1000 rect 0 22 1700 956 display 0 frames 50 ",
+    "  nearest   3696   3547   3656 us a frame; late 0 ",
+    "  smooth   33703  34754  34291 us a frame; late 0 ",
+    "  nearest   3743   3703   3707 us a frame; late 0 ",
+    "  smooth   33472  33201  33090 us a frame; late 0 ",
+    "7680x4320 large image: pixels 1700 1000 rect 0 22 1700 956 display 0 frames 10 ",
+    "  nearest  11070  11135  11097 us a frame; late 0 ",
+    "  smooth   85755  86481  86891 us a frame; late 0 ",
+    "  nearest  10265  10429  10478 us a frame; late 0 ",
+    "  smooth   85940  87313  86551 us a frame; late 0 ",
+    "depth 0 "
+   ]
+  },
+  "time-large-0-full": {
+   "date": "2027-01-01T15:07:14",
+   "task": 4673,
+   "displays": {
+    "0": {
+     "rect": [
+      -1920,
+      55,
+      1920,
+      1080
+     ],
+     "scale": 1.0,
+     "hz": 60.0
+    },
+    "1": {
+     "rect": [
+      2560,
+      69,
+      1920,
+      1080
+     ],
+     "scale": 1.0,
+     "hz": 60.0
+    },
+    "2": {
+     "rect": [
+      374,
+      1440,
+      1920,
+      1280
+     ],
+     "scale": 1.5,
+     "hz": 60.0
+    },
+    "3": {
+     "rect": [
+      0,
+      0,
+      2560,
+      1440
+     ],
+     "scale": 1.0,
+     "hz": 59.951
+    }
+   },
+   "sigma_sha256": "7eb17b86fb138d20fef7bc8a0b062f6efe068f380d10652b519ce96edc26a8aa",
+   "group": "large",
+   "display": 0,
+   "full": true,
+   "unit": "microseconds a frame, each value the mean of frames_a_run frames",
+   "seconds": 26.2,
+   "exit_code": 0,
+   "fault": null,
+   "cases": [
+    {
+     "case": "2560x1440 large image",
+     "pixels": [
+      1920,
+      1080
+     ],
+     "rect": [
+      0,
+      0,
+      1920,
+      1080
+     ],
+     "display": 0,
+     "frames_a_run": 50,
+     "nearest": [
+      2071,
+      2071,
+      2089,
+      2041,
+      2063,
+      2057
+     ],
+     "smooth": [
+      18708,
+      18692,
+      18766,
+      18752,
+      18822,
+      18704
+     ],
+     "late": 0,
+     "nearest_us": {
+      "median": 2067.0,
+      "min": 2041,
+      "max": 2089
+     },
+     "smooth_us": {
+      "median": 18730.0,
+      "min": 18692,
+      "max": 18822
+     }
+    },
+    {
+     "case": "3840x2160 large image",
+     "pixels": [
+      1920,
+      1080
+     ],
+     "rect": [
+      0,
+      0,
+      1920,
+      1080
+     ],
+     "display": 0,
+     "frames_a_run": 50,
+     "nearest": [
+      3612,
+      3631,
+      3649,
+      3688,
+      3602,
+      3631
+     ],
+     "smooth": [
+      26177,
+      26199,
+      26339,
+      26170,
+      26267,
+      26324
+     ],
+     "late": 0,
+     "nearest_us": {
+      "median": 3631.0,
+      "min": 3602,
+      "max": 3688
+     },
+     "smooth_us": {
+      "median": 26233.0,
+      "min": 26170,
+      "max": 26339
+     }
+    },
+    {
+     "case": "7680x4320 large image",
+     "pixels": [
+      1920,
+      1080
+     ],
+     "rect": [
+      0,
+      0,
+      1920,
+      1080
+     ],
+     "display": 0,
+     "frames_a_run": 10,
+     "nearest": [
+      10700,
+      10596,
+      10649,
+      10650,
+      10576,
+      10956
+     ],
+     "smooth": [
+      74349,
+      74261,
+      74910,
+      74309,
+      74482,
+      74258
+     ],
+     "late": 0,
+     "nearest_us": {
+      "median": 10649.5,
+      "min": 10576,
+      "max": 10956
+     },
+     "smooth_us": {
+      "median": 74329.0,
+      "min": 74258,
+      "max": 74910
+     }
+    }
+   ],
+   "output": [
+    "2560x1440 large image: pixels 1920 1080 rect 0 0 1920 1080 display 0 frames 50 ",
+    "  nearest   2071   2071   2089 us a frame; late 0 ",
+    "  smooth   18708  18692  18766 us a frame; late 0 ",
+    "  nearest   2041   2063   2057 us a frame; late 0 ",
+    "  smooth   18752  18822  18704 us a frame; late 0 ",
+    "3840x2160 large image: pixels 1920 1080 rect 0 0 1920 1080 display 0 frames 50 ",
+    "  nearest   3612   3631   3649 us a frame; late 0 ",
+    "  smooth   26177  26199  26339 us a frame; late 0 ",
+    "  nearest   3688   3602   3631 us a frame; late 0 ",
+    "  smooth   26170  26267  26324 us a frame; late 0 ",
+    "7680x4320 large image: pixels 1920 1080 rect 0 0 1920 1080 display 0 frames 10 ",
+    "  nearest  10700  10596  10649 us a frame; late 0 ",
+    "  smooth   74349  74261  74910 us a frame; late 0 ",
+    "  nearest  10650  10576  10956 us a frame; late 0 ",
+    "  smooth   74309  74482  74258 us a frame; late 0 ",
+    "depth 0 "
+   ]
+  },
+  "time-large-3-full": {
+   "date": "2027-01-01T15:09:30",
+   "task": 4673,
+   "displays": {
+    "0": {
+     "rect": [
+      -1920,
+      55,
+      1920,
+      1080
+     ],
+     "scale": 1.0,
+     "hz": 60.0
+    },
+    "1": {
+     "rect": [
+      2560,
+      69,
+      1920,
+      1080
+     ],
+     "scale": 1.0,
+     "hz": 60.0
+    },
+    "2": {
+     "rect": [
+      374,
+      1440,
+      1920,
+      1280
+     ],
+     "scale": 1.5,
+     "hz": 60.0
+    },
+    "3": {
+     "rect": [
+      0,
+      0,
+      2560,
+      1440
+     ],
+     "scale": 1.0,
+     "hz": 59.951
+    }
+   },
+   "sigma_sha256": "7eb17b86fb138d20fef7bc8a0b062f6efe068f380d10652b519ce96edc26a8aa",
+   "group": "large",
+   "display": 3,
+   "full": true,
+   "unit": "microseconds a frame, each value the mean of frames_a_run frames",
+   "seconds": 25.8,
+   "exit_code": 0,
+   "fault": null,
+   "cases": [
+    {
+     "case": "2560x1440 large image",
+     "pixels": [
+      2560,
+      1440
+     ],
+     "rect": [
+      0,
+      0,
+      2560,
+      1440
+     ],
+     "display": 3,
+     "frames_a_run": 50,
+     "nearest": [
+      2818,
+      2777,
+      2765,
+      2768,
+      2806,
+      2810
+     ],
+     "smooth": [
+      2729,
+      2776,
+      2797,
+      2764,
+      2764,
+      2815
+     ],
+     "late": 0,
+     "nearest_us": {
+      "median": 2791.5,
+      "min": 2765,
+      "max": 2818
+     },
+     "smooth_us": {
+      "median": 2770.0,
+      "min": 2729,
+      "max": 2815
+     }
+    },
+    {
+     "case": "3840x2160 large image",
+     "pixels": [
+      2560,
+      1440
+     ],
+     "rect": [
+      0,
+      0,
+      2560,
+      1440
+     ],
+     "display": 3,
+     "frames_a_run": 50,
+     "nearest": [
+      4432,
+      4448,
+      4441,
+      5681,
+      4865,
+      4605
+     ],
+     "smooth": [
+      36513,
+      36491,
+      36420,
+      36583,
+      36446,
+      36455
+     ],
+     "late": 0,
+     "nearest_us": {
+      "median": 4526.5,
+      "min": 4432,
+      "max": 5681
+     },
+     "smooth_us": {
+      "median": 36473.0,
+      "min": 36420,
+      "max": 36583
+     }
+    },
+    {
+     "case": "7680x4320 large image",
+     "pixels": [
+      2560,
+      1440
+     ],
+     "rect": [
+      0,
+      0,
+      2560,
+      1440
+     ],
+     "display": 3,
+     "frames_a_run": 10,
+     "nearest": [
+      11747,
+      12009,
+      11834,
+      11786,
+      11804,
+      12045
+     ],
+     "smooth": [
+      84197,
+      84178,
+      83912,
+      84360,
+      84100,
+      84350
+     ],
+     "late": 0,
+     "nearest_us": {
+      "median": 11819.0,
+      "min": 11747,
+      "max": 12045
+     },
+     "smooth_us": {
+      "median": 84187.5,
+      "min": 83912,
+      "max": 84360
+     }
+    }
+   ],
+   "output": [
+    "2560x1440 large image: pixels 2560 1440 rect 0 0 2560 1440 display 3 frames 50 ",
+    "  nearest   2818   2777   2765 us a frame; late 0 ",
+    "  smooth    2729   2776   2797 us a frame; late 0 ",
+    "  nearest   2768   2806   2810 us a frame; late 0 ",
+    "  smooth    2764   2764   2815 us a frame; late 0 ",
+    "3840x2160 large image: pixels 2560 1440 rect 0 0 2560 1440 display 3 frames 50 ",
+    "  nearest   4432   4448   4441 us a frame; late 0 ",
+    "  smooth   36513  36491  36420 us a frame; late 0 ",
+    "  nearest   5681   4865   4605 us a frame; late 0 ",
+    "  smooth   36583  36446  36455 us a frame; late 0 ",
+    "7680x4320 large image: pixels 2560 1440 rect 0 0 2560 1440 display 3 frames 10 ",
+    "  nearest  11747  12009  11834 us a frame; late 0 ",
+    "  smooth   84197  84178  83912 us a frame; late 0 ",
+    "  nearest  11786  11804  12045 us a frame; late 0 ",
+    "  smooth   84360  84100  84350 us a frame; late 0 ",
+    "depth 0 "
+   ]
+  },
+  "look-0-window": {
+   "date": "2027-01-01T15:07:58",
+   "task": 4673,
+   "displays": {
+    "0": {
+     "rect": [
+      -1920,
+      55,
+      1920,
+      1080
+     ],
+     "scale": 1.0,
+     "hz": 60.0
+    },
+    "1": {
+     "rect": [
+      2560,
+      69,
+      1920,
+      1080
+     ],
+     "scale": 1.0,
+     "hz": 60.0
+    },
+    "2": {
+     "rect": [
+      374,
+      1440,
+      1920,
+      1280
+     ],
+     "scale": 1.5,
+     "hz": 60.0
+    },
+    "3": {
+     "rect": [
+      0,
+      0,
+      2560,
+      1440
+     ],
+     "scale": 1.0,
+     "hz": 59.951
+    }
+   },
+   "sigma_sha256": "7eb17b86fb138d20fef7bc8a0b062f6efe068f380d10652b519ce96edc26a8aa",
+   "display": 0,
+   "full": false,
+   "passed": true,
+   "fault": null,
+   "exit_code": 0,
+   "raised": true,
+   "phases": [
+    {
+     "name": "small",
+     "fit": 0,
+     "smooth": false,
+     "image": [
+      200,
+      120
+     ],
+     "pixels": [
+      900,
+      610
+     ],
+     "rect": [
+      0,
+      35,
+      900,
+      540
+     ],
+     "display": 0,
+     "drawn": true,
+     "faults": []
+    },
+    {
+     "name": "small",
+     "fit": 1,
+     "smooth": false,
+     "image": [
+      200,
+      120
+     ],
+     "pixels": [
+      900,
+      610
+     ],
+     "rect": [
+      50,
+      65,
+      800,
+      480
+     ],
+     "display": 0,
+     "drawn": true,
+     "faults": []
+    },
+    {
+     "name": "small",
+     "fit": 2,
+     "smooth": false,
+     "image": [
+      200,
+      120
+     ],
+     "pixels": [
+      900,
+      610
+     ],
+     "rect": [
+      0,
+      0,
+      900,
+      610
+     ],
+     "display": 0,
+     "drawn": true,
+     "faults": []
+    },
+    {
+     "name": "large",
+     "fit": 0,
+     "smooth": false,
+     "image": [
+      3840,
+      2160
+     ],
+     "pixels": [
+      900,
+      610
+     ],
+     "rect": [
+      0,
+      52,
+      900,
+      506
+     ],
+     "display": 0,
+     "drawn": true,
+     "faults": []
+    },
+    {
+     "name": "large",
+     "fit": 1,
+     "smooth": false,
+     "image": [
+      3840,
+      2160
+     ],
+     "pixels": [
+      900,
+      610
+     ],
+     "rect": [
+      0,
+      52,
+      900,
+      506
+     ],
+     "display": 0,
+     "drawn": true,
+     "faults": []
+    },
+    {
+     "name": "large",
+     "fit": 2,
+     "smooth": false,
+     "image": [
+      3840,
+      2160
+     ],
+     "pixels": [
+      900,
+      610
+     ],
+     "rect": [
+      0,
+      0,
+      900,
+      610
+     ],
+     "display": 0,
+     "drawn": true,
+     "faults": []
+    },
+    {
+     "name": "stripes",
+     "fit": 2,
+     "smooth": false,
+     "image": [
+      7,
+      2
+     ],
+     "pixels": [
+      900,
+      610
+     ],
+     "rect": [
+      0,
+      0,
+      900,
+      610
+     ],
+     "display": 0,
+     "drawn": true,
+     "faults": []
+    },
+    {
+     "name": "stripes",
+     "fit": 2,
+     "smooth": true,
+     "image": [
+      7,
+      2
+     ],
+     "pixels": [
+      900,
+      610
+     ],
+     "rect": [
+      0,
+      0,
+      900,
+      610
+     ],
+     "display": 0,
+     "drawn": true,
+     "faults": []
+    }
+   ],
+   "other_output": [
+    "depth 0 "
+   ]
+  },
+  "look-2-window": {
+   "date": "2027-01-01T15:10:26",
+   "task": 4673,
+   "displays": {
+    "0": {
+     "rect": [
+      -1920,
+      55,
+      1920,
+      1080
+     ],
+     "scale": 1.0,
+     "hz": 60.0
+    },
+    "1": {
+     "rect": [
+      2560,
+      69,
+      1920,
+      1080
+     ],
+     "scale": 1.0,
+     "hz": 60.0
+    },
+    "2": {
+     "rect": [
+      374,
+      1440,
+      1920,
+      1280
+     ],
+     "scale": 1.5,
+     "hz": 60.0
+    },
+    "3": {
+     "rect": [
+      0,
+      0,
+      2560,
+      1440
+     ],
+     "scale": 1.0,
+     "hz": 59.951
+    }
+   },
+   "sigma_sha256": "7eb17b86fb138d20fef7bc8a0b062f6efe068f380d10652b519ce96edc26a8aa",
+   "display": 2,
+   "full": false,
+   "passed": true,
+   "fault": null,
+   "exit_code": 0,
+   "raised": true,
+   "phases": [
+    {
+     "name": "small",
+     "fit": 0,
+     "smooth": false,
+     "image": [
+      200,
+      120
+     ],
+     "pixels": [
+      840,
+      570
+     ],
+     "rect": [
+      0,
+      33,
+      840,
+      504
+     ],
+     "display": 2,
+     "drawn": true,
+     "faults": []
+    },
+    {
+     "name": "small",
+     "fit": 1,
+     "smooth": false,
+     "image": [
+      200,
+      120
+     ],
+     "pixels": [
+      840,
+      570
+     ],
+     "rect": [
+      20,
+      45,
+      800,
+      480
+     ],
+     "display": 2,
+     "drawn": true,
+     "faults": []
+    },
+    {
+     "name": "small",
+     "fit": 2,
+     "smooth": false,
+     "image": [
+      200,
+      120
+     ],
+     "pixels": [
+      840,
+      570
+     ],
+     "rect": [
+      0,
+      0,
+      840,
+      570
+     ],
+     "display": 2,
+     "drawn": true,
+     "faults": []
+    },
+    {
+     "name": "large",
+     "fit": 0,
+     "smooth": false,
+     "image": [
+      3840,
+      2160
+     ],
+     "pixels": [
+      560,
+      380
+     ],
+     "rect": [
+      0,
+      32,
+      560,
+      315
+     ],
+     "display": 2,
+     "drawn": true,
+     "faults": []
+    },
+    {
+     "name": "large",
+     "fit": 1,
+     "smooth": false,
+     "image": [
+      3840,
+      2160
+     ],
+     "pixels": [
+      560,
+      380
+     ],
+     "rect": [
+      0,
+      32,
+      560,
+      315
+     ],
+     "display": 2,
+     "drawn": true,
+     "faults": []
+    },
+    {
+     "name": "large",
+     "fit": 2,
+     "smooth": false,
+     "image": [
+      3840,
+      2160
+     ],
+     "pixels": [
+      560,
+      380
+     ],
+     "rect": [
+      0,
+      0,
+      560,
+      380
+     ],
+     "display": 2,
+     "drawn": true,
+     "faults": []
+    },
+    {
+     "name": "stripes",
+     "fit": 2,
+     "smooth": false,
+     "image": [
+      7,
+      2
+     ],
+     "pixels": [
+      560,
+      380
+     ],
+     "rect": [
+      0,
+      0,
+      560,
+      380
+     ],
+     "display": 2,
+     "drawn": true,
+     "faults": []
+    },
+    {
+     "name": "stripes",
+     "fit": 2,
+     "smooth": true,
+     "image": [
+      7,
+      2
+     ],
+     "pixels": [
+      560,
+      380
+     ],
+     "rect": [
+      0,
+      0,
+      560,
+      380
+     ],
+     "display": 2,
+     "drawn": true,
+     "faults": []
+    }
+   ],
+   "other_output": [
+    "depth 0 "
+   ]
+  },
+  "look-3-window": {
+   "date": "2027-01-01T15:08:09",
+   "task": 4673,
+   "displays": {
+    "0": {
+     "rect": [
+      -1920,
+      55,
+      1920,
+      1080
+     ],
+     "scale": 1.0,
+     "hz": 60.0
+    },
+    "1": {
+     "rect": [
+      2560,
+      69,
+      1920,
+      1080
+     ],
+     "scale": 1.0,
+     "hz": 60.0
+    },
+    "2": {
+     "rect": [
+      374,
+      1440,
+      1920,
+      1280
+     ],
+     "scale": 1.5,
+     "hz": 60.0
+    },
+    "3": {
+     "rect": [
+      0,
+      0,
+      2560,
+      1440
+     ],
+     "scale": 1.0,
+     "hz": 59.951
+    }
+   },
+   "sigma_sha256": "7eb17b86fb138d20fef7bc8a0b062f6efe068f380d10652b519ce96edc26a8aa",
+   "display": 3,
+   "full": false,
+   "passed": true,
+   "fault": null,
+   "exit_code": 0,
+   "raised": true,
+   "phases": [
+    {
+     "name": "small",
+     "fit": 0,
+     "smooth": false,
+     "image": [
+      200,
+      120
+     ],
+     "pixels": [
+      900,
+      610
+     ],
+     "rect": [
+      0,
+      35,
+      900,
+      540
+     ],
+     "display": 3,
+     "drawn": true,
+     "faults": []
+    },
+    {
+     "name": "small",
+     "fit": 1,
+     "smooth": false,
+     "image": [
+      200,
+      120
+     ],
+     "pixels": [
+      900,
+      610
+     ],
+     "rect": [
+      50,
+      65,
+      800,
+      480
+     ],
+     "display": 3,
+     "drawn": true,
+     "faults": []
+    },
+    {
+     "name": "small",
+     "fit": 2,
+     "smooth": false,
+     "image": [
+      200,
+      120
+     ],
+     "pixels": [
+      900,
+      610
+     ],
+     "rect": [
+      0,
+      0,
+      900,
+      610
+     ],
+     "display": 3,
+     "drawn": true,
+     "faults": []
+    },
+    {
+     "name": "large",
+     "fit": 0,
+     "smooth": false,
+     "image": [
+      3840,
+      2160
+     ],
+     "pixels": [
+      900,
+      610
+     ],
+     "rect": [
+      0,
+      52,
+      900,
+      506
+     ],
+     "display": 3,
+     "drawn": true,
+     "faults": []
+    },
+    {
+     "name": "large",
+     "fit": 1,
+     "smooth": false,
+     "image": [
+      3840,
+      2160
+     ],
+     "pixels": [
+      900,
+      610
+     ],
+     "rect": [
+      0,
+      52,
+      900,
+      506
+     ],
+     "display": 3,
+     "drawn": true,
+     "faults": []
+    },
+    {
+     "name": "large",
+     "fit": 2,
+     "smooth": false,
+     "image": [
+      3840,
+      2160
+     ],
+     "pixels": [
+      900,
+      610
+     ],
+     "rect": [
+      0,
+      0,
+      900,
+      610
+     ],
+     "display": 3,
+     "drawn": true,
+     "faults": []
+    },
+    {
+     "name": "stripes",
+     "fit": 2,
+     "smooth": false,
+     "image": [
+      7,
+      2
+     ],
+     "pixels": [
+      900,
+      610
+     ],
+     "rect": [
+      0,
+      0,
+      900,
+      610
+     ],
+     "display": 3,
+     "drawn": true,
+     "faults": []
+    },
+    {
+     "name": "stripes",
+     "fit": 2,
+     "smooth": true,
+     "image": [
+      7,
+      2
+     ],
+     "pixels": [
+      900,
+      610
+     ],
+     "rect": [
+      0,
+      0,
+      900,
+      610
+     ],
+     "display": 3,
+     "drawn": true,
+     "faults": []
+    }
+   ],
+   "other_output": [
+    "depth 0 "
+   ]
+  },
+  "look-0-full": {
+   "date": "2027-01-01T15:02:27",
+   "task": 4673,
+   "displays": {
+    "0": {
+     "rect": [
+      -1920,
+      55,
+      1920,
+      1080
+     ],
+     "scale": 1.0,
+     "hz": 60.0
+    },
+    "1": {
+     "rect": [
+      2560,
+      69,
+      1920,
+      1080
+     ],
+     "scale": 1.0,
+     "hz": 60.0
+    },
+    "2": {
+     "rect": [
+      374,
+      1440,
+      1920,
+      1280
+     ],
+     "scale": 1.5,
+     "hz": 60.0
+    },
+    "3": {
+     "rect": [
+      0,
+      0,
+      2560,
+      1440
+     ],
+     "scale": 1.0,
+     "hz": 59.951
+    }
+   },
+   "sigma_sha256": "7eb17b86fb138d20fef7bc8a0b062f6efe068f380d10652b519ce96edc26a8aa",
+   "display": 0,
+   "full": true,
+   "passed": true,
+   "fault": null,
+   "exit_code": 0,
+   "raised": true,
+   "phases": [
+    {
+     "name": "small",
+     "fit": 0,
+     "smooth": false,
+     "image": [
+      200,
+      120
+     ],
+     "pixels": [
+      1920,
+      1080
+     ],
+     "rect": [
+      60,
+      0,
+      1800,
+      1080
+     ],
+     "display": 0,
+     "drawn": true,
+     "faults": []
+    },
+    {
+     "name": "small",
+     "fit": 1,
+     "smooth": false,
+     "image": [
+      200,
+      120
+     ],
+     "pixels": [
+      1920,
+      1080
+     ],
+     "rect": [
+      60,
+      0,
+      1800,
+      1080
+     ],
+     "display": 0,
+     "drawn": true,
+     "faults": []
+    },
+    {
+     "name": "small",
+     "fit": 2,
+     "smooth": false,
+     "image": [
+      200,
+      120
+     ],
+     "pixels": [
+      1920,
+      1080
+     ],
+     "rect": [
+      0,
+      0,
+      1920,
+      1080
+     ],
+     "display": 0,
+     "drawn": true,
+     "faults": []
+    },
+    {
+     "name": "large",
+     "fit": 0,
+     "smooth": false,
+     "image": [
+      3840,
+      2160
+     ],
+     "pixels": [
+      1920,
+      1080
+     ],
+     "rect": [
+      0,
+      0,
+      1920,
+      1080
+     ],
+     "display": 0,
+     "drawn": true,
+     "faults": []
+    },
+    {
+     "name": "large",
+     "fit": 1,
+     "smooth": false,
+     "image": [
+      3840,
+      2160
+     ],
+     "pixels": [
+      1920,
+      1080
+     ],
+     "rect": [
+      0,
+      0,
+      1920,
+      1080
+     ],
+     "display": 0,
+     "drawn": true,
+     "faults": []
+    },
+    {
+     "name": "large",
+     "fit": 2,
+     "smooth": false,
+     "image": [
+      3840,
+      2160
+     ],
+     "pixels": [
+      1920,
+      1080
+     ],
+     "rect": [
+      0,
+      0,
+      1920,
+      1080
+     ],
+     "display": 0,
+     "drawn": true,
+     "faults": []
+    },
+    {
+     "name": "stripes",
+     "fit": 2,
+     "smooth": false,
+     "image": [
+      7,
+      2
+     ],
+     "pixels": [
+      1920,
+      1080
+     ],
+     "rect": [
+      0,
+      0,
+      1920,
+      1080
+     ],
+     "display": 0,
+     "drawn": true,
+     "faults": []
+    },
+    {
+     "name": "stripes",
+     "fit": 2,
+     "smooth": true,
+     "image": [
+      7,
+      2
+     ],
+     "pixels": [
+      1920,
+      1080
+     ],
+     "rect": [
+      0,
+      0,
+      1920,
+      1080
+     ],
+     "display": 0,
+     "drawn": true,
+     "faults": []
+    }
+   ],
+   "other_output": [
+    "depth 0 "
+   ]
+  },
+  "look-1-full": {
+   "date": "2027-01-01T15:02:39",
+   "task": 4673,
+   "displays": {
+    "0": {
+     "rect": [
+      -1920,
+      55,
+      1920,
+      1080
+     ],
+     "scale": 1.0,
+     "hz": 60.0
+    },
+    "1": {
+     "rect": [
+      2560,
+      69,
+      1920,
+      1080
+     ],
+     "scale": 1.0,
+     "hz": 60.0
+    },
+    "2": {
+     "rect": [
+      374,
+      1440,
+      1920,
+      1280
+     ],
+     "scale": 1.5,
+     "hz": 60.0
+    },
+    "3": {
+     "rect": [
+      0,
+      0,
+      2560,
+      1440
+     ],
+     "scale": 1.0,
+     "hz": 59.951
+    }
+   },
+   "sigma_sha256": "7eb17b86fb138d20fef7bc8a0b062f6efe068f380d10652b519ce96edc26a8aa",
+   "display": 1,
+   "full": true,
+   "passed": true,
+   "fault": null,
+   "exit_code": 0,
+   "raised": true,
+   "phases": [
+    {
+     "name": "small",
+     "fit": 0,
+     "smooth": false,
+     "image": [
+      200,
+      120
+     ],
+     "pixels": [
+      1920,
+      1080
+     ],
+     "rect": [
+      60,
+      0,
+      1800,
+      1080
+     ],
+     "display": 1,
+     "drawn": true,
+     "faults": []
+    },
+    {
+     "name": "small",
+     "fit": 1,
+     "smooth": false,
+     "image": [
+      200,
+      120
+     ],
+     "pixels": [
+      1920,
+      1080
+     ],
+     "rect": [
+      60,
+      0,
+      1800,
+      1080
+     ],
+     "display": 1,
+     "drawn": true,
+     "faults": []
+    },
+    {
+     "name": "small",
+     "fit": 2,
+     "smooth": false,
+     "image": [
+      200,
+      120
+     ],
+     "pixels": [
+      1920,
+      1080
+     ],
+     "rect": [
+      0,
+      0,
+      1920,
+      1080
+     ],
+     "display": 1,
+     "drawn": true,
+     "faults": []
+    },
+    {
+     "name": "large",
+     "fit": 0,
+     "smooth": false,
+     "image": [
+      3840,
+      2160
+     ],
+     "pixels": [
+      1920,
+      1080
+     ],
+     "rect": [
+      0,
+      0,
+      1920,
+      1080
+     ],
+     "display": 1,
+     "drawn": true,
+     "faults": []
+    },
+    {
+     "name": "large",
+     "fit": 1,
+     "smooth": false,
+     "image": [
+      3840,
+      2160
+     ],
+     "pixels": [
+      1920,
+      1080
+     ],
+     "rect": [
+      0,
+      0,
+      1920,
+      1080
+     ],
+     "display": 1,
+     "drawn": true,
+     "faults": []
+    },
+    {
+     "name": "large",
+     "fit": 2,
+     "smooth": false,
+     "image": [
+      3840,
+      2160
+     ],
+     "pixels": [
+      1920,
+      1080
+     ],
+     "rect": [
+      0,
+      0,
+      1920,
+      1080
+     ],
+     "display": 1,
+     "drawn": true,
+     "faults": []
+    },
+    {
+     "name": "stripes",
+     "fit": 2,
+     "smooth": false,
+     "image": [
+      7,
+      2
+     ],
+     "pixels": [
+      1920,
+      1080
+     ],
+     "rect": [
+      0,
+      0,
+      1920,
+      1080
+     ],
+     "display": 1,
+     "drawn": true,
+     "faults": []
+    },
+    {
+     "name": "stripes",
+     "fit": 2,
+     "smooth": true,
+     "image": [
+      7,
+      2
+     ],
+     "pixels": [
+      1920,
+      1080
+     ],
+     "rect": [
+      0,
+      0,
+      1920,
+      1080
+     ],
+     "display": 1,
+     "drawn": true,
+     "faults": []
+    }
+   ],
+   "other_output": [
+    "depth 0 "
+   ]
+  },
+  "look-3-full": {
+   "date": "2027-01-01T15:02:50",
+   "task": 4673,
+   "displays": {
+    "0": {
+     "rect": [
+      -1920,
+      55,
+      1920,
+      1080
+     ],
+     "scale": 1.0,
+     "hz": 60.0
+    },
+    "1": {
+     "rect": [
+      2560,
+      69,
+      1920,
+      1080
+     ],
+     "scale": 1.0,
+     "hz": 60.0
+    },
+    "2": {
+     "rect": [
+      374,
+      1440,
+      1920,
+      1280
+     ],
+     "scale": 1.5,
+     "hz": 60.0
+    },
+    "3": {
+     "rect": [
+      0,
+      0,
+      2560,
+      1440
+     ],
+     "scale": 1.0,
+     "hz": 59.951
+    }
+   },
+   "sigma_sha256": "7eb17b86fb138d20fef7bc8a0b062f6efe068f380d10652b519ce96edc26a8aa",
+   "display": 3,
+   "full": true,
+   "passed": true,
+   "fault": null,
+   "exit_code": 0,
+   "raised": true,
+   "phases": [
+    {
+     "name": "small",
+     "fit": 0,
+     "smooth": false,
+     "image": [
+      200,
+      120
+     ],
+     "pixels": [
+      2560,
+      1440
+     ],
+     "rect": [
+      80,
+      0,
+      2400,
+      1440
+     ],
+     "display": 3,
+     "drawn": true,
+     "faults": []
+    },
+    {
+     "name": "small",
+     "fit": 1,
+     "smooth": false,
+     "image": [
+      200,
+      120
+     ],
+     "pixels": [
+      2560,
+      1440
+     ],
+     "rect": [
+      80,
+      0,
+      2400,
+      1440
+     ],
+     "display": 3,
+     "drawn": true,
+     "faults": []
+    },
+    {
+     "name": "small",
+     "fit": 2,
+     "smooth": false,
+     "image": [
+      200,
+      120
+     ],
+     "pixels": [
+      2560,
+      1440
+     ],
+     "rect": [
+      0,
+      0,
+      2560,
+      1440
+     ],
+     "display": 3,
+     "drawn": true,
+     "faults": []
+    },
+    {
+     "name": "large",
+     "fit": 0,
+     "smooth": false,
+     "image": [
+      3840,
+      2160
+     ],
+     "pixels": [
+      2560,
+      1440
+     ],
+     "rect": [
+      0,
+      0,
+      2560,
+      1440
+     ],
+     "display": 3,
+     "drawn": true,
+     "faults": []
+    },
+    {
+     "name": "large",
+     "fit": 1,
+     "smooth": false,
+     "image": [
+      3840,
+      2160
+     ],
+     "pixels": [
+      2560,
+      1440
+     ],
+     "rect": [
+      0,
+      0,
+      2560,
+      1440
+     ],
+     "display": 3,
+     "drawn": true,
+     "faults": []
+    },
+    {
+     "name": "large",
+     "fit": 2,
+     "smooth": false,
+     "image": [
+      3840,
+      2160
+     ],
+     "pixels": [
+      2560,
+      1440
+     ],
+     "rect": [
+      0,
+      0,
+      2560,
+      1440
+     ],
+     "display": 3,
+     "drawn": true,
+     "faults": []
+    },
+    {
+     "name": "stripes",
+     "fit": 2,
+     "smooth": false,
+     "image": [
+      7,
+      2
+     ],
+     "pixels": [
+      2560,
+      1440
+     ],
+     "rect": [
+      0,
+      0,
+      2560,
+      1440
+     ],
+     "display": 3,
+     "drawn": true,
+     "faults": []
+    },
+    {
+     "name": "stripes",
+     "fit": 2,
+     "smooth": true,
+     "image": [
+      7,
+      2
+     ],
+     "pixels": [
+      2560,
+      1440
+     ],
+     "rect": [
+      0,
+      0,
+      2560,
+      1440
+     ],
+     "display": 3,
+     "drawn": true,
+     "faults": []
+    }
+   ],
+   "other_output": [
+    "depth 0 "
+   ]
+  }
+ }
+}
