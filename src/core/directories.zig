@@ -40,6 +40,11 @@ pub fn execute(self: *forth.State, comptime builtin: defs.Builtin) defs.RuntimeE
     }
 }
 
+/// `C:` names a drive, not a directory to make: Windows answers EACCES, not EEXIST, for it.
+fn isDrive(prefix: []const u8) bool {
+    return @import("builtin").os.tag == .windows and prefix.len == 2 and prefix[1] == ':' and std.ascii.isAlphabetic(prefix[0]);
+}
+
 fn create(self: *forth.State, parents: bool) defs.RuntimeError!void {
     try self.requireDepth(3);
     const length = std.math.cast(usize, try self.peek(1)) orelse return error.InvalidAddress;
@@ -55,6 +60,10 @@ fn create(self: *forth.State, parents: bool) defs.RuntimeError!void {
             var start: usize = 1;
             while (start < name.len) {
                 const end = std.mem.indexOfScalarPos(u8, name, start, '/') orelse break;
+                if (isDrive(name[0..end])) {
+                    start = end + 1;
+                    continue;
+                }
                 const prefix = try @import("paths.zig").openedName(self, name[0..end]);
                 if (std.mem.indexOfScalar(u8, prefix.bytes[0..prefix.len], 0) != null) break :created forth.errnoIor(map.errno_invalid);
                 try @import("words_numeric.zig").checkWorkBlock(self);

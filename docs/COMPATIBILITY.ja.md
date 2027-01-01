@@ -238,7 +238,7 @@ FILENAME-MATCHは全対象でUTF-8コードポイント単位、ASCII文字ク�
 
 GET-DIRは終端NUL込みの容量が不足する場合やホストエラー時に0 0を返します。SET-DIRはプロセス全体のcwdを変更し、既存の最大1,024バイトのパスヘルパーでホーム展開します。ソース相対解釈や字句的圧縮は行いません。ホスト機能が未提供ならFileUnavailableです。Windows/Linux実機確認は671（607配下）へ残します。[記録](P05_IMPLEMENTATION.md)。
 
-=MKDIR/MKDIR-PARENTSはGforth同様、最後が既存ディレクトリでもEEXISTを返します。中間EEXISTは許容し、失敗前の作成分は残します。親の分割は/のみで、..とシンボリックリンクはOSの扱いを維持します。POSIXのmodeはumaskに従い、Windowsの_wmkdirでは無視されます。実機確認は672（607配下）へ残します。[記録](P05_IMPLEMENTATION.md)。
+=MKDIR/MKDIR-PARENTSはGforth同様、最後が既存ディレクトリでもEEXISTを返します。中間EEXISTは許容し、失敗前の作成分は残します。親の分割は/のみで（Windowsでは先頭のドライブ名を作ろうとしません）、..とシンボリックリンクはOSの扱いを維持します。POSIXのmodeはumaskに従い、Windowsの_wmkdirでは無視されます。実機確認は672（607配下）へ残します。[記録](P05_IMPLEMENTATION.md)。
 
 OPEN-DIR/READ-DIR/CLOSE-DIRはOSの列挙順・ドット項目を維持します。READ-DIRは切り詰め時も項目を消費し、UTF-8途中で分割する場合があります。NULは付けず、終端ではバッファを変更しません。Gforthの文書化された契約に従い実I/Oエラーを返します（指定版primitiveはreaddirエラーを終端と扱う場合があります）。実行時の単調増加IDで古いID・異種ID・二重解放を拒否し、列挙資源・位置はイメージへ保存しません。Windowsで不正なUTF-16名は変換エラーです。実機確認は673（607配下）へ残します。[記録](P05_IMPLEMENTATION.md)。
 

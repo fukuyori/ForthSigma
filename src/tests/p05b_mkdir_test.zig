@@ -153,3 +153,29 @@ test "P05b mkdir needs no spare stack or heap and checks budget between attempts
         try std.testing.expectEqualStrings("a|", output.written());
     }
 }
+
+test "P05b mkdir parents leaves out a drive on Windows only" {
+    const windows = @import("builtin").os.tag == .windows;
+    var output = support.Output{};
+    const m = try setup(&output);
+    defer support.destroyMachine(m);
+    const cases = [_]struct { source: []const u8, windows: []const u8, other: []const u8 }{
+        .{ .source = "S\" C:/a/b\" 511 MKDIR-PARENTS", .windows = "C:/a|C:/a/b|", .other = "C:|C:/a|C:/a/b|" },
+        .{ .source = "S\" z:/a\" 511 MKDIR-PARENTS", .windows = "z:/a|", .other = "z:|z:/a|" },
+        // Only a letter and a colon at the start are a drive.
+        .{ .source = "S\" C:a/b\" 511 MKDIR-PARENTS", .windows = "C:a|C:a/b|", .other = "C:a|C:a/b|" },
+        .{ .source = "S\" 1:/a\" 511 MKDIR-PARENTS", .windows = "1:|1:/a|", .other = "1:|1:/a|" },
+        .{ .source = "S\" a/C:/b\" 511 MKDIR-PARENTS", .windows = "a|a/C:|a/C:/b|", .other = "a|a/C:|a/C:/b|" },
+        // A backslash still separates nothing.
+        .{ .source = "S\" C:\\a\\b\" 511 MKDIR-PARENTS", .windows = "C:\\a\\b|", .other = "C:\\a\\b|" },
+        // The last name always goes to the host as it is.
+        .{ .source = "S\" C:\" 511 MKDIR-PARENTS", .windows = "C:|", .other = "C:|" },
+    };
+    for (cases) |case| {
+        m.data_depth = 0;
+        output.len = 0;
+        try m.interpretLine(case.source);
+        try support.expectStack(m, &.{0});
+        try std.testing.expectEqualStrings(if (windows) case.windows else case.other, output.written());
+    }
+}

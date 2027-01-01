@@ -8,6 +8,7 @@
 - After `MOVE`, `CMOVE`, or `CMOVE>` had copied a string variable or another typed address to a local variable, `SAVE`, `SAVESYS`, and `LOAD-DICTIONARY` failed with `INVALID MEMORY ADDRESS !` for the rest of the session.
 - On Windows, a `TASK-WAIT-MANY` for terminal input that came before any other use of the keyboard did not wake for a key: it returned only at its time limit, or never without one.
 - On Linux before 5.9, which has no `close_range`, `PROC-START` and the other words that start a program did not come to an end when the hard limit of open files was very large (about 2^30). Only the descriptors that are open are now closed.
+- On Windows, `MKDIR-PARENTS` always failed with -525 for a path that starts with a drive and a slash, such as `C:/a/b`, because it tried to create `C:` itself. The drive is now left out (Issue #18).
 
 ## [0.15.10] - 2026-12-27
 
