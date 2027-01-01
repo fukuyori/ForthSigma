@@ -23,9 +23,10 @@ CREATE AY-LEVELS
 
 \ The PSG's steps on the chosen instrument, at clock: periods 1 to 4095 of clock / 16,
 \ the AY's levels (MML's V is the level, as the volume register), and its 17-bit noise.
+\ MML's S goes through the 16 levels evenly in time, as the PSG's envelope.
 : AY-STEPS ( clock -- )
   16 0 1 4095 PITCH-PERIOD  AY-LEVELS 16 VOLUME-STEPS  0 DUTY-STEPS  0 INTERPOLATION
-  0 NOISE-RATE  17 3 NOISE-LFSR  AY-LEVELS 16 V-STEPS ;
+  0 NOISE-RATE  17 3 NOISE-LFSR  AY-LEVELS 16 V-STEPS  TRUE S-STEPS ;
 : MSX-STEPS ( -- )   MSX-CLOCK AY-STEPS ;
 
 \ PLAY sounds like the MSX: three voices with the PSG's steps on every instrument.

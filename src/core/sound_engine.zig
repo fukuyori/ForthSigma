@@ -503,7 +503,7 @@ pub const Engine = struct {
         var volume = voice.toneVolume(&tone, event.amplitude);
         // S and M: the envelope in MSX MML's time, at full volume (1189 decision).
         if (event.amplitude == 16) {
-            tone.envelope = voice.mmlEnvelope(event.shape, event.envelope_period);
+            tone.envelope = voice.toneEnvelope(&tone, event.shape, event.envelope_period);
             volume = 1;
         }
         // K: cents added to the pitch.

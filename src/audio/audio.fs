@@ -92,6 +92,8 @@
 : NOISE-RATE ( hz -- )   19 SND-TONE ;   \ 1/1000 Hz; 0: 16 shifts a cycle of the note
 \ MML's V0 to V15 as the 16 levels (0 to 65535) in cells at addr; 0 for 3 dB a step.
 : V-STEPS ( addr n -- )   20 SND-TONE ;
+\ True: MML's S goes through VOLUME-STEPS' levels, each for the same time.
+: S-STEPS ( flag -- )   21 SND-TONE ;
 
 \ ---- Samples --------------------------------------------------------------------
 \

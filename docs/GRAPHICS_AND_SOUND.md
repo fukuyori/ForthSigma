@@ -702,6 +702,7 @@ These words round what the standard sound does to the steps a chip has. The libr
 | `PITCH-STEP` | ( clock bits -- ) | Round the pitch to clock × n / 2^bits with a whole n (bits 1 to 32), as the SID's frequency register does; clock 0 for none. |
 | `VOLUME-STEPS` | ( addr n -- ) | Round the volume and the envelope to the nearest in decibels of the n (0 to 128) ascending levels (0 to 65535) in the cells at addr; 0 for none. |
 | `V-STEPS` | ( addr n -- ) | Have MML's `V0` to `V15` choose the 16 levels (0 to 65535) in the cells at addr, as a chip's volume register does; n is 16, or 0 for 3 dB a step. `S`'s envelopes do not use it. |
+| `S-STEPS` | ( flag -- ) | True: the envelope of MML's `S` goes through the levels of `VOLUME-STEPS`, each for the same time, as a PSG's does; `MSX-SOUND` and `ST-SOUND` set it. False: it changes evenly in decibels, as at first. Without `VOLUME-STEPS` on the instrument both are the same. |
 | `DUTY-STEPS` | ( n -- ) | Round the pulse's duty to n steps (never 0 or a whole cycle); 0 for none. |
 | `INTERPOLATION` | ( mode -- ) | How a wavetable and a sample are read: 0 as steps (at first), 1 with straight lines between the values. |
 | `VOICE-LIMIT` | ( n -- ) | Sound only `PLAY`'s voices 1 to n (1 to 8; 8 at first). |

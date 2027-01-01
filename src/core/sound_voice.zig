@@ -37,12 +37,16 @@ pub const NoiseMix = enum(u8) { none, add, gate };
 pub const FilterMode = enum(u8) { none, low_pass, band_pass, high_pass, notch, low_band, band_high, all };
 
 /// One segment of an ENVELOPE: the level it goes to (0 to 65535), in `ms`
-/// milliseconds, straight (`curve` 0) or exponential in decibels (1).
+/// milliseconds, straight (`curve` 0), exponential in decibels (1), or, for S on a tone
+/// with S-STEPS (not from ENVELOPE), through the tone's volume steps from one end to the
+/// other, each for the same time (curve_steps).
 pub const Segment = struct {
     level: u16 = 0,
     ms: u32 = 0,
     curve: u8 = 0,
 };
+
+pub const curve_steps: u8 = 2;
 
 /// ENVELOPE: with no segments the note is at full level while it sounds. `loop` is the
 /// segment the envelope goes back to after the last while the note sounds, `release`
@@ -115,7 +119,21 @@ pub const Tone = struct {
     /// a step (mmlVolume).
     v_step_count: u8 = 0,
     v_steps: [16]u16 = @splat(0),
+    /// S-STEPS: MML's S goes through the volume steps, each for the same time.
+    s_steps: bool = false,
 };
+
+/// MML's S and M on this tone (mmlEnvelope): with S-STEPS and VOLUME-STEPS its ramps go
+/// step by step, as the PSG's do.
+pub fn toneEnvelope(tone: *const Tone, shape: u8, period: u16) Envelope {
+    var e = mmlEnvelope(shape, period);
+    if (tone.s_steps and tone.volume_step_count > 1) {
+        for (e.segments[0..e.count]) |*segment| {
+            if (segment.curve == 1) segment.curve = curve_steps;
+        }
+    }
+    return e;
+}
 
 /// MML's V (0 to 15) on this tone: its V-STEPS, or 3 dB a step.
 pub fn toneVolume(tone: *const Tone, v: u8) f32 {
@@ -398,7 +416,11 @@ pub const Voice = struct {
         const segment = self.tone.envelope.segments[self.segment];
         const target = level(segment.level);
         const t = @as(f32, @floatFromInt(self.elapsed)) / @as(f32, @floatFromInt(self.length));
-        self.level = if (segment.curve == 0)
+        self.level = if (segment.curve == curve_steps and self.tone.volume_step_count > 1) steps: {
+            const count: usize = self.tone.volume_step_count;
+            const i: usize = @intCast(@as(u64, self.elapsed) * count / self.length);
+            break :steps level(self.tone.volume_steps[if (segment.level > 0) i else count - 1 - i]);
+        } else if (segment.curve == 0)
             self.from_level + (target - self.from_level) * t
         else if (self.from_level < exponential_floor and target < exponential_floor)
             self.from_level + (target - self.from_level) * t

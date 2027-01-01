@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- AUDIO: `S-STEPS ( flag -- )` has the envelope of MML's `S` go through the levels of `VOLUME-STEPS`, each for the same time. Save dictionary images again, as there is a new word.
+
 ### Fixed
 
 - On Windows, an empty entry in the `PATH` (`;;`, or a `;` at its start) made a program that uses Tk run a `wish.exe` lying in the current directory. Empty entries are now left out of the search.
@@ -10,6 +14,7 @@
 - On Linux before 5.9, which has no `close_range`, `PROC-START` and the other words that start a program did not come to an end when the hard limit of open files was very large (about 2^30). Only the descriptors that are open are now closed.
 - On Windows, `MKDIR-PARENTS` always failed with -525 for a path that starts with a drive and a slash, such as `C:/a/b`, because it tried to create `C:` itself. The drive is now left out (Issue #18).
 - AUDIO, `msx-sound.fs`: the envelope of `SOUND` (registers 11 to 13) fell too fast and was silent after about four fifths of its time. Each of the AY's 16 levels now has the same time, as on the PSG, and a shape that rises starts at 0 also when it is written while the voice sounds.
+- AUDIO: with `MSX-SOUND` and `ST-SOUND`, the envelope of MML's `S` and `M` fell too fast and rose too late. It now goes through the chip's levels, each for the same time (`S-STEPS`); the standard sound and the other chips are as before.
 
 ## [0.15.10] - 2026-12-27
 

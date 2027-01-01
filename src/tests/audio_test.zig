@@ -465,7 +465,7 @@ test "the instrument words of the standard sound check their ranges before chang
     try std.testing.expectEqual(@as(u8, 1), t.envelope.segments[2].curve);
     render(&engine, 1);
     try std.testing.expectEqualDeep(t, engine.instruments[5]);
-    for ([_][]const u8{ "1 1 NOISE-LFSR", "33 1 NOISE-LFSR", "8 8 NOISE-LFSR", "3 NOISE-MIX", "SEGS 17 -1 -1 ENVELOPE", "SEGS 3 3 -1 ENVELOPE", "SEGS 0 0 -1 ENVELOPE", "2000 50 PITCH-SWEEP-LIMIT", "-1 PORTAMENTO", "-1 6 0 VIBRATO", "17 0 PITCH-MOD", "1 65536 VOLUME-MOD", "-65536 0 INSTRUMENT-PAN", "65536 REVERB-SEND", "21 SND-TONE" }) |line| {
+    for ([_][]const u8{ "1 1 NOISE-LFSR", "33 1 NOISE-LFSR", "8 8 NOISE-LFSR", "3 NOISE-MIX", "SEGS 17 -1 -1 ENVELOPE", "SEGS 3 3 -1 ENVELOPE", "SEGS 0 0 -1 ENVELOPE", "2000 50 PITCH-SWEEP-LIMIT", "-1 PORTAMENTO", "-1 6 0 VIBRATO", "17 0 PITCH-MOD", "1 65536 VOLUME-MOD", "-65536 0 INSTRUMENT-PAN", "65536 REVERB-SEND", "22 SND-TONE" }) |line| {
         try std.testing.expectError(error.InvalidNumber, machine.interpretLine(line));
         machine.data_depth = 0;
     }
@@ -1655,6 +1655,10 @@ test "VOICE-HOLD keeps a voice sounding, goes on at a new pitch and volume, and 
     try machine.interpretLine("-1 VS 4 CELLS + ! ");
     try std.testing.expectError(error.InvalidNumber, machine.interpretLine("VS 16 V-STEPS"));
     machine.data_depth = 0;
+    try machine.interpretLine("TRUE S-STEPS");
+    try std.testing.expect(machine.audio_instruments[3].s_steps and !machine.audio_instruments[4].s_steps);
+    try machine.interpretLine("FALSE S-STEPS");
+    try std.testing.expect(!machine.audio_instruments[3].s_steps);
     try machine.interpretLine("0 0 V-STEPS");
     try std.testing.expectEqual(@as(u8, 0), machine.audio_instruments[3].v_step_count);
     try std.testing.expectEqual(@as(u64, 111_861_000), machine.audio_instruments[3].noise_rate);
@@ -1896,6 +1900,57 @@ test "SOUND's envelope gives the AY's 16 levels the same time each (tque 4693)" 
         try machine.interpretLine(try std.fmt.bufPrint(&line, "11 1 SOUND 12 0 SOUND 13 {d} SOUND", .{shape.n}));
         render(engine, 480);
         try std.testing.expect(envelopeMs(&v.tone) >= 1);
+    }
+}
+
+test "MML's S goes through the MSX's and the ST's levels, each for the same time (tque 4694)" {
+    try skipWithout(&.{.audio});
+    const engine = try std.testing.allocator.create(Engine);
+    defer std.testing.allocator.destroy(engine);
+    engine.* = newEngine();
+    var output = Output{ .audio = engine };
+    const machine = try createMachine(&output);
+    defer destroyMachine(machine);
+    try loadChipLibraries(machine);
+    try machine.interpretLine("ALSO AUDIO");
+    const ramp: usize = 366 * 48;
+    const v = &engine.bank.voices[0];
+    for ([_][]const u8{ "MSX-SOUND", "ST-SOUND" }, [_]usize{ 16, 32 }) |chip, count| {
+        try machine.interpretLine(chip);
+        // S0 down and then 0, S13 up and then full, S10 down and up, S14 up and down.
+        for ([_]u8{ 0, 13, 10, 14 }) |shape| {
+            var line: [60]u8 = undefined;
+            try machine.interpretLine(try std.fmt.bufPrint(&line, "S\" T32L1S{d}M2560O4A\" PLAY", .{shape}));
+            // The note starts at the engine's next tick (1/50 s).
+            var waited: usize = 0;
+            while (!v.active and waited < 2000) : (waited += 1) render(engine, 1);
+            var at: usize = 1;
+            for (0..2 * count) |i| {
+                const middle = (2 * i + 1) * ramp / (2 * count);
+                render(engine, middle - at);
+                at = middle;
+                const up = switch (shape) {
+                    0 => false,
+                    13 => true,
+                    10 => i >= count,
+                    else => i < count,
+                };
+                const step = if (i >= count and shape == 0) 0 else if (i >= count and shape == 13) count - 1 else if (up) i % count else count - 1 - i % count;
+                const steps = v.tone.volume_steps[0..v.tone.volume_step_count];
+                try std.testing.expectEqual(count, steps.len);
+                std.testing.expectApproxEqAbs(@as(f32, @floatFromInt(steps[step])) / 65535.0, v.level, 1e-4) catch |err| {
+                    std.debug.print("{s} S{d}, step {d}\n", .{ chip, shape, i });
+                    return err;
+                };
+            }
+            try machine.interpretLine("PLAY-RESET");
+        }
+    }
+    // The other chips and the standard sound keep S even in decibels.
+    for ([_][]const u8{ "NES-SOUND", "C64-SOUND", "SCC-SOUND", "AMIGA-SOUND", "STANDARD-SOUND" }) |chip| {
+        try machine.interpretLine("MSX-SOUND");
+        try machine.interpretLine(chip);
+        for (machine.audio_instruments) |t| try std.testing.expect(!t.s_steps);
     }
 }
 

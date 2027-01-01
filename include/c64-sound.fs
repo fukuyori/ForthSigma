@@ -22,7 +22,8 @@ CREATE (C64-V)
   34952 , 39321 , 43690 , 48059 , 52428 , 56797 , 61166 , 65535 ,
 : C64-STEPS ( -- )
   C64-CLOCK 24 PITCH-STEP  0 0 VOLUME-STEPS  4096 DUTY-STEPS  0 INTERPOLATION
-  0 NOISE-RATE  23 5 NOISE-LFSR  (C64-V) 16 V-STEPS ;
+  0 NOISE-RATE  23 5 NOISE-LFSR  (C64-V) 16 V-STEPS
+  FALSE S-STEPS ;
 \ The SID's mode bits (1 low-pass, 2 band-pass, 4 high-pass, added) as FILTER's modes.
 CREATE (C64-MODES) 0 C, 1 C, 2 C, 5 C, 3 C, 4 C, 6 C, 7 C,
 \ The filter of the chosen instrument: mode is the SID's bits (0 to 7), cutoff its 11
