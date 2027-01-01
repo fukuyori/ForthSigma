@@ -1,0 +1,406 @@
+diff --git a/build.zig b/build.zig
+index 20a8651..80d8789 100644
+--- a/build.zig
++++ b/build.zig
+@@ -29,6 +29,7 @@ pub fn build(b: *std.Build) void {
+     options.addOption(usize, "native_code_limit_mib", b.option(usize, "native-code-limit-mib", "Prototype measurement only; the product limit is not decided (default: 0, disables generation)") orelse 0);
+     options.addOption(bool, "native_code_proof", b.option(bool, "native-code-proof", "Enable native execution proof (default: off)") orelse false);
+     options.addOption(bool, "fast_loop", fast_loop == .on);
++    options.addOption(bool, "constant_literals", b.option(bool, "constant-literals", "Compile a CONSTANT in a definition as its number (prototype, default: on)") orelse true);
+     options.addOption(bool, "task_acceptance", b.option(bool, "task-acceptance", "Enable acceptance clocks (default: off)") orelse false);
+     options.addOption(bool, "task_reclaim_diagnostics", b.option(bool, "task-reclaim-diagnostics", "Measure retirement, handback, join and acceptance output (requires task-acceptance)") orelse false);
+     options.addOption(bool, "task_main_diagnostics", b.option(bool, "task-main-diagnostics", "Record main host spans at exit (diagnostic only)") orelse false);
+diff --git a/src/core/coverage.zig b/src/core/coverage.zig
+index cbd5848..f3c7bc4 100644
+--- a/src/core/coverage.zig
++++ b/src/core/coverage.zig
+@@ -46,7 +46,7 @@ pub fn coverRaw(self: *State) RuntimeError!void {
+         if (!isShown(self, word)) continue;
+         const file = self.sourceFileName(word.source_file - 1);
+         for (word.code_start..word.code_end) |pc| {
+-            const column = self.code_columns[pc];
++            const column = self.coverColumn(pc);
+             if (column == 0) continue;
+             var text: [96]u8 = undefined;
+             self.write(file);
+@@ -64,7 +64,7 @@ pub fn covPercent(self: *State) RuntimeError!void {
+     for (self.words[self.builtin_count..self.word_count]) |word| {
+         if (!isShown(self, word)) continue;
+         for (word.code_start..word.code_end) |pc| {
+-            if (self.code_columns[pc] == 0) continue;
++            if (self.coverColumn(pc) == 0) continue;
+             blocks += 1;
+             if (profile.op_counts[pc] != 0) ran += 1;
+         }
+@@ -156,7 +156,7 @@ fn hasBlocks(self: *State, file_index: usize) bool {
+     for (self.words[self.builtin_count..self.word_count]) |word| {
+         if (!isShown(self, word) or word.source_file - 1 != file_index) continue;
+         for (word.code_start..word.code_end) |pc| {
+-            if (self.code_columns[pc] != 0) return true;
++            if (self.coverColumn(pc) != 0) return true;
+         }
+     }
+     return false;
+@@ -169,7 +169,7 @@ fn lineBlocks(self: *State, profile: *const forth.Profile, file_index: usize, li
+         // A definition is on the lines from its first to its last.
+         if (line < word.source_line or line > word.source_end_line) continue;
+         for (word.code_start..word.code_end) |pc| {
+-            if (self.code_columns[pc] != 0 and self.code_lines[pc] == line) blocks.add(self.code_columns[pc], profile.op_counts[pc]);
++            if (self.coverColumn(pc) != 0 and self.code_lines[pc] == line) blocks.add(self.coverColumn(pc), profile.op_counts[pc]);
+         }
+     }
+ }
+diff --git a/src/core/decompiler.zig b/src/core/decompiler.zig
+index 464fb6f..3d93f54 100644
+--- a/src/core/decompiler.zig
++++ b/src/core/decompiler.zig
+@@ -267,7 +267,7 @@ pub fn seeOperation(self: *State, out: *SeeOutput, pc: usize, role: SeeRole, sta
+             } else builtinName(builtin);
+             out.text(&.{name});
+         },
+-        .literal => out.number(op.value),
++        .literal => if (self.constantAt(pc)) |id| out.text(&.{self.seeName(id)}) else out.number(op.value),
+         .float_literal => {
+             // The width of a float is not measured, so a wrapped line may run a little long.
+             out.token(1);
+diff --git a/src/core/defs.zig b/src/core/defs.zig
+index aecbb2a..acbf2c7 100644
+--- a/src/core/defs.zig
++++ b/src/core/defs.zig
+@@ -14,6 +14,8 @@ const build_options = @import("build_options");
+ 
+ /// False in a build with -Dfloat=false, which leaves out the floating-point words.
+ pub const float_enabled = build_options.float;
++/// A CONSTANT in a definition is compiled as its number (prototype, 4734).
++pub const constant_literals = build_options.constant_literals;
+ /// False with -Dfiles=false, which leaves out the words that open, read, write, or include
+ /// files (also the $...SLURP words, which read a file or a file id).
+ pub const files_enabled = build_options.files;
+diff --git a/src/core/dictionary_image.zig b/src/core/dictionary_image.zig
+index af1f091..7815f95 100644
+--- a/src/core/dictionary_image.zig
++++ b/src/core/dictionary_image.zig
+@@ -195,6 +195,8 @@ pub fn appendImage(self: *State, source: *const State) RuntimeError!void {
+ 
+     for (source.code[0..source.code_count], 0..) |original, offset| {
+         var op = defs.canonicalLocal(original);
++        // The call is made a number again below, once the word has its new address.
++        if (source.constantAt(offset)) |id| op = .{ .kind = .call, .value = id };
+         switch (op.kind) {
+             .call_colon => if (inline_calls.isInline(op)) {
+                 const id = inline_calls.wordId(op.value);
+@@ -304,6 +306,7 @@ pub fn appendImage(self: *State, source: *const State) RuntimeError!void {
+             try registry.registerMemory(self, slot);
+         }
+     }
++    for (code_base..self.code_count) |at| self.specializeConstant(at);
+     if (defs.debug_enabled and source.keep_counting) self.keep_counting = true;
+ }
+ 
+diff --git a/src/core/image_append.zig b/src/core/image_append.zig
+index b9ace69..0f76061 100644
+--- a/src/core/image_append.zig
++++ b/src/core/image_append.zig
+@@ -122,7 +122,10 @@ fn apply(state: *forth.State, work: *Workspace) void {
+     state.last_created_word = null;
+     @import("wordlists.zig").rebuildIndex(state);
+     // Normalize first, then specialize against the newly installed word table.
+-    for (state.code[plan.code_base..state.code_count]) |*op| op.* = state.specializeCall(op.*);
++    for (state.code[plan.code_base..state.code_count], plan.code_base..) |*op, at| {
++        op.* = state.specializeCall(op.*);
++        state.specializeConstant(at);
++    }
+     @memset(state.direct_variable_references[plan.word_base..state.word_count], false);
+     @import("local_variables.zig").specialize(state, plan.code_base, state.code_count);
+     state.fuseVariables(@intCast(plan.code_base), state.code_count);
+diff --git a/src/core/image_encoder.zig b/src/core/image_encoder.zig
+index 950ae6d..f18b86f 100644
+--- a/src/core/image_encoder.zig
++++ b/src/core/image_encoder.zig
+@@ -41,6 +41,8 @@ pub fn encode(state: *forth.State, output: []u8, workspace: *Workspace) RuntimeE
+             if (span > state.code_count - index) return error.InvalidImage;
+             inline_end = index + span;
+             op = .{ .kind = .call, .value = inline_calls.wordId(op.value) };
++        } else if (state.constantAt(index)) |id| {
++            op = .{ .kind = .call, .value = id };
+         } else if (op.kind == .call_colon or defs.isDirectVariableOp(op.kind)) {
+             op.kind = .call;
+         } else if (defs.isPrimitiveOp(op.kind)) {
+diff --git a/src/core/image_restore.zig b/src/core/image_restore.zig
+index 00d87ff..4d0dfd5 100644
+--- a/src/core/image_restore.zig
++++ b/src/core/image_restore.zig
+@@ -94,7 +94,10 @@ fn apply(state: *forth.State, plan: *const preflight.Plan, memory_is_fresh: bool
+         @memset(&state.code_lines, 0);
+         @memset(&state.code_columns, 0);
+     }
+-    for (state.code[0..state.code_count]) |*op| op.* = state.specializeCall(op.*);
++    for (state.code[0..state.code_count], 0..) |*op, at| {
++        op.* = state.specializeCall(op.*);
++        state.specializeConstant(at);
++    }
+     @import("local_variables.zig").specialize(state, 0, state.code_count);
+     @memset(&state.direct_variable_references, false);
+     state.fuseVariables(0, state.code_count);
+diff --git a/src/core/inline_calls.zig b/src/core/inline_calls.zig
+index 1463e6c..5d6dc45 100644
+--- a/src/core/inline_calls.zig
++++ b/src/core/inline_calls.zig
+@@ -52,10 +52,11 @@ pub fn compile(self: *forth.State, id: u16) forth.RuntimeError!bool {
+     // Fall back to an ordinary call if expansion would exhaust the code area.
+     if (@as(usize, self.code_count) + ops.len + 1 >= limits.max_code) return false;
+     _ = try self.emit(.{ .kind = .call_colon, .value = operand(id, @intCast(ops.len + 1), 1) });
+-    for (ops) |original| {
++    for (ops, 0..) |original, offset| {
+         var op = original;
+         if (isInline(op)) op.value = operand(wordId(op.value), span(op.value), depth(op.value) + 1);
+-        _ = try self.emit(op);
++        const at = try self.emit(op);
++        if (comptime defs.constant_literals) self.code_columns[at] = self.code_columns[self.words[id].code_start + offset];
+     }
+     return true;
+ }
+@@ -108,6 +109,7 @@ pub fn restore(self: *forth.State) void {
+             var op = original;
+             if (isInline(op)) op.value = operand(wordId(op.value), span(op.value), depth(op.value) + 1);
+             self.code[index] = op;
++            if (comptime defs.constant_literals) self.code_columns[index] = self.code_columns[self.words[id].code_start + index - pc - 1];
+         }
+         pc = end - 1;
+     }
+diff --git a/src/core/words_debug.zig b/src/core/words_debug.zig
+index e3fa5f0..a4cc0fe 100644
+--- a/src/core/words_debug.zig
++++ b/src/core/words_debug.zig
+@@ -532,7 +532,7 @@ fn operationName(self: *State, pc: u16, end_pc: u16, buffer: []u8) []const u8 {
+             }
+             return decompiler.builtinName(builtin);
+         },
+-        .literal => return std.fmt.bufPrint(buffer, "{d}", .{op.value}) catch "LITERAL",
++        .literal => if (self.constantAt(pc)) |id| .{ "", id } else return std.fmt.bufPrint(buffer, "{d}", .{op.value}) catch "LITERAL",
+         .float_literal => .{ "FLITERAL", null },
+         .branch => .{ "BRANCH", null },
+         .branch_zero => .{ "?BRANCH", null },
+diff --git a/src/forth.zig b/src/forth.zig
+index cc9064a..104e2b6 100644
+--- a/src/forth.zig
++++ b/src/forth.zig
+@@ -330,7 +330,10 @@ pub const State = struct {
+     /// for the start of a line) and 0 for the other operations (none with
+     /// -Ddebug=false). Not part of an image.
+     cover_blocks: bool = false,
+-    code_columns: if (defs.debug_enabled) [max_code]u16 else void = if (defs.debug_enabled) @splat(0) else {},
++    /// For a `.literal` it is the word id of the CONSTANT it was compiled from, 0 for a
++    /// number: for SEE, the debugger, images and FORGET. A field more in `State` or `Op`
++    /// would change the code of the fast loop (4734).
++    code_columns: if (defs.debug_enabled or defs.constant_literals) [max_code]u16 else void = if (defs.debug_enabled or defs.constant_literals) @splat(0) else {},
+     /// --max-steps: how many operations compiled code may run (0: any number), and how
+     /// many are left. The host sets `steps_left` again with `resetSteps`.
+     step_limit: u64 = 0,
+@@ -1539,7 +1542,33 @@ pub const State = struct {
+         // definition, and for a word that POSTPONEs it.
+         if (self.isWatchedVariable(id)) try words_debug.watchStore(self, id, self.words[id].name_len);
+         if (try inline_calls.compile(self, id)) return;
+-        _ = try self.emit(self.specializeCall(.{ .kind = .call, .value = id }));
++        const at = try self.emit(self.specializeCall(.{ .kind = .call, .value = id }));
++        self.specializeConstant(at);
++    }
++
++    /// Makes the call of a CONSTANT at `at` its number, which never changes: >BODY and TO
++    /// refuse a CONSTANT. An image has the call, and is specialized after its words are in place.
++    pub fn specializeConstant(self: *State, at: usize) void {
++        if (comptime !defs.constant_literals) return;
++        const op = self.code[at];
++        self.code_columns[at] = 0;
++        if (op.kind != .call or op.value <= 0 or op.value >= self.word_count) return;
++        const word = &self.words[@intCast(op.value)];
++        if (word.kind != .constant) return;
++        self.code_columns[at] = @intCast(op.value);
++        self.code[at] = .{ .kind = .literal, .value = word.value };
++    }
++
++    /// The column of the --coverage block whose counter is at `pc`, 0 for other operations.
++    pub inline fn coverColumn(self: *const State, pc: usize) u16 {
++        return if (self.code[pc].kind == .literal) 0 else self.code_columns[pc];
++    }
++
++    /// The word id of the CONSTANT the literal at `pc` stands for, or null.
++    pub inline fn constantAt(self: *const State, pc: usize) ?u16 {
++        if (comptime !defs.constant_literals) return null;
++        if (self.code[pc].kind != .literal or self.code_columns[pc] == 0) return null;
++        return self.code_columns[pc];
+     }
+ 
+     /// Cache immutable dispatch information, keeping the original word id for SEE.
+@@ -1632,6 +1661,7 @@ pub const State = struct {
+         }
+         if (defs.isDirectVariableOp(op.kind)) self.direct_variable_references[@intCast(op.value)] = true;
+         self.code[at] = op;
++        if (comptime !defs.debug_enabled and defs.constant_literals) self.code_columns[at] = 0;
+         if (defs.debug_enabled) {
+             self.code_lines[at] = if (self.currentFileFrame()) |frame| frame.line else 0;
+             self.code_columns[at] = 0;
+@@ -2486,7 +2516,11 @@ pub const State = struct {
+                         try self.builtinInLoop(counted, worker, @fromBackingInt(@intCast(op.value)), &boundary_running);
+                     }
+                 },
+-                .literal, .execution_token => try self.push(op.value),
++                .literal, .execution_token => {
++                    // Code that forgot its own constant goes on in this loop.
++                    if (self.constantAt(pc - 1)) |id| _ = try self.wordId(id);
++                    try self.push(op.value);
++                },
+                 .float_literal => try self.fpush(bitsFloat(op.value)),
+                 .store_value => {
+                     const word = self.words[try self.wordId(op.value)];
+diff --git a/src/forth_test.zig b/src/forth_test.zig
+index 9da8b13..d035b86 100644
+--- a/src/forth_test.zig
++++ b/src/forth_test.zig
+@@ -90,6 +90,7 @@ comptime {
+     _ = @import("tests/help_test.zig");
+     _ = @import("tests/dictionary_test.zig");
+     _ = @import("tests/inline_calls_test.zig");
++    _ = @import("tests/constant_literal_test.zig");
+     _ = @import("tests/graphics_test.zig");
+     _ = @import("tests/library_loading_test.zig");
+     _ = @import("tests/extension_test.zig");
+diff --git a/src/tests/constant_literal_test.zig b/src/tests/constant_literal_test.zig
+new file mode 100644
+index 0000000..b15040b
+--- /dev/null
++++ b/src/tests/constant_literal_test.zig
+@@ -0,0 +1,133 @@
++//! A CONSTANT in a definition is compiled as its number (prototype, 4734).
++const std = @import("std");
++const defs = @import("../core/defs.zig");
++const forth = @import("../forth.zig");
++const inline_calls = @import("../core/inline_calls.zig");
++const support = @import("support.zig");
++const Output = support.Output;
++const t = std.testing;
++
++fn op(m: *forth.State, name: []const u8, at: usize) !defs.Op {
++    return m.code[m.words[try m.lookupOrFail(name)].code_start + at];
++}
++fn expectConstant(m: *forth.State, name: []const u8, at: usize, constant: []const u8) !void {
++    const found = try op(m, name, at);
++    const pc = m.words[try m.lookupOrFail(name)].code_start + at;
++    const id = try m.lookupOrFail(constant);
++    try t.expectEqual(defs.OpKind.literal, found.kind);
++    try t.expectEqual(@as(?u16, id), m.constantAt(pc));
++    try t.expectEqual(m.words[id].value, found.value);
++}
++fn saveImage(m: *forth.State) ![]u8 {
++    const image = try t.allocator.alloc(u8, forth.State.imageCapacity(.small));
++    errdefer t.allocator.free(image);
++    return image[0..try m.encodeImage(image)];
++}
++fn freeImage(image: []u8) void {
++    t.allocator.free(image.ptr[0..forth.State.imageCapacity(.small)]);
++}
++fn start() !void {
++    if (!defs.constant_literals) return error.SkipZigTest;
++}
++
++test "a constant is a literal that keeps its name, a number has none" {
++    try start();
++    var output = Output{};
++    const m = try support.createMachine(&output);
++    defer support.destroyMachine(m);
++    try m.interpretLine("-7 CONSTANT K : RUN K 5 K + ; : LATER POSTPONE K ; IMMEDIATE : Q LATER ; : KEYS K-LEFT ; RUN Q");
++    try expectConstant(m, "RUN", 0, "K");
++    try t.expectEqual(@as(?u16, null), m.constantAt(m.words[try m.lookupOrFail("RUN")].code_start + 1));
++    try expectConstant(m, "Q", 0, "K");
++    try support.expectStack(m, &.{ -7, -2, -7 });
++}
++
++test "a later constant of the same name leaves the earlier definition" {
++    try start();
++    var output = Output{};
++    const m = try support.createMachine(&output);
++    defer support.destroyMachine(m);
++    try m.interpretLine("1 CONSTANT K : A K ; 2 CONSTANT K : B K ; A B");
++    try support.expectStack(m, &.{ 1, 2 });
++}
++
++test "FORGET and new definitions reuse the places of constants" {
++    try start();
++    var output = Output{};
++    const m = try support.createMachine(&output);
++    defer support.destroyMachine(m);
++    try m.interpretLine("1 CONSTANT K : A K ; FORGET K 3 CONSTANT J : B J 4 ; B");
++    try expectConstant(m, "B", 0, "J");
++    try t.expectEqual(@as(?u16, null), m.constantAt(m.words[try m.lookupOrFail("B")].code_start + 1));
++    try support.expectStack(m, &.{ 3, 4 });
++}
++
++test "SEE, images and the added images keep constants and their addresses" {
++    try start();
++    try support.skipWithout(&.{ .image, .tools });
++    var output = Output{};
++    const source = try support.createMachine(&output);
++    defer support.destroyMachine(source);
++    try source.interpretLine("CREATE DATA 8 ALLOT 77 DATA ! DATA ACONSTANT PTR 9 CONSTANT K : RUN PTR @ K ; : SMALL K 1+ ; : USER SMALL ;");
++    output.len = 0;
++    try source.interpretLine(support.see("SEE RUN"));
++    const shown = try t.allocator.dupe(u8, output.written());
++    defer t.allocator.free(shown);
++    try t.expect(std.mem.indexOf(u8, shown, "PTR @ K") != null);
++    const image = try saveImage(source);
++    defer freeImage(image);
++
++    const restored = try support.createMachine(&output);
++    defer support.destroyMachine(restored);
++    try restored.restoreImage(image);
++    output.len = 0;
++    try restored.interpretLine(support.see("SEE RUN"));
++    try t.expectEqualStrings(shown, output.written());
++    try expectConstant(restored, "RUN", 0, "PTR");
++    try t.expect(inline_calls.isInline(try op(restored, "USER", 0)));
++    try expectConstant(restored, "USER", 1, "K");
++    try restored.interpretLine("RUN USER");
++    try support.expectStack(restored, &.{ 77, 9, 10 });
++    // Saving again gives the same bytes.
++    const clean = try support.createMachine(&output);
++    defer support.destroyMachine(clean);
++    try clean.restoreImage(image);
++    const again = try saveImage(clean);
++    defer freeImage(again);
++    try t.expectEqualSlices(u8, image, again);
++
++    // Other words and data first, so that ids and addresses move.
++    const added = try support.createMachine(&output);
++    defer support.destroyMachine(added);
++    try added.interpretLine("100 ALLOT 99 CONSTANT OLD : PREVIOUS OLD ;");
++    try added.appendImage(source);
++    try expectConstant(added, "RUN", 0, "PTR");
++    try expectConstant(added, "RUN", 2, "K");
++    try expectConstant(added, "USER", 1, "K");
++    try added.interpretLine("RUN USER PREVIOUS");
++    try support.expectStack(added, &.{ 77, 9, 10, 99 });
++}
++
++test "a small word with a constant is expanded, one with an array is not" {
++    try start();
++    var output = Output{};
++    const m = try support.createMachine(&output);
++    defer support.destroyMachine(m);
++    try m.interpretLine("5 CONSTANT K CREATE T 80 ALLOT VARIABLE V : C1 K + ; : T1 CELLS T + ; : V1 V @ ; : UC C1 ; : UT T1 ; : UV V1 ; 2 UC");
++    try t.expect(inline_calls.isInline(try op(m, "UC", 0)));
++    try t.expect(!inline_calls.isInline(try op(m, "UT", 0)));
++    try t.expect(!inline_calls.isInline(try op(m, "UV", 0)));
++    try support.expectStack(m, &.{7});
++}
++
++test "the counters of --coverage leave constants out" {
++    try start();
++    try support.skipWithout(&.{.debug});
++    var output = Output{};
++    const m = try support.createMachine(&output);
++    defer support.destroyMachine(m);
++    try m.interpretLine("5 CONSTANT K : RUN K ;");
++    const pc = m.words[try m.lookupOrFail("RUN")].code_start;
++    try t.expect(m.constantAt(pc) != null);
++    try t.expectEqual(@as(u16, 0), m.coverColumn(pc));
++}
