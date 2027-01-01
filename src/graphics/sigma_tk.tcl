@@ -195,6 +195,9 @@ proc sigma_show {w h fullscreen cursor keep_open data} {
         label .sigma -image sigma_view -borderwidth 0 -highlightthickness 0 -background black
         pack .sigma -expand 1 -fill both
         bind .sigma <Configure> sigma_fit
+        # A window that opens in fullscreen gets its size before it is mapped, when
+        # sigma_fit still goes by the size asked for (tque 4698).
+        bind .sigma <Map> sigma_fit
         bind .sigma <Motion> {sigma_mouse %x %y}
         bind .sigma <ButtonPress> {sigma_button %b 1 %x %y}
         bind .sigma <ButtonRelease> {sigma_button %b 0 %x %y}

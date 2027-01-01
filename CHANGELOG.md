@@ -15,6 +15,7 @@
 - On Windows, `MKDIR-PARENTS` always failed with -525 for a path that starts with a drive and a slash, such as `C:/a/b`, because it tried to create `C:` itself. The drive is now left out (Issue #18).
 - AUDIO, `msx-sound.fs`: the envelope of `SOUND` (registers 11 to 13) fell too fast and was silent after about four fifths of its time. Each of the AY's 16 levels now has the same time, as on the PSG, and a shape that rises starts at 0 also when it is written while the voice sounds.
 - AUDIO: with `MSX-SOUND` and `ST-SOUND`, the envelope of MML's `S` and `M` fell too fast and rose too late. It now goes through the chip's levels, each for the same time (`S-STEPS`); the standard sound and the other chips are as before.
+- GRAPHICS, Tk window: a window that opened in fullscreen showed its first image as large as `WINDOW-SIZE` (or the image itself) until the next `SHOW`. It now fills the screen from the start.
 
 ## [0.15.10] - 2026-12-27
 

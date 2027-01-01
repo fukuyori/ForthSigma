@@ -56,6 +56,9 @@ python3 tests/scripts/verify-debug-outputs.py --compare tests/scripts/debug-outp
 `check-ime.fs`は合否を自動判定しない手動確認です。`GUI-FIELD`を表示し、IMEで
 入力した日本語とそのバイト列を出力します。実行方法はファイル冒頭にあります。
 
+`check-tk-fullscreen.fs`は、全画面で開いたTkのウィンドウが最初の画像から画面に合わせて
+拡大することを確かめます。全画面のウィンドウが約1秒出て、操作は要りません。
+
 `check-window.fs`もSigma自身のウィンドウの手動確認です。マウスの押下・解放・
 ホイールを出力し、入力待ちや計算中の移動・リサイズ・閉じる操作を確認できます。
 実行方法はファイル冒頭にあります。

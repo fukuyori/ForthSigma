@@ -61,6 +61,9 @@ compared with `--compare`.
 type Japanese into with the input method, and prints what was entered (its header
 tells how to run it).
 
+`check-tk-fullscreen.fs` checks that a Tk window opened in fullscreen fits its first
+image to the screen. A fullscreen window shows for about a second; no input is needed.
+
 `check-window.fs` is a check by hand too, of Sigma's own window: it prints the presses,
 releases, and wheel notches of the mouse, and lets the window be moved, resized, and
 closed while the program waits for input and while it computes (its header tells how to
