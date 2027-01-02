@@ -4,7 +4,8 @@
 
 ### 状態
 
-- 低速の語の展開（tque 4736・4737）は**製品に入れると決まり、ソースに入れた**（tque 4739）。止める語 `INLINE-OFF` と `INLINE-ON` を EXTENSION に加えた（tque 4738）。変更は `CHANGELOG.md` の先頭にある。
+- 低速の語の展開（tque 4736・4737）は**製品に入れると決まり、ソースに入れた**（tque 4739）。止める語 `INLINE-OFF` と `INLINE-ON` を EXTENSION に加えた（tque 4738）。変更は `CHANGELOG.md` の 0.16.1 にある。
+- 利用者の指示で、版番号を 0.16.1 に上げた（2027-01-02）。
 - macOS arm64 の全試験は失敗0：既定 1,833件合格、`-Dexpand-builtins=false` 1,830、`-Ddebug=false` 1,752、`-Dfast-loop=off` 1,833、FORTH 2012 版（`-Dgraphics=false -Daudio=false -Dextension=false`）1,502。`runHot` の機械語は 0.16.0 と同じ（2,713命令、差0）。命令数は試作と同じ（ZX 0.898、Z80 0.910、NES 0.945）。`check.fs` の出力は 0.16.0 と同じ。
 - Linux と Windows の全試験も失敗0（tque 4744、`32191ba`、Zig 0.17.1）：Linux（i7-8700K、DISPLAY なし）は既定 1,845件合格・117件スキップ、`-Dexpand-builtins=false` 1,842件合格・120件スキップ。Windows（Ryzen 7 7700、PowerShell）は既定 1,836件合格・99件スキップ、`-Dexpand-builtins=false` 1,833件合格・102件スキップ。
 - `CONSTANT` の数値化（tque 4734・4735）は**製品に入れないと決まった**。パッチは `experiments/constant-literal/` に残す。
@@ -269,7 +270,7 @@ Linux（`.work/4737/base`・`slow`・`const`）と Windows（`.work/4737-win/bas
 
 ### 状態
 
-- 版番号は0.16.0（2027-01-01、大きな`-m`でのタスク、`THREAD-CPU-NS`、`S-STEPS`、macOSとLinuxのアイコン、不具合の修正）。0.15.10（2026-12-27、ウィンドウの題名を変える`WINDOW-TITLE`）。0.15.9（2026-12-27）は、マウスの取り込み（Issue #15）。GitHubにはLinux版だけを公開した。0.15.8（2026-12-26）は、Windowsのウィンドウで Alt+文字キーが警告音を鳴らす不具合の修正、Issue #14。0.15.7（2026-12-21）から、Issue #12 の音源チップの語`SND-CHIP-*`を含む（`-Dymfm`の既定は`-Daudio`と同じで、全部入り版に入り、FORTH 2012 版には入らない。`-Dymfm=false`で外せる）。
+- 版番号は0.16.1（2027-01-02、低速の語の展開と`INLINE-OFF`・`INLINE-ON`）。0.16.0（2027-01-01、大きな`-m`でのタスク、`THREAD-CPU-NS`、`S-STEPS`、macOSとLinuxのアイコン、不具合の修正）。0.15.10（2026-12-27、ウィンドウの題名を変える`WINDOW-TITLE`）。0.15.9（2026-12-27）は、マウスの取り込み（Issue #15）。GitHubにはLinux版だけを公開した。0.15.8（2026-12-26）は、Windowsのウィンドウで Alt+文字キーが警告音を鳴らす不具合の修正、Issue #14。0.15.7（2026-12-21）から、Issue #12 の音源チップの語`SND-CHIP-*`を含む（`-Dymfm`の既定は`-Daudio`と同じで、全部入り版に入り、FORTH 2012 版には入らない。`-Dymfm=false`で外せる）。
 - main の最新の実装は、この引き継ぎと同じコミット（128K の段階3、1808）。段階1 は `47a0fe4`、段階2 は `852fbd4`。未コミットの変更と、実行中の作業はない。
 - **ZX Spectrum 48K（1793）は完了**（利用者が実際のゲームで確認、2026-12-10）。**まだリリースしない**（利用者の決定）。Windows のインストーラーは v0.15.1 で確かめた（2026-12-11）。
 - **ZX Spectrum 128K（1805）**：計画 [ZX_SPECTRUM_128K_PLAN.md](ZX_SPECTRUM_128K_PLAN.md)（利用者が承認、2026-12-10）。利用者の「開始してください」（2026-12-11）で始めた。tque は親 1805、子 1806〜1809（段階1〜4）。**1806〜1809 は済み。1805 も完了（利用者が実際の 128K のゲームで画面・音・キー・ゲームパッドを確認、2026-12-11）。****v0.15.1 として公開し直した（利用者の決定、2026-12-11、版番号は変えない）**：古いリリースとタグ（`97a27a0`）を消し、タグを `a5b93be` に付け直した。CI 48716527714 が全部成功し、Linux の2つを公開。Windows（`-Sign`）と Mac（PKG は公証済み）の8つは利用者が作り、各機の Claude が中身（ZX の17ファイルが `a5b93be` と同じ）と署名を確かめて載せた。リリースの12個の SHA256 は、ダウンロードして作った機械の値と全部一致。インストーラーの `sigma.exe` は `build-installer.ps1` が `.work\installer-release` に別に作って署名するので、`dist\release` のものとは署名の時刻だけ違う（署名を除くと同じ）。Windows のインストーラーの中は Ryzen の `innoextract` 1.12-dev（Inno Setup 6.7 対応）で見られる。
