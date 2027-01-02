@@ -28,6 +28,8 @@ Read reviews, responses and audits.
 ## Audio
 
 - [PCM_STREAM_SOURCE_AUDIT.md](PCM_STREAM_SOURCE_AUDIT.md) (Japanese)
+- [YM2413_PLAN_CODEX_REVIEW.md](YM2413_PLAN_CODEX_REVIEW.md) (Japanese)
+- [YM2413_PLAN_REVIEW_RESPONSE.md](YM2413_PLAN_REVIEW_RESPONSE.md) (Japanese)
 
 <a id="group-2"></a>
 
