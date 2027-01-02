@@ -48,7 +48,6 @@
 
 | 対象 | 内容 |
 |---|---|
-| 作業ツリーの片付け | `.work/constlit`、`.work/constlit-base`、`.work/slowwords` は `git worktree remove` で消してよい |
 | 登録していない候補、参照先の文書の禁止語、開いている Issue（#1〜#5、#7） | 下の節のとおり。どれも利用者の指示を待つ |
 
 ## 再開時の要点（2027-01-01 夜2、エミュレーターの高速化の検討と2つの試作）
@@ -82,6 +81,10 @@
 - スタックの残りが0〜1個の時、`MIN` などが STACK OVER FLOW になる。スタック不足のエラーで、表示される値が1つ多いことがある。
 
 ### 測定の準備（この Mac、Git 管理外）
+
+**2027-01-02：下の作業ツリー3つ（`.work/constlit`、`.work/constlit-base`、`.work/slowwords`）は消した。変更はパッチ2つと同じだった。実行ファイル（`.work/constlit-main`、`.work/constlit-on`、`.work/slow-on`）は残してある。**
+
+Linux（`.work/4737/base`・`slow`・`const`）と Windows（`.work/4737-win/base`・`slow`・`const`）の作業ツリーも、パッチと同じことを確かめて消した（2027-01-02）。記録と実行ファイルは各機械の `.work/4737`、`.work/4737-win`、`.work/4744`、`.work/4744-win` に残る。Linux の `.work/4737/time-plain.txt` は途中で止めた測定の残りで、結果として使えない。Windows 機には、ディレクトリがもうない古い作業ツリーの記録が28件（`D:/tmp/forthz-*`）残っている。`git worktree prune` で消すかどうかは利用者が決める。
 
 - 実行ファイル：`.work/constlit-main`（0.16.0）、`.work/constlit-on`（数値化）、`.work/slow-on`（展開）。どれも `-Doptimize=fast -Dcpu=baseline -Dstrip=true`、中の `bin/sigma`。
 - 作業ツリー：`.work/constlit`、`.work/constlit-base`、`.work/slowwords`。採否が決まったら `git worktree remove` で消してよい。
