@@ -6,7 +6,7 @@
 
 - 低速の語の展開（tque 4736・4737）は**製品に入れると決まり、ソースに入れた**（tque 4739）。止める語 `INLINE-OFF` と `INLINE-ON` を EXTENSION に加えた（tque 4738）。変更は `CHANGELOG.md` の先頭にある。
 - macOS arm64 の全試験は失敗0：既定 1,833件合格、`-Dexpand-builtins=false` 1,830、`-Ddebug=false` 1,752、`-Dfast-loop=off` 1,833、FORTH 2012 版（`-Dgraphics=false -Daudio=false -Dextension=false`）1,502。`runHot` の機械語は 0.16.0 と同じ（2,713命令、差0）。命令数は試作と同じ（ZX 0.898、Z80 0.910、NES 0.945）。`check.fs` の出力は 0.16.0 と同じ。
-- **Linux と Windows の全試験はこれから**（tque 4744）。ソースを入れたコミットをプッシュした後に、ほかの機械へ頼む。
+- Linux と Windows の全試験も失敗0（tque 4744、`32191ba`、Zig 0.17.1）：Linux（i7-8700K、DISPLAY なし）は既定 1,845件合格・117件スキップ、`-Dexpand-builtins=false` 1,842件合格・120件スキップ。Windows（Ryzen 7 7700、PowerShell）は既定 1,836件合格・99件スキップ、`-Dexpand-builtins=false` 1,833件合格・102件スキップ。
 - `CONSTANT` の数値化（tque 4734・4735）は**製品に入れないと決まった**。パッチは `experiments/constant-literal/` に残す。
 - 決定と根拠は [DECISIONS.md](DECISIONS.md) の最後の節。時間の表は `experiments/slow-words/README.md` と `experiments/constant-literal/README.md`。
 
@@ -48,7 +48,6 @@
 
 | 対象 | 内容 |
 |---|---|
-| tque 4744 | Linux と Windows の全試験（既定と `-Dexpand-builtins=false`）。期限は30分 |
 | 作業ツリーの片付け | `.work/constlit`、`.work/constlit-base`、`.work/slowwords` は `git worktree remove` で消してよい |
 | 登録していない候補、参照先の文書の禁止語、開いている Issue（#1〜#5、#7） | 下の節のとおり。どれも利用者の指示を待つ |
 
