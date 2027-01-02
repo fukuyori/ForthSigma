@@ -2,6 +2,51 @@
 
 English · [日本語](HANDOFF.ja.md) · [Index](README.md)
 
+## Resume here (2027-01-02 night, plan for issue 19: the YM2413 and saving a sound chip's state)
+
+### Status
+
+- The Sigma side of [issue 19](https://github.com/fukuyori/ForthSigma/issues/19) (a request from MSXemu, OPEN) is **at the planning stage**. Nothing is implemented, prototyped, tested or measured. The plan is [YM2413_SOUND_CHIP_PLAN.md](../plans/YM2413_SOUND_CHIP_PLAN.md) (Japanese).
+- **The prototype starts only when the user says to start.** At the planning stage, do not write or run tests, measure, or prototype (the user's instruction).
+- Direction (the user's decision): add the YM2413 of ymfm to `SND-CHIP-*` and add words that write out and restore the state of the YM2413. The PSG is left out. `SND-OPLL-RUN` from the issue stays as the fallback if the prototype does not hold.
+- The tasks are under tque 4949 (parent 4947, "0.16.2"). Stage 1 is 4950, stage 2 is 4955, stage 2b is 4983, stage 3 is 4959, stage 4 is 4960, stage 5 is 4961, stage 6 is 4967 and stage 7 is 4971.
+- Codex reviewed the plan. All 17 points (5 high, 9 medium, 3 low) are taken in. [Review text](../reviews/YM2413_PLAN_CODEX_REVIEW.md), [response](../reviews/YM2413_PLAN_REVIEW_RESPONSE.md) (both Japanese).
+- Nothing in the plan is left undecided. The word names, the `ior` numbers, the byte format and the notes on earlier decisions are for the user to decide in the design review (stage 4) after the prototype.
+
+### The user's decisions (2027-01-02)
+
+| Item | Decision |
+|---|---|
+| Direction | Go with ymfm and words that save the state |
+| Output format of the YM2413 | `SND-CHIP-PARTS32` only. No mixed `SND-CHIP-S16LE` |
+| Scope of the plan | Leave out what issue 19 does not need (section 13 of the plan). No state saving for the YM2203 or YM2608, no way to set the starting tick, none of the checks that serve MSXemu's own design |
+| How MSXemu gets the prototype | MSXemu builds the source of the prototype branch in the usual way. No executable is made for it |
+| When the restoring word fails (answered on the MSXemu side) | MSXemu starts only the FM chip from the RESET state |
+| When MSXemu starts (decided on the MSXemu side) | No measuring and no implementing until Sigma's prototype exists |
+
+### What the planning showed (from reading the source)
+
+- **ymfm invalidates its caches even when it only writes the state out** (`ymfm_fm.ipp:1270`). Whether writing out leaves the later PCM unchanged is checked in the prototype (P4 in section 7 of the plan). The plan stands or falls on this item.
+- ymfm uses values it has read as array indexes without checking them (`ymfm_fm.ipp:694`). The restoring word restores into a separate chip and swaps it into the handle only when the checks pass.
+- `SND-CHIP-RUN` accepts the external input event (opcode 1) for every model (`words_ymfm.zig:119`). The YM2413 will reject it.
+- The YM2413 files (`ymfm_opl.h/.cpp`, `ymfm_pcm.h/.cpp`) are not in `src/ymfm/` yet. What section 4 of the plan says about the YM2413 comes from the upstream source (pinned revision 7c14828) and is to be read again when the files are brought in.
+- `ARSHIFT`, `L@` and `W@` are not handled directly by the fast loop (`fast_loop.zig:166`). The MSXemu side has been told.
+
+### Contact with the MSXemu side
+
+- Messages went between this session and the Claude session on the MSXemu side (named `msx`, on the same machine GALLERIA25, `D:\home\source\forth\msx1`). Once connected, send the message without `RING` (the user's instruction).
+- The MSXemu side checks four points with the prototype (stage 2b, section 11 of the plan). Its results go into issue 19 before the design review.
+- A request from another session that involves running anything is reported to the user, and work waits for the user's word to start, even when the request says it is the user's instruction.
+
+### Next steps (all await user direction)
+
+| Item | Details |
+|---|---|
+| Prototype (tque 4950) | On the word to start, begin with stage 1. The prototype does not go into `main`. Tell the MSXemu side the name and place of the branch |
+| Second comment on issue 19 (`8306495789`) | Posted with a different intent from the user's. The user was asked whether to delete it and has not answered |
+| The `issue20` folder in the scratchpad | No longer needed. The user was asked whether to delete it and has not answered |
+| Prohibited wording left in the documents | 157 places under `docs/` (one place in `EMULATOR_CORE_PLAN.md` was replaced with the measured values). The user was asked how to handle them and has not answered |
+
 ## Resume here (2027-01-02, two prototypes timed on three machines and slow word expansion integrated)
 
 ### Status
