@@ -1,6 +1,6 @@
 # 643 設計レビューの評価・採否
 
-2026-11-19。[原文](643-design-claude-review.md)、[採用設計](../PROCESS_MANAGEMENT_DESIGN.md)。
+2026-11-19。[原文](643-design-claude-review.md)、[採用設計](../design/PROCESS_MANAGEMENT_DESIGN.md)。
 
 | 論点 | 評価と決定 |
 | --- | --- |
@@ -43,7 +43,7 @@ native_owned/nativeAcquired/nativeReleasedで終了後と起動途中の資源�
 | writer.deinitの再試行 | reader/writerは同じWorker実装。解放済みfieldをnullにし、成功後は全体を初期化することをソースで確認 |
 | optional hostの戻り方 | ProcessOps未提供はコアで-21 THROW。内部host helperのior形式は公開語から到達しない。設計へ明記 |
 
-再レビューでは修正5件を確認し、registryとwords_processに阻害要因なし。実行による証拠は[実装記録](../PROCESS_MANAGEMENT_IMPLEMENTATION.md)を参照。内部Tclのstop_internal接続を必須として1106へ残す。
+再レビューでは修正5件を確認し、registryとwords_processに阻害要因なし。実行による証拠は[実装記録](../development/PROCESS_MANAGEMENT_IMPLEMENTATION.md)を参照。内部Tclのstop_internal接続を必須として1106へ残す。
 
 ## Tcl共通backend移行
 

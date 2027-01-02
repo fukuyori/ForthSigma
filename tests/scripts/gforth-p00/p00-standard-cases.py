@@ -35,7 +35,7 @@ for word,src,exp in tests:
   else:expected=exp;ok=r.returncode==0 and actual==exp
   rows.append({'case_id':'S01:'+word,'word':word,'input':src,'expected':expected,'gforth_actual':actual,'exit_code':r.returncode,'pass':ok})
   if not ok:print('MISMATCH',word,repr(actual),repr(expected),r.stderr[:120])
-f=Path('docs/gforth-p00-runtime-cases.tsv')
+f=Path('docs/spec/gforth-p00-runtime-cases.tsv')
 old=list(csv.DictReader(f.open(),delimiter='\t'));old=[r for r in old if not r['case_id'].startswith('S01:')]
 with f.open('w') as out:
  w=csv.DictWriter(out,fieldnames=list(dict.fromkeys(k for row in old+rows for k in row)),delimiter='\t',lineterminator='\n',quoting=csv.QUOTE_ALL);w.writeheader();w.writerows(old+rows)

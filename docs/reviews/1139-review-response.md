@@ -16,6 +16,6 @@
 | Low3 実聴の子の構成 | 既存は検査/実聴の別子、新規はOS別子に両方を含むことを明示。どちらも機能配下で確認待ちを保持し、末尾へ集約しない |
 | Low4 XO-CHIP | 仕様作者のpattern buffer/pitchを対象選定の候補に追加。原型timerに含まれるとは仮定せず、採用も未決 |
 
-1139の成果は[照合表](../AUDIO_TARGET_AUDIT.md)と[証拠・ソース・タスク記録](../measurements/2026-11-20-audio-target-audit.json)。新4機種の実装/測定や最終採否1140は別工程。今回native/Forthコード・Builtin/ABIを変更せず、新たな実時間性能を主張しない。
+1139の成果は[照合表](AUDIO_TARGET_AUDIT.md)と[証拠・ソース・タスク記録](../measurements/2026-11-20-audio-target-audit.json)。新4機種の実装/測定や最終採否1140は別工程。今回native/Forthコード・Builtin/ABIを変更せず、新たな実時間性能を主張しない。
 
 [修正後の再レビュー原文](1139-final-claude-review.md)はHigh/Mediumなし。残るLowのSNES BRR章の確認頁はPDF157頁（印刷3-2-1）を画像で確認してJSONへ追加し、CHIP-8の印刷14頁も明示した。最終のCLI再照会で1139完了、新4機種未着手、1140の依存保持を確認した。

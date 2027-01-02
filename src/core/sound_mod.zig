@@ -5,7 +5,7 @@
 //! the Amiga's (tque 1189 decision).
 //!
 //! The format and the effects follow ProTracker's published description (see
-//! docs/DECISIONS.md, "S6"); no player's code is used. The module's patterns, samples,
+//! docs/design/DECISIONS.md, "S6"); no player's code is used. The module's patterns, samples,
 //! and song are in the pool of samples (sound_pcm.zig), which the audio thread reads.
 
 const std = @import("std");

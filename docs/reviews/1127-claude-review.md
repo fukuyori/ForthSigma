@@ -6,7 +6,7 @@
 
 - **High は見つかりませんでした。**
 - **Medium が4件、Low が3件**あります。修正方法はそれぞれ下に書きました。
-- 次の点は設計（`docs/PCM_STREAM_DESIGN.md:47-62`）のとおりに実装されています。
+- 次の点は設計（`docs/design/PCM_STREAM_DESIGN.md:47-62`）のとおりに実装されています。
   - 期限切れでもストレージを保持する
   - 遅れて終了した worker を後から join できる
   - 起動失敗時の rollback

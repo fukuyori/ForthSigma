@@ -1,6 +1,6 @@
 # 6502（Forthで書いたCPU）
 
-ファミコンのCPUと同じ、10進演算のないNMOS 6502です。Forthだけで書いてあり、Sigma本体には手を加えていません。CPUとメモリーだけです。画面は[ファミコンの試作](../nes/README.ja.md)にあります。計画は[EMULATOR_CPU_PLAN.md](../../EMULATOR_CPU_PLAN.md)です。
+ファミコンのCPUと同じ、10進演算のないNMOS 6502です。Forthだけで書いてあり、Sigma本体には手を加えていません。CPUとメモリーだけです。画面は[ファミコンの試作](../nes/README.ja.md)にあります。計画は[EMULATOR_CPU_PLAN.md](../../plans/EMULATOR_CPU_PLAN.md)です。
 
 ## 使い方
 

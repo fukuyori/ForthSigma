@@ -1,170 +1,172 @@
-# Arduboy の CPU コアを Sigma 本体に置く案の検討
+# Evaluating an Arduboy CPU core inside Sigma
 
-2026-12-13 作成。利用者（レモン）が、エミュレーターの方針の見直しを検討している。本書はその検討の材料をまとめたものであり、利用者の決定ではない。実装と試作はしていない。本書の作成にあたって速さの再測定はしていない。数値はすべて既存の文書から引いた。
+English · [日本語](NATIVE_CORE_STUDY.ja.md) · [Index](../README.md)
 
-## 1. 見直しの対象になる決定
+Created 2026-12-13. The user (Lemon) is considering revising the emulator policy. This study supplies background for that review. The user has yet to decide. We produced no implementation or prototype and took no new speed measurements. All numbers come from existing documents.
 
-| 日付 | 決定 | 記録 |
+## 1. Decisions under review
+
+| Date | Decision | Record |
 |---|---|---|
-| 2026-11-19 | エミュレーターは外部の Forth スクリプトにし、Sigma 本体には組み込まない | `docs/DECISIONS.md` の LOGO（1086行）と Arduboy（1107行）の項から参照されている。決定そのものの理由の記録は見つけられなかった。確認は省略（2027-01-01、利用者の判断） |
-| 2026-11-28 | Arduboy の CPU コアを本体に置く案は、上の決定に反するので採らない。実時間に届かない場合は、仮想時間を保ったまま実機より遅く動くことを受け入れる | `docs/DECISIONS.md` 1107行、`SPEED-1483.md` の追記 |
+| 2026-11-19 | Keep emulators in external Forth scripts outside Sigma itself | Referenced in the LOGO (line 1086) and Arduboy (line 1107) sections of `docs/design/DECISIONS.md`. We found no record of the original rationale. Further checking waived by the user on 2027-01-01 |
+| 2026-11-28 | Reject an Arduboy CPU core in Sigma because it conflicts with the above decision. If execution falls short of real time, preserve virtual time and accept slower operation than hardware | `docs/design/DECISIONS.md` line 1107 and the addendum to `SPEED-1483.md` |
 
-見直しの範囲は2通りある。2026-11-19 の決定そのものを変える場合と、2026-11-19 の決定は残して Arduboy の CPU だけを例外にする場合である。後者のほうが変わる範囲は小さい。
+The review can take 2 forms. Change the 2026-11-19 decision itself, or retain it with an exception only for the Arduboy CPU. The second option has narrower impact.
 
-## 2. Arduboy が遅い原因
+## 2. Why Arduboy runs slowly
 
-### 2.1 今の速さ
+### 2.1 Current speed
 
-`README.ja.md` の「速さ」の節による。実機を100%とする。
+The speed section in `README.ja.md` reports the following figures relative to hardware at 100%.
 
-| パソコン | ゲーム | 速さ |
+| Computer | Games | Speed |
 |---|---|---|
-| Core i7-8700K、Linux | 普通のゲーム20本、窓なし | 22〜106% |
-| Core i7-8700K、Linux | 1943 と Bangi、窓と音あり | 66%、83% |
-| Core i7-8700K、Linux | FX のゲーム2本、窓なし | 20%、24% |
-| Ryzen 7 7700、Windows | 1943 と Bangi、窓なし | 129%、145% |
-| Apple M5、macOS | 1943、窓なし | 176% |
+| Core i7-8700K, Linux | 20 regular games, headless | 22–106% |
+| Core i7-8700K, Linux | 1943 and Bangi, window and audio | 66%, 83% |
+| Core i7-8700K, Linux | 2 FX games, headless | 20%, 24% |
+| Ryzen 7 7700, Windows | 1943 and Bangi, headless | 129%, 145% |
+| Apple M5, macOS | 1943, headless | 176% |
 
-### 2.2 原因
+### 2.2 Causes
 
-1. AVR の命令を Forth の語で1命令ずつ解釈している。命令ごとに、解読、フラグ（H・S・V・N・Z・C）の計算、サイクルの加算、割り込みの判定を VM の上で実行する。`SPEED-1483.md` の試作では、CPU とタイマーと割り込みだけの負荷で 16 MHz 比 約25〜31% だった。
-2. CPU のほかに、タイマー、SPI、画面（SSD1306）、音、割り込みも Forth で動く。窓と音を出すと遅くなる。
-3. `fast.fs`（1745）は、よく通る命令の並びを Forth の語に変える。対象は、レジスター、SRAM、flash だけに触れる命令の並び（最大32命令、25サイクル）である。途中でイベント、割り込み、予算の終わりが来うる場所では使わない。1943 は i7 で 31%→67%、Ryzen で 54%→129% になった（`docs/HANDOFF.md`）。周辺装置に触れる命令や割り込みが多いゲームには効きにくいと推測される（※推測。ゲームごとの内訳は測っていない）。
-4. FX のゲームが特に遅いのは、外付けの flash を SPI で1バイトずつ読むためと推測される（※推測。プロファイルは取っていない）。
-5. 速さはパソコンと Sigma のビルドで大きく変わる。`zig build -Doptimize=ReleaseFast` で作らないと、とても遅い。
+1. Forth words interpret AVR instructions one at a time. For each instruction the VM decodes it, computes flags (H, S, V, N, Z, C), adds cycles and checks interrupts. The prototype in `SPEED-1483.md` achieved about 25–31% of 16 MHz with only CPU, timers and interrupts.
+2. Forth also runs timers, SPI, the display (SSD1306), audio and interrupts. Opening the window and playing audio reduces speed.
+3. `fast.fs` (1745) translates frequent instruction sequences into Forth words. It covers sequences accessing only registers, SRAM and flash (up to 32 instructions, 25 cycles). It excludes places where events, interrupts or budget exhaustion could fall within a sequence. Speed for 1943 rose from 31% to 67% on i7 and from 54% to 129% on Ryzen (`docs/development/HANDOFF.md`). Games with frequent peripheral accesses or interrupts may benefit less (hypothesis, no per-game breakdown measured).
+4. FX games may run especially slowly because they read external flash 1 byte at a time over SPI (hypothesis, no profile taken).
+5. Speed depends heavily on the computer and Sigma build. Execution is very slow without `zig build -Doptimize=ReleaseFast`.
 
-### 2.3 NES との違い
+### 2.3 Comparison with NES
 
-NES も同じく Forth で1命令ずつ解釈するが、時間に余裕がある。`docs/HANDOFF.md`（1768、1775）によると、i7 で1画面の持ち時間 16.6 ms に対し、普通の場面は 19%、音楽の例は 23% である。
+NES also interprets one instruction at a time in Forth but has time to spare. According to `docs/development/HANDOFF.md` (1768, 1775), on i7 ordinary scenes take 19% of the 16.6 ms frame budget and the music example takes 23%.
 
-| 項目 | NES | Arduboy |
+| Item | NES | Arduboy |
 |---|---|---|
-| CPU のクロック | 約 1.79 MHz（一般に知られている値。ソースでは確かめていない） | 16 MHz（`host.fs` 90行で1画面を `16000000 / 60` サイクルとして数える） |
-| 1命令のサイクル数 | 2〜7 | 1483 の負荷で平均約1.4（1億6千万サイクルで1億1574万命令） |
-| 命令の種類 | 256。命令ごとに1語を作り、決まった処理は `TEXT:` で埋め込む（`emu/6502/cpu.fs`） | 65536通りの形。解読した結果を 16384行×11セルのキャッシュに置く（`emu/arduboy/cpu.fs`） |
-| 画面 | PPU を Forth で真似し、1行ずつまとめて描く。CPU より重い部分 | SSD1306 は受け取ったバイトを並べるだけで軽い。送る1024バイトは CPU の命令として数えられる |
+| CPU clock | About 1.79 MHz (commonly cited value, source code not checked) | 16 MHz (`host.fs` line 90 counts `16000000 / 60` cycles per frame) |
+| Cycles per instruction | 2–7 | About 1.4 on average in workload 1483 (115.74 million instructions in 160 million cycles) |
+| Instruction forms | 256. One word per instruction, with fixed processing inlined via `TEXT:` (`emu/6502/cpu.fs`) | 65536 patterns. A cache of 16384 rows × 11 cells holds decoded instructions (`emu/arduboy/cpu.fs`) |
+| Display | Forth emulates the PPU and draws a scanline at a time. This costs more than CPU execution | SSD1306 simply arranges incoming bytes and is inexpensive. Sending 1024 bytes counts toward CPU instruction work |
 
-1秒間に解釈する命令の数は、Arduboy が NES の十数倍〜20倍になる（※推測。6502 の1命令の平均を3〜4サイクルと仮定した）。遅さの差の主な原因はこの数の差と推測される。1命令あたりの解釈の時間は、両者を同じ条件で測っていない。
+We estimate that Arduboy interprets between a dozen and 20 times as many instructions per second as NES, assuming 3–4 cycles per 6502 instruction. This count difference is a likely main cause of the speed gap. We have no matched measurements of interpretation time per instruction.
 
-## 3. 組み込む方法
+## 3. Integration approaches
 
-### 3.1 前例：`SNES-FRAMES`
+### 3.1 Precedent in `SNES-FRAMES`
 
-本体には、機種専用の計算を Zig で持つ前例が1つある。SNES の音源 S-DSP のフレームを作る語で、実装は `src/core/words_snes_dsp.zig`、設計は `docs/SNES_DSP_NATIVE_DESIGN.md` にある。この語の作り方は次のとおりである。
+Sigma already contains 1 example of machine-specific computation in Zig. A word generates frames for the SNES S-DSP sound chip. See `src/core/words_snes_dsp.zig` for implementation and `docs/design/SNES_DSP_NATIVE_DESIGN.md` for design. It works as follows.
 
-- 状態は Forth が確保したバッファーに置き、語は番地を受け取る。本体はポインターを持ち続けない。
-- 量を指定して同期で呼び、終わったら戻る。
-- 入口で全部の値を検査し、範囲の外なら何も変えずにエラーにする（-9、-24）。
-- デバッグの実行上限、`EXEC-LIMITED`、Ctrl+C の判定を、256回ごとに挟む。中断したときは、終わったフレームまでを残す。
-- 書いたメモリーを登録表に知らせる（`registry.written`）。
-- Forth の版を基準として残し、本体の版と全状態を比べる。
+- Forth allocates a state buffer and passes its address to the word. Sigma retains no pointer.
+- The call runs synchronously for a specified amount of work and returns.
+- Validate all values on entry. Out-of-range inputs raise errors (-9, -24) without changing anything.
+- Check debug execution limits, `EXEC-LIMITED` and Ctrl+C every 256 iterations. On interruption, retain completed frames.
+- Notify the registry of memory writes (`registry.written`).
+- Retain the Forth version as a reference and compare all state with the built-in version.
 
-### 3.2 方法の比較
+### 3.2 Comparing approaches
 
-| 案 | 内容 | 利点 | 問題 |
+| Option | Description | Advantages | Drawbacks |
 |---|---|---|---|
-| A. ビルドオプション | `-Daudio` や `-Dextension` と同じ形で、`-Davr`（仮の名前）を `build.zig` に足し、AVR コアを Zig で書く | 最も速くなる見込み（※推測。測っていない） | 本体のソースに CPU コアが入る。3つの OS でビルドと試験が増える。配布物を on で作るか off で作るかを決める必要がある |
-| B. 機種に依らない部品 | 解読、フラグの表引きなどを汎用の語として本体に置く | 本体に機種専用のものが入らない | 1188 では、SNES について部品を足しても効果が小さいと見積もり、取りやめた。効果は A より小さいと推測される |
-| C. 外部ライブラリ | 本体にはライブラリを読み込む仕組みだけを置き、AVR コアは別ファイルにする | 本体のソースに CPU コアが入らない | 今の本体で `LoadLibrary` や `dlopen` を使うのは、窓、音、ゲームパッドなどのホスト側だけで、利用者向けの仕組みはない。仕組み、署名の対象、3つの OS 向けの配布物が増える |
-| D. Forth の語を機械語にする | 1560 の延長 | 本体に CPU コアを置かない | 2026-12-08 の決定で試作までで止めている。前の試作では、Arduboy の語を機械語にした版は VM の5.5倍遅かった（1601） |
+| A. Build option | Add `-Davr` (working name) to `build.zig` following `-Daudio` and `-Dextension` and write the AVR core in Zig | Expected to be fastest (unmeasured hypothesis) | Sigma source would contain a CPU core. Adds builds and tests on 3 operating systems. Requires deciding whether to enable it for distribution |
+| B. Machine-independent components | Add general-purpose built-in words for decoding, flag table lookups and similar operations | Keeps machine-specific code outside Sigma | Task 1188 dropped components for SNES after estimating little benefit. Likely less effective than A |
+| C. External library | Add only library loading to Sigma and keep the AVR core in a separate file | Keeps CPU core source outside Sigma | Currently only host facilities such as windows, audio and gamepads use `LoadLibrary` or `dlopen`. No user-facing loader exists. Adds infrastructure, signing targets and distribution artifacts for 3 operating systems |
+| D. Compile Forth words to machine code | Extend 1560 | Keeps the CPU core outside Sigma | A 2026-12-08 decision stopped at the prototype. Previously, compiled Arduboy words ran 5.5 times slower than the VM (1601) |
 
-### 3.3 A の場合に決める点
+### 3.3 Decisions for option A
 
-**Forth と本体の境目**
+**Boundary between Forth and Sigma**
 
-| 案 | 内容 | 見込み |
+| Option | Description | Outlook |
 |---|---|---|
-| a. 1命令ずつ | `AB-STEP` を毎命令呼ぶ | 呼び出しの手間が残り、速くならないと推測される |
-| b. 期限まで続けて実行 | 本体が、指定したサイクルか次のイベントまで命令を実行して戻る。I/O レジスターに触れたら止まって Forth に戻る | 今の作りに最も近い。`fast.fs` と同じ考え方である。Arduboy は SPI で画面に送るたびに I/O に触れるので、戻る回数が多いと効果が減るおそれがある（※推測。回数は測っていない） |
-| c. 周辺の一部も本体へ | タイマー、SPI、割り込みも本体に置く | 速くなるが、本体に入るものが大きく増える |
+| a. Single instruction | Call `AB-STEP` for every instruction | Call overhead remains and may prevent a speedup |
+| b. Run to a deadline | Sigma runs instructions until the specified cycle or next event, returning to Forth on an I/O register access | Closest to the current design and similar to `fast.fs`. Arduboy touches I/O for every SPI display transfer. Frequent returns could reduce the benefit (hypothesis, return count unmeasured) |
+| c. Include selected peripherals | Move timers, SPI and interrupts into Sigma too | Faster, at the cost of substantially more code in Sigma |
 
-最初に検討するのは b である。
+Evaluate b first.
 
-**状態の置き場所**
+**State location**
 
-`SNES-FRAMES` と同じく Forth のメモリーに置く。`state.fs`、`snapshot.fs`、セーブは Forth のメモリーの上の状態を使っているので、作りを変えずに使えると推測される（※推測。確かめていない）。本体に状態を持たせて番号で指す形にすると、`SAVESYS` や `MARKER` との関係を新しく決める必要がある。
+Keep state in Forth memory as for `SNES-FRAMES`. Since `state.fs`, `snapshot.fs` and saves already use state in Forth memory, they may work without redesign (untested hypothesis). Internal state referenced by numeric handles would require new rules for `SAVESYS` and `MARKER`.
 
-**本体の約束との関係**
+**Interaction with Sigma contracts**
 
-- AVR コアは計算だけなので、`zig build freestanding`（コアを OS なしでコンパイルする検査）は通せる見込みである（※推測）。
-- AVR は SRAM への書き込みが多い。登録表への通知を1回ずつ出すか、呼び出しの終わりにまとめるかで速さが変わる（※推測）。
-- 実行ファイルの増える大きさは見積もっていない。
+- The AVR core performs computation only, so it should pass `zig build freestanding`, the check that compiles the core without an OS (hypothesis).
+- AVR frequently writes SRAM. Notifying the registry for each write or batching notifications at the end of the call may affect speed (hypothesis).
+- We have no estimate of executable size growth.
 
-**ライセンス**
+**Licensing**
 
-今の Forth の版は、利用者の Rust 版 arduboy-emu を参照して作り、MIT を選んで `emu/arduboy/LICENSE-MIT-RUST.txt` に許諾文を置いている（`CREDITS.md`）。Zig に移す場合も同じ扱いで足りると推測される（※推測）。
+The current Forth implementation used the user's Rust arduboy-emu as a reference, selected MIT and included the license in `emu/arduboy/LICENSE-MIT-RUST.txt` (`CREDITS.md`). The same approach may suffice for a Zig port (hypothesis).
 
-## 4. Forth らしさと文法を保つ条件
+## 4. Preserving Forth style and syntax
 
-利用者の条件は「Forth らしさを失わないこと」と「Forth の文法を壊さないこと」である。
+The user requires retaining the character of Forth and preserving Forth syntax.
 
-### 4.1 Forth らしさの基準（仮）
+### 4.1 Provisional criteria for Forth style
 
-`docs/FORTH_STYLE.md` の1節を基に、次の4つを検討用の仮の基準とした。利用者が示した具体的な条件は、4.2 の「文法を壊さない」である。
+Section 1 of `docs/manual/FORTH_STYLE.md` suggests the following 4 provisional criteria for discussion. The user explicitly specified the syntax requirement in 4.2.
 
-1. 短い語を積み上げて問題を表し、各語がスタック効果を持つ。
-2. その場で状態を読み書きし、1語ずつ動かして確かめられる。
-3. 語を定義し直したり、`DEFER` で差し替えたりできる。
-4. 外側の流れを Forth が持つ。
+1. Express a problem by combining short words, each with a stack effect.
+2. Inspect and modify state interactively and test one word at a time.
+3. Redefine words or replace them with `DEFER`.
+4. Keep overall control flow in Forth.
 
-| 基準 | 保つ方法 |
+| Criterion | How to preserve it |
 |---|---|
-| 1 | 本体に足す語は `AVR-RUN ( state limit -- cycles reason )` のような少数に限る。タイマー、SPI、画面、音、ローダー、セーブは Forth の語のまま残す |
-| 2 | 状態を Forth のメモリーに置く。本体で動かした後も、PC、レジスター、SRAM を `@` や `C@` で読み書きできる。`limit` に 1 を渡せば1命令ずつ動かせる |
-| 3 | 実行の語を `DEFER` にし、Forth の版と本体の版を `IS` で切り替える。Forth の版は、読める仕様と比べるときの基準として残す |
-| 4 | 本体は I/O に触れたら止まり、止まった理由をスタックに返す。続きは Forth の語が決める。本体から Forth の語を呼び返す形はとらない |
+| 1 | Limit additions to a few words such as `AVR-RUN ( state limit -- cycles reason )`. Keep timers, SPI, display, audio, loader and saves as Forth words |
+| 2 | Place state in Forth memory. After native execution, PC, registers and SRAM remain accessible through words such as `@` or `C@` and their write counterparts. Pass 1 as `limit` to step one instruction at a time |
+| 3 | Use `DEFER` for execution and `IS` to switch between Forth and built-in versions. Keep Forth as a readable specification and reference for comparison |
+| 4 | Stop on I/O access and return the reason on the stack. A Forth word decides what to do next. Avoid callbacks from Sigma into Forth |
 
-`emu/arduboy/cpu.fs` は `tools/generate-cpu.py` が仕様から作っている。同じ生成器から Zig の版も作れば、命令の意味を書く場所を1つにできる（※推測。生成器の中は読んでいない）。
+`tools/generate-cpu.py` generates `emu/arduboy/cpu.fs` from the specification. Using the same generator for Zig could keep instruction semantics in one place (hypothesis, generator internals not inspected).
 
-本体の版で失われるものは2つある。1つは、命令の中身が Zig になり、その中を Forth から見たり一部を書き換えたりできなくなることである。利用者が定義し直した命令だけを Forth で処理する印を付ける案もあるが、仕組みが複雑になる。もう1つは、本体の版を使う間は `fast.fs`（命令の並びを Forth の語に書き換える仕組み）が使われなくなることである。
+The built-in version loses 2 capabilities. First, implementing instructions in Zig prevents inspecting or modifying their internals from Forth. Marking user-redefined instructions for Forth execution could address this but adds complexity. Second, the built-in version bypasses `fast.fs`, which rewrites instruction sequences as Forth words.
 
-### 4.2 文法を壊さないための約束
+### 4.2 Rules for preserving syntax
 
-| 約束 | 内容 |
+| Rule | Details |
 |---|---|
-| 普通の語として足す | スタックから引数を取り、結果をスタックに返す後置の語だけを足す |
-| 名前を読む語にしない | 入力から名前を読む語、`IMMEDIATE` の語、解釈中とコンパイル中で動きが変わる語は作らない |
-| 新しい書き方を足さない | 新しい数の書き方、記号、制御構造、定義の形（`AVR: ...` のような語）は作らない |
-| 処理系の中身を変えない | 解釈、コンパイル、VM の命令、高速ループには手を入れない。`SNES-FRAMES` と同じく組込み語を足すだけにする |
-| 標準の仕組みで扱える | `'`、`EXECUTE`、`DEFER`、`IS`、`CATCH`、`THROW` がほかの語と同じに使える。エラーは決まった番号の `THROW` で知らせる |
-| 名前をぶつけない | 語は専用の語群に入れ、`ALSO` で選んだときだけ見える。FORTH の語群には足さない |
-| 隠れた副作用を持たない | `BASE`、検索順、入力の位置、スタックの深さを、スタック効果に書いた以外に変えない |
-| ないときも普通の方法で分かる | オプションを off にして作ると語はない。`arduboy.fs` は `[DEFINED]` で調べ、なければ Forth の版を使う。`[DEFINED]` と `[UNDEFINED]` が本体にあることは `src/core/help_text.zig` で確かめた |
+| Add ordinary words | Add only postfix words taking arguments from the stack and returning results there |
+| Avoid parsing words | Add no words reading names from input, `IMMEDIATE` words or words with different interpretation and compilation behavior |
+| Preserve notation | Introduce no numeric notation, symbols, control structures or defining constructs such as `AVR: ...` |
+| Leave language internals unchanged | Leave interpretation, compilation, VM instructions and the fast loop untouched. Only add built-ins as with `SNES-FRAMES` |
+| Support standard mechanisms | Allow `'`, `EXECUTE`, `DEFER`, `IS`, `CATCH` and `THROW` as for other words. Report errors via `THROW` with defined numbers |
+| Avoid name collisions | Place words in a dedicated wordlist visible only when selected with `ALSO`. Keep them out of the FORTH wordlist |
+| Avoid hidden side effects | Preserve `BASE`, search order, input position and stack depth except as documented by the stack effect |
+| Detect absence normally | With the option off, omit the words. `arduboy.fs` checks with `[DEFINED]` and falls back to Forth. We confirmed `[DEFINED]` and `[UNDEFINED]` in `src/core/help_text.zig` |
 
-語群を読み込む語（`REQUIRE-AVR` のような名前）は、`REQUIRE-EXTENSION` と同じく Sigma だけの普通の語であり、文法は変えない。状態を Forth のメモリーに置き、本体がポインターを持ち続けなければ、`MARKER`、`FORGET`、`SAVESYS` の動きも今と変わらないと推測される（※推測。確かめていない）。
+A wordlist loader such as `REQUIRE-AVR` would be an ordinary Sigma-specific word like `REQUIRE-EXTENSION`, leaving syntax unchanged. Keeping state in Forth memory without retaining native pointers should preserve `MARKER`, `FORGET` and `SAVESYS` behavior (untested hypothesis).
 
-### 4.3 条件を満たす形
+### 4.3 A design meeting the requirements
 
-前例に合わせた次の組み合わせが、条件を満たす。
+The following combination follows the precedent and meets the conditions.
 
-- A（ビルドオプション）で入れ、off のときは Forth のコアを使う
-- 状態を Forth のメモリーに置く
-- 期限まで続けて実行し（b）、I/O に触れたら Forth に戻る
-- `DEFER` で切り替え、Forth の版を残す
+- Integrate via A (build option), using the Forth core when disabled.
+- Keep state in Forth memory.
+- Run to a deadline (b), returning to Forth on I/O.
+- Switch via `DEFER` and retain the Forth implementation.
 
-この形では文法は変わらず、基準の2〜4は保てる。基準1のうち「命令の中身まで Forth で書かれている」ことは、本体の版では失われる。
+This design preserves syntax and criteria 2–4. Under criterion 1, the built-in version loses the ability to express instruction internals in Forth.
 
-### 4.4 本体に置かない道
+### 4.4 Keeping the core outside Sigma
 
-VM そのものを速くする道（1606〜1612）は、ほかの Forth のプログラムも全部速くなる。1606〜1609 の通算で、Arduboy の時間は i7、Ryzen、M5 で 0.51〜0.54 倍になった（`docs/HANDOFF.md`）。ただし、実時間に届く見込みは立っていない。
+Speeding up the VM itself (1606–1612) benefits other Forth programs too. Together, 1606–1609 reduced Arduboy elapsed time on i7, Ryzen and M5 to 0.51–0.54× its previous value (`docs/development/HANDOFF.md`). Whether this approach can reach real time remains unclear.
 
-## 5. 判断に足りない情報
+## 5. Information needed for a decision
 
-- Zig で作った AVR コアが、今の Forth の版の何倍速いか。十倍以上と見込んでいるが、根拠になる測定はない（※推測）。
-- ゲームを動かしたときの、CPU と周辺装置の時間の割合。周辺装置は Forth に残るので、全体の速さはこの割合で決まる。
-- 案 b で、I/O に触れて Forth に戻る回数（1画面あたり）。
+- Speedup from a Zig AVR core over current Forth. A tenfold gain or more is a hypothesis without supporting measurements.
+- CPU and peripheral shares of time during gameplay. With peripherals remaining in Forth, this ratio determines overall speed.
+- Returns to Forth on I/O accesses per frame under option b.
 
-これらは、本体を変えずに `experiments/` に独立した試作を置けば測れる。前例は `experiments/cpu` の Z80 と ARM7 の試作である。今は検討の段階なので、試作はしない。
+An independent prototype under `experiments/` could measure these without changing Sigma. Z80 and ARM7 prototypes under `experiments/cpu` provide precedents. This study stops before prototyping.
 
-## 6. 全体の検討で判断する事項
+## 6. Decisions for the overall review
 
-次の4つは、検討を進める中で、判断の材料がそろった時点で判断する。今の見通しは、ここまでの材料から言える範囲で書いた。
+Decide the following 4 points as evidence becomes available. The outlook reflects only the material above.
 
-| 事項 | 判断の材料 | 今の見通し |
+| Issue | Evidence needed | Current outlook |
 |---|---|---|
-| 1. 例外の範囲 | 各エミュレーターが Forth のままで間に合うか | NES は Forth のままで1画面の持ち時間の 19〜23%（2.3節）で、本体に置く理由がない。対象は Arduboy の CPU に限るのが妥当である。2026-11-19 の決定そのものは残し、例外として扱う |
-| 2. 命令の中身が Forth でなくなること | 4.2 の文法の約束を満たすか。Forth の版が残るか | 文法は変わらず、Forth の版は `IS` で切り替えて使える（4.3節）。条件の範囲に収まる |
-| 3. 本体に置く効果 | 5章の3つの数値 | 測っていないので判断できない。数値は試作で測る。試作は検討の段階が終わってから行う |
-| 4. 配布物にコアを入れるか | 実行ファイルの増える大きさ、3の効果、3つの OS での試験の量 | 3の結果が出るまで判断できない |
+| 1. Scope of the exception | Can each emulator meet timing in Forth? | NES uses only 19–23% of a frame in Forth (section 2.3), giving no reason to move it into Sigma. Limit the exception to Arduboy's CPU and retain the 2026-11-19 decision |
+| 2. Instruction internals moving out of Forth | Does the design meet syntax rules in 4.2 and retain the Forth version? | Syntax remains unchanged and `IS` selects the Forth version (section 4.3). This fits the requirements |
+| 3. Benefit of integration | The 3 measurements in chapter 5 | Cannot decide without measurements. Measure with a prototype after the study phase ends |
+| 4. Including the core in distributions | Executable size growth, benefit from item 3 and testing effort across 3 operating systems | Await the result of item 3 |
 
-1 と 2 は今ある材料で見通しが立つ。全体の結論（本体に置くかどうか）は、3 の数値が出るまで出せない。
+Current evidence supports a preliminary view on 1 and 2. The overall decision on integration requires measurements for 3.

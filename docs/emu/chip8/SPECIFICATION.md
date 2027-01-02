@@ -1,92 +1,94 @@
-# CHIP-8 エミュレータ仕様書
+# CHIP-8 Emulator Specification
 
-作成日：2026-11-28
-管理タスク：tque 1468（実装と自動検査は 1469、OS ごとの実機確認は 1470〜1472）
+English · [日本語](SPECIFICATION.ja.md) · [Index](../README.md)
 
-## 1. 対象と範囲
+Created on 2026-11-28
+Tracking task: tque 1468 (implementation and automated checks in 1469, hardware checks by OS in 1470–1472)
 
-CHIP-8 のプログラムを Sigma の上で実行するインタープリターである。Forth のスクリプト `emu/chip8/chip8.fs` だけで構成し、Sigma 本体（`src/`、`include/`）は変更しない。
+## 1. Scope
 
-対象は原型の CHIP-8 である。COSMAC VIP のマニュアルの表 I にある31命令に、表に載っていないが VIP のインタープリターで動作する `8XY3`、`8XY6`、`8XY7`、`8XYE` を加えた35命令を実行する。
+This interpreter runs CHIP-8 programs on Sigma. It consists entirely of the Forth script `emu/chip8/chip8.fs` and requires no changes to the Sigma core (`src/`, `include/`).
 
-次のものは対象に含めない。
+The target is the original CHIP-8. The interpreter executes 35 instructions, including the 31 instructions in Table I of the COSMAC VIP manual and 4 more that the VIP interpreter supports even though the table omits them (`8XY3`, `8XY6`, `8XY7` and `8XYE`).
 
-- SUPER-CHIP、XO-CHIP、CHIP-8E、CHIP-8X、CHIP-8I の追加命令
-- 64×48、64×64、128×64 の画面
-- 機械語サブルーチン `0NNN`（読み飛ばす）
-- 1802 の命令ごとの実行時間の再現
+The following features are outside the scope of this emulator.
 
-CHIP-8 は、1978年の COSMAC VIP 用のインタープリターと、1990年以降の HP48 用の CHIP-48 とで、いくつかの命令の動作が異なる。この違いは6個の変数で切り替える（5章）。既定は CHIP-48 系の動作である。
+- Additional instructions from SUPER-CHIP, XO-CHIP, CHIP-8E, CHIP-8X and CHIP-8I
+- Display resolutions of 64×48, 64×64 and 128×64
+- Machine code subroutines via `0NNN` (skipped)
+- Reproduction of individual 1802 instruction timings
 
-## 2. ファイルと起動
+Some CHIP-8 instructions behave differently in the 1978 COSMAC VIP interpreter and in CHIP-48 for the HP48 from 1990 onward. Six variables control these differences (chapter 5). The default behavior follows CHIP-48.
 
-| ファイル | 内容 |
+## 2. Files and startup
+
+| File | Contents |
 | --- | --- |
-| `emu/chip8/chip8.fs` | インタープリター本体 |
-| `emu/chip8/test-chip8.fs` | 自動検査。窓を開かず、音を出さない |
-| `docs/emu/chip8/README.md`、`README.ja.md` | 使い方 |
-| `emu/roms/c8games/` | 利用者が用意した ROM 23本。拡張子はない |
-| `docs/emu/chip8/SPECIFICATION.md` | この文書 |
+| `emu/chip8/chip8.fs` | Interpreter |
+| `emu/chip8/test-chip8.fs` | Automated checks that run without opening a window or producing sound |
+| `docs/emu/chip8/README.md`, `README.ja.md` | Usage instructions |
+| `emu/roms/c8games/` | 23 user-supplied ROMs with no filename extensions |
+| `docs/emu/chip8/SPECIFICATION.md` | This document |
 
-リポジトリの直下から起動する。
+Run the emulator from the repository root.
 
 ```
 zig-out/bin/sigma.exe emu/chip8/chip8.fs emu/roms/c8games/PONG
 zig-out/bin/sigma.exe emu/chip8/chip8.fs emu/roms/c8games/PONG vip
 ```
 
-引数1が ROM のパスである。引数2は省略でき、`vip` または `chip48` で動作の組（5.2節）を選ぶ。大文字と小文字は区別しない。それ以外の文字列なら使い方を表示し、窓を開かずに終了する。
+Argument 1 is the ROM path. Optional argument 2 selects a behavior profile (section 5.2) using `vip` or `chip48`. The names are case-insensitive. Any other string displays usage instructions and exits without opening a window.
 
-引数1がないとき、または引数1が `-` で始まるときは、語を定義するだけで何も実行しない。`-e` で語を呼ぶ使い方と自動検査のための動作である。
+If argument 1 is missing or starts with `-`, the script only defines the words and runs nothing. This allows automated checks and calls to individual words with `-e`.
 
 ```
 zig-out/bin/sigma.exe emu/chip8/chip8.fs -e 'S" emu/roms/c8games/MAZE" CH8-LOAD 300 CH8-TICKS CH8-DUMP BYE'
 ```
 
-## 3. 機械の状態
+## 3. Machine state
 
-### 3.1 メモリ
+### 3.1 Memory
 
-4096バイト。プログラムは `$200` から読み込む。プログラムの大きさは最大3584バイトで、それより大きいファイルは読み込まずにエラーにする。
+Memory holds 4096 bytes. Programs load at `$200`. The maximum program size is 3584 bytes. The emulator rejects larger files with an error before loading them.
 
-`$000`〜`$1FF` は、VIP ではインタープリター自身が置かれていた領域である。このエミュレータでは `$050` から80バイトに数字パターンを置き、残りは 0 で埋める。
+On the VIP, addresses `$000`–`$1FF` held the interpreter itself. This emulator stores 80 bytes of digit patterns starting at `$050` and fills the rest of that region with 0.
 
-メモリを読み書きする命令は、アドレスを `$FFF` でマスクする。
+Instructions that read or write memory mask addresses with `$FFF`.
 
-### 3.2 レジスタ
+### 3.2 Registers
 
-| 名前 | 幅 | 内容 |
+| Name | Width | Description |
 | --- | --- | --- |
-| V0〜VF | 8ビット | 汎用。VF は桁上がりと衝突のフラグを兼ねる |
-| I | 16ビット | メモリのアドレス。`FX1E` の加算は 16ビットで折り返す |
-| PC | | 次に実行する命令のアドレス。初期値 `$200` |
-| SP | | スタックに積んだ戻り番地の数。初期値 0 |
-| DT | 8ビット | 遅延タイマー |
-| ST | 8ビット | 音のタイマー |
+| V0–VF | 8 bits | General-purpose registers. VF also serves as the carry and collision flag |
+| I | 16 bits | Memory address. Addition by `FX1E` wraps at 16 bits |
+| PC | | Address of the next instruction. Initially `$200` |
+| SP | | Number of return addresses on the stack. Initially 0 |
+| DT | 8 bits | Delay timer |
+| ST | 8 bits | Sound timer |
 
-### 3.3 スタック
+### 3.3 Stack
 
-戻り番地を16個まで積む。17個目の `2NNN` と、空のときの `00EE` はエラーにする。
+The stack holds up to 16 return addresses. A 17th nested `2NNN` call or a `00EE` return with an empty stack raises an error.
 
-VIP のメモリマップは「12段まで」と記している。16段は Cowgod の資料と SUPER-CHIP v1.1 の文書の値で、12段を前提にしたプログラムも動く。
+The VIP memory map specifies a maximum depth of 12. The depth of 16 comes from Cowgod's reference and the SUPER-CHIP v1.1 documentation. Programs that assume a depth of 12 also work.
 
-### 3.4 タイマー
+### 3.4 Timers
 
-DT と ST は、0 でない間、60分の1秒ごとに 1 ずつ減る。ST が 0 より大きい間、ブザーが鳴る。
+DT and ST each decrease by 1 every 1/60 second until they reach 0. The buzzer sounds while ST is greater than 0.
 
-### 3.5 画面
+### 3.5 Display
 
-64×32 画素の白黒。原点は左上で、X は右へ 0〜63、Y は下へ 0〜31。1画素を1バイト（0 または 1）で持つ。
+The monochrome display has 64×32 pixels. The origin is at the upper left. X increases to the right from 0 to 63 and Y increases downward from 0 to 31. Each pixel occupies 1 byte (0 or 1).
 
-### 3.6 キー
+### 3.6 Keys
 
-16個。番号は 0〜F。各キーの状態を1バイト（0 が離れている、1 が押されている）で持つ。
+There are 16 keys numbered 0–F. Each key's state occupies 1 byte (0 for released, 1 for pressed).
 
-### 3.7 数字パターン
+### 3.7 Digit patterns
 
-16進数字 0〜F の絵。1字が 8×5 画素（5バイト）で、数字 n のパターンは `$050 + 5n` にある。`CH8-RESET` が書き込む。
+The font contains hexadecimal digits 0–F. Each digit occupies 8×5 pixels (5 bytes). The pattern for digit n starts at `$050 + 5n`. `CH8-RESET` writes the patterns to memory.
 
-既定のパターンは Cowgod の資料と Mastering CHIP-8 が載せているものである。
+The default patterns come from Cowgod's reference and Mastering CHIP-8.
 
 ```
 0: F0 90 90 90 F0   1: 20 60 20 20 70   2: F0 10 F0 80 F0   3: F0 10 F0 10 F0
@@ -95,7 +97,7 @@ DT と ST は、0 でない間、60分の1秒ごとに 1 ずつ減る。ST が 0
 C: F0 80 80 80 F0   D: E0 90 90 90 E0   E: F0 80 F0 80 F0   F: F0 80 F0 80 80
 ```
 
-`CH8-VIP-FONT` が真なら、VIP のマニュアルの付録 C にあるパターンを書き込む。1、4、7、B、D の形が違う。
+If `CH8-VIP-FONT` is true, the emulator writes the patterns from Appendix C of the VIP manual. The shapes of 1, 4, 7, B and D differ.
 
 ```
 0: F0 90 90 90 F0   1: 60 20 20 20 70   2: F0 10 F0 80 F0   3: F0 10 F0 10 F0
@@ -104,139 +106,139 @@ C: F0 80 80 80 F0   D: E0 90 90 90 E0   E: F0 80 F0 80 F0   F: F0 80 F0 80 80
 C: F0 80 80 80 F0   D: F0 50 50 50 F0   E: F0 80 F0 80 F0   F: F0 80 F0 80 80
 ```
 
-VIP ではパターンが ROM の `$8110`〜`$8142` にあり、数字どうしがバイトを共有して51バイトに収まっている。このエミュレータは形だけを再現し、アドレスと共有は再現しない。プログラムは `FX29` でアドレスを得るので、動作は変わらない。
+On the VIP, the patterns occupy ROM addresses `$8110`–`$8142`. Digits share bytes to fit in 51 bytes. This emulator reproduces the shapes without duplicating the addresses or byte sharing. Programs obtain the addresses through `FX29`, so their behavior remains unchanged.
 
-## 4. 命令
+## 4. Instructions
 
-命令は2バイトで、上位バイトが先にある。`X` は上位バイトの下位4ビット、`Y` は下位バイトの上位4ビット、`N` は下位4ビット、`KK` は下位バイト、`NNN` は下位12ビットである。
+Each instruction occupies 2 bytes, high byte first. `X` is the low 4 bits of the high byte, `Y` the high 4 bits of the low byte, `N` the low 4 bits, `KK` the low byte and `NNN` the low 12 bits.
 
-1命令の実行は、2バイトを読み、PC を 2 進めてから、命令を実行する。読み飛ばし（スキップ）は PC をさらに 2 進める。
+For each instruction, the interpreter reads 2 bytes, advances PC by 2 and then executes the instruction. A skip advances PC by another 2.
 
-| 命令 | 動作 |
+| Instruction | Behavior |
 | --- | --- |
-| `00E0` | 画面を消す |
-| `00EE` | サブルーチンから戻る |
-| `0NNN` | 何もしない（上の2つを除く） |
-| `1NNN` | NNN へ飛ぶ |
-| `2NNN` | 戻り番地を積み、NNN へ飛ぶ |
-| `3XKK` | VX = KK なら次の命令を飛ばす |
-| `4XKK` | VX ≠ KK なら次の命令を飛ばす |
-| `5XY0` | VX = VY なら次の命令を飛ばす |
+| `00E0` | Clear the display |
+| `00EE` | Return from a subroutine |
+| `0NNN` | Do nothing (except for the 2 instructions above) |
+| `1NNN` | Jump to NNN |
+| `2NNN` | Push the return address and jump to NNN |
+| `3XKK` | Skip the next instruction if VX = KK |
+| `4XKK` | Skip the next instruction if VX ≠ KK |
+| `5XY0` | Skip the next instruction if VX = VY |
 | `6XKK` | VX = KK |
-| `7XKK` | VX = VX + KK（256 で折り返す。VF は変えない） |
+| `7XKK` | VX = VX + KK (wrap modulo 256, leave VF unchanged) |
 | `8XY0` | VX = VY |
 | `8XY1` | VX = VX OR VY |
 | `8XY2` | VX = VX AND VY |
 | `8XY3` | VX = VX XOR VY |
-| `8XY4` | VX = VX + VY。VF は桁上がりがあれば 1、なければ 0 |
-| `8XY5` | VX = VX − VY。VF は VX ≥ VY なら 1、VX < VY なら 0 |
-| `8XY6` | 右へ1ビットずらす。VF はずらす前の最下位ビット |
-| `8XY7` | VX = VY − VX。VF は VY ≥ VX なら 1、VY < VX なら 0 |
-| `8XYE` | 左へ1ビットずらす。VF はずらす前の最上位ビット |
-| `9XY0` | VX ≠ VY なら次の命令を飛ばす |
+| `8XY4` | VX = VX + VY. Set VF to 1 on carry and 0 otherwise |
+| `8XY5` | VX = VX − VY. Set VF to 1 if VX ≥ VY and 0 if VX < VY |
+| `8XY6` | Shift right by 1 bit. Set VF to the original least significant bit |
+| `8XY7` | VX = VY − VX. Set VF to 1 if VY ≥ VX and 0 if VY < VX |
+| `8XYE` | Shift left by 1 bit. Set VF to the original most significant bit |
+| `9XY0` | Skip the next instruction if VX ≠ VY |
 | `ANNN` | I = NNN |
-| `BNNN` | NNN + V0 へ飛ぶ |
-| `CXKK` | VX = 乱数（0〜255） AND KK |
-| `DXYN` | 絵を描く（4.2節） |
-| `EX9E` | VX の下位4ビットの番号のキーが押されていれば、次の命令を飛ばす |
-| `EXA1` | そのキーが押されていなければ、次の命令を飛ばす |
+| `BNNN` | Jump to NNN + V0 |
+| `CXKK` | VX = random number (0–255) AND KK |
+| `DXYN` | Draw a sprite (section 4.2) |
+| `EX9E` | Skip the next instruction if the key identified by the low 4 bits of VX is pressed |
+| `EXA1` | Skip the next instruction if that key is released |
 | `FX07` | VX = DT |
-| `FX0A` | キーを待つ（4.3節） |
+| `FX0A` | Wait for a key (section 4.3) |
 | `FX15` | DT = VX |
 | `FX18` | ST = VX |
-| `FX1E` | I = I + VX（VF は変えない） |
-| `FX29` | I = VX の下位4ビットの数字のパターンのアドレス |
-| `FX33` | VX の10進3桁を、百の位から順に I、I+1、I+2 のメモリへ書く。I は変えない |
-| `FX55` | V0〜VX を I から順にメモリへ書く |
-| `FX65` | I から順にメモリを読み、V0〜VX へ入れる |
+| `FX1E` | I = I + VX (leave VF unchanged) |
+| `FX29` | Set I to the address of the pattern for the digit in the low 4 bits of VX |
+| `FX33` | Store the 3 decimal digits of VX in memory at I, I+1 and I+2, starting with the hundreds digit. Leave I unchanged |
+| `FX55` | Store V0–VX in consecutive memory locations starting at I |
+| `FX65` | Read consecutive memory locations starting at I into V0–VX |
 
-上の表にない命令（`5XY1`、`8XY8`、`EX00`、`FXFF` など）は、命令コードとアドレスを16進で表示してエラーにする。
+For any instruction absent from this table (such as `5XY1`, `8XY8`, `EX00` or `FXFF`), display the opcode and address in hexadecimal and raise an error.
 
-### 4.1 フラグを書く順
+### 4.1 Order of flag writes
 
-`8XY4`、`8XY5`、`8XY6`、`8XY7`、`8XYE` は、演算の入力を先に読み、結果を VX に書き、最後に VF を書く。X が F のときは、VF にフラグが残る。
+`8XY4`, `8XY5`, `8XY6`, `8XY7` and `8XYE` read the operands first, write the result to VX and finally write VF. When X is F, VF retains the flag.
 
-VIP のインタープリター（付録 C のリスト、`$01CE` 以降）がこの順で書いている。`8XYN` の処理は 1802 の命令 `FN` を実行して結果を VX に入れ、その後で 1802 のキャリーを VF に入れる。
+The VIP interpreter (Appendix C listing, starting at `$01CE`) writes in this order. The `8XYN` handler executes the 1802 instruction `FN`, stores the result in VX and then copies the 1802 carry into VF.
 
-`8XY5` の VF は、Cowgod の資料では「VX > VY なら 1」である。VX = VY のときの値が、VIP の表 I（「VX ≥ VY なら 01」）と食い違う。このエミュレータは VIP の表 I に従う。
+For `8XY5`, Cowgod's reference specifies VF as “1 if VX > VY.” When VX = VY, this differs from VIP Table I (“01 if VX ≥ VY”). This emulator follows VIP Table I.
 
 ### 4.2 `DXYN`
 
-メモリの I から N バイトを読み、1バイトを横8画素の1行として、(VX, VY) を左上にして描く。各バイトは最上位ビットが左端である。
+Read N bytes from memory starting at I and draw them with the upper-left corner at (VX, VY). Each byte represents 1 row of 8 pixels, with the most significant bit on the left.
 
-- 絵のビットが 1 の画素を反転する（排他的論理和）。
-- 点いていた画素を消したら VF = 1、1つも消さなければ VF = 0。
-- I は変えない。
-- VX と VY を読んでから VF を書く。X または Y が F でも、描く位置は命令の実行前の値で決まる。
-- 開始位置は折り返す。X は VX AND 63、Y は VY AND 31 である。
-- 開始位置から右端または下端を越えた画素は、既定では描かない（5章の `CH8-WRAP`）。
+- Toggle each pixel whose sprite bit is 1 (exclusive OR).
+- Set VF = 1 if any lit pixel turns off, or VF = 0 if none do.
+- Leave I unchanged.
+- Read VX and VY before writing VF. Even if X or Y is F, the values before the instruction determine the drawing position.
+- Wrap the starting position. X is VX AND 63 and Y is VY AND 31.
+- By default, clip any pixels extending beyond the right or bottom edge from that starting position (see `CH8-WRAP` in chapter 5).
 
-開始位置の折り返しと、越えた分を描かない動作は、Mikolay の CHIP‐8 Technical Reference（「Graphics」の節）と VIP のリストによる。`$0070` 以降で VX を `$3F`、VY を `$1F` でマスクしている。`$00C2` では、開始位置が右端の列（X が 56 以上）のとき、8画素のうち右へはみ出す側のバイトを書かない。`$00D7` では、画面の最後の行を過ぎると描くのをやめる。
+Wrapping the starting position and clipping the overflow follow the “Graphics” section of Mikolay's CHIP‐8 Technical Reference and the VIP listing. Starting at `$0070`, the interpreter masks VX with `$3F` and VY with `$1F`. At `$00C2`, if the starting position is in the rightmost byte column (X at least 56), it skips the byte containing the part of the 8 pixels extending past the right edge. At `$00D7`, drawing stops after the last row of the screen.
 
 ### 4.3 `FX0A`
 
-キーが押され、そのキーが離されるまで、プログラムの実行を止める。離されたとき、そのキーの番号を VX に入れて次の命令へ進む。待つ間もタイマーは減る。
+Suspend program execution until a key is pressed and then released. On release, store its number in VX and proceed to the next instruction. Timers continue to count down while waiting.
 
-実装は PC を進めない。`FX0A` を実行するたびにキーの状態を調べ、条件が満たされるまで PC を `FX0A` のアドレスに戻す。同時に複数のキーが押されているときは、番号の小さいキーを採る。
+The implementation holds the PC in place. Each execution of `FX0A` checks the key state and returns the PC to the address of `FX0A` until the condition is met. If several keys are down at once, select the lowest-numbered key.
 
-VIP のマニュアル（16ページ）は「キーが押されるのを待ち、VX に値を入れ、キーが離されると実行を続ける」と記している。押した時点で進む実装では、数字を続けて入力するプログラムが、1回の押下を複数回の入力として読む。
+Page 16 of the VIP manual describes waiting for a keypress, storing the value in VX and resuming execution when the key is released. If execution advances on keypress, programs that read successive digits can interpret 1 press as multiple inputs.
 
-## 5. 動作の切り替え
+## 5. Configuring behavior
 
-### 5.1 変数
+### 5.1 Variables
 
-どれも `VARIABLE` で、真か偽を入れる。`CH8-SPEED` と `CH8-BLEND` は数である。
+Each setting is a `VARIABLE`. Store true or false in the switches and numeric values in `CH8-SPEED` and `CH8-BLEND`.
 
-| 変数 | 偽のとき（CHIP-48 系） | 真のとき（VIP） |
+| Variable | False (CHIP-48 family) | True (VIP) |
 | --- | --- | --- |
-| `CH8-SHIFT-VY` | `8XY6`、`8XYE` は VX をその場でずらす。VY は使わない | VY をずらした値を VX に入れる。VY は変えない |
-| `CH8-LOAD-INC` | `FX55`、`FX65` は I を変えない | 実行後 I = I + X + 1 |
-| `CH8-LOGIC-VF` | `8XY1`、`8XY2`、`8XY3` は VF を変えない | VX に結果を書いた後、VF = 0 |
-| `CH8-DISPLAY-WAIT` | `DXYN` の後も、同じ tick の残りの命令を実行する | `DXYN` を実行したら、その tick の命令の実行を終える |
-| `CH8-VIP-FONT` | 3.7節の既定のパターン | VIP のパターン |
-| `CH8-WRAP` | 右端、下端を越えた画素を描かない | 越えた画素を反対側の端に描く |
-| `CH8-BLEND` | 数値1〜4、既定3。1は合成なし。使用時に範囲内へ丸める | どちらのプロファイルにも属さない |
+| `CH8-SHIFT-VY` | `8XY6` and `8XYE` shift VX in place, ignoring VY | Store the shifted value of VY in VX. Leave VY unchanged |
+| `CH8-LOAD-INC` | `FX55` and `FX65` leave I unchanged | After execution, I = I + X + 1 |
+| `CH8-LOGIC-VF` | `8XY1`, `8XY2` and `8XY3` leave VF unchanged | Set VF = 0 after writing the result to VX |
+| `CH8-DISPLAY-WAIT` | Execute the remaining instructions in the same tick after `DXYN` | End instruction execution for the tick after `DXYN` |
+| `CH8-VIP-FONT` | Default patterns in section 3.7 | VIP patterns |
+| `CH8-WRAP` | Clip pixels beyond the right or bottom edge | Draw the overflow at the opposite edge |
+| `CH8-BLEND` | Numeric range 1–4, default 3. Set to 1 to disable blending. Clamped to range on use | Independent of both profiles |
 
-`CH8-SPEED` は、1 tick（60分の1秒）に実行する命令の数で、既定は 10 である。VIP のマニュアルに速度の記載はなく、10 は原機の値ではない。
+`CH8-SPEED` specifies how many instructions to execute per tick (1/60 second). The default is 10. The VIP manual specifies no speed, so 10 is an emulator setting without a corresponding value from the original machine.
 
-各変数の根拠は次のとおりである。
+The following sources explain each setting.
 
-- `CH8-SHIFT-VY`：VIP の `8XYN` は 1802 の命令 `FN` を、VY の値を入力にして実行する。`F6` と `FE` は入力をずらす命令なので、ずらされるのは VY の値である。CHIP-48 の命令表（SUPER-CHIP v1.1 の文書に転載されたもの）は「VX := VX shr 1」と記し、Cowgod の資料も VX をずらすと記す。
-- `CH8-LOAD-INC`：VIP の表 I は「I = I + X + 1」と記し、リスト（`$0155`、`$0165`）も I を進めながら転送する。Cowgod の資料に I の変化の記載はない。
-- `CH8-LOGIC-VF`：VIP の表 I は `8XY1` と `8XY2` に「VF changed」と記す。リストでは、論理演算の後にも 1802 のキャリーを VF に入れる。命令の解読の最後にある加算（`$003C` の `ADI 0F`）が桁上がりを起こさないので、キャリーは 0 である。リストの読み取りは手作業の逆アセンブルによる。
-- `CH8-DISPLAY-WAIT`：VIP の `DXYN` は、描く前に 1802 の `IDL` 命令（`$00AC`）で画面の割込みを待つ。割込みは 60分の1秒ごとなので、1回の割込みの間に描ける絵は1つである。このエミュレータは「描いた後で tick を終える」形で近似する。待つのが描く前か後かの違いは再現しない。
-- `CH8-WRAP`：越えた画素を反対側に描く動作は Cowgod の資料だけが記している。VIP は描かない（4.2節）。
+- `CH8-SHIFT-VY`. The VIP `8XYN` handler executes the 1802 instruction `FN` with VY as input. Since `F6` and `FE` shift the input, they shift the value of VY. The CHIP-48 instruction table (reprinted in the SUPER-CHIP v1.1 documentation) specifies “VX := VX shr 1”. Cowgod's reference also specifies shifting VX.
+- `CH8-LOAD-INC`. VIP Table I specifies “I = I + X + 1”. The listing (`$0155`, `$0165`) also advances I during transfer. Cowgod's reference describes no change to I.
+- `CH8-LOGIC-VF`. VIP Table I says “VF changed” for `8XY1` and `8XY2`. The listing copies the 1802 carry into VF even after logical operations. The final addition in instruction decoding (at `$003C`, `ADI 0F`) produces no carry, so the carry is 0. This interpretation comes from manual disassembly of the listing.
+- `CH8-DISPLAY-WAIT`. Before drawing, the VIP `DXYN` handler waits for a display interrupt with the 1802 `IDL` instruction (`$00AC`). Interrupts occur every 1/60 second, allowing 1 sprite per interrupt interval. This emulator approximates the behavior by ending the tick after drawing. It does not reproduce the timing difference between waiting before and after drawing.
+- `CH8-WRAP`. Only Cowgod's reference describes drawing the overflow at the opposite edge. The VIP clips it (section 4.2).
 
-### 5.2 動作の組
+### 5.2 Behavior profiles
 
-| 語 | 設定 |
+| Word | Settings |
 | --- | --- |
-| `CH8-CHIP48 ( -- )` | 6個の変数をすべて偽にする。`chip8.fs` を読み込んだときの状態である |
-| `CH8-VIP ( -- )` | `CH8-WRAP` を偽、ほかの5個を真にする |
+| `CH8-CHIP48 ( -- )` | Set all 6 switches to false. This is the initial state when `chip8.fs` loads |
+| `CH8-VIP ( -- )` | Set `CH8-WRAP` to false and the other 5 switches to true |
 
-どちらも `CH8-SPEED` と `CH8-BLEND` を変えない。数字パターンは `CH8-RESET` が書き込むので、パターンの切り替えは次の `CH8-RESET` または `CH8-LOAD` から効く。
+Both profiles leave `CH8-SPEED` and `CH8-BLEND` unchanged. Since `CH8-RESET` writes the digit patterns, a pattern change takes effect on the next `CH8-RESET` or `CH8-LOAD`.
 
-既定を CHIP-48 系にしたのは、利用者の決定（2026-11-28）による。`c8games` の各 ROM がどちらの動作を前提にしているかは、ROM ごとには確かめていない。
+The user selected CHIP-48 behavior as the default on 2026-11-28. The expected behavior of individual ROMs in `c8games` has yet to be checked.
 
-## 6. ホスト側
+## 6. Host integration
 
-### 6.1 画面
+### 6.1 Display
 
-64×32 の画像を作り、640×320 の窓に表示する（`64 32 GFX-INIT`、`640 320 WINDOW-SIZE`）。画面のバッファを `GFX-INDEXED` で画像に写し、`SHOW` で表示する。色は、0 が黒、1 が明るい色である。
+Create a 64×32 image and display it in a 640×320 window (`64 32 GFX-INIT`, `640 320 WINDOW-SIZE`). Copy the screen buffer into the image with `GFX-INDEXED` and display it with `SHOW`. Color 0 is black and color 1 is bright.
 
-CHIP-8 のプログラムは、動く絵を XOR で消し、新しい位置に描き直す。消去と再描画の間で tick が終わると、絵が消えた画面を表示する。PONG では消去と再描画が1 tick より長く離れることもある。利用者の測定では、パドルを動かさず600 tick 実行したとき、599表示フレームのうちパドルが欠けたのは合成なしで265、直近2フレームの論理和で68、直近3フレームの論理和で0であった。
+CHIP-8 programs erase moving sprites with XOR and redraw them at their new positions. If a tick ends between erasure and redrawing, the displayed frame lacks the sprite. In PONG the gap can exceed 1 tick. The user measured 600 ticks with the paddles stationary. Of 599 displayed frames, 265 lacked a paddle without blending, 68 with the logical OR of the last 2 frames and 0 with the logical OR of the last 3 frames.
 
-ちらつきを抑えるため、対話ループでは画面の変更の有無にかかわらず毎 tick の終わりに画面の写しを保存する。過去3枚を保持し、現在の画面と直前の `CH8-BLEND - 1` 枚の論理和、つまり直近 `CH8-BLEND` フレームを表示する。既定値は3であり、1なら合成しない。使用時には1〜4に丸める。最大 `CH8-BLEND - 1` tick（既定では約33ミリ秒）の残像が生じる。CHIP-8 自体の画面状態は変えず、表示だけを合成するので、衝突判定は変わらない。
+To reduce flicker, the interactive loop saves a copy of the screen at the end of every tick, even when the screen has not changed. It retains 3 previous frames and displays the logical OR of the current screen and the preceding `CH8-BLEND - 1` frames, covering the most recent `CH8-BLEND` frames in total. The default is 3. A value of 1 disables blending. Values are clamped to 1–4 on use. Afterimages can persist for up to `CH8-BLEND - 1` ticks (about 33 milliseconds by default). Blending affects only the displayed image. The underlying CHIP-8 screen state and collision detection stay unchanged.
 
-`CH8-BLEND-FRAME` はホスト出力なしで履歴を更新し、`CH8-SHOWN` を作る。合成画像を最後に表示した画像の写しと2048バイト比較し、異なるときだけ `CH8-DIRTY` を真にする。履歴の画素が期限切れで消える場合も表示を更新し、変わらなければ `SHOW` を呼ばない。`CH8-PAINT` は `CH8-SHOWN` を描く。`00E0` と `CH8-RESET`（`F5` を含む）は履歴と合成画像も消去し、次の表示に古い絵を残さない。
+`CH8-BLEND-FRAME` updates the history without host output and builds `CH8-SHOWN`. It compares all 2048 bytes of the blended image with a copy of the last displayed image and sets `CH8-DIRTY` to true only if they differ. The display updates when historical pixels expire, and an unchanged image requires no call to `SHOW`. `CH8-PAINT` draws `CH8-SHOWN`. Both `00E0` and `CH8-RESET` (including `F5`) clear the history and blended image so the next display contains no traces of the old image.
 
-専用のコマンドライン引数は追加しない。変数の初期値を編集するか、次のように `-e` で設定する。
+There is no dedicated command-line argument. Edit the initial variable value or set it with `-e` as follows.
 
 ```powershell
 zig-out/bin/sigma.exe emu/chip8/chip8.fs -e '1 CH8-BLEND ! S" emu/roms/c8games/PONG" CH8-PLAY BYE'
 ```
 
-### 6.2 キー
+### 6.2 Keys
 
 | CHIP-8 | | | | PC | | | |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -245,186 +247,186 @@ zig-out/bin/sigma.exe emu/chip8/chip8.fs -e '1 CH8-BLEND ! S" emu/roms/c8games/P
 | 7 | 8 | 9 | E | A | S | D | F |
 | A | 0 | B | F | Z | X | C | V |
 
-`KEY-HELD?` で読む。英字は大文字と小文字のどちらでも受け付ける。
+Read keys with `KEY-HELD?`. Both uppercase and lowercase letters are accepted.
 
-| キー | 動作 |
+| Key | Action |
 | --- | --- |
-| Esc | 終了する |
-| F5 | リセットする。読み込んだときの ROM の写しからメモリを作り直す |
-| 窓を閉じる | 終了する |
+| Esc | Exit |
+| F5 | Reset. Rebuild memory from the copy of the ROM saved at load time |
+| Close the window | Exit |
 
-リセットで ROM の写しを使うのは、CHIP-8 のプログラムが自分のメモリを書き換えるためである。
+Reset uses a copy of the ROM because CHIP-8 programs modify their own memory.
 
-### 6.3 時間
+### 6.3 Timing
 
-`UTIME` で時刻を読む。1 tick は 16667 マイクロ秒である。1 tick に次の順で処理する。
+Read the time with `UTIME`. The duration of 1 tick is 16667 microseconds. Perform these steps in order on each tick.
 
-1. `CH8-SPEED` 個の命令を実行する（`CH8-DISPLAY-WAIT` が真なら、`DXYN` の後で打ち切る）。
-2. DT と ST を、0 でなければ 1 減らす。
-3. ブザーの音を送る（6.4節）。
-4. 画面を合成して履歴を更新し、表示済み画像と異なれば表示する。
+1. Execute `CH8-SPEED` instructions (if `CH8-DISPLAY-WAIT` is true, stop after `DXYN`).
+2. Subtract 1 from each of DT and ST whose value is above 0.
+3. Send buzzer audio (section 6.4).
+4. Blend the screen, update the history and display the result if it differs from the image already on screen.
 
-tick の予定時刻になっていなければ `1 MS` で待つ。遅れたときは、待たずに続けて tick を実行して追い付く。遅れが 5 tick（83335 マイクロ秒）を超えたら、追い付かずに予定時刻を現在の時刻に合わせ直す。
+If the next tick is not due yet, wait with `1 MS`. When behind schedule, run consecutive ticks without waiting to catch up. If the delay exceeds 5 ticks (83335 microseconds), abandon catch-up and reset the schedule to the current time.
 
-乱数の種は、対話ループの開始時に `UTIME` から取る。`CH8-RESET` と `CH8-TICK` は種を変えないので、自動検査の結果は実行のたびに同じになる。
+Seed the random number generator from `UTIME` when entering the interactive loop. Neither `CH8-RESET` nor `CH8-TICK` changes the seed, so automated checks give the same results on each run.
 
-### 6.4 音
+### 6.4 Sound
 
-48000 Hz、モノラル、符号付き16ビットの PCM ストリームに、440 Hz、振幅約3000 の矩形波を書く。波の位相はブロックの間で続ける。
+Write a 440 Hz square wave with amplitude around 3000 to a 48000 Hz mono signed 16-bit PCM stream. Keep the waveform phase continuous across blocks.
 
-ストリームは `48000 1 4096 PCM-OPEN` で開く。`PCM-OPEN` の容量は2の冪（256〜65536）で、周波数以下、かつ周波数の25分の1以上でなければならない（`docs/PCM_STREAM_DESIGN.md`）。範囲外の値は ior を返さずに -24 を `THROW` する。
+Open the stream with `48000 1 4096 PCM-OPEN`. The capacity for `PCM-OPEN` must be a power of 2 (256–65536), at most the sample rate and at least 1/25 of the sample rate (`docs/design/PCM_STREAM_DESIGN.md`). An out-of-range value causes a `THROW` of -24 without returning an ior.
 
-tick ごとに、ST が 0 より大きければ、ストリームの残量（`PCM-QUEUED`）が 1600 フレームを下回る間、800 フレームのブロックを書く。1回の書き込みが 0 フレームしか受け付けなければ、その tick の書き込みをやめる。ST が 0 なら何も書かない。
+On each tick, if ST is greater than 0, write blocks of 800 frames while the number of frames queued in the stream (`PCM-QUEUED`) is below 1600. If even 1 write accepts 0 frames, stop writing for that tick. Write nothing when ST is 0.
 
-残量を 1600 フレーム（約33ミリ秒）までにするので、ST が 0 になってから音が止まるまでに、最大で約33ミリ秒の遅れがある。
+Limiting the queue to 1600 frames (about 33 milliseconds) means sound can continue for up to about 33 milliseconds after ST reaches 0.
 
-音の語がないビルド、`AUDIO?` が偽のとき、`PCM-OPEN` が 0 でない ior を返すか `THROW` したときは、音を出さずに動く。Ctrl+C（-28）だけは `THROW` し直す。
+Run silently if the build lacks audio words, `AUDIO?` is false, or `PCM-OPEN` returns an ior other than 0 or raises an exception via `THROW`. Only Ctrl+C (-28) propagates via another `THROW`.
 
-ストリームは、終了、エラー、Ctrl+C のどの場合も閉じる（`CATCH` で受け、閉じてから `THROW` し直す）。
+Close the stream on normal exit, error or Ctrl+C (use `CATCH`, close the stream and then `THROW` again).
 
-`include/chip8-audio.fs` の音源モデル（`C8-` で始まる語）は使わない。SUPER-CHIP と XO-CHIP を対象に加えるときに使う。
+The sound model in `include/chip8-audio.fs` (words prefixed with `C8-`) is currently unused. It will be used when support expands to SUPER-CHIP and XO-CHIP.
 
 
-### 6.5 ゲームパッド
+### 6.5 Gamepad
 
-パッド0のmapped（標準配置）とraw（未割当て）の両方を使える。`CH8-INPUT` ごとに `GAMEPAD-POLL` を1回呼び、負の戻り値なら次の `CH8-RUN` まで止める。パッドがなくてもキーボードを使える。`CH8-PAD-KEYS` と `CH8-PC-KEYS` を論理和で `CH8-KEYS` に合成し、`Fx0A` もこの状態で押下と解放を待つ。
+Pad 0 supports both mapped (standard layout) and raw (unmapped) input. Each `CH8-INPUT` calls `GAMEPAD-POLL` once. A negative return value stops polling until the next `CH8-RUN`. The keyboard works without a gamepad. A logical OR combines `CH8-PAD-KEYS` and `CH8-PC-KEYS` into `CH8-KEYS`. `Fx0A` also uses this combined state when waiting for a press and release.
 
-入力は36個であり、`up down left right` が番号0〜3、`b0`〜`b31` が番号4〜35である。方向はハット0（上1・右2・下4・左8）と軸0（X）・軸1（Y）の論理和である。mappedではさらにボタン11〜14の十字キーを合わせる。軸が `-16384` 未満なら左または上、`16384` を超えれば右または下とする。`GAMEPAD-HATS`、`GAMEPAD-AXES`、`GAMEPAD-BUTTON-COUNT` で数を確認し、存在しない入力を問い合わせない。rawの軸は、その実行中に `-32768` 以外の値を受け取るまで無視し、その後は `-32768` も通常の値として使う。XとYは独立して判定する。
+There are 36 inputs. `up down left right` have numbers 0–3 and `b0` through `b31` have numbers 4–35. Directions combine hat 0 (up 1, right 2, down 4, left 8) with axis 0 (X) and axis 1 (Y) using logical OR. Mapped mode also includes D-pad buttons 11–14. Axis values below `-16384` indicate left or up and values above `16384` indicate right or down. Check counts with `GAMEPAD-HATS`, `GAMEPAD-AXES` and `GAMEPAD-BUTTON-COUNT` to avoid querying nonexistent inputs. Ignore each raw axis until it reports a value other than `-32768` during the current run. After that, treat `-32768` as a normal value too. Evaluate X and Y independently.
 
-`bN` はSigmaのボタン番号Nであり、mappedなら標準配置、rawなら機器の番号である。別名 `a b x y back start l r` は順に `b0 b1 b2 b3 b4 b6 b9 b10` を表す。rawでは単にその番号を指し、機器に印刷された文字と一致するとは限らない。
+`bN` denotes Sigma button number N, using the standard layout in mapped mode and the device numbering in raw mode. The aliases `a b x y back start l r` correspond to `b0 b1 b2 b3 b4 b6 b9 b10` respectively. In raw mode they refer simply to those numbers and may differ from the labels printed on the device.
 
-割当て先は `-`（なし）、16進1桁の `0`〜`F`、`reset`（`F5`）、`quit`（`Esc`）である。`reset` と `quit` は各入力を押した瞬間だけ働く。既定値は `up=2 down=8 left=4 right=6 b0=5`、残りはなしである。mappedだけはさらに `b6=reset b4=quit` とする。rawでもファイルに明示した操作は有効である。
+Targets are `-` (unassigned), a single hexadecimal digit `0`–`F`, `reset` (`F5`) and `quit` (`Esc`). `reset` and `quit` trigger only when the corresponding input is first pressed. Defaults are `up=2 down=8 left=4 right=6 b0=5`, with other inputs unassigned. Mapped mode also defaults to `b6=reset b4=quit`. Actions explicitly assigned in the file also work in raw mode.
 
-設定は作業ディレクトリ基準の `emu/chip8/pads.txt` に置き、リポジトリ直下から実行する。形式は `NAME input=target ...` である。`NAME` はROMのファイル名で、スラッシュとバックスラッシュの両方からディレクトリを除く。`*` は全ROMに適用する。英字は大小文字を区別しない。空行は無視し、`#` から行末まではコメントとする。1行は255文字までである。不正なトークンはファイル名・行番号・トークンを警告して無視し、残りを読む。ファイルがなければ警告しない。
+Run from the repository root. The configuration file is `emu/chip8/pads.txt` relative to the working directory. Each line has the form `NAME input=target ...`. `NAME` is the ROM filename with directories stripped using both forward and back slashes. `*` applies to all ROMs. Letters are case-insensitive. Blank lines are ignored and `#` starts a comment extending to the end of the line. Lines may contain up to 255 characters. An invalid token produces a warning with the filename, line number and token. Parsing skips the token and continues. A missing file produces no warning.
 
-適用順は組込み既定値、すべての `*` 行（ファイル順）、一致するすべてのROM行（ファイル順）である。行ごとに初期化せず、指定した入力だけを上書きする。同じ入力は最後の正しい指定を使う。ファイルを2回読み、設定を36セルの `CH8-PAD-OVERLAY` に蓄積する。`-2` は未指定である。実行中にパッドを初めて検出した際にmapped/rawの既定値を選び、その上に設定を重ねる。
+Apply built-in defaults first, then all `*` lines in file order, then all matching ROM lines in file order. Each line overrides only the specified inputs without resetting the others. The last valid assignment for an input wins. Read the file twice and accumulate settings in the 36-cell `CH8-PAD-OVERLAY`. `-2` means unspecified. On first detecting a pad during a run, select the mapped or raw defaults and apply the accumulated settings over them.
 
-`CH8-PLAY` とコマンドライン起動は設定を読む。`CH8-LOAD` 単独では設定を消去してraw用の既定値に戻し、最初の検出時に種類を選び直す。`CH8-RESET` は割当てと入力履歴を保つ。`CH8-RUN` は検出・押下端・軸の履歴を初期化する。
+`CH8-PLAY` and command-line startup read the configuration. `CH8-LOAD` alone clears the settings and restores raw defaults, selecting the mode again on first detection. `CH8-RESET` preserves assignments and input history. `CH8-RUN` resets detection, press-edge and axis history.
 
-rawのボタン番号は次のコマンドで調べる。
+Use the following commands to identify raw button numbers.
 
 ```powershell
 sigma emu/chip8/chip8.fs padtest
-# リポジトリの既存実行ファイルを使う場合:
+# To use the existing executable in the repository
 zig-out/bin/sigma.exe emu/chip8/chip8.fs padtest
 ```
 
-引数1が大小文字を問わず `padtest` と完全一致すると、`CH8-PAD-TEST` を実行して終了する。窓は開かず音も鳴らさない。約100ミリ秒ごとにmappedフラグ、押している方向、ボタン番号を1行で表示する。キーボードのキーを押す（`INKEY`）か30秒経過すると終了する。空の項目は `-`、複数の入力はコンマで区切る。例えば `mapped=0 directions=- buttons=-`、`mapped=0 directions=up,left buttons=0,9` である。表示された番号を使い、例えば `* b9=reset b8=quit` と設定する。
+If the first argument exactly matches `padtest` ignoring case, the program runs `CH8-PAD-TEST` and exits. It opens no window and plays no sound. About every 100 ms it prints one line showing the mapped flag, held directions and pressed button numbers. It exits on a keyboard press (`INKEY`) or after 30 seconds. Empty fields display `-` and multiple inputs are comma-separated, as in `mapped=0 directions=- buttons=-` and `mapped=0 directions=up,left buttons=0,9`. Use these numbers in assignments such as `* b9=reset b8=quit`.
 
-| 語・領域 | 動作 |
+| Word or storage area | Behavior |
 | --- | --- |
-| `CH8-PAD-DEFAULT ( mapped -- )` | 種類に応じた組込み既定値を設定する。設定の上書きは行わない |
-| `CH8-PAD! ( target input# -- )` | 入力0〜35に `-1`〜17を設定する。範囲外の引数は無視する |
-| `CH8-PAD-LOAD ( rom-addr rom-u -- )` | 共通・ROM設定を読む |
-| `CH8-PAD-LOAD-FILE ( rom-addr rom-u file-addr file-u -- )` | 指定ファイルから同じ規則で読む |
-| `CH8-PAD-MAP` | 36セル。`-1` はなし、0〜15はキー、16はリセット、17は終了である |
-| `CH8-PAD-KEYS`、`CH8-PC-KEYS` | 各16バイトのキー状態である |
-| `CH8-MERGE-KEYS ( -- )` | 両配列を `CH8-KEYS` に合成する。ホスト入力は読まない |
-| `CH8-PAD-STATE ( dirs buttons mapped -- )` | 方向ビット0〜3と32ビットのボタンマスクからキーと押下端を処理する。ホスト入力は読まない |
-| `CH8-PAD-DIRS ( hat x y buttons mapped -- dirs )` | 方向を合成する |
-| `CH8-PAD-AXIS-VALUE ( value axis mapped -- value )` | 軸0・1のraw初期値を抑制する |
-| `CH8-PAD-PRINT ( dirs buttons mapped -- )` | 診断の1行を表示する |
-| `CH8-PAD-TEST ( -- )` | 最大30秒間、窓なしで入力を表示する |
+| `CH8-PAD-DEFAULT ( mapped -- )` | Set built-in defaults for the mode without applying configuration overrides |
+| `CH8-PAD! ( target input# -- )` | Assign a target from `-1` through 17 to input 0–35. Ignore out-of-range arguments |
+| `CH8-PAD-LOAD ( rom-addr rom-u -- )` | Read global and ROM-specific settings |
+| `CH8-PAD-LOAD-FILE ( rom-addr rom-u file-addr file-u -- )` | Read the specified file using the same rules |
+| `CH8-PAD-MAP` | 36 cells. `-1` means unassigned, 0–15 select keys, 16 resets and 17 quits |
+| `CH8-PAD-KEYS`, `CH8-PC-KEYS` | Key state arrays of 16 bytes each |
+| `CH8-MERGE-KEYS ( -- )` | Combine both arrays into `CH8-KEYS` without reading host input |
+| `CH8-PAD-STATE ( dirs buttons mapped -- )` | Process keys and press edges from direction bits 0–3 and a 32-bit button mask without reading host input |
+| `CH8-PAD-DIRS ( hat x y buttons mapped -- dirs )` | Combine direction inputs |
+| `CH8-PAD-AXIS-VALUE ( value axis mapped -- value )` | Suppress initial raw values for axes 0 and 1 |
+| `CH8-PAD-PRINT ( dirs buttons mapped -- )` | Print one diagnostic line |
+| `CH8-PAD-TEST ( -- )` | Display input for up to 30 seconds without opening a window |
 
-入力数・番号の根拠は `docs/WORD_REFERENCE.ja.md` の `GAMEPAD-HAT`、`GAMEPAD-HATS`、`GAMEPAD-AXES`、`GAMEPAD-AXIS`、`GAMEPAD-BUTTON-COUNT`、`GAMEPAD-BUTTONS` である。raw軸の初期値は `docs/GRAPHICS_AND_SOUND.ja.md` の366行による。添付した6個のROM設定の方向の意味は確認前（後に確認は省略と決定）である。自動検査はホスト入力なしの状態変換、設定解析・累積・優先順、別名、押下端、軸初期値、固定値の表示を対象とする。実機操作と診断の待機ループは実行していない。
+Input counts and numbering follow `GAMEPAD-HAT`, `GAMEPAD-HATS`, `GAMEPAD-AXES`, `GAMEPAD-AXIS`, `GAMEPAD-BUTTON-COUNT` and `GAMEPAD-BUTTONS` in `docs/word-reference/WORD_REFERENCE.ja.md`. Initial raw axis values follow line 366 of `docs/manual/GRAPHICS_AND_SOUND.ja.md`. The meanings of directions in the six supplied ROM configurations were awaiting verification, which was later waived. Automated checks cover state conversion without host input, configuration parsing, accumulation and precedence, aliases, press edges, initial axis values and display of fixed values. Physical device operation and the diagnostic wait loop were not exercised.
 
-## 7. 語
+## 7. Words
 
-内部の語を含め、すべて `CH8-` で始まる。
+All words, including internal ones, start with `CH8-`.
 
-| 語 | スタック | 動作 |
+| Word | Stack | Behavior |
 | --- | --- | --- |
-| `CH8-LOAD` | ( c-addr u -- ) | ROM のファイルを読み込み、リセットする |
-| `CH8-RESET` | ( -- ) | メモリを 0 で埋め、数字パターンと ROM の写しを書き、レジスタ、スタック、タイマー、画面、キーの状態を初期値にする |
-| `CH8-STEP` | ( -- ) | 1命令を実行する |
-| `CH8-TICK` | ( -- ) | 1 tick 分の命令を実行し、タイマーを減らす。キーの読み取り、表示、音は含まない |
-| `CH8-TICKS` | ( n -- ) | `CH8-TICK` を n 回実行する |
-| `CH8-BLEND-FRAME` | ( -- ) | 履歴と `CH8-SHOWN` を更新し、表示済み画像との差を `CH8-DIRTY` に入れる。ホスト出力は行わない |
-| `CH8-PAINT` | ( -- ) | `CH8-SHOWN` を描く。`SHOW` は呼ばない |
-| `CH8-DUMP` | ( -- ) | 画面を `#` と `.` の32行で表示する |
-| `CH8-RUN` | ( -- ) | 読み込み済みの ROM を、窓を開いて実行する |
-| `CH8-PLAY` | ( c-addr u -- ) | `CH8-LOAD` の後に `CH8-RUN` を実行する |
-| `CH8-CHIP48`、`CH8-VIP` | ( -- ) | 動作の組を選ぶ（5.2節） |
-| `CH8-PAD-DEFAULT` | ( mapped -- ) | 種類に応じた既定値を設定する（6.5節） |
-| `CH8-PAD!` | ( target input# -- ) | 36入力の割当てを設定する |
-| `CH8-PAD-LOAD` | ( rom-addr rom-u -- ) | 共通・ROM設定を読む |
-| `CH8-PAD-LOAD-FILE` | ( rom-addr rom-u file-addr file-u -- ) | 指定ファイルから設定を読む |
-| `CH8-PAD-STATE` | ( dirs buttons mapped -- ) | ホスト入力なしでキーと押下端を処理する |
-| `CH8-MERGE-KEYS` | ( -- ) | PCとパッドのキーを合成する |
-| `CH8-PAD-TEST` | ( -- ) | 窓を開かずにボタン番号を表示する |
+| `CH8-LOAD` | ( c-addr u -- ) | Read the ROM file and reset |
+| `CH8-RESET` | ( -- ) | Zero memory, write digit patterns and a copy of the ROM, and initialize registers, stack, timers, screen and key state |
+| `CH8-STEP` | ( -- ) | Execute one instruction |
+| `CH8-TICK` | ( -- ) | Execute one tick of instructions and decrement timers. Excludes key reads, display and audio |
+| `CH8-TICKS` | ( n -- ) | Run `CH8-TICK` n times |
+| `CH8-BLEND-FRAME` | ( -- ) | Update history and `CH8-SHOWN` and store the difference from the displayed image in `CH8-DIRTY` without host output |
+| `CH8-PAINT` | ( -- ) | Draw `CH8-SHOWN` without calling `SHOW` |
+| `CH8-DUMP` | ( -- ) | Print the screen as 32 lines of `#` and `.` |
+| `CH8-RUN` | ( -- ) | Open a window and run the loaded ROM |
+| `CH8-PLAY` | ( c-addr u -- ) | Run `CH8-LOAD` followed by `CH8-RUN` |
+| `CH8-CHIP48`, `CH8-VIP` | ( -- ) | Select a behavior profile (section 5.2) |
+| `CH8-PAD-DEFAULT` | ( mapped -- ) | Set defaults for the pad mode (section 6.5) |
+| `CH8-PAD!` | ( target input# -- ) | Set a mapping for one of the 36 inputs |
+| `CH8-PAD-LOAD` | ( rom-addr rom-u -- ) | Read global and ROM-specific settings |
+| `CH8-PAD-LOAD-FILE` | ( rom-addr rom-u file-addr file-u -- ) | Read settings from the specified file |
+| `CH8-PAD-STATE` | ( dirs buttons mapped -- ) | Process keys and press edges without host input |
+| `CH8-MERGE-KEYS` | ( -- ) | Combine keyboard and gamepad keys |
+| `CH8-PAD-TEST` | ( -- ) | Show button numbers without opening a window |
 
-状態を持つ領域と変数：`CH8-MEM`（4096バイト）、`CH8-V`（16バイト）、`CH8-SCREEN`（2048バイト）、`CH8-SHOWN`（2048バイト）、`CH8-LAST-SHOWN`（表示済み画像の写し、2048バイト）、`CH8-HISTORY`（過去3 tick、6144バイト）、`CH8-BLEND`、`CH8-KEYS`（16バイト）、`CH8-I`、`CH8-PC`、`CH8-SP`、`CH8-DT`、`CH8-ST`。
+State resides in `CH8-MEM` (4096 bytes), `CH8-V` (16 bytes), `CH8-SCREEN` (2048 bytes), `CH8-SHOWN` (2048 bytes), `CH8-LAST-SHOWN` (copy of the displayed image, 2048 bytes), `CH8-HISTORY` (previous 3 ticks, 6144 bytes), `CH8-BLEND`, `CH8-KEYS` (16 bytes), `CH8-I`, `CH8-PC`, `CH8-SP`, `CH8-DT` and `CH8-ST`.
 
-## 8. エラー
+## 8. Errors
 
-メッセージを表示して `THROW` する。
+The emulator prints a message and calls `THROW`.
 
-| コード | 原因 |
+| Code | Cause |
 | --- | --- |
-| -4100 | ROM が 3584 バイトを超える |
-| -4101 | ROM を最後まで読めなかった |
-| -4102 | 定義されていない命令 |
-| -4103 | スタックが空のときの `00EE` |
-| -4104 | 17段目の `2NNN` |
+| -4100 | ROM exceeds 3584 bytes |
+| -4101 | Could not read the entire ROM |
+| -4102 | Undefined instruction |
+| -4103 | `00EE` with an empty stack |
+| -4104 | `2NNN` at the 17th nesting level |
 
-ファイルを開けないときは、`OPEN-FILE` の ior をそのまま `THROW` する。
+If a file cannot be opened, the emulator passes the ior from `OPEN-FILE` directly to `THROW`.
 
-## 9. VIP と違う点
+## 9. Differences from the VIP
 
-`CH8-VIP` を選んでも、次の点は VIP と違う。
+The following differences remain even with `CH8-VIP` selected.
 
-| 項目 | VIP | このエミュレータ |
+| Item | VIP | This emulator |
 | --- | --- | --- |
-| `FX0A` の間の音 | キーを押している間、音が鳴る | 鳴らない |
-| ブザーの最小値 | ST が 02 以上でないと鳴らない | 1 でも鳴る |
-| スタック | 12段 | 16段 |
-| `0NNN` | 1802 の機械語サブルーチンを呼ぶ | 何もしない |
-| 命令の実行時間 | 命令ごとに違う | 1 tick に `CH8-SPEED` 個 |
-| `DXYN` の待ち | 描く前に割込みを待つ | 描いた後で tick を終える |
-| 数字パターンの場所 | ROM の `$8110` 以降、51バイト | `$050` 以降、80バイト |
-| メモリ | 2048 または 4096 バイト。末尾を画面とスタックと変数に使う | 4096 バイトすべてをプログラムが使える |
+| Sound during `FX0A` | Sounds while the key is held | Silent |
+| Minimum buzzer value | Requires ST of at least 02 | Sounds even at 1 |
+| Stack | 12 levels | 16 levels |
+| `0NNN` | Calls an 1802 machine code subroutine | Does nothing |
+| Instruction timing | Varies by instruction | `CH8-SPEED` instructions per tick |
+| `DXYN` wait | Waits for an interrupt before drawing | Ends the tick after drawing |
+| Digit pattern location | 51 bytes starting at `$8110` in ROM | 80 bytes starting at `$050` |
+| Memory | 2048 or 4096 bytes. The screen, stack and variables occupy the upper end | All 4096 bytes are available to the program |
 
-## 10. 検査
+## 10. Tests
 
-`emu/chip8/test-chip8.fs` は `chip8.fs` を読み込み、`$200` に短いプログラムを書き、`CH8-STEP` または `CH8-TICK` で実行して、レジスタ、メモリ、PC、SP、I、画面のバイトを手で計算した値と比べる。リポジトリの直下から実行する。
+`emu/chip8/test-chip8.fs` loads `chip8.fs`, writes short programs at `$200` and executes them with `CH8-STEP` or `CH8-TICK`. It compares registers, memory, PC, SP, I and screen bytes against hand-calculated values. Run it from the repository root.
 
 ```
 zig-out/bin/sigma.exe emu/chip8/test-chip8.fs
 ```
 
-失敗した検査ごとに、検査の名前、期待した値、実際の値を1行で表示する。最後に `passed N failed M` を表示する。
+Each failed check prints one line with the test name, expected value and actual value. The final line reads `passed N failed M`.
 
-検査する項目：
+The tests cover the following items.
 
-- 4章のすべての命令
-- 5章の6個の変数それぞれの真と偽、`CH8-CHIP48` と `CH8-VIP` が設定する値
-- X が F のときにフラグが残ること（`8XY4`、`8XY5`、`8XY6`、`8XY7`、`8XYE`）
-- I のマスク
-- `DXYN` の衝突、消去、開始位置の折り返し、端での切り捨てと折り返し
-- `FX0A` の「押す、離す」の順
-- スタックのあふれと空、定義されていない命令、大きすぎる ROM
-- 表示合成の保持期間、範囲への丸め、消去とリセット、画像の差による再描画判定
-- `CH8-TICK` によるタイマーの減少
-- 数字パターンのアドレスと内容
-- `c8games` の MAZE と PONG が、窓を開かずに数百 tick の間エラーなく動くこと。ROM はリポジトリに含めない（`emu/roms/` は Git の対象外）。ファイルがなければこの検査を飛ばし、`INFO skipped, ROM not found:` の行を表示する
-- 音の語があるビルドで、標本を書かずにストリームを開いて閉じられること、ST が 0 のとき何も書かないこと
+- All instructions in chapter 4
+- True and false settings for each of the six variables in chapter 5 and the values set by `CH8-CHIP48` and `CH8-VIP`
+- Flag retention when X is F (`8XY4`, `8XY5`, `8XY6`, `8XY7`, `8XYE`)
+- Masking of I
+- `DXYN` collisions, erasure, start position wrapping, and clipping and wrapping at edges
+- The press-then-release sequence for `FX0A`
+- Stack overflow and underflow, undefined instructions and oversized ROMs
+- Display blending retention, clamping to range, clearing and reset, and redraw decisions based on image differences
+- Timer decrements by `CH8-TICK`
+- Digit pattern addresses and contents
+- Running MAZE and PONG from `c8games` without errors for several hundred ticks without opening a window. ROMs are excluded from the repository (`emu/roms/` is ignored by Git). If files are missing, the test is skipped and prints a line beginning `INFO skipped, ROM not found:`
+- In builds with audio words, opening and closing a stream without writing samples and writing nothing when ST is 0
 
-自動検査が確かめないもの：窓への表示、キーの読み取り、実時間での速度、音、Ctrl+C のときの後始末。これらは 1470〜1472 で人が操作して確かめる。
+Automated checks exclude window output, key reads, real-time speed, sound and cleanup on Ctrl+C. Tasks 1470–1472 cover these through manual operation.
 
-## 11. 確かめていないこと
+## 11. Open verification questions
 
-- VIP の動作のうち、マニュアルの本文にないもの（`8XY6` と `8XYE` が VY をずらすこと、`8XY1`〜`8XY3` の VF の値、`DXYN` の待ち）は、付録 C の16進のリストを手作業で逆アセンブルして読んだ。リストはスキャン画像であり、読み違いを機械で確かめていない。端での切り捨ては Mikolay の CHIP‐8 Technical Reference にも記載がある。
-- VIP の ROM にあるタイマーの割込み処理とキーボードの読み取り（`$8195`）は、リストがこのマニュアルの付録 B にあり、読んでいない。
-- CHIP-48 が画面の端を越えた画素をどう扱うかは、参照した資料に記載がない。
-- `c8games` の23本それぞれが、どちらの動作の組で正しく動くか。
+- VIP behavior absent from the manual text (`8XY6` and `8XYE` shifting VY, VF values for `8XY1`–`8XY3` and the `DXYN` wait) was inferred by manually disassembling the hexadecimal listing in Appendix C. The listing is a scanned image and transcription accuracy has not been checked by machine. Mikolay's CHIP‐8 Technical Reference also describes edge clipping.
+- The VIP ROM timer interrupt handler and keyboard read routine (`$8195`) appear in the Appendix B listing of this manual. That listing was not examined.
+- The consulted sources do not describe how CHIP-48 handles pixels beyond the screen edges.
+- Which behavior profile correctly runs each of the 23 programs in `c8games` remains open.
 
-## 参考文献
+## References
 
-- RCA Corporation, *RCA COSMAC VIP CDP18S711 Instruction Manual*, VIP-311, RCA Solid State Division, 1978. 第III章 "CHIP-8 Language Programming"、付録C "CHIP-8 Interpreter".
+- RCA Corporation, *RCA COSMAC VIP CDP18S711 Instruction Manual*, VIP-311, RCA Solid State Division, 1978. Chapter III "CHIP-8 Language Programming", Appendix C "CHIP-8 Interpreter".
 - Cowgod, "Cowgod's Chip-8 Technical Reference v1.0". http://devernay.free.fr/hacks/chip8/C8TECH10.HTM
-- Matthew Mikolay, "CHIP‐8 Technical Reference," mattmikolay/chip-8 wiki. https://github.com/mattmikolay/chip-8/wiki/CHIP%E2%80%908-Technical-Reference (ライセンスは CC BY-SA 4.0。写しが `docs/emu/chip8/CHIP‐8 Technical Reference.md` にある)
-- Matthew Mikolay, "Mastering CHIP-8," mattmikolay/chip-8 wiki. https://github.com/mattmikolay/chip-8/wiki/Mastering-CHIP%E2%80%908 (ライセンスは CC BY-NC-ND 3.0)
-- Laurence Muller, "How to write an emulator (CHIP-8 interpreter)," Multigesture.net, 2011-03-25. http://www.multigesture.net/articles/how-to-write-an-emulator-chip-8-interpreter/ (ライセンスの記載なし)
-- Erik Bryntse, "SUPER-CHIP v1.1 (now with scrolling)", comp.sys.handhelds, 1991-05-28. (CHIP-48 の命令表を転載している。CHIP-48 の著作権表示は Andreas Gustafsson, 1990)
+- Matthew Mikolay, "CHIP‐8 Technical Reference," mattmikolay/chip-8 wiki. https://github.com/mattmikolay/chip-8/wiki/CHIP%E2%80%908-Technical-Reference (CC BY-SA 4.0. A copy is available at `docs/emu/chip8/CHIP‐8 Technical Reference.md`)
+- Matthew Mikolay, "Mastering CHIP-8," mattmikolay/chip-8 wiki. https://github.com/mattmikolay/chip-8/wiki/Mastering-CHIP%E2%80%908 (CC BY-NC-ND 3.0)
+- Laurence Muller, "How to write an emulator (CHIP-8 interpreter)," Multigesture.net, 2011-03-25. http://www.multigesture.net/articles/how-to-write-an-emulator-chip-8-interpreter/ (No license stated)
+- Erik Bryntse, "SUPER-CHIP v1.1 (now with scrolling)", comp.sys.handhelds, 1991-05-28. (Reproduces the CHIP-48 instruction table. CHIP-48 copyright Andreas Gustafsson, 1990)
 
-どの資料からもコードは写していない。参照したのは動作の記述である。
+Only descriptions of behavior were consulted. No code was copied from any source.

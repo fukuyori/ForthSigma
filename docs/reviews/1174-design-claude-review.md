@@ -1,6 +1,6 @@
 # task1174 S-DSP設計レビュー（読み取りのみ）
 
-レモン、`docs/SNES_DSP_AUDIO_FORTH.md` 全45行と、`fullsnes.txt` の2676–3295行（BRR、Pitch/Gauss、ADSR/GAIN、Volume/Mixer、Control、Echo）を読みました。`snes.txt` は、PMON、OUTX、EDL の該当箇所の索引を検索で確認しただけです。ファイルの編集、コードの実行、ネットワークへのアクセスはしていません。
+レモン、`docs/development/SNES_DSP_AUDIO_FORTH.md` 全45行と、`fullsnes.txt` の2676–3295行（BRR、Pitch/Gauss、ADSR/GAIN、Volume/Mixer、Control、Echo）を読みました。`snes.txt` は、PMON、OUTX、EDL の該当箇所の索引を検索で確認しただけです。ファイルの編集、コードの実行、ネットワークへのアクセスはしていません。
 
 **結論:** High に当たる誤りは見つかりませんでした。Medium は9件で、どれも仕様の書き方が曖昧なため、Forth と独立 Python の実装が別々の解釈をする恐れがあるものです。演算の結果に影響します。
 

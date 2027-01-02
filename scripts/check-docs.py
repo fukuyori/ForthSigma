@@ -7,16 +7,16 @@ BASE is the commit to compare with, the latest tag when it is not given. The
 checks:
 
   1. Each built-in word added since BASE has a HELP text and is in
-     docs/COMPATIBILITY.md and docs/COMPATIBILITY.ja.md.
-  2. Each command-line option added since BASE is in docs/USER_MANUAL.md,
-     docs/USER_MANUAL.ja.md, and CHANGELOG.md.
+     docs/spec/COMPATIBILITY.md and docs/spec/COMPATIBILITY.ja.md.
+  2. Each command-line option added since BASE is in docs/manual/USER_MANUAL.md,
+     docs/manual/USER_MANUAL.ja.md, and CHANGELOG.md.
   3. Each document with a Japanese version (*.ja.md) has the same headings,
      the same number of table rows, and the same number of code fences in both.
   4. Each file with the version of VERSION, but for the kept measurement files in
      .work, is named in docs/version-update-checklist.md, and no start-up line or start event of
      the log in a document shows another version.
-  5. Each built-in word, whenever it was added, is in docs/USER_MANUAL.md and
-     docs/USER_MANUAL.ja.md, and in the table of registered words of each;
+  5. Each built-in word, whenever it was added, is in docs/manual/USER_MANUAL.md and
+     docs/manual/USER_MANUAL.ja.md, and in the table of registered words of each;
      that table has no word that is not a built-in word.
   6. The complete word reference matches all current registration/HELP sources,
      including old words, optional libraries, standard keys and parser forms.
@@ -70,7 +70,7 @@ print('compared with %s' % base)
 words = sorted(word_names(read('src/forth.zig')) - word_names(git('show', base + ':src/forth.zig')))
 print('built-in words added: %d' % len(words))
 help_text = read('src/core/help_text.zig')
-compatibility = ['docs/COMPATIBILITY.md', 'docs/COMPATIBILITY.ja.md']
+compatibility = ['docs/spec/COMPATIBILITY.md', 'docs/spec/COMPATIBILITY.ja.md']
 for word in words:
     quoted = word.replace('\\', '\\\\').replace('"', '\\"')
     if ('.name = "%s"' % quoted) not in help_text:
@@ -83,12 +83,12 @@ for word in words:
 options = sorted(option_names(read('src/main.zig')) - option_names(git('show', base + ':src/main.zig')))
 print('options added: %d' % len(options))
 for option in options:
-    for document in ['docs/USER_MANUAL.md', 'docs/USER_MANUAL.ja.md', 'CHANGELOG.md']:
+    for document in ['docs/manual/USER_MANUAL.md', 'docs/manual/USER_MANUAL.ja.md', 'CHANGELOG.md']:
         if not mentions(read(document), option):
             found('%s is not in %s' % (option, document))
 
 # 3. The two languages.
-japanese = [path for path in git('ls-files', '--cached', '--others', '--exclude-standard', '*.ja.md').split('\n') if path]
+japanese = [path for path in git('ls-files', '--cached', '--others', '--exclude-standard', '*.ja.md').split('\n') if path and os.path.isfile(os.path.join(ROOT, path))]
 print('documents with a Japanese version: %d' % len(japanese))
 for path in japanese:
     english = path[:-len('.ja.md')] + '.md'
@@ -107,13 +107,13 @@ checklist = read('docs/version-update-checklist.md')
 print('version: %s' % version)
 with_version = [path for path in git('grep', '-l', '-F', version, '--', '.', ':!.work').split('\n') if path]
 for path in with_version:
-    if path == 'docs/version-update-checklist.md':
+    if path in ('docs/version-update-checklist.md', 'docs/version-update-checklist.ja.md'):
         continue
     if ('`%s`' % path) not in checklist:
         found('%s has %s and is not in docs/version-update-checklist.md' % (path, version))
 shown = re.compile(r'FORTH/Sigma (\d+\.\d+\.\d+)  MIT License|"event":"start","version":"(\d+\.\d+\.\d+)"')
-for path in git('ls-files', 'README*.md', 'docs/USER_MANUAL*.md', 'docs/DEBUGGING*.md', 'src/core/debug_log.zig').split('\n'):
-    if not path:
+for path in git('ls-files', 'README*.md', 'docs/manual/USER_MANUAL*.md', 'docs/manual/DEBUGGING*.md', 'src/core/debug_log.zig').split('\n'):
+    if not path or not os.path.isfile(os.path.join(ROOT, path)):
         continue
     for number, line in enumerate(read(path).split('\n'), 1):
         for match in shown.finditer(line):
@@ -124,7 +124,7 @@ for path in git('ls-files', 'README*.md', 'docs/USER_MANUAL*.md', 'docs/DEBUGGIN
 # 5. The user manual has every built-in word.
 every = sorted(word_names(read('src/forth.zig')))
 print('built-in words: %d' % len(every))
-for document, heading in [('docs/USER_MANUAL.md', '\n## Registered words'), ('docs/USER_MANUAL.ja.md', '\n## 登録済みワード一覧')]:
+for document, heading in [('docs/manual/USER_MANUAL.md', '\n## Registered words'), ('docs/manual/USER_MANUAL.ja.md', '\n## 登録済みワード一覧')]:
     manual = read(document)
     if heading not in manual:
         found('%s has no section%s' % (document, heading.replace('\n', ' ')))

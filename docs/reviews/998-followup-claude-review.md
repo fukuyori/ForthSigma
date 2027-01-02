@@ -7,7 +7,7 @@
 
 ## Medium: drainの終わりがほぼ必ずunderrunとして数えられる
 
-**設計の約束（`docs/PCM_STREAM_DESIGN.md:15,17`）**
+**設計の約束（`docs/design/PCM_STREAM_DESIGN.md:15,17`）**
 - PCM-STOP mode1は、engineへ取り込み終わるまで待ってから停止要求を出します。
 - PCM-UNDERRUNSは「stopped/drainedは数えない」と決めています。
 

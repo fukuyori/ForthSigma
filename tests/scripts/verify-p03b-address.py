@@ -7,7 +7,7 @@ parser.add_argument("--gforth-build",type=pathlib.Path)
 parser.add_argument("--report",type=pathlib.Path)
 args=parser.parse_args()
 names=['A,','ACONSTANT','AVARIABLE'];cases=[]
-for row in csv.DictReader(open('docs/gforth-p00-runtime-cases.tsv'),delimiter='\t'):
+for row in csv.DictReader(open('docs/spec/gforth-p00-runtime-cases.tsv'),delimiter='\t'):
     if row['word'] in names and not row['case_id'].startswith('Boundary:'):
         source=re.sub(r'\bA\b(?!,)',f"AP03{len(cases)}",row['input'])
         extra=2 if row['stdin']=='LF*1000' else 1

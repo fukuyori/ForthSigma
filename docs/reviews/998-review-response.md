@@ -1,6 +1,6 @@
 # 998 PCMレビューの評価・判断
 
-2026-11-20。[設計レビュー原文](998-design-claude-review.md)、[内部リング原文](998-ring-claude-review.md)、[採用設計](../PCM_STREAM_DESIGN.md)。Claude CodeはRead/Glob/Grepだけで静的レビューし、実行確認はロクが担当。
+2026-11-20。[設計レビュー原文](998-design-claude-review.md)、[内部リング原文](998-ring-claude-review.md)、[採用設計](../design/PCM_STREAM_DESIGN.md)。Claude CodeはRead/Glob/Grepだけで静的レビューし、実行確認はロクが担当。
 
 ## 設計レビュー
 

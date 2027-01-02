@@ -82,7 +82,7 @@
 : NOTE-LIMIT ( ms -- )   11 SND-TONE ;
 : INSTRUMENT-PAN ( left right -- )   12 SND-TONE ;   \ -65535 to 65535 each
 : REVERB-SEND ( ratio -- )   13 SND-TONE ;
-\ The steps of a chip (3.5 of docs/SOUND_CORE_DESIGN_STUDY.md); clocks in 1/1000 Hz.
+\ The steps of a chip (3.5 of docs/design/SOUND_CORE_DESIGN_STUDY.md); clocks in 1/1000 Hz.
 : PITCH-PERIOD ( clock divider offset min max -- )   14 SND-TONE ;   \ clock 0: none
 : PITCH-STEP ( clock bits -- )   15 SND-TONE ;
 \ n (0 to 128) ascending levels (0 to 65535) in cells at addr.

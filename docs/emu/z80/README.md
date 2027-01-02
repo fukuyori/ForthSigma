@@ -1,6 +1,6 @@
 # Z80 (a CPU written in Forth)
 
-An NMOS Z80 with all its instructions: the prefixes CB, ED, DD, FD, DD CB and FD CB, the undocumented ones, the flag bits 5 and 3, and the internal register WZ (MEMPTR). It is written in Forth only; Sigma itself is unchanged. It is the CPU of the ZX Spectrum emulator; the plan is [ZX_SPECTRUM_EMULATOR_PLAN.md](../../ZX_SPECTRUM_EMULATOR_PLAN.md) (in Japanese).
+An NMOS Z80 with all its instructions: the prefixes CB, ED, DD, FD, DD CB and FD CB, the undocumented ones, the flag bits 5 and 3, and the internal register WZ (MEMPTR). It is written in Forth only; Sigma itself is unchanged. It is the CPU of the ZX Spectrum emulator; the plan is [ZX_SPECTRUM_EMULATOR_PLAN.md](../../plans/ZX_SPECTRUM_EMULATOR_PLAN.md) (in Japanese).
 
 Every memory access has its own T-state inside the instruction, and so has every T-state in which the CPU does not use memory. A machine can therefore add wait states for the address on the bus at that time, as the ULA of the ZX Spectrum does ("contention").
 

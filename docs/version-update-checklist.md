@@ -1,61 +1,63 @@
-# バージョン更新チェックリスト
+# Version update checklist
 
-製品バージョンの基準値はルートの `VERSION` ファイルです。`build.zig` はこの値を実行ファイルに埋め込み、起動時の表示（`FORTH/Sigma 版番号  MIT License`）に使います。`scripts/build-installer.ps1` はこの値を読み、Inno Setupの製品情報と出力名へ渡します。`scripts/build-zip.ps1` と `scripts/build-zip.sh` も、ZIPの名前にこの値を使います。配布物の版番号を別の値に変える引数はありません（実行ファイルの版番号と食い違わないようにするため）。
+English · [日本語](version-update-checklist.ja.md) · [Index](README.md)
 
-## 更新対象ファイル
+The root `VERSION` file is the authoritative product version. `build.zig` embeds it in the executable for the startup banner (`FORTH/Sigma version  MIT License`). `scripts/build-installer.ps1` reads it and passes it to Inno Setup for the product information and output name. `scripts/build-zip.ps1` and `scripts/build-zip.sh` use it to name ZIP files. These packaging scripts have no independent version argument, keeping the packages consistent with the executable.
 
-- `VERSION`: 製品バージョンの基準値。
-- `README.md`、`README.ja.md`: 起動時の表示とリリースタグの例。
-- `docs/USER_MANUAL.md`、`docs/USER_MANUAL.ja.md`: 起動時の表示例と、ログの例の `start` の行（`"version"`）。
-- `docs/DEBUGGING.md`、`docs/DEBUGGING.ja.md`: 起動時の表示例と、ログの例の `start` の行（`"version"`）。
-- `src/core/debug_log.zig`: 先頭のコメントにあるログの例の `start` の行。
-- `CHANGELOG.md`: その版の見出し（`## [版番号] - 日付`）と、末尾のリンク。
-- `docs/DEVELOPMENT_SCHEDULE.md`: 今回の版番号更新と変更内容の記録。
-- `docs/HANDOFF.md`: 現在の版番号と更新状況。過去の検証対象の版番号は保持する。
+## Files to update
 
-過去の変更履歴や実測値に付けた版番号は、その時点の記録として残す。`build.zig`、インストーラー、リリーススクリプトは `VERSION` を参照するため、固定の版番号を追加しない。
+- `VERSION` holds the authoritative product version.
+- `README.md` and `README.ja.md` show examples of the startup banner and release tag.
+- `docs/manual/USER_MANUAL.md` and `docs/manual/USER_MANUAL.ja.md` show the startup banner and the `start` line (`"version"`) in the sample log.
+- `docs/manual/DEBUGGING.md` and `docs/manual/DEBUGGING.ja.md` show the startup banner and the `start` line (`"version"`) in the sample log.
+- `src/core/debug_log.zig` contains the `start` line in the sample log in the opening comment.
+- `CHANGELOG.md` needs a heading for the version (`## [version] - date`) and a link at the end.
+- `docs/plans/DEVELOPMENT_SCHEDULE.md` records the version update and the changes made.
+- `docs/development/HANDOFF.md` and `docs/development/HANDOFF.ja.md` record the current version and update status. Preserve the version numbers of earlier test targets.
 
-- `docs/SIZE_SPEED_MEASUREMENT.md`: 測定対象の版番号。過去の実測記録として保持し、バージョン更新時には書き換えない。
-- `docs/measurements/2026-11-17-size-speed.json`: 上の測定の生データに記録した測定対象の版番号。過去の実測記録として保持し、バージョン更新時には書き換えない。
-- `tests/scripts/debug-outputs/macos.json`、`tests/scripts/debug-outputs/windows.json`、`tests/scripts/debug-outputs/linux.json`: 各OSで記録したデバッグ機能の出力。起動時の表示とログの `start` の行に、記録したときの版番号が入っている。記録として保持し、バージョン更新時には書き換えない。記録し直すときは、3つを同じコミットのビルドで記録する。
-- `tests/scripts/debug-outputs/README.md`、`tests/scripts/debug-outputs/README.ja.md`: 上の3つを記録したときのOSと版番号の表。記録し直したときだけ、表の版番号を合わせる。
+Preserve version numbers in historical change records and measurements. The installer, release scripts and `build.zig` read `VERSION`, so avoid adding hardcoded versions.
 
-- `docs/measurements/2026-11-20-size-speed.json`: 測定当時の版番号を含む履歴。過去の測定値なので、将来の版へ書き換えない。
-- `docs/measurements/2026-11-20-snes-dsp-native.json`: SNES DSPの本体計算の測定で保存した`check-docs.py`の出力に、測定当時の版番号が入っている。過去の測定記録なので、将来の版へ書き換えない。
-- `docs/measurements/2026-11-22-macos-zip-acceptance.json`: macOS ZIP受け入れ時の版番号。過去の測定記録なので、将来の版へ書き換えない。
-- `docs/measurements/2026-11-22-linux-zip-acceptance.json`: Linux ZIP受け入れ時の版番号。過去の測定記録なので、将来の版へ書き換えない。
-- `docs/measurements/2026-11-22-apple2-audio-macos-acceptance.json`: Apple II音源のMac受け入れ時の版番号を含む測定記録。過去の測定記録なので、将来の版へ書き換えない。
-- `docs/measurements/2026-11-28-size-speed.json`: 0.13.0のサイズ・速度の測定で記録した測定対象の版番号。過去の測定記録なので、将来の版へ書き換えない。
-- `docs/measurements/2026-12-08-size-speed.json`: 0.14.0のサイズ・速度の測定。過去の測定記録なので、将来の版へ書き換えない。READMEの速さの表も、測り直した時だけ直す。
-- `docs/measurements/2026-12-09-size-speed.json`: 0.15.0のサイズ・速度の測定。過去の測定記録なので、将来の版へ書き換えない。READMEの大きさと速さの表も、測り直した時だけ直す。
-- `docs/measurements/2026-12-22-size-speed.json`: 0.15.7のサイズ・速度の測定。過去の測定記録なので、将来の版へ書き換えない。
-- `docs/measurements/2027-01-02-size-speed.json`: 0.16.1のサイズ・速度の測定（READMEの大きさと速さの表はこの値）。過去の測定記録なので、将来の版へ書き換えない。READMEの表も、測り直した時だけ直す。
-- `docs/FORTH_STYLE.md`: 速さの表を測った版番号。測り直した時だけ直す。
-- `docs/emu/6502/README.md`、`docs/emu/6502/README.ja.md`: 速さを測った版番号。測り直した時だけ直す。
-- `docs/EMULATOR_CPU_RESULTS.md`、`experiments/fusion/README.md`、`experiments/constant-literal/README.md`、`experiments/slow-words/README.md`、`docs/DECISIONS.md`: 測った版番号。過去の記録として保持し、書き換えない。
-- `docs/emu/nes/README.md`、`docs/emu/nes/README.ja.md`: 速さを測った版番号。測り直した時だけ直す。
-- `docs/EMULATOR_CPU_PLAN.md`: 試作を測った版番号と、`EXECUTE`を比べた版番号。過去の記録なので、将来の版へ書き換えない。
-- `docs/LOGO_TURTLE_STUDY.md`、`docs/MEMORY_AND_GRAPHICS_PLAN.md`、`docs/TASK_CONTROL_CONFIG_MATRIX.md`、`docs/VM_MEMORY_ACCESS_INVESTIGATION.md`、`docs/VM_STACK_CHECK_INVESTIGATION.md`: 2026-12-31に動作や生成コードを確かめた版番号。過去の記録なので、将来の版へ書き換えない。
-- `docs/IMPLEMENTATION.md`、`src/fma/README.md`: 書いてある 0.16.0 は Zig の版番号。Sigma の版番号ではないので、書き換えない。
+- `docs/measurements/SIZE_SPEED_MEASUREMENT.md` records the measured version. Preserve it during version updates.
+- `docs/measurements/2026-11-17-size-speed.json` records the same version in the raw measurement data. Keep this historical value unchanged.
+- `tests/scripts/debug-outputs/macos.json`, `tests/scripts/debug-outputs/windows.json` and `tests/scripts/debug-outputs/linux.json` contain captured debugging output from each OS. The startup banner and `start` log line include the version at capture time. Preserve it during version updates. When capturing again, use builds from the same commit for all 3 platforms.
+- `tests/scripts/debug-outputs/README.md` and `tests/scripts/debug-outputs/README.ja.md` list the OS and version used for each of those 3 captures. Update the versions in these tables only when repeating the captures.
 
-## リリース時
+- `docs/measurements/2026-11-20-size-speed.json` includes the version at measurement time. Keep the historical value unchanged.
+- `docs/measurements/2026-11-20-snes-dsp-native.json` contains the version in `check-docs.py` output saved when measuring native SNES DSP computation. Keep the measured version unchanged.
+- `docs/measurements/2026-11-22-macos-zip-acceptance.json` records the version used for macOS ZIP acceptance. Keep it unchanged.
+- `docs/measurements/2026-11-22-linux-zip-acceptance.json` records the version used for Linux ZIP acceptance. Keep it unchanged.
+- `docs/measurements/2026-11-22-apple2-audio-macos-acceptance.json` records the version used for Apple II audio acceptance on Mac. Keep it unchanged.
+- `docs/measurements/2026-11-28-size-speed.json` records size and speed measurements for 0.13.0. Keep this historical version unchanged.
+- `docs/measurements/2026-12-08-size-speed.json` records size and speed measurements for 0.14.0. Keep this historical version unchanged. Update the README speed table only after repeating the measurements.
+- `docs/measurements/2026-12-09-size-speed.json` records size and speed measurements for 0.15.0. Keep this historical version unchanged. Update the README size and speed tables only after repeating the measurements.
+- `docs/measurements/2026-12-22-size-speed.json` records size and speed measurements for 0.15.7. Keep this historical version unchanged.
+- `docs/measurements/2027-01-02-size-speed.json` records size and speed measurements for 0.16.1, the source of the README size and speed tables. Keep this historical version unchanged. Update the README tables only after repeating the measurements.
+- `docs/manual/FORTH_STYLE.md` and `docs/manual/FORTH_STYLE.ja.md` record the version used for the performance tables. Update it only after repeating the measurements.
+- `docs/emu/6502/README.md` and `docs/emu/6502/README.ja.md` record the version used for timing. Update it only after repeating the measurements.
+- `docs/measurements/EMULATOR_CPU_RESULTS.md`, `experiments/fusion/README.md`, `experiments/constant-literal/README.md`, `experiments/slow-words/README.md` and `docs/design/DECISIONS.md` record the versions measured. Preserve these historical values.
+- `docs/emu/nes/README.md` and `docs/emu/nes/README.ja.md` record the version used for timing. Update it only after repeating the measurements.
+- `docs/plans/EMULATOR_CPU_PLAN.md` records the versions used to measure the prototype and compare `EXECUTE`. Preserve these historical values.
+- `docs/design/LOGO_TURTLE_STUDY.md`, `docs/plans/MEMORY_AND_GRAPHICS_PLAN.md`, `docs/validation/TASK_CONTROL_CONFIG_MATRIX.md`, `docs/measurements/VM_MEMORY_ACCESS_INVESTIGATION.md` and `docs/measurements/VM_STACK_CHECK_INVESTIGATION.md` record the versions used to check behavior or generated code on 2026-12-31. Preserve these historical values.
+- `docs/development/IMPLEMENTATION.md` and `src/fma/README.md` refer to Zig version 0.16.0. Leave this version unchanged when updating Sigma.
 
-- [ ] `VERSION` の値を公開する版番号へ更新する。
-- [ ] `python scripts/check-docs.py` を実行し、`findings: 0` を確かめる。前のタグの後に加えた組み込み語（HELP と互換性の一覧）とオプション（利用者マニュアルと変更履歴）、すべての組み込み語（利用者マニュアルの本文と「登録済みワード一覧」）、英語版と日本語版の構成、版番号を書いている箇所を、ソースと照合する。
-- [ ] 利用者マニュアルの「登録済みワード一覧」の語数を、`sigma -e "WORDS BYE"` が示す語の数と合わせる。「未実装の機能」に、実装した語が残っていないことを確かめる。
-- [ ] 機能を除くビルドのオプション（`-Ddebug=false` など）の説明、試験のファイルの一覧、表の行の名前のように、仲間を列挙している文を検索して読み直す（スクリプトは見ない）。除いた版の説明は、その版をビルドして実行で確かめる。
-- [ ] 公開する版番号とタグ名を決める。タグ作成・pushは別途明示された場合だけ行う。
-- [ ] `scripts/build-installer.ps1` で作ったインストーラー名と製品情報を確認する。
-- [ ] Windowsの全部入り版のZIPとインストーラーに `SDL3.dll` と `SDL3-LICENSE.txt` があり、FORTH 2012版にはないことを確認する。SDLの版を変える時は、`scripts/install-gamepad-runtime.ps1` の版とSHA256、`THIRD_PARTY_NOTICES.md` を直す。
-- [ ] 署名付き配布物を作る場合は `CODESIGN_CERT` を確認し、`scripts/build-installer.ps1 -Sign` を使う。署名にはタイムスタンプが付く（既定のサーバーは `http://timestamp.digicert.com`、`CODESIGN_TIMESTAMP_URL` で変更できる）。署名した実行ファイルの `Get-AuthenticodeSignature` で `TimeStamperCertificate` があることを確かめる。
-- [ ] 公開前にREADME、変更履歴、互換性情報に版固有の変更があれば反映する。
-- [ ] `v` に `VERSION` の値を付けたタグ（例: `v0.1.0`）を作ってプッシュする。タグのプッシュで GitHub Actions の Release が動く。手動起動（Actions > Release > Run workflow）もでき、各OSのZIPは実行の成果物（artifact）から取る。タグで起動したときは、タグと `VERSION` が違うとビルドは失敗する。
-- [ ] VERSIONと一致するタグの全ジョブ成功後、CIがGitHub Releaseを作り、Linux x86_64向けの2つのZIP（全部入りとFORTH 2012プロファイル）、amd64の2つのDebianパッケージ（`sigma_版番号_amd64.deb` と `sigma-forth2012_版番号_amd64.deb`）とSHA256ファイルを公開する。ほかの対象向けZIPとarm64のDebianパッケージはActionsのartifactに残る。Windows版2つ（`sigma-版番号-windows-x86_64.zip` と `sigma-版番号-windows-x86_64-forth2012.zip`）は、`scripts/build-zip.ps1 -Sign` で作った署名付きZIPを添付する（CIの成果物のWindows版は署名なし）。`build-zip.ps1` は `VERSION` の値から名前を作る。
-- [ ] macOS では、先に `scripts/build-release.sh` でビルドし（ZIP と PKG の両方がこのビルドを使う）、`scripts/sign-and-notarize-macos.sh` で、署名と公証を済ませた arm64 の PKG（`dist/pkg/sigma-版番号-macos-arm64.pkg`）を作り、リリースに加える。このスクリプトも `VERSION` の値を使い、`--version` で上書きできる。最後に Gatekeeper の確認（`spctl`）で `Notarized Developer ID` と出ることを確かめる。
-- [ ] Linux の Debian パッケージは CI が `scripts/build-deb.sh` で作る。手元で作る場合も同じスクリプトを使う（`dist/deb/sigma_版番号_アーキテクチャ.deb` と `dist/deb/sigma-forth2012_版番号_アーキテクチャ.deb`）。このスクリプトも `VERSION` の値を使い、パッケージの中のコマンドが示す版番号が `VERSION` と違うと失敗する。
-- [ ] 更新後のソースと生成物の版番号が一致することを確認する（引数なしで起動したときの1行目を含む）。
+## At release time
 
-## バージョン情報を新しいファイルへ追加した場合
+- [ ] Set `VERSION` to the version number to publish.
+- [ ] Run `python scripts/check-docs.py` and verify `findings: 0`. The script checks the source against documentation for builtins added since the previous tag (HELP and the compatibility list), new options (user manual and changelog), all builtins (user manual text and registered word list), the structure of the English and Japanese editions and the locations of version numbers.
+- [ ] Match the count in the user manual's registered word list to the count from `sigma -e "WORDS BYE"`. Check that the section on unimplemented features no longer lists words already implemented.
+- [ ] Search for and reread passages listing related items, such as descriptions of build flags that disable features (`-Ddebug=false` and similar options), lists of test files and table row names. The script skips these checks. Verify each description of a reduced build by building and running it.
+- [ ] Decide on the public version number and tag name. Create and push the tag only when explicitly requested separately.
+- [ ] Check the installer name and product information produced by `scripts/build-installer.ps1`.
+- [ ] Check that the full Windows ZIP and installer include `SDL3.dll` and `SDL3-LICENSE.txt` and that the FORTH 2012 packages omit both. When changing the SDL version, update the version and SHA256 in `scripts/install-gamepad-runtime.ps1` and revise `THIRD_PARTY_NOTICES.md`.
+- [ ] For signed packages, check `CODESIGN_CERT` and use `scripts/build-installer.ps1 -Sign`. The signature includes a timestamp. The default server is `http://timestamp.digicert.com`, configurable with `CODESIGN_TIMESTAMP_URL`. Run `Get-AuthenticodeSignature` on the signed executable and verify that `TimeStamperCertificate` is present.
+- [ ] Before publication, update the README, changelog and compatibility information for any version-specific changes.
+- [ ] When explicitly requested, create and push a tag consisting of `v` followed by the value of `VERSION`, for example `v0.1.0`. Pushing the tag triggers the Release workflow in GitHub Actions. You can also start it manually via Actions > Release > Run workflow. Download each OS's ZIP from the workflow artifacts. A tag-triggered build fails if the tag disagrees with `VERSION`.
+- [ ] After all jobs for a tag matching VERSION pass, CI creates the GitHub Release and publishes 2 Linux x86_64 ZIPs (full and FORTH 2012 profiles), 2 amd64 Debian packages (`sigma_version_amd64.deb` and `sigma-forth2012_version_amd64.deb`) and a SHA256 file. ZIPs for other targets and the arm64 Debian packages remain in the Actions artifacts. For the 2 Windows editions (`sigma-version-windows-x86_64.zip` and `sigma-version-windows-x86_64-forth2012.zip`), attach the signed ZIPs produced with `scripts/build-zip.ps1 -Sign`. The Windows artifacts from CI are unsigned. `build-zip.ps1` derives the filenames from `VERSION`.
+- [ ] On macOS, build first with `scripts/build-release.sh`. Both the ZIP and PKG use this build. Use `scripts/sign-and-notarize-macos.sh` to create a signed and notarized arm64 PKG (`dist/pkg/sigma-version-macos-arm64.pkg`) and add it to the release. This script also reads `VERSION` and accepts an override via `--version`. Finally, check that Gatekeeper (`spctl`) reports `Notarized Developer ID`.
+- [ ] CI builds Linux Debian packages with `scripts/build-deb.sh`. Use the same script locally to produce `dist/deb/sigma_version_architecture.deb` and `dist/deb/sigma-forth2012_version_architecture.deb`. The script also reads `VERSION` and fails if the packaged command reports a different version.
+- [ ] Verify that the updated source and generated artifacts agree on the version number, including the first line shown when starting without arguments.
 
-- [ ] 本チェックリストを更新し、追加した固定バージョン箇所を列挙する。
-- [ ] `VERSION`、`README.md`、`installer/sigma.iss`、リリースビルドスクリプトとの値の受け渡しを確認する。
+## When adding version information to another file
+
+- [ ] Update this checklist to list the new hardcoded version locations.
+- [ ] Check how the value passes between `VERSION`, `README.md`, `installer/sigma.iss` and the release build scripts.

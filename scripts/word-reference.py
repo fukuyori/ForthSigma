@@ -346,7 +346,7 @@ def manual_links(name, japanese, namespace):
         chapter = None
         matches = []
         exact = []
-        for line in read('docs/' + base + suffix).splitlines():
+        for line in read('docs/manual/' + base + suffix).splitlines():
             if line.startswith('## '):
                 chapter = line[3:]
             if re.match(r'^#{2,3} ', line):
@@ -357,8 +357,8 @@ def manual_links(name, japanese, namespace):
             if heading and (exact_word or (re.search(r'`' + re.escape(name) + r'`', line) and not (line.startswith('|') and line.count('`') > 16))):
                 if heading in ('登録済みワード一覧', 'Registered words', '構文・定義形式', 'Syntax and defining forms', '語群別の案内', 'Vocabulary overview'):
                     continue
-                fragment = re.sub(r'[^\w\-\s\u3000-\u9fff]', '', heading.lower()).replace(' ', '-')
-                link = '[%s](%s#%s)' % (heading, base + suffix, fragment)
+                fragment = re.sub(r'[^\w\-\s]', '', heading.lower()).replace(' ', '-')
+                link = '[%s](../manual/%s#%s)' % (heading, base + suffix, fragment)
                 target = exact if ('#' + anchor(namespace, name) + ')') in line else matches
                 if link not in target:
                     target.append(link)
@@ -367,7 +367,7 @@ def manual_links(name, japanese, namespace):
                         'GUI': ('GUI', 'GUI'), 'GAME': ('スプライトとタイルマップ', 'Sprites and tile maps')}
             if namespace in fallback:
                 title = fallback[namespace][0 if japanese else 1]
-                matches.append('[%s](%s#%s)' % (title, base + suffix, title.lower().replace(' ', '-')))
+                matches.append('[%s](../manual/%s#%s)' % (title, base + suffix, title.lower().replace(' ', '-')))
         # Chapter word lists identify the namespace even for overloaded names.
         for link in exact + matches:
             if link not in result:
@@ -561,7 +561,7 @@ def render(entries, japanese=False):
             out += [('種別：' if japanese else 'Kind: ') + e['kind'] + (('; ' + ', '.join(flags)) if flags else '') + '.', '']
             if e.get('note_en'):
                 out += [('補足：' if japanese else 'Detail: ') + prose(e['note_ja' if japanese else 'note_en']), '',
-                        '[%s](../src/core/%s)' % ('補足の根拠' if japanese else 'Detail source', 'words_width.zig' if e['name'] in {'/W', '/L', '/X', 'FLOAT', 'CELL/', 'FLOAT/', 'DFLOAT/', 'SFLOAT/', 'WALIGN', 'WALIGNED', 'LALIGN', 'LALIGNED', 'XALIGN', 'XALIGNED', 'MAXALIGNED', '*ALIGN', '*ALIGNED', 'W!', 'L!', 'X!', 'TH!', 'WLE', 'LLE', 'XLE', 'XDLE'} else 'words_arithmetic.zig'), '']
+                        '[%s](../../src/core/%s)' % ('補足の根拠' if japanese else 'Detail source', 'words_width.zig' if e['name'] in {'/W', '/L', '/X', 'FLOAT', 'CELL/', 'FLOAT/', 'DFLOAT/', 'SFLOAT/', 'WALIGN', 'WALIGNED', 'LALIGN', 'LALIGNED', 'XALIGN', 'XALIGNED', 'MAXALIGNED', '*ALIGN', '*ALIGNED', 'W!', 'L!', 'X!', 'TH!', 'WLE', 'LLE', 'XLE', 'XDLE'} else 'words_arithmetic.zig'), '']
             if namespace in ('GRAPHICS', 'GUI', 'GAME', 'AUDIO', 'EXTENSION'):
                 out += [code('REQUIRE-' + namespace + ' ALSO ' + namespace) + (' で読み込み、検索対象にします。' if japanese else ' loads the vocabulary and makes it searchable.'), '']
             elif namespace == 'EKEYS':
@@ -579,16 +579,16 @@ def render(entries, japanese=False):
                 out += [labels[mode][0 if japanese else 1], '']
             out += [('使用例' if japanese else 'Usage example') + ('（既存コードの抜粋。準備や期待結果はリンク先を参照）' if japanese and example_path else (' (source excerpt; consult the link for setup and expectations)' if example_path else '')), '', '```forth', example, '```', '']
             if example_path:
-                out += ['[%s](../%s#L%d)' % ('使用例の文脈' if japanese else 'Example context', example_path, example_line), '']
+                out += ['[%s](../../%s#L%d)' % ('使用例の文脈' if japanese else 'Example context', example_path, example_line), '']
             elif mode == 'indirect':
                 out += [('この内部処理を生成する公開構文の例です。定義だけの例は、ステップ実行や診断出力を起動しません。' if japanese else 'This public syntax generates the internal operation. Definition-only examples do not start stepping or diagnostic output.'), '']
             out += [('注意：' if japanese else 'Caution: ') + caution(e, japanese), '']
             if e.get('definition'):
                 out += [('実装定義（内部補助語は変更される場合があります）：' if japanese else 'Implementation definition (private helpers may change):'), '', '```forth', e['definition'], '```', '']
             origin = e['origin']
-            sources = ['[%s](../%s)' % (origin, origin)]
+            sources = ['[%s](../../%s)' % (origin, origin)]
             if e.get('help_line'):
-                sources.append('[HELP](../src/core/help_text.zig#L%d)' % e['help_line'])
+                sources.append('[HELP](../../src/core/help_text.zig#L%d)' % e['help_line'])
             out += [('出典：' if japanese else 'Sources: ') + ', '.join(sources) + '.', '']
     return '\n'.join(line.rstrip() for line in '\n'.join(out).split('\n'))
 
@@ -673,8 +673,8 @@ def main():
         if args.sigma:
             audit_runtime(entries, args.sigma)
             audit_examples(args.sigma)
-        documents = {'docs/WORD_REFERENCE.md': render(entries), 'docs/WORD_REFERENCE.ja.md': render(entries, True),
-                     'docs/WORD_REFERENCE_GUIDE.md': render_guide(False), 'docs/WORD_REFERENCE_GUIDE.ja.md': render_guide(True)}
+        documents = {'docs/word-reference/WORD_REFERENCE.md': render(entries), 'docs/word-reference/WORD_REFERENCE.ja.md': render(entries, True),
+                     'docs/word-reference/WORD_REFERENCE_GUIDE.md': render_guide(False), 'docs/word-reference/WORD_REFERENCE_GUIDE.ja.md': render_guide(True)}
         errors = []
         for path, expected in documents.items():
             target = ROOT / path

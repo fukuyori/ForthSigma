@@ -14,9 +14,9 @@ Claude Code読み取り専用。変更作業中の追加照合で、最終状態
 - 場所:
   - `src/graphics/graphics.fs:367`（作業ツリーで変更中）
   - `tests/scripts/verify-windows-display-contract.py:85-94`
-  - `docs/WINDOWS_DISPLAY_CONTRACT_VALIDATION.md:3-4,29,47`
-  - `docs/HANDOFF.md:5`
-  - `docs/CORE_EXTENSION_DETAILED_DESIGN.md:678`
+  - `docs/validation/WINDOWS_DISPLAY_CONTRACT_VALIDATION.md:3-4,29,47`
+  - `docs/development/HANDOFF.md:5`
+  - `docs/design/CORE_EXTENSION_DETAILED_DESIGN.md:678`
 - 内容:
   - 作業ツリーの `graphics.fs:367` は、Tk 表示中の `WINDOW-CLOSE` を `2 GFX-TK-WINDOW-CLOSE` へ渡します。これは `tcl.zig:421` → `sigma_tk.tcl:96-101` の `wm withdraw .` で、Tk のウィンドウを閉じます。
   - 一方 JSON の switching の rows[3] は `native_open 0`・`open -1`・`tcl -1` で、「native が閉じて Tk は開いたまま」という旧来の動作です。スクリプトの 93-94 行も、この旧来の動作を期待値にしています。

@@ -4,6 +4,8 @@ Japanese version: [README.ja.md](https://github.com/fukuyori/ForthSigma/blob/mai
 
 This project implements the language core of FORTH/Σ (FORTH/Sigma) as a native port that runs on Zig. It uses the description of FORTH/Σ and the Z80 source listing published in the monthly magazine ASCII in 1982 as material for studying the specification. It does not execute or emulate Z80 instructions or machine code.
 
+[Documentation](https://github.com/fukuyori/ForthSigma/blob/main/docs/README.md) · [User manual](https://github.com/fukuyori/ForthSigma/blob/main/docs/manual/USER_MANUAL.md) · [Word reference](https://github.com/fukuyori/ForthSigma/blob/main/docs/word-reference/WORD_REFERENCE.md) · [Writing and optimizing Forth](https://github.com/fukuyori/ForthSigma/blob/main/docs/manual/FORTH_STYLE.md)
+
 ## Videos
 
 Demonstrations of earlier versions on YouTube:
@@ -24,16 +26,16 @@ Demonstrations of earlier versions on YouTube:
 - Strings such as `S"`, double-cell integers (128-bit) in the `123.` form, number formatting with `<<# # #S #> #>>`, `ACCEPT`, `EVALUATE`, and `KEY` are available.
 - WORDS, FORGET, and BYE are provided as interactive words.
 - Graphics, an extension of this port (`REQUIRE-GRAPHICS`): an image in memory with lines, shapes, painting, graphs, and text (a built-in ASCII font, BDF fonts, and on Windows the system's fonts), shown on the terminal (half blocks or Sixel), in Sigma's own window (Windows, macOS, and Linux on X11 or XWayland), or in a Tk window; more images to draw on and copy between, read from PNG, BMP, and PPM files; keys and the mouse (`INKEY`, `MOUSE`, `MOUSE-EVENT`); a GUI drawn each frame (`REQUIRE-GUI`); sprites, tile maps, and palettes for games (`REQUIRE-GAME`); and Tcl/Tk scripts run in a `wish` that Sigma starts (`TCL`, `TCL-EVAL`, `TCL-EVENT`). Tcl/Tk is not linked into Sigma and must be installed to use the TCL words.
-- Sound, an extension of this port (`REQUIRE-AUDIO`): MSX BASIC's `PLAY` and `BEEP` with its music macro language, played by an audio thread while the program goes on, with a standard sound of 16 voices and instruments (envelopes, filters, modulation, reverb); libraries in `include/` that give it the character of the sound chips of the MSX (with `SOUND`), the Atari ST, the NES, the C64, Konami's SCC, and the Amiga, alone or together; recorded sound from WAV files and sound effects; and ProTracker modules (MOD files). See [Sound](https://github.com/fukuyori/ForthSigma/blob/main/docs/GRAPHICS_AND_SOUND.md#sound) and `examples/music.fs`.
-- The EXTENSION vocabulary, an extension of this port (`REQUIRE-EXTENSION`): the host OS, terminal modes and size, waiting for key, mouse, and paste events, computation tasks that run beside the program and can be cancelled, file and path utilities, reading and making ZIP files, grapheme clusters, and limited execution. See the [extension manual](https://github.com/fukuyori/ForthSigma/blob/main/docs/EXTENSION.md).
+- Sound, an extension of this port (`REQUIRE-AUDIO`): MSX BASIC's `PLAY` and `BEEP` with its music macro language, played by an audio thread while the program goes on, with a standard sound of 16 voices and instruments (envelopes, filters, modulation, reverb); libraries in `include/` that give it the character of the sound chips of the MSX (with `SOUND`), the Atari ST, the NES, the C64, Konami's SCC, and the Amiga, alone or together; recorded sound from WAV files and sound effects; and ProTracker modules (MOD files). See [Sound](https://github.com/fukuyori/ForthSigma/blob/main/docs/manual/GRAPHICS_AND_SOUND.md#sound) and `examples/music.fs`.
+- The EXTENSION vocabulary, an extension of this port (`REQUIRE-EXTENSION`): the host OS, terminal modes and size, waiting for key, mouse, and paste events, computation tasks that run beside the program and can be cancelled, file and path utilities, reading and making ZIP files, grapheme clusters, and limited execution. See the [extension manual](https://github.com/fukuyori/ForthSigma/blob/main/docs/manual/EXTENSION.md).
 - A ZX Spectrum 48K and 128K emulator, an NES emulator, an Arduboy emulator, a CHIP-8 interpreter, and a LOGO with turtle graphics, all written in Forth, come with the full version: see [Emulators and LOGO](#emulators-and-logo).
 - The dictionary, compiled definitions, memory, and input and output are separated from the host environment, so the program is easy to port to other operating systems and CPUs.
 
-For the supported words and the porting decisions, see the [implementation notes](https://github.com/fukuyori/ForthSigma/blob/main/docs/IMPLEMENTATION.md). For the language specification compiled from the sources, see the [FORTH/Σ specification](https://github.com/fukuyori/ForthSigma/blob/main/docs/SPEC.md). The implementation is under development and does not support every word in the book or machine-specific features.
+For the supported words and the porting decisions, see the [implementation notes](https://github.com/fukuyori/ForthSigma/blob/main/docs/development/IMPLEMENTATION.md). For the language specification compiled from the sources, see the [FORTH/Σ specification](https://github.com/fukuyori/ForthSigma/blob/main/docs/spec/SPEC.md). The implementation is under development and does not support every word in the book or machine-specific features.
 
-For usage and the list of the built-in words registered now, see the [user manual](https://github.com/fukuyori/ForthSigma/blob/main/docs/USER_MANUAL.md); for the graphics and the sound, see the [graphics and sound manual](https://github.com/fukuyori/ForthSigma/blob/main/docs/GRAPHICS_AND_SOUND.md); for the EXTENSION vocabulary, see the [extension manual](https://github.com/fukuyori/ForthSigma/blob/main/docs/EXTENSION.md); for finding what is wrong with a program, see the [debugging guide](https://github.com/fukuyori/ForthSigma/blob/main/docs/DEBUGGING.md).
+For usage and the list of the built-in words registered now, see the [user manual](https://github.com/fukuyori/ForthSigma/blob/main/docs/manual/USER_MANUAL.md); for the graphics and the sound, see the [graphics and sound manual](https://github.com/fukuyori/ForthSigma/blob/main/docs/manual/GRAPHICS_AND_SOUND.md); for the EXTENSION vocabulary, see the [extension manual](https://github.com/fukuyori/ForthSigma/blob/main/docs/manual/EXTENSION.md); for finding what is wrong with a program, see the [debugging guide](https://github.com/fukuyori/ForthSigma/blob/main/docs/manual/DEBUGGING.md).
 
-For individual descriptions of all current words and syntax, see the [complete word reference](docs/WORD_REFERENCE.md) and its [reading guide and examples](docs/WORD_REFERENCE_GUIDE.md).
+For individual descriptions of all current words and syntax, see the [complete word reference](docs/word-reference/WORD_REFERENCE.md) and its [reading guide and examples](docs/word-reference/WORD_REFERENCE_GUIDE.md).
 
 The defining words (BUILDS/DOES) that let users make words that hold data are also supported.
 
@@ -41,7 +43,7 @@ The defining words (BUILDS/DOES) that let users make words that hold data are al
 Standard `LOAD` executes numbered blocks in `blocks.fb`; `LOAD-DICTIONARY filename` loads a saved dictionary image.
 
 
-For the support status of each word, see the [compatibility list](https://github.com/fukuyori/ForthSigma/blob/main/docs/COMPATIBILITY.md). For the distinction between the specification settled by the sources and the porting decisions, see [decisions and open issues](https://github.com/fukuyori/ForthSigma/blob/main/docs/DECISIONS.md).
+For the support status of each word, see the [compatibility list](https://github.com/fukuyori/ForthSigma/blob/main/docs/spec/COMPATIBILITY.md). For the distinction between the specification settled by the sources and the porting decisions, see [decisions and open issues](https://github.com/fukuyori/ForthSigma/blob/main/docs/design/DECISIONS.md).
 
 At present, LIST, source file and editor operations, the CP/M file functions, the PC-8001 monitor functions, and words that use Z80 machine code are not supported.
 
@@ -70,7 +72,7 @@ REQUIRE-GRAPHICS  ALSO GRAPHICS
 DISPLAY-TERMINAL  16 DISPLAY-COLORS  TRUE DITHER  SHOW
 ```
 
-For the details, see the [graphics modes manual](https://github.com/fukuyori/ForthSigma/blob/main/docs/GRAPHICS_MODES.md).
+For the details, see the [graphics modes manual](https://github.com/fukuyori/ForthSigma/blob/main/docs/manual/GRAPHICS_MODES.md).
 
 ## Emulators and LOGO
 
@@ -172,7 +174,7 @@ zig build -Doptimize=fast
 zig-out/bin/sigma examples/boing-hfr.fs
 ```
 
-HFR opens a 1280×800 window that can be resized. The target is not a guarantee of monitor FPS; see the [graphics and sound manual](docs/GRAPHICS_AND_SOUND.md) for the variants and performance limits.
+HFR opens a 1280×800 window that can be resized. The target is not a guarantee of monitor FPS; see the [graphics and sound manual](docs/manual/GRAPHICS_AND_SOUND.md) for the variants and performance limits.
 
 `examples/calculator.fs` is a calculator whose window and buttons are Tk's and whose arithmetic is Forth's. It needs Tcl/Tk: Sigma uses `SIGMA_WISH`, else `wish` on the `PATH`; on Windows, else the `wish` of Git for Windows; and on macOS it passes over the system's `/usr/bin/wish` and, without another `wish` on the `PATH`, uses Homebrew's or MacPorts's.
 
@@ -207,7 +209,7 @@ Build options leave out groups of words, for a smaller program or for a host tha
 | All nine options | Every group | 1,020,928 bytes | 1,834,496 bytes |
 | FORTH 2012 profile: `-Dgraphics=false -Daudio=false -Dextension=false` | Graphics, sound, and EXTENSION (the second ZIP of a release) | 1,797,120 bytes | 1,058,304 bytes |
 
-The sizes are those of version 0.16.1 built with `-Doptimize=fast -Dcpu=baseline -Dstrip=true`, the same as the release, for Windows x86_64 (measured 2027-01-02); the full build is 26,624 bytes larger than that of 0.15.7. On Linux (x86_64 musl) the full build is 3,120,448 bytes, and `-Dx11=false`, which leaves out the X11 window, makes it 2,888,944 bytes; its FORTH 2012 profile is 1,792,952 bytes. On macOS (arm64) the full build is 2,773,192 bytes and the FORTH 2012 profile 1,629,112 bytes. The options can be combined, for example `zig build -Doptimize=fast -Dfloat=false -Dhelp=false`. The sizes of other combinations are in the [size and speed measurement](docs/SIZE_SPEED_MEASUREMENT.md).
+The sizes are those of version 0.16.1 built with `-Doptimize=fast -Dcpu=baseline -Dstrip=true`, the same as the release, for Windows x86_64 (measured 2027-01-02); the full build is 26,624 bytes larger than that of 0.15.7. On Linux (x86_64 musl) the full build is 3,120,448 bytes, and `-Dx11=false`, which leaves out the X11 window, makes it 2,888,944 bytes; its FORTH 2012 profile is 1,792,952 bytes. On macOS (arm64) the full build is 2,773,192 bytes and the FORTH 2012 profile 1,629,112 bytes. The options can be combined, for example `zig build -Doptimize=fast -Dfloat=false -Dhelp=false`. The sizes of other combinations are in the [size and speed measurement](docs/measurements/SIZE_SPEED_MEASUREMENT.md).
 
 ### Speed
 
@@ -238,7 +240,7 @@ CPU time of 18 small kernels in milliseconds, 100 million iterations each (`scri
 Against 0.15.7, measured again on the same day, the geometric mean of the times is the same within 1.0% on Windows, under WSL2, on macOS, and on the Core i7-8700K; floating point takes 17% longer on Windows and is within 1.3% on the other three. The 18 kernels do not use the ten words that 0.16.1 compiles as operations of the fast loop (`0<>`, `MIN`, `?DUP`, and others); with that change alone, the ZX Spectrum and Z80 emulators took 1 to 12% less time, by computer. 0.14.0 was 2.1 times (Windows) and 1.8 times (WSL2) as fast as 0.13.0. On another computer (Core i7-8700K, Linux) Sigma takes 2.5 times as long as Gforth on average; on that computer the place of the code alone can change times by 20 to 30%. These are small diagnostic kernels, not whole programs; Windows counts CPU time in steps of about 16 ms.
 
 
-The EXTENSION vocabulary is in by default. `REQUIRE-EXTENSION ALSO EXTENSION HOST-OS TYPE PREVIOUS` shows the OS family Sigma runs on (`windows`, `linux` including WSL and Android, `macos`, or `unknown`). The vocabulary also has terminal modes and size (`TERM-MODE!`, `TERM-MODE@`, `COLS`, `ROWS`), waiting for key, mouse, and paste events (`EKEY-WAIT`, `EKEY-MOUSE`), computation tasks, file and path utilities, and words for ZIP files and compressed data. The [extension manual](docs/EXTENSION.md) describes every word, and the [task API guide](docs/README.md#computation-tasks) has examples of tasks. With `-Dextension=false`, `REQUIRE-EXTENSION` is an unknown word (-13); the clocks and waits that audio and graphics use inside stay in.
+The EXTENSION vocabulary is in by default. `REQUIRE-EXTENSION ALSO EXTENSION HOST-OS TYPE PREVIOUS` shows the OS family Sigma runs on (`windows`, `linux` including WSL and Android, `macos`, or `unknown`). The vocabulary also has terminal modes and size (`TERM-MODE!`, `TERM-MODE@`, `COLS`, `ROWS`), waiting for key, mouse, and paste events (`EKEY-WAIT`, `EKEY-MOUSE`), computation tasks, file and path utilities, and words for ZIP files and compressed data. The [extension manual](docs/manual/EXTENSION.md) describes every word, and the [task API guide](docs/CATALOG.md#computation-tasks) has examples of tasks. With `-Dextension=false`, `REQUIRE-EXTENSION` is an unknown word (-13); the clocks and waits that audio and graphics use inside stay in.
 
 The words of a group left out are not in the dictionary, and `HELP` has no entries for them. The groups are independent: without the file words, `SAVE`, `LOAD-DICTIONARY`, and `SAVESYS` still write and read image files, and `LOCATE` still reads the source file, unless their own groups are left out too. Builtin execution tokens stay stable across feature configurations, but images containing appended builtins or direct builtin operations excluded by the receiving build are rejected with `INVALID IMAGE` before installation. The runtime `INVALID EXECUTION TOKEN` defense remains for raw execution-token values kept as data. Images from older builtin tables are also rejected by the ABI check.
 
@@ -250,7 +252,7 @@ The tests run with the same options, for example `zig build test -Dfloat=false`;
 
 ## Relation to gforth and standard Forth
 
-Since 2026-10-28, the numeric behavior and the basic words follow the behavior of [gforth](https://github.com/forthy42/gforth), with the goal of running the samples of the ForthBasicMaster course material. The work was divided into 6 stages. Stage 1 (64-bit cells, true = -1, floored division, name matching on all characters, `TYPE ( addr u )`, basic standard words), stage 2 (floating point), stage 3 (strings such as `S"`, double-cell integers, number formatting with `<# #>`), the small words used in the course material (`WITHIN`, `:NONAME`, `STATE`, `MS`, `GETENV`, `SYSTEM`, and others), `THROW` and `CATCH` and the main file operations (`OPEN-FILE`, `READ-LINE`, `WRITE-LINE`, and others), `ALLOCATE` and dynamic strings (`$!`, `$[]!`, and others), local variables (`{ a b -- c }`, type prefixes such as `F:`, `LOCALS|`), loading source files (`INCLUDE`, `REQUIRE`, and others), `SEE`, `LOCATE`, and `MARKER`, and word lists (`VOCABULARY`, `ONLY`, `ALSO`, and others) and `[IF]` are implemented, and all 6 stages are done ([decisions and open issues](https://github.com/fukuyori/ForthSigma/blob/main/docs/DECISIONS.md)).
+Since 2026-10-28, the numeric behavior and the basic words follow the behavior of [gforth](https://github.com/forthy42/gforth), with the goal of running the samples of the ForthBasicMaster course material. The work was divided into 6 stages. Stage 1 (64-bit cells, true = -1, floored division, name matching on all characters, `TYPE ( addr u )`, basic standard words), stage 2 (floating point), stage 3 (strings such as `S"`, double-cell integers, number formatting with `<# #>`), the small words used in the course material (`WITHIN`, `:NONAME`, `STATE`, `MS`, `GETENV`, `SYSTEM`, and others), `THROW` and `CATCH` and the main file operations (`OPEN-FILE`, `READ-LINE`, `WRITE-LINE`, and others), `ALLOCATE` and dynamic strings (`$!`, `$[]!`, and others), local variables (`{ a b -- c }`, type prefixes such as `F:`, `LOCALS|`), loading source files (`INCLUDE`, `REQUIRE`, and others), `SEE`, `LOCATE`, and `MARKER`, and word lists (`VOCABULARY`, `ONLY`, `ALSO`, and others) and `[IF]` are implemented, and all 6 stages are done ([decisions and open issues](https://github.com/fukuyori/ForthSigma/blob/main/docs/design/DECISIONS.md)).
 
 This implementation is **not a system that guarantees conformance to ANS Forth or Forth 2012**; what was checked is in [Forth 2012 conformance status](#forth-2012-conformance-status) below. Words specific to FORTH/Σ whose meaning does not conflict with gforth are retained.
 
@@ -301,7 +303,7 @@ Checked on 2026-11-17 against the glossary of the Forth 2012 standard document (
 | XCHAR | 10 / 10 |  |
 | XCHAR EXT | 11 / 11 |  |
 
-The four missing words belong to the Programming-Tools extension and need an assembler or an editor. The status of each word is in [the word list](docs/forth2012-word-status.tsv).
+The four missing words belong to the Programming-Tools extension and need an assembler or an editor. The status of each word is in [the word list](docs/spec/forth2012-word-status.tsv).
 
 What this count means and does not mean:
 
@@ -332,7 +334,7 @@ Behavior that was compared with the standard text:
 
 ### Differences from gforth
 
-Sigma follows gforth where the two can agree, and the words are compared with gforth run under WSL. The known differences are these; the per-word records are in [the compatibility notes](docs/COMPATIBILITY.md).
+Sigma follows gforth where the two can agree, and the words are compared with gforth run under WSL. The known differences are these; the per-word records are in [the compatibility notes](docs/spec/COMPATIBILITY.md).
 
 | Item | gforth | Sigma |
 | --- | --- | --- |
@@ -365,7 +367,7 @@ This project refers to "FORTH/Σ" by 一ノ瀬敏彰 and 山口晶嗣 in the ser
 | Same authors, "FORTH/Σ", *Encyclopedia ASCII* Vol. 12, ASCII, August 1982 | pp. 144–151 | Source listings for number output, arithmetic, and others. |
 | Same authors, "FORTH/Σ", *Encyclopedia ASCII* Vol. 13, ASCII, September 1982 | pp. 172–179 | Editing and file processing in the CP/M version. |
 
-The page information above is recorded in the [FORTH/Σ specification](https://github.com/fukuyori/ForthSigma/blob/main/docs/SPEC.md). The Z80 source in the book was referred to in order to study what it does; the port does not contain or execute Z80 machine code or the source code from the book.
+The page information above is recorded in the [FORTH/Σ specification](https://github.com/fukuyori/ForthSigma/blob/main/docs/spec/SPEC.md). The Z80 source in the book was referred to in order to study what it does; the port does not contain or execute Z80 machine code or the source code from the book.
 
 ### Sources used for comparison and checking
 

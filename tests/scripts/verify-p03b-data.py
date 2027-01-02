@@ -8,7 +8,7 @@ parser.add_argument("--report",type=pathlib.Path)
 args=parser.parse_args()
 names=['->HERE','2FIELD:','L,','LFIELD:','MAXALIGN','MEM,','SAVE-MEM-DICT','W,','WFIELD:','X,','XD,','XFIELD:']
 cases=[]
-for row in csv.DictReader(open('docs/gforth-p00-runtime-cases.tsv'),delimiter='\t'):
+for row in csv.DictReader(open('docs/spec/gforth-p00-runtime-cases.tsv'),delimiter='\t'):
     if row['word'] not in names or row['case_id'].startswith('Boundary:'):continue
     source=re.sub(r'\bF\b',f"P03BF{len(cases)}",row['input'])
     extra=2 if row['stdin']=='LF*1000' else 1

@@ -35,6 +35,6 @@ for word,tests in cases.items():
   actual=' '.join(r.stdout.split());ok=r.returncode==0 and actual==expected
   rows.append({'case_id':word+':'+str(i),'word':word,'input':source,'expected':expected,'gforth_actual':actual,'exit_code':r.returncode,'pass':ok})
   if not ok:print('MISMATCH',word,expected,actual,r.stderr[:150])
-with open('docs/gforth-p00-runtime-cases.tsv','w') as f:
+with open('docs/spec/gforth-p00-runtime-cases.tsv','w') as f:
  w=csv.DictWriter(f,fieldnames=list(rows[0]),delimiter='\t',lineterminator='\n',quoting=csv.QUOTE_ALL);w.writeheader();w.writerows(rows)
 print(len(cases),'words,',len(rows),'cases,',sum(r['pass'] for r in rows),'passed')

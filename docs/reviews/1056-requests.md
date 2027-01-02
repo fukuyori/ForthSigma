@@ -2,7 +2,7 @@
 
 ## 設計
 
-1056語群基盤と1036 OS判別の設計レビューを依頼します。読み取り専用、Read/Glob/Grepのみ。編集・Git・テスト・外部アクセスなし。docs/CORE_EXTENSION_PLAN.md、CORE_EXTENSION_DETAILED_DESIGN.md第3節、CORE_EXTENSION_DESIGN_DECISIONS.md、src/core/library_loading.zig、defs.zig、image_format.zig、image_append.zig、dictionary_image.zig、words_help.zig、src/forth.zigと既存graphics/audioの構成を確認してください。
+1056語群基盤と1036 OS判別の設計レビューを依頼します。読み取り専用、Read/Glob/Grepのみ。編集・Git・テスト・外部アクセスなし。docs/plans/CORE_EXTENSION_PLAN.md、CORE_EXTENSION_DETAILED_DESIGN.md第3節、CORE_EXTENSION_DESIGN_DECISIONS.md、src/core/library_loading.zig、defs.zig、image_format.zig、image_append.zig、dictionary_image.zig、words_help.zig、src/forth.zigと既存graphics/audioの構成を確認してください。
 利用者は3語群（audio/graphics/extension）をビルド時に切り離すこと、未決を実装時にClaudeとの協議で具体化すること、Mac実機確認1065は残して次へ進めることを指示しました。900は91%のまま、1056の先行条件を900全体から完了済み1064に切り替えます。最終Mac受入は残します。
 提案：-Dextension既定true、REQUIRE-EXTENSIONは既存REQUIRE-AUDIOと同じparser入口。EXTENSION vocabularyへ独立してlazy登録。将来の公開時計/タスク/端末/Unicode/OS判別を所属させるが既存標準語の移動はしない。files/debug追加条件は今後の担当機能で適用。内部runtimeはextension除外でも残す。第一の小さな語HOST-OSは( -- c-addr u )でASCII小文字windows/linux/macos、未知OSはunknown。ネイティブHostContextが返すホスト識別コールバック（coreはOS非依存）またはbuild target builtinを使う案を比較して具体的に選んでください。freestandingはunknown。extension無効時REQUIRE-EXTENSIONはUnknownWord(-13)とし、新規エラー番号は設けない。HELPは未読込みでも説明、除外構成ではunknown。イメージは新しいBuiltin追加によりABI署名更新で旧版拒否し、第三kind/magicを増やさず通常形式のbuiltin内容検査でextension除外を拒否する案。extension vocabulary記録セルとappend後の認識は追加が必要です。
 この具体案の欠陥・互換性・取りこぼしを指摘し、未確定箇所には推奨の具体値と根拠を返してください。既存の設計レビューとの差分、コールバックかcomptime targetか、image形式の適切な選択を特に確認してください。日本語で重大度付き最大8件と採用推奨仕様を標準出力へ。読んだ範囲と実行していない旨も。

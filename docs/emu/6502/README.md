@@ -1,6 +1,6 @@
 # 6502 (a CPU written in Forth)
 
-An NMOS 6502 without decimal mode, as in the NES. It is written in Forth only; Sigma itself is unchanged. This is the CPU and its memory: the picture is in [emu/nes](../nes/README.md). The plan is [EMULATOR_CPU_PLAN.md](../../EMULATOR_CPU_PLAN.md) (in Japanese).
+An NMOS 6502 without decimal mode, as in the NES. It is written in Forth only; Sigma itself is unchanged. This is the CPU and its memory: the picture is in [emu/nes](../nes/README.md). The plan is [EMULATOR_CPU_PLAN.md](../../plans/EMULATOR_CPU_PLAN.md) (in Japanese).
 
 ## Use
 

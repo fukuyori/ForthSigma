@@ -1,6 +1,6 @@
 # task1067 設計レビュー：保存アプリの起動基盤
 
-`.work/1067/design-review/design.md` を、計画書と現行ソースに照らしてレビューしました。読み取り専用の Read/Glob/Grep だけを使い、コマンドの実行やファイルの編集はしていません。`docs/SAVED_APPLICATION_STARTUP_DESIGN.md` は凍結版と同じ内容でした。`result.json` は空です。
+`.work/1067/design-review/design.md` を、計画書と現行ソースに照らしてレビューしました。読み取り専用の Read/Glob/Grep だけを使い、コマンドの実行やファイルの編集はしていません。`docs/design/SAVED_APPLICATION_STARTUP_DESIGN.md` は凍結版と同じ内容でした。`result.json` は空です。
 
 結論として、そのまま採用できない重大な欠陥が3件あります。起動順、`--format` と画像検査の順序、旧形式 footer の扱いです。中程度の欠陥は9件で、いずれもソースを根拠に解決策を決めました。利用者への追加の質問は不要と判断しています。
 

@@ -43,7 +43,7 @@ def load_benchmark():
 def paths():
     return [ROOT / 'zig-out/bin/sigma.exe', OLD / 'native-control.exe',
             ROOT / 'scripts/benchmark-runtime.py', OLD / 'etw/schedule.wprp',
-            ROOT / 'docs/VM_WINDOWS_ETW_CONTROL_PLAN.md',
+            ROOT / 'docs/plans/VM_WINDOWS_ETW_CONTROL_PLAN.md',
             *sorted(HERE.glob('*.py')), HERE / 'capture.ps1', HERE / 'read-etw-qpc.c']
 
 

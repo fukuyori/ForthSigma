@@ -1,4 +1,4 @@
-\ The ZIP words of EXTENSION (docs/ZIP_DESIGN.md). Part of the extension library in builds
+\ The ZIP words of EXTENSION (docs/design/ZIP_DESIGN.md). Part of the extension library in builds
 \ with files; CRC32, INFLATE, and DEFLATE are built in.
 \
 \ A zip is the address of an allocated structure. Its mark holds its own address, so that a

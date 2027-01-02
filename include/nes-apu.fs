@@ -1,5 +1,5 @@
 \ Original Forth NTSC NES APU register-model prototype. No audio on load.
-\ Source facts: docs/NES_APU_FORTH.md. DMC: docs/NES_DMC_FORTH.md. PAL/bus races/filtering excluded.
+\ Source facts: docs/development/NES_APU_FORTH.md. DMC: docs/development/NES_DMC_FORTH.md. PAL/bus races/filtering excluded.
 DECIMAL
 1789773 CONSTANT NA-CPU
 48000 CONSTANT NA-RATE

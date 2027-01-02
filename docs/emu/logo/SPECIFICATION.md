@@ -1,36 +1,38 @@
-# LOGO・タートルグラフィックス仕様書
+# LOGO and turtle graphics specification
 
-作成日：2026-11-28
-管理タスク：1475（タートルの実装は1476、LOGOの実装は1477）
+English · [日本語](SPECIFICATION.ja.md) · [Index](../README.md)
 
-## 1. 対象と根拠
+Created on 2026-11-28
+Parent task 1475 (turtle implementation 1476, LOGO implementation 1477)
 
-全機能版の ForthSigma 上で動く、外部の Forth スクリプトである。
-Sigma 本体には組み込まない。
-UCBLogo のタートル命令と、手続き・制御・数値計算の一部を扱う。
-UCBLogo 全体との互換性は要求しない。
+## 1. Scope and sources
 
-`docs/DECISIONS.md` の「LOGOとタートルグラフィックスの仕様（2026-11-28、利用者の決定）」を優先する。
-UCBLogo の動作については `docs/LOGO_TURTLE_STUDY.md` の2.4節に記録された事実だけを根拠とする。
-以下の「仕様選択」は、決定事項が定めていない細部を本仕様で選んだものである。
-UCBLogo の動作を確認したという意味ではない。
-仕様選択の一覧と理由は12章にまとめる。
+This is an external Forth script running on the full-featured ForthSigma build.
+It stays outside the Sigma core.
+It supports UCBLogo turtle commands and a subset of procedures, control flow and arithmetic.
+Full compatibility with UCBLogo is outside the scope.
 
-## 2. ファイルと起動
+The user decisions of 2026-11-28 in the section on LOGO and turtle graphics specifications in `docs/design/DECISIONS.md` take precedence.
+Only the facts recorded in section 2.4 of `docs/design/LOGO_TURTLE_STUDY.md` serve as evidence of UCBLogo behavior.
+Throughout this document, “design choice” identifies a detail this specification settles where those decisions leave it open.
+Such choices make no claim about verified UCBLogo behavior.
+Chapter 12 lists the choices and their rationale.
 
-| ファイル | 内容 |
+## 2. Files and startup
+
+| File | Contents |
 | --- | --- |
-| `emu/logo/turtle.fs` | `TURTLE` 語彙、状態、画像への描画、表示と入力 |
-| `emu/logo/logo.fs` | `LOGO` 語彙、字句解析、二段階の変換、実行と起動入口 |
-| `emu/logo/test-turtle.fs` | 窓なしの状態・画素検査 |
-| `emu/logo/test-logo.fs` | 窓なしの翻訳・実行・エラー・後始末の検査 |
-| `emu/logo/examples/*.lg` | 自作の LOGO プログラム |
-| `docs/emu/logo/README.md`、`docs/emu/logo/README.ja.md` | 英語と日本語の利用説明、保存実行体の作り方 |
-| `docs/emu/logo/SPECIFICATION.md` | この仕様 |
+| `emu/logo/turtle.fs` | `TURTLE` vocabulary, state, drawing to images, display and input |
+| `emu/logo/logo.fs` | `LOGO` vocabulary, lexical analysis, two-pass translation, execution and startup entry point |
+| `emu/logo/test-turtle.fs` | Headless state and pixel checks |
+| `emu/logo/test-logo.fs` | Headless translation, execution, error and cleanup checks |
+| `emu/logo/examples/*.lg` | Original LOGO programs |
+| `docs/emu/logo/README.md`, `docs/emu/logo/README.ja.md` | English and Japanese usage instructions, including how to create a saved executable |
+| `docs/emu/logo/SPECIFICATION.md` | This specification |
 
-このタスクで作成する成果物は本仕様だけである。
-上表の実装・検査・README は後続タスクで作成する。
-作業ディレクトリはリポジトリ直下とする。
+This task produces only the specification.
+Subsequent tasks will supply the implementations, tests and READMEs in the table.
+Use the repository root as the working directory.
 
 ```powershell
 sigma emu/logo/logo.fs prog.lg
@@ -40,20 +42,20 @@ LOGO.EXE prog.lg
 LOGO.EXE --emit-forth generated.fs prog.lg
 ```
 
-仕様選択として、`--emit-forth 出力先` は実行する Forth を UTF-8・LF で保存してから実行する。
-変換専用の意味にはしない。
-入力と出力の綴り、または `FILE>REALPATH` で得る正規化パスが同じ場合は、書き込む前にエラーにする。
-異なるハードリンク名の同一性は判定の対象外とする。
-Sigma の公開 API にはファイルIDを比べる語がないためである。
-ハードリンクの別名を出力先に指定してはならない。
-オプションは入力ファイルより前に1回だけ置ける。
-入力ファイルは1個である。
-未知のオプション、入力の不足、余分な引数は使用法エラーとする。
-`NEXT-ARG ( -- addr u )` で消費し、LOGO ファイルを Sigma の Forth 入力として処理させない。
+By design, `--emit-forth output` saves the Forth to be executed as UTF-8 with LF line endings, then runs it.
+Translation alone is not an option.
+Report an error before writing if the input and output spellings match or `FILE>REALPATH` returns identical normalized paths.
+The check excludes different hard link names for the same file.
+Sigma's public API has no word for comparing file IDs.
+Never specify a hard link alias as the output.
+The option may appear only once, before the input file.
+Exactly 1 input file is required.
+Unknown options, missing input and extra arguments are usage errors.
+Consume arguments with `NEXT-ARG ( -- addr u )` so Sigma never treats the LOGO file as Forth input.
 
-`logo.fs` は引数なし、または先頭引数が Sigma の `-e` の場合、ライブラリを読み込むだけにする。
-保存アプリの入口 `LOGO-MAIN ( -- )` は、引数なしを使用法エラーにする。
-これにより、次の保存手順と、引数なしの検査用読込みを両立する。
+With no arguments or Sigma's `-e` as the first argument, `logo.fs` only loads the library.
+The saved application's entry point `LOGO-MAIN ( -- )` treats missing arguments as a usage error.
+This supports both the following save procedure and loading without arguments for testing.
 
 ```forth
 INCLUDE emu/logo/logo.fs
@@ -64,123 +66,123 @@ SAVESYS LOGO.EXE
 BYE
 ```
 
-上記を例えば Sigma の対話入力で実行する。
-起動スクリプト、実行体、インストーラーは配布しない。
-保存前には LOGO プログラムを実行せず、プログラム用の `MARKER` も残さない。
-`APP-ENTRY! ( xt -- )` に登録するのは完成したコロン定義である。
-登録済みの保存実行体は入口から正常復帰すると終了し、Forth のプロンプトには入らない。
-保存実行体の通常引数はアプリのデータとなる。
-この点は検討文書の古い起動説明ではなく、`docs/EXTENSION.ja.md` の8章に従う。
-保存時の `-m` と `-l` を維持する。
-本仕様では既定の32 MiBと64 KiBで検査を始めるが、深い一般再帰の容量保証はしない。
+For example, run the above interactively in Sigma.
+No launcher script, executable or installer is distributed.
+Before saving, avoid executing a LOGO program and leave no program `MARKER` in the dictionary.
+Register a completed colon definition with `APP-ENTRY! ( xt -- )`.
+A saved executable with a registered entry point exits when the entry point returns normally, without entering the Forth prompt.
+Ordinary arguments to the saved executable become application data.
+Chapter 8 of `docs/manual/EXTENSION.ja.md` supersedes the older startup description in the study for this behavior.
+Retain the `-m` and `-l` settings used when saving.
+Testing starts with the defaults of 32 MiB and 64 KiB. The specification gives no capacity guarantee for deep general recursion.
 
-## 3. タートルの状態と座標
+## 3. Turtle state and coordinates
 
-| 状態 | 初期値 | 表現 |
+| State | Initial value | Representation |
 | --- | --- | --- |
-| 位置 x、y | 0、0 | 浮動小数点数 |
-| 向き | 0度 | 浮動小数点数、0以上360未満に正規化 |
-| ペン | 下ろす | 真偽値 |
-| ペン色 | 7、白 | 24ビット RGB |
-| ペン幅 | 1 | 整数画素 |
-| 背景色 | 0、黒 | 24ビット RGB |
-| 亀 | 表示 | 真偽値 |
-| 端の扱い | `WRAP` | 3種類の内部定数 |
-| 速度 | 10 | 整数0〜1000 |
-| 画像の寸法 | 640×480 | 整数 |
+| Position x, y | 0, 0 | Floating point |
+| Heading | 0 degrees | Floating point, normalized to [0, 360) |
+| Pen | Down | Boolean |
+| Pen color | 7, white | 24-bit RGB |
+| Pen width | 1 | Integer pixels |
+| Background color | 0, black | 24-bit RGB |
+| Turtle | Visible | Boolean |
+| Edge mode | `WRAP` | One of 3 internal constants |
+| Speed | 10 | Integer 0–1000 |
+| Image dimensions | 640×480 | Integers |
 
-原点は画像の中央である。
-x は右、y は上を正とする。
-1単位を画像の1画素とする。
-0度は上で、正の角度は時計回りである。
-距離 d の移動量は `dx = d sin(h)`、`dy = d cos(h)` である。
-三角関数には角度をラジアンへ変換して渡す。
-`FSINCOS ( F: rad -- sin cos )` を使える。
+The origin is at the center of the image.
+Positive x points right and positive y points up.
+Each unit corresponds to 1 image pixel.
+A heading of 0 degrees points up. Positive angles run clockwise.
+For a move of distance d, the displacement is `dx = d sin(h)` and `dy = d cos(h)`.
+Convert angles to radians before calling trigonometric functions.
+`FSINCOS ( F: rad -- sin cos )` is available.
 
-仕様選択として、画素中心の座標範囲を x は `-(w-1)/2`〜`(w-1)/2`、y は `-(h-1)/2`〜`(h-1)/2` とする。
-この値を `X-RANGE` と `Y-RANGE` に設定して `MLINE` を使う。
-両語は `( F: lo hi -- )` である。
-`MLINE` は `( F: x1 y1 x2 y2 -- )` である。
-これにより縦横とも倍率は1となる。
-画素への丸めは Sigma の `FROUND` と同じとする。
-ちょうど中間の場合は偶数側へ丸める。
-偶数寸法では原点が中央の4画素の間にある。
-仕様選択として、窓のリサイズではキャンバスの寸法を変えない。
-`WINDOW-FIT ( n -- )` に0を設定し、縦横比を保って表示する。
-1単位1画素はキャンバスの規則であり、OS の DPI や拡大表示の物理画素数を保証しない。
+By design, pixel centers span `-(w-1)/2` to `(w-1)/2` on x and `-(h-1)/2` to `(h-1)/2` on y.
+Set `X-RANGE` and `Y-RANGE` to these bounds and use `MLINE`.
+Both range words have the stack effect `( F: lo hi -- )`.
+`MLINE` takes `( F: x1 y1 x2 y2 -- )`.
+This makes the scale factor 1 along both axes.
+Round to pixels as Sigma's `FROUND` does.
+Round exact ties to the even integer.
+When both dimensions are even, the origin lies between the central 4 pixels.
+By design, resizing the window leaves the canvas dimensions unchanged.
+Pass 0 to `WINDOW-FIT ( n -- )` to preserve the aspect ratio.
+The 1-unit-to-1-pixel rule applies to the canvas. Physical pixel counts depend on OS DPI and display scaling.
 
-### 3.1 端の扱い
+### 3.1 Edge handling
 
-仕様選択として、幾何学上の領域は `[-w/2,w/2) × [-h/2,h/2)` とする。
-ペン幅や亀の形ではなく、亀の中心を判定する。
+By design, the geometric region is `[-w/2,w/2) × [-h/2,h/2)`.
+Test the turtle's center independently of pen width or turtle shape.
 
-| モード | 動作 |
+| Mode | Behavior |
 | --- | --- |
-| `WINDOW` | 位置を領域外にも保持する。線は画像の端で切る |
-| `WRAP` | 周期 w、h の平面として移動する。位置は上記の半開区間へ正規化する |
-| `FENCE` | 終点が領域外なら `-4200 THROW` とする。メッセージは `turtle out of bounds` とする |
+| `WINDOW` | Retain positions outside the region. Clip lines at the image edges. |
+| `WRAP` | Move on a plane with periods w and h. Normalize positions to the half-open intervals above. |
+| `FENCE` | If the endpoint lies outside the region, issue `-4200 THROW` with the message `turtle out of bounds`. |
 
-`FENCE` の失敗では、その移動の線も位置も変更しない。
-ペンを上げていても検査する。
-`WINDOW` から `WRAP` への切替では位置だけを正規化し、接続線は描かない。
-`FENCE` への切替時に現在位置が領域外なら、状態を変えずに同じエラーにする。
+On `FENCE` failure, leave the drawing and position unchanged for that move.
+Check even with the pen up.
+Switching from `WINDOW` to `WRAP` normalizes only the position and draws no connecting line.
+If the current position is outside the region when switching to `FENCE`, raise the same error and leave the state unchanged.
 
-`WRAP` の線は、始点から終点へ進むパラメーター t の小さい順で分割する。
-各区間で、進行方向の x 境界と y 境界へ達する最小の t を求める。
-境界までの線を描き、残りの移動の始点と終点を、その軸の周期だけ反対側へ移す。
-角に同時に達した場合は両軸を同時に移す。
-反対側との間を横切る線は描かない。
-残りがなくなるまで繰り返すため、1命令で何周しても同じ規則となる。
-境界から外向きに始まる場合は、長さ0の区間を繰り返さず、先にその軸を移す。
-ちょうど正の境界で終わる位置も負の境界へ正規化する。
-境界上の線分は画像でクリップされる。
-太線は各分割区間を描いてクリップするため、太さだけが端を越えた部分は反対側に写さない。
-以上の分割方法と失敗時の原子性は仕様選択である。
+Split a `WRAP` line in increasing order of the parameter t from start to finish.
+For each segment, find the smallest t at which it reaches the x or y boundary in the direction of travel.
+Draw up to the boundary, then shift both ends of the remaining move to the opposite side by one period on that axis.
+When both boundaries are reached at a corner, shift both axes together.
+Draw no line across the image to the opposite side.
+Repeat until no distance remains. The rule covers any number of wraps in 1 command.
+When starting on a boundary and heading outward, shift that axis first to avoid repeating a zero-length segment.
+Normalize a final point exactly on the positive boundary to the negative boundary as well.
+Clip segments along a boundary to the image.
+Draw and clip each piece of a thick line separately. If only the pen width crosses an edge, its overhang does not appear on the opposite side.
+The splitting algorithm and atomicity on failure are design choices.
 
-### 3.2 消去、円弧、文字、太線
+### 3.2 Clearing, arcs, text and thick lines
 
-`HOME` は現在のペン状態で原点へ移動し、その後で向きを0度にする。
-`CS` は背景色で全キャンバスを消し、位置と向きを0にする。
-`CLEAN` は全キャンバスを消すだけである。
-両消去命令は色、ペン幅、ペン上下、亀の可視性、端モード、速度を保つ。
-`SETBG` は背景色を変更して `CLEAN` を行う。
-`SETSCREENSIZE` は画像を作り直し、寸法以外の全状態を初期値に戻す。
-これらの保持規則は仕様選択である。
+`HOME` moves to the origin with the pen in its current state, then sets the heading to 0 degrees.
+`CS` clears the entire canvas to the background color and sets position and heading to 0.
+`CLEAN` only clears the entire canvas.
+Both clearing commands preserve colors, pen width, pen up/down state, turtle visibility, edge mode and speed.
+`SETBG` changes the background color and performs `CLEAN`.
+`SETSCREENSIZE` recreates the image and resets all state except dimensions to its initial values.
+These preservation rules are design choices.
 
-`ARC angle radius` は現在位置を中心に円弧を描く。
-位置と向きは変えない。
-ここまでは検討文書に記録された UCBLogo の意味である。
-開始方向は記録されていない。
-仕様選択として、中心から現在の向きへ radius 進んだ点を始点とする。
-正の angle は時計回りとする。
-radius は0以上とし、ペンを上げていれば描かない。
-angle が0なら描かない。
-円弧は `max(1,ceil(abs(angle) × pi/180 × max(radius,1)))` 区間の折れ線にする。
-各区間は同じ角度差を持つ。
-端モードは各弦に適用するが、亀の位置は更新しない。
-`FENCE` は全弦の端点を先に調べ、1点でも領域外なら全体を描かずに失敗する。
+`ARC angle radius` draws an arc centered on the current position.
+It leaves the position and heading unchanged.
+These properties follow the UCBLogo semantics recorded in the study.
+The study gives no starting direction.
+By design, the arc starts at the point reached by moving radius units from the center along the current heading.
+Positive angle values sweep clockwise.
+The radius must be at least 0. Draw nothing if the pen is up.
+An angle of 0 also draws nothing.
+Approximate the arc with a polyline of `max(1,ceil(abs(angle) × pi/180 × max(radius,1)))` segments.
+Each segment spans the same angle.
+Apply the edge mode to each chord without changing the turtle position.
+In `FENCE` mode, check all chord endpoints first. If even 1 lies outside the region, fail without drawing any part of the arc.
 
-仕様選択として、ペン幅 s の線は Sigma の1画素の `LINE` が描く各画素に、s×s の正方形を重ねた集合とする。
-正方形の各軸のオフセットは `-floor((s-1)/2)`〜`ceil((s-1)/2)` である。
-実装は同じオフセットの平行な `LINE` を s² 本描いてよい。
-偶数幅は画素の正方向へ1画素多く広がる。
-端点も同じ正方形になる。
-アンチエイリアスは付けない。
+By design, a line of pen width s is the union of s×s squares placed at each pixel of Sigma's 1-pixel `LINE`.
+The square's offsets on each axis range from `-floor((s-1)/2)` through `ceil((s-1)/2)`.
+The implementation may draw s² parallel `LINE` strokes at these offsets.
+Even widths extend 1 pixel farther in the positive pixel direction.
+Endpoints have the same square shape.
+Use no antialiasing.
 
-`LABEL "word` は亀の位置を文字行の左上として、現在のペン色で `TEXT ( addr u x y -- )` を呼ぶ。
-仕様選択として、文字は常に画像の右へ横書きする。
-ペン上下、向き、ペン幅には依存しない。
-位置と向きは変えない。
-画面外は切り、文字の折返しはしない。
-日本語を含む UTF-8 の1語を渡せるが、表示できる字形は Sigma のフォントに依存する。
+`LABEL "word` calls `TEXT ( addr u x y -- )` in the current pen color, with the turtle at the top left of the text line.
+By design, text always runs horizontally toward the right edge of the image.
+Pen up/down state, heading and pen width have no effect.
+Position and heading remain unchanged.
+Clip text outside the image without wrapping.
+The input may be 1 UTF-8 word containing Japanese. The available glyphs depend on Sigma's font.
 
-### 3.3 色
+### 3.3 Colors
 
-番号の名前は検討文書の UCBLogo 欄に従う。
-RGB 値は互換値を確認していないため、次の本実装の値を仕様選択とする。
-色名そのものを LOGO の色指定には使わない。
+The names for the numbered colors follow the UCBLogo entries in the study.
+The following RGB values are design choices for this implementation. Compatibility of the RGB values has yet to be established.
+LOGO color arguments do not accept the names themselves.
 
-| 番号 | 名前 | RGB（16進） |
+| Number | Name | RGB (hex) |
 | ---: | --- | --- |
 | 0 | black | `000000` |
 | 1 | blue | `0000FF` |
@@ -199,367 +201,367 @@ RGB 値は互換値を確認していないため、次の本実装の値を仕�
 | 14 | orange | `FFA500` |
 | 15 | grey | `808080` |
 
-`SETPC` と `SETBG` は整数番号0〜15、または百分率3個のリテラル `[r g b]` を受け取る。
-仕様選択として100を含む0〜100を許す。
-各成分は `floor(p × 255/100 + 0.5)` で整数化する。
-範囲外は丸めずエラーにする。
-この角括弧は色指定専用の構文であり、リスト値を生成しない。
-各成分は、任意の単項符号1個を付けられる数リテラルとする。
-成分に式は書けない。
-符号を適用した後の値で0〜100の範囲を検査する。
+`SETPC` and `SETBG` accept an integer index from 0 to 15 or a literal `[r g b]` of 3 percentages.
+The range of 0 through 100 includes 100 by design.
+Convert each component to an integer using `floor(p × 255/100 + 0.5)`.
+Reject out-of-range values before rounding.
+These brackets are syntax specific to color arguments and produce no list value.
+Each component is a numeric literal with at most 1 optional unary sign.
+Component expressions are invalid.
+Check the range of 0 through 100 after applying the sign.
 
-### 3.4 表示と速度
+### 3.4 Display and speed
 
-永続する線と文字はキャンバス画像に描く。
-表示時には `SCREEN DRAW-TO` の後、キャンバスを `0 0 PUT-IMAGE` で写す。
-コピーの設定は透明色なし、反転なし、コピー、倍率1とする。
-その上に亀の三角形を現在のペン色の1画素線で描く。
-仕様選択として、三角形の頂点を亀から前方10、後方6かつ左右5の3点とする。
-亀はキャンバスに描かない。
-亀が領域外にあるときは画面で切り、端をまたいだ複製は作らない。
-画面の合成後は描画先をキャンバスへ戻す。
-画像保存・画素検査に亀を含めない。
+Draw persistent lines and text on the canvas image.
+To display, select `SCREEN DRAW-TO` and copy the canvas with `0 0 PUT-IMAGE`.
+Use copy mode at scale 1 without a transparent color or flipping.
+Overlay the turtle triangle in the current pen color with 1-pixel lines.
+By design, its 3 vertices lie 10 units ahead of the turtle and 6 units behind it at offsets of 5 to the left and right.
+Keep the turtle off the canvas.
+If the turtle lies outside the region, clip it on screen and omit copies across the edges.
+Restore the canvas as the drawing target after composing the screen.
+Exclude the turtle from saved images and pixel checks.
 
-仕様選択として、速度1〜1000は表示間隔のミリ秒数とする。
-既定10では状態を変える各命令の完了時に合成し、`FRAME ( ms -- )` で表示する。
-`FRAME` は前回から指定時間まで待って表示する語である。
-「1歩」は1回のタートル命令であり、距離1ごとのアニメーションではない。
-`ARC` は全弦を描いた後で1回表示する。
-速度0では途中の合成・表示を省略し、プログラム正常終了時に1回合成・表示する。
-速度を0から正へ変更した場合は、その命令の完了時に表示する。
-いずれも入力の確認は省略しない。
-長い分割線と円弧は区間ごと、太線は各平行線ごとに中断を確認する。
+By design, speeds from 1 through 1000 specify the display interval in milliseconds.
+At the default of 10, compose the screen after each state-changing command and display it with `FRAME ( ms -- )`.
+`FRAME` waits until the specified time since the previous frame has elapsed, then displays the result.
+Each step represents 1 turtle command. Movement is not animated at intervals of 1 distance unit.
+`ARC` presents 1 frame after all chords have been drawn.
+At speed 0, skip intermediate composition and display. Compose and display once when the program finishes normally.
+Changing speed from 0 to a positive value displays the result when that command finishes.
+Always check input regardless of speed.
+Check for cancellation after each segment of a long split line or arc and after each parallel stroke of a thick line.
 
-`GFX-INIT ( w h -- )` と `NEW-IMAGE ( w h -- img )` は起動時に実行する。
-画像ハンドルは `SAVESYS` を越えて有効ではない。
-保存済みのハンドルを解放することもせず、起動時に無効値へ初期化してから作成する。
-ヒープのバッファ、ファイル ID、入力状態も起動時に作り直す。
-仕様選択として、窓なしの初期化と表示ありの実行を分ける。
-窓なしでは `SHOW` と `FRAME` を一度も呼ばない。
+Execute `GFX-INIT ( w h -- )` and `NEW-IMAGE ( w h -- img )` at startup.
+Image handles do not survive `SAVESYS`.
+At startup, set any saved handle to an invalid value without freeing it, then create a new image.
+Recreate heap buffers, file IDs and input state at startup too.
+By design, headless initialization and execution with a display are separate.
+Headless mode never calls `SHOW` or `FRAME`.
 
-## 4. `TURTLE` の公開語
+## 4. Public words in `TURTLE`
 
-`F:` の値は浮動小数点スタックを使う。
-整数・アドレス・フラグはデータスタックを使う。
-同じ行にある別名は同じ効果を持つ。
-公開語は次の一覧に限る。
-状態の変数と実装補助語は公開 API にしない。
+Values marked `F:` use the floating-point stack.
+Integers, addresses and flags use the data stack.
+Aliases on the same line have the same effect.
+The following list is the complete public interface.
+State variables and implementation helpers remain private.
 
-| 語 | スタック | 動作 |
+| Word | Stack | Behavior |
 | --- | --- | --- |
-| `FD`、`FORWARD` | `( F: d -- )` | 前進 |
-| `BK`、`BACK` | `( F: d -- )` | 向きを保って後退 |
-| `RT`、`RIGHT` | `( F: a -- )` | 時計回り |
-| `LT`、`LEFT` | `( F: a -- )` | 反時計回り |
-| `PU`、`PENUP` | `( -- )` | ペンを上げる |
-| `PD`、`PENDOWN` | `( -- )` | ペンを下ろす |
-| `HOME` | `( -- )` | 原点へ移動して0度 |
-| `SETXY` | `( F: x y -- )` | 位置を指定して移動 |
-| `SETH`、`SETHEADING` | `( F: a -- )` | 向きを指定 |
-| `CS`、`CLEARSCREEN` | `( -- )` | 消去して原点・0度 |
-| `CLEAN` | `( -- )` | 消去だけ |
-| `SETPC`、`SETPENCOLOR` | `( n -- )` | 色番号 |
-| `SETPENCOLOR-RGB` | `( F: r g b -- )` | 百分率 RGB |
-| `SETBG`、`SETBACKGROUND` | `( n -- )` | 背景の番号 |
-| `SETBACKGROUND-RGB` | `( F: r g b -- )` | 背景の百分率 RGB |
-| `SETPENSIZE` | `( n -- )` | 幅1〜64 |
-| `ST`、`SHOWTURTLE` | `( -- )` | 亀を表示 |
-| `HT`、`HIDETURTLE` | `( -- )` | 亀を隠す |
-| `WRAP`、`WINDOW`、`FENCE` | `( -- )` | 端の扱い |
-| `SETSPEED` | `( n -- )` | 速度0〜1000 |
-| `SETSCREENSIZE` | `( w h -- )` | 各寸法2〜4096 |
-| `LABEL` | `( addr u -- )` | UTF-8 の文字 |
-| `ARC` | `( F: angle radius -- )` | 円弧 |
-| `TURTLE-INIT` | `( w h -- )` | 窓なしの初期化。全状態を初期化 |
-| `TURTLE-PAINT` | `( -- )` | 合成だけ。窓を開かない |
-| `TURTLE-RUN` | `( xt -- )` | 表示ありで xt を実行し、終了後に窓を保持 |
-| `TURTLE-SAVE-PNG` | `( addr u -- )` | キャンバスを保存 |
-| `TURTLE-IMAGE` | `( -- img )` | 検査用のキャンバスハンドル。解放は禁止 |
-| `TURTLE-DISPOSE` | `( -- )` | 所有する画像を解放。繰り返し呼べる |
+| `FD`, `FORWARD` | `( F: d -- )` | Move forward |
+| `BK`, `BACK` | `( F: d -- )` | Move backward without changing heading |
+| `RT`, `RIGHT` | `( F: a -- )` | Turn clockwise |
+| `LT`, `LEFT` | `( F: a -- )` | Turn counterclockwise |
+| `PU`, `PENUP` | `( -- )` | Raise the pen |
+| `PD`, `PENDOWN` | `( -- )` | Lower the pen |
+| `HOME` | `( -- )` | Move to the origin and face 0 degrees |
+| `SETXY` | `( F: x y -- )` | Move to the given position |
+| `SETH`, `SETHEADING` | `( F: a -- )` | Set the heading |
+| `CS`, `CLEARSCREEN` | `( -- )` | Clear, return to the origin and face 0 degrees |
+| `CLEAN` | `( -- )` | Clear only |
+| `SETPC`, `SETPENCOLOR` | `( n -- )` | Pen color index |
+| `SETPENCOLOR-RGB` | `( F: r g b -- )` | RGB percentages |
+| `SETBG`, `SETBACKGROUND` | `( n -- )` | Background color index |
+| `SETBACKGROUND-RGB` | `( F: r g b -- )` | Background RGB percentages |
+| `SETPENSIZE` | `( n -- )` | Width 1–64 |
+| `ST`, `SHOWTURTLE` | `( -- )` | Show the turtle |
+| `HT`, `HIDETURTLE` | `( -- )` | Hide the turtle |
+| `WRAP`, `WINDOW`, `FENCE` | `( -- )` | Set edge mode |
+| `SETSPEED` | `( n -- )` | Speed 0–1000 |
+| `SETSCREENSIZE` | `( w h -- )` | Each dimension 2–4096 |
+| `LABEL` | `( addr u -- )` | UTF-8 text |
+| `ARC` | `( F: angle radius -- )` | Draw an arc |
+| `TURTLE-INIT` | `( w h -- )` | Initialize all state without a window |
+| `TURTLE-PAINT` | `( -- )` | Compose only, without opening a window |
+| `TURTLE-RUN` | `( xt -- )` | Run xt with display and keep the window open after it finishes |
+| `TURTLE-SAVE-PNG` | `( addr u -- )` | Save the canvas |
+| `TURTLE-IMAGE` | `( -- img )` | Canvas handle for inspection. Never free it. |
+| `TURTLE-DISPOSE` | `( -- )` | Free the owned image. Repeated calls are safe. |
 
-`TURTLE-INIT` は起動時の入口であり、保存した辞書に残る古いハンドルを解放せずに無効値にしてから画像を作る。
-同じプロセスで再び呼ぶ場合、呼出元は先に `TURTLE-DISPOSE` で現在の画像を解放する。
-`TURTLE-RUN` は初期化済みの画像を使う。
-表示実行中以外は、各語は画像と状態だけを変更する。
-`TURTLE-RUN` の中の整数設定・消去・向き変更も3.4節の表示対象とする。
-寸法・幅・速度の上限は資源消費を制限する仕様選択である。
-実数入力と計算結果の NaN、無限大は `-4201` とする。
-移動距離、座標、円弧の角度・半径の絶対値は1000000以下とする。
-この上限は分割描画の処理量を制限する仕様選択である。
-`FORWARD` の名前は `TURTLE` が検索順の先頭にあるとタートルを指す。
-Sigma の前方宣言を行う間は `TURTLE` を検索順から外す。
-`PREVIOUS` は定義先を戻さないため、定義先も `SET-CURRENT` で指定する。
-変換器はタートル呼出しを内部の別名へ結び、生成コードの検索順に `TURTLE` を入れない。
-この共存規則を Sigma で実測した（11章）。
+`TURTLE-INIT` is the startup entry point. It invalidates a stale handle from the saved dictionary without freeing it, then creates an image.
+Before calling it again in the same process, the caller must release the current image with `TURTLE-DISPOSE`.
+`TURTLE-RUN` uses the initialized image.
+Outside a display run, the words change only the image and state.
+Inside `TURTLE-RUN`, integer settings, clearing and heading changes also trigger the display behavior in section 3.4.
+The upper bounds on dimensions, width and speed are design choices to limit resource consumption.
+NaNs and infinities in real inputs or computed results raise `-4201`.
+Movement distances, coordinates, arc angles and radii must have absolute values at most 1000000.
+This bound limits the work involved in drawing split lines by design.
+With `TURTLE` first in the search order, `FORWARD` refers to turtle movement.
+Remove `TURTLE` from the search order while making Sigma forward declarations.
+Since `PREVIOUS` leaves the compilation wordlist unchanged, specify it with `SET-CURRENT` too.
+The translator binds turtle calls to internal aliases and keeps `TURTLE` out of the search order for generated code.
+This coexistence rule was tested in Sigma (chapter 11).
 
-## 5. LOGO の字句と値
+## 5. LOGO tokens and values
 
-### 5.1 字句
+### 5.1 Lexical rules
 
-入力は UTF-8 とする。
-先頭の BOM は1個だけ取り除く。
-LF と CRLF を改行とし、行番号は1から数える。
-空白とタブは区切りである。
-`;` から行末まではコメントである。
-識別子は ASCII の英字か `_` で始まり、その後に英数字、`_`、`?` を許す。
-識別子、命令、手続き、変数の ASCII 大小文字は区別しない。
-原綴りは診断用に保持する。
+Input uses UTF-8.
+Remove at most 1 leading BOM.
+Treat LF and CRLF as newlines and number lines from 1.
+Spaces and tabs separate tokens.
+A comment starts with `;` and runs to the end of the line.
+An identifier starts with an ASCII letter or `_`. Subsequent characters may be letters, digits, `_` and `?`.
+ASCII letters in identifiers, commands, procedures and variables are case-insensitive.
+Preserve the original spelling for diagnostics.
 
-`:name` は変数参照である。
-`"word` は引用符から次の空白、改行、`;`、`[`、`]`、`(`、`)` の直前までの非空の語である。
-閉じる引用符とエスケープはない。
-名前を表す引用語には識別子の制限を課す。
-`LABEL` の引用語だけは UTF-8 の文字列を許す。
-`"word` は `MAKE`、`THING`、`LABEL`、`LOCAL` の直接の入力位置だけで許す。
-変数、手続きの引数、戻り値には格納できない。
+`:name` references a variable.
+`"word` represents a nonempty word starting after the quote and ending immediately before the next whitespace, newline, `;`, `[`, `]`, `(` or `)`.
+There is no closing quote or escape syntax.
+A quoted word representing a name must follow the identifier rules.
+Only a quoted word for `LABEL` may contain arbitrary UTF-8 text.
+Allow `"word` only as a direct input to `MAKE`, `THING`, `LABEL` or `LOCAL`.
+It cannot be stored in variables, passed as a procedure argument or returned.
 
-数は十進の `digits[.digits]`、`.digits` と、任意の `e` または `E` に続く符号付き十進指数を許す。
-小数点の左右の少なくとも一方に数字を必要とする。
-16進数、NaN、無限大の綴りは許さない。
-符号は単項演算として解析する。
-指数内の符号だけは数トークンの一部である。
-`[`、`]`、`(`、`)`、`+`、`-`、`*`、`/`、`=`、`<>`、`<`、`>`、`<=`、`>=` は独立したトークンである。
-2文字の演算子を先に切り出す。
+Numbers are decimal `digits[.digits]` or `.digits`, optionally followed by `e` or `E` and a signed decimal exponent.
+At least one side of the decimal point must contain a digit.
+Reject hexadecimal numbers and spellings of NaN and infinity.
+Parse signs as unary operations.
+Only the sign within an exponent belongs to the number token.
+`[`, `]`, `(`, `)`, `+`, `-`, `*`, `/`, `=`, `<>`, `<`, `>`, `<=` and `>=` are distinct tokens.
+Recognize 2-character operators first.
 
-マイナスは検討文書の空白規則に従う。
-直前が空白で直後が空白でなければ単項とする。
-入力先頭と開き括弧の直後も単項を許す位置とする。
-式の入力を待っている位置では、後ろに空白があっても単項を許す。
-それ以外は二項である。
-例えば `FD :A - 10` は減算である。
-`FD :A -10` は `FD :A` の後に使われない値が残るためエラーである。
-`FD - 10` は負の10を入力する。
-単項プラスは入力を待っている位置だけで許す。
+Minus follows the whitespace rules in the study.
+It is unary if preceded by whitespace and immediately followed by a non-whitespace character.
+Unary minus is also allowed at the beginning of input and after an opening delimiter.
+Where an expression is expected, allow unary minus even with whitespace after it.
+Elsewhere minus is binary.
+For example, `FD :A - 10` subtracts.
+`FD :A -10` is an error because an unused value follows `FD :A`.
+`FD - 10` supplies negative 10.
+Unary plus is allowed only where an input is expected.
 
-改行はトップレベルと手続き本体の文の区切りである。
-括弧内と角括弧内では空白として扱う。
-1行に複数の命令を書ける。
-引数不足を次の行で補わない。
-`TO name :p ...` は行頭から行末までを宣言とし、`END` は単独の行に置く。
-コメントは同じ行に置ける。
-`TO` の入れ子、重複手続き、組込み命令・演算と同名の手続きは拒否する。
-変数名には `IF`、`EXIT` なども許す。
-以上の識別子・改行・重複規則は仕様選択である。
+Newlines separate statements at top level and in procedure bodies.
+Inside parentheses and square brackets they count as whitespace.
+A line may contain multiple commands.
+Missing arguments cannot carry over to the next line.
+`TO name :p ...` occupies an entire declaration line. Put `END` on its own line.
+Comments may appear on either line.
+Reject nested `TO`, duplicate procedures and procedures named after built-in commands or operations.
+Variable names may include names such as `IF` and `EXIT`.
+These rules for identifiers, newlines and duplicate names are design choices.
 
-### 5.2 値と演算
+### 5.2 Values and operations
 
-数は Sigma の浮動小数点数とする。
-仕様選択として、真は `-1e`、偽は `0e` の数値表現と同一視する。
-`TRUE`、`FALSE` は引数0の演算である。
-比較結果は Sigma のセルフラグを `S>F` で浮動小数点数へ変換する。
-条件入力は0または-1だけを許し、それ以外は型・値エラーにする。
-演算に使った真偽値は、それぞれ数の-1、0として扱う。
-別の型タグは持たない。
-これにより手続きの引数、変数、`OUTPUT` の1値をすべて浮動小数点スタックで渡せる。
-ゼロ除算、非有限の演算結果は実行時エラーとする。
+Numbers are Sigma floating-point values.
+By design, true is numerically identical to `-1e` and false to `0e`.
+`TRUE` and `FALSE` are operations with 0 inputs.
+Convert Sigma cell flags from comparisons to floating-point numbers with `S>F`.
+Accept only 0 and -1 as conditions. Other values raise a type or value error.
+Arithmetic treats the Boolean values as -1 and 0 respectively.
+They have no separate type tag.
+This allows all procedure arguments, variables and the single `OUTPUT` value to pass on the floating-point stack.
+Division by zero and nonfinite results are runtime errors.
 
-| 優先順位（高い順） | 演算 | 結合 |
+| Precedence (highest first) | Operations | Associativity |
 | --- | --- | --- |
-| 1 | 括弧、変数、リテラル、引数0の演算 | 最内側から |
-| 2 | 単項 `+`、`-` | 右 |
-| 3 | `*`、`/` | 左 |
-| 4 | `+`、`-` | 左 |
-| 5 | `=`、`<>`、`<`、`>`、`<=`、`>=` | 連鎖禁止 |
+| 1 | Parentheses, variables, literals and operations with 0 inputs | Innermost first |
+| 2 | Unary `+`, `-` | Right |
+| 3 | `*`, `/` | Left |
+| 4 | `+`, `-` | Left |
+| 5 | `=`, `<>`, `<`, `>`, `<=`, `>=` | No chaining |
 
-入力を持つ前置演算・手続きは、表の式を宣言個数だけ左から取り込む。
-演算結果の後ろの二項演算も外側の式に続けられる。
-曖昧さを避けたい場合は `(operation inputs...)` で呼出し全体を囲む。
-例えば `FD (RANDOM 10) + 1` と `FD RANDOM 10 + 1` は、前者では上限10、後者では上限11となる。
-括弧は通常の式のグループ化にも使う。
-括弧を付けても入力数は変えない。
-`(SUM 1 2 3)` のような可変入力は対象外である。
-優先順位と固定入力の解析規則は仕様選択である。
+Prefix operations and procedures take their declared number of input expressions, parsed from left to right according to the table.
+A binary operator after an operation's result may continue the enclosing expression.
+To avoid ambiguity, enclose the entire call in parentheses as `(operation inputs...)`.
+For example, `FD (RANDOM 10) + 1` uses an upper bound of 10, while `FD RANDOM 10 + 1` uses 11.
+Parentheses also group ordinary expressions.
+They leave the input count unchanged.
+Variable input counts such as `(SUM 1 2 3)` are outside the scope.
+Precedence and fixed-input parsing are design choices.
 
-## 6. LOGO の命令と手続き
+## 6. LOGO commands and procedures
 
-以下が受け付ける命令と演算の全一覧である。
-入力数には命令ブロックと名前の構文も数える。
-`RGB` の角括弧は入力1個と数える。
-表にない命令と別名はエラーにする。
-`SETPENCOLOR-RGB` など Forth 専用の語は LOGO 命令としては公開しない。
-`LOGO` 語彙にもタートルの正式名と略称を登録し、Forth からのスタック効果は4章と同じにする。
-制御構文は LOGO の変換器が解析し、Sigma の `IF` などを `LOGO` 語彙で上書きしない。
+This table lists every accepted command and operation.
+Input counts include command blocks and name syntax.
+An `RGB` bracket group counts as 1 input.
+Unlisted commands and aliases are errors.
+Forth-only words such as `SETPENCOLOR-RGB` are unavailable as LOGO commands.
+Register full turtle names and abbreviations in the `LOGO` vocabulary too, with the same Forth stack effects as in chapter 4.
+The LOGO translator parses control syntax. The `LOGO` vocabulary leaves Sigma's `IF` and other control words intact.
 
-| 命令・演算 | 入力数 | 値を返すか | 意味 |
+| Command or operation | Inputs | Returns a value | Meaning |
 | --- | ---: | --- | --- |
-| `FD`、`FORWARD`、`BK`、`BACK` | 1 | いいえ | 距離 |
-| `RT`、`RIGHT`、`LT`、`LEFT` | 1 | いいえ | 角度 |
-| `PU`、`PENUP`、`PD`、`PENDOWN` | 0 | いいえ | ペン上下 |
-| `HOME`、`CS`、`CLEARSCREEN`、`CLEAN` | 0 | いいえ | 3章の移動・消去 |
-| `SETXY` | 2 | いいえ | x、y |
-| `SETH`、`SETHEADING` | 1 | いいえ | 向き |
-| `SETPC`、`SETPENCOLOR`、`SETBG`、`SETBACKGROUND` | 1 | いいえ | 番号または RGB リテラル |
-| `SETPENSIZE`、`SETSPEED` | 1 | いいえ | 整数値。小数はエラー |
-| `SETSCREENSIZE` | 2 | いいえ | 幅、高さ。整数値 |
-| `ST`、`SHOWTURTLE`、`HT`、`HIDETURTLE` | 0 | いいえ | 可視性 |
-| `WRAP`、`WINDOW`、`FENCE` | 0 | いいえ | 端モード |
-| `ARC` | 2 | いいえ | 角度、半径 |
-| `LABEL` | 1 | いいえ | 引用語だけ |
-| `TO`、`END` | 宣言構文 | いいえ | 固定個数の必須引数だけ |
-| `REPEAT` | 2 | いいえ | 回数、`[命令列]` |
-| `REPCOUNT` | 0 | はい | レキシカルな繰返し番号 |
-| `IF` | 2 | いいえ | 条件、`[命令列]` |
-| `IFELSE` | 3 | 文脈による | 条件、真のブロック、偽のブロック |
-| `STOP` | 0 | いいえ | 現在の手続きを終了 |
-| `OUTPUT` | 1 | 制御として終了 | 1値を返して手続きを終了 |
-| `MAKE` | 2 | いいえ | `"名前`、値 |
-| `LOCAL` | 1 | いいえ | `"名前` による局所宣言 |
-| `THING` | 1 | はい | `"名前` の変数参照 |
-| `TRUE`、`FALSE` | 0 | はい | -1、0 |
-| `RANDOM` | 1 | はい | 正の上限を切捨てた整数 n に対する0以上 n 未満 |
-| 単項 `+`、`-` | 1 | はい | 符号 |
-| `+`、`-`、`*`、`/` | 2 | はい | 四則演算 |
-| `=`、`<>`、`<`、`>`、`<=`、`>=` | 2 | はい | 数の比較 |
-| 利用者の手続き | 宣言個数 | 下記の規則 | 固定入力 |
+| `FD`, `FORWARD`, `BK`, `BACK` | 1 | No | Distance |
+| `RT`, `RIGHT`, `LT`, `LEFT` | 1 | No | Angle |
+| `PU`, `PENUP`, `PD`, `PENDOWN` | 0 | No | Raise or lower pen |
+| `HOME`, `CS`, `CLEARSCREEN`, `CLEAN` | 0 | No | Movement and clearing as in chapter 3 |
+| `SETXY` | 2 | No | x, y |
+| `SETH`, `SETHEADING` | 1 | No | Heading |
+| `SETPC`, `SETPENCOLOR`, `SETBG`, `SETBACKGROUND` | 1 | No | Index or RGB literal |
+| `SETPENSIZE`, `SETSPEED` | 1 | No | Integer. Fractional values are errors. |
+| `SETSCREENSIZE` | 2 | No | Integer width and height |
+| `ST`, `SHOWTURTLE`, `HT`, `HIDETURTLE` | 0 | No | Visibility |
+| `WRAP`, `WINDOW`, `FENCE` | 0 | No | Edge mode |
+| `ARC` | 2 | No | Angle, radius |
+| `LABEL` | 1 | No | Quoted word only |
+| `TO`, `END` | Declaration syntax | No | Fixed number of required arguments only |
+| `REPEAT` | 2 | No | Count, `[commands]` |
+| `REPCOUNT` | 0 | Yes | Lexical iteration number |
+| `IF` | 2 | No | Condition, `[commands]` |
+| `IFELSE` | 3 | Depends on context | Condition, true block, false block |
+| `STOP` | 0 | No | Exit the current procedure |
+| `OUTPUT` | 1 | Exits as a control operation | Return 1 value and exit the procedure |
+| `MAKE` | 2 | No | `"name`, value |
+| `LOCAL` | 1 | No | Declare a local using `"name` |
+| `THING` | 1 | Yes | Read the variable named by `"name` |
+| `TRUE`, `FALSE` | 0 | Yes | -1, 0 |
+| `RANDOM` | 1 | Yes | Integer from 0 up to but excluding n, the truncated positive upper bound |
+| Unary `+`, `-` | 1 | Yes | Sign |
+| `+`, `-`, `*`, `/` | 2 | Yes | Arithmetic |
+| `=`, `<>`, `<`, `>`, `<=`, `>=` | 2 | Yes | Numeric comparisons |
+| User procedure | Declared count | Rules below | Fixed inputs |
 
-`RANDOM` の n は1〜2147483647とする。
-有限性を検査し、0方向へ切り捨てた後の整数に上限を適用する。
-例えば `RANDOM 2147483647.9` は n = 2147483647 として受け付ける。
-0へ切り捨てられる値と負数はエラーにする。
-Sigma の `RANDOM ( u1 -- u2 )` と `F>S`、`S>F` を使う。
-乱数列の UCBLogo との一致は要求しない。
-上限・拒否規則は仕様選択である。
+For `RANDOM`, n must be in the range 1–2147483647.
+Check finiteness, truncate toward 0 and apply the upper bound to the integer.
+For example, `RANDOM 2147483647.9` is accepted with n = 2147483647.
+Reject negative values and values that truncate to 0.
+Use Sigma's `RANDOM ( u1 -- u2 )`, `F>S` and `S>F`.
+The random sequence may differ from UCBLogo's.
+The upper bound and rejection rules are design choices.
 
-### 6.1 変数
+### 6.1 Variables
 
-仮引数と `LOCAL "name` で宣言した変数は、宣言された手続きだけから見える。
-呼出元の局所変数は見えない。
-同名の局所がなければ大域変数を参照する。
-`MAKE` も同じ名前解決を使う。
-`THING "X` と `:X` は同じ参照である。
-存在するが未代入の変数と、未作成の大域変数の参照は実行時エラーにする。
+Formal parameters and variables declared with `LOCAL "name` are visible only inside the declaring procedure.
+The caller's locals are invisible.
+If there is no local of that name, look up the global variable.
+`MAKE` uses the same name resolution.
+`THING "X` and `:X` reference the same variable.
+Reading an existing but unassigned variable or a global that has yet to be created raises a runtime error.
 
-仕様選択として、`LOCAL "name` は手続き内のどこにあっても全体の宣言として先に収集する。
-その実行位置では何もしない。
-呼出し開始時には未代入である。
-`LOCAL` より前にある `MAKE` もその局所へ代入する。
-条件分岐の中の宣言も同じである。
-同名の二重宣言と仮引数の再宣言は変換エラーとする。
-トップレベルの `LOCAL` は許さない。
-`LOCAL` の入力は、UCBLogo と同じく引用語の名前とする。
-入力は引用語1個に限り、リストによる複数名の宣言は扱わない。
-大域名も全文から収集して領域を確保するが、実行中に `MAKE` されるまでは未作成とする。
+By design, gather all `LOCAL "name` declarations in advance for the entire procedure, wherever they appear in its body.
+The declaration does nothing at its execution point.
+The local starts unassigned on each call.
+Even a `MAKE` before the `LOCAL` assigns to that local.
+This also applies to declarations inside conditional branches.
+Duplicate declarations and redeclarations of formal parameters are translation errors.
+Reject `LOCAL` at top level.
+As in UCBLogo, `LOCAL` takes a quoted word as the name.
+Only 1 quoted word is allowed. Lists of names are unsupported.
+Collect global names throughout the source and allocate storage in advance, but treat each global as nonexistent until execution reaches a `MAKE` for it.
 
-### 6.2 繰返し、分岐、終了
+### 6.2 Loops, branches and exits
 
-`REPEAT` の回数は有限値を必要とする。
-小数を0方向に切り捨て、負は0回とする。
-仕様選択として上限2147483647を設け、超過はエラーにする。
-上限は、有限性を検査し、0方向へ切り捨て、負を0とした後の整数に適用する。
-例えば `REPEAT 2147483647.9` は2147483647回として受け付ける。
-0回には Forth の `?DO` を使い、`DO` は使わない。
+The `REPEAT` count must be finite.
+Truncate fractions toward 0 and treat negative values as 0 iterations.
+By design, exceeding the upper limit of 2147483647 is an error.
+Apply the limit to the integer after checking finiteness, truncating toward 0 and changing negative counts to 0.
+For example, `REPEAT 2147483647.9` requests 2147483647 iterations.
+Use Forth's `?DO` to support 0 iterations. Avoid `DO` here.
 
-`REPCOUNT` はソース上で最も内側に囲む `REPEAT` の番号を1から返す。
-囲む `REPEAT` がなければ-1を返す。
-呼出先の手続きは呼出元の番号を引き継がない。
-呼出先で `REPEAT` の外に書かれた `REPCOUNT` は-1である。
-その手続き自身の `REPEAT` の中なら、その番号を返す。
-`REPEAT` の回数式にある `REPCOUNT` は、新しい繰返しではなく外側を参照する。
-入れ子の本体を `I 1+ S>F` に、範囲外を `-1e` に変換できる。
-動的に呼出元の番号を見る UCBLogo とは異なる。
+`REPCOUNT` returns the iteration number, starting at 1, of the innermost lexically enclosing `REPEAT`.
+Without an enclosing `REPEAT`, it returns -1.
+A called procedure does not inherit the caller's iteration number.
+`REPCOUNT` outside `REPEAT` in a called procedure is -1.
+Inside the procedure's own `REPEAT` it returns that loop's number.
+A `REPCOUNT` in the count expression of a `REPEAT` refers to the outer loop because the new loop has yet to start.
+The translator can emit `I 1+ S>F` inside a loop body and `-1e` outside it.
+UCBLogo differs by looking up the caller's iteration number dynamically.
 
-`IF` は命令としてだけ使う。
-`IFELSE` は命令位置なら選んだ側の命令列を実行する。
-値の位置なら各ブロックをちょうど1個の値式とし、その片方だけを評価する。
-その場合、ブロック中の命令列、`OUTPUT`、値が複数ある式は許さない。
-`IFELSE TRUE [7] [9]` は値7を返す。
-`IF` を値の位置に置いた場合は変換エラーにする。
-この制限は仕様選択である。
+Use `IF` only as a command.
+In command position, `IFELSE` executes the commands in the chosen branch.
+In value position, each block must contain exactly 1 value expression. Evaluate only the chosen expression.
+These value blocks cannot contain command sequences, `OUTPUT` or expressions with multiple values.
+`IFELSE TRUE [7] [9]` returns 7.
+Using `IF` in value position is a translation error.
+This restriction is a design choice.
 
-`STOP` と `OUTPUT` は手続き内だけで使える。
-トップレベルでは変換エラーにする。
-開いているその定義の `?DO` 1段ごとに `UNLOOP` を生成してから `EXIT` する。
-呼出元のループは片付けない。
-`OUTPUT` の値はループを片付ける前に評価する。
+`STOP` and `OUTPUT` are valid only inside procedures.
+Both are translation errors at top level.
+Generate an `UNLOOP` for each open `?DO` level in the current definition, then `EXIT`.
+Leave the caller's loops intact.
+Evaluate the value for `OUTPUT` before unwinding loops.
 
-### 6.3 値を返す手続きと誤用
+### 6.3 Value-returning procedures and misuse
 
-仕様選択として、手続き本体に `OUTPUT` が1つでもあれば値を返す手続きと分類する。
-到達不能な枝も数える。
-呼出先の `OUTPUT` は数えない。
-`OUTPUT` がなければ命令手続きとする。
-値を返す手続きが末尾へ到達した場合、または `STOP` を実行した場合は `-4204` とする。
-値のある経路とない経路が混在すること自体は拒否せず、実行された経路で検出する。
-命令手続きを値の位置に置くことは変換エラーである。
-値を返す手続きや数式を命令位置に置くことは、値の未使用として変換エラーにする。
-宣言した数より入力が少ない場合は、閉じ括弧、行末、`END`、ファイル末尾で入力不足として報告する。
-余分な値は勝手に捨てない。
+By design, a procedure is classified as value-returning if its body contains at least 1 `OUTPUT`.
+Even unreachable branches count.
+Ignore occurrences of `OUTPUT` inside called procedures.
+Procedures without `OUTPUT` are command procedures.
+If a value-returning procedure reaches the end of its body or executes `STOP`, raise `-4204`.
+Allow paths with and without values to coexist. Detect errors along the path actually taken.
+Placing a command procedure in value position is a translation error.
+Placing a value-returning procedure or numeric expression in command position raises an unused-value translation error.
+If fewer inputs than declared are supplied, report missing inputs at the closing delimiter, end of line, `END` or end of file.
+Never silently discard extra values.
 
-## 7. Forth への変換
+## 7. Translation to Forth
 
-### 7.1 二段階と名前
+### 7.1 Two passes and naming
 
-第1段階は全文の字句解析と宣言収集である。
-手続き名、入力数、本体の範囲、`OUTPUT` の有無、仮引数、局所名、大域名を記録する。
-第2段階で固定入力数に従って本体とトップレベルを構文解析し、値位置を検査して Forth を生成する。
-すべての宣言を知ってから本体を処理するため、後方定義と相互再帰を扱える。
+The first pass tokenizes the entire source and collects declarations.
+Record procedure names, input counts, body spans, presence of `OUTPUT`, formal parameters, local names and global names.
+The second pass parses the bodies and top level using fixed input counts, checks value positions and generates Forth.
+Knowing all declarations before processing bodies allows later definitions and mutual recursion.
 
-仕様選択として、手続きは `LG@P0`、仮引数は `LG@A0`、局所は `LG@L0`、大域領域は `LG@G0` のような種類別の十進番号に変換する。
-未代入フラグ、末尾更新用の一時値も異なる種類番号にする。
-利用者の名前を Forth の定義名・ローカル名に直接出力しない。
-LOGO の識別子には `@` を許さない。
-`LG@` はライブラリ予約接頭辞とし、処理開始時に生成予定名との衝突があれば失敗させる。
-補助語は `LG@AT`、`LG@POLL`、`LG@FD` など別の予約名にする。
-ローカル変数は辞書より先に検索されるため、ローカルにも必ず変換名を使う。
-`IF`、`DO`、`EXIT`、`FORWARD` などと大文字小文字の違いで区別する設計にはしない。
+By design, use category-specific decimal numbering, such as `LG@P0` for procedures, `LG@A0` for parameters, `LG@L0` for locals and `LG@G0` for global storage.
+Use distinct categories for unassigned flags and temporary values for tail updates.
+Never emit user names directly as Forth definition or local names.
+LOGO identifiers cannot contain `@`.
+Reserve the `LG@` prefix for the library. At startup, reject collisions with any name to be generated.
+Use other reserved names such as `LG@AT`, `LG@POLL` and `LG@FD` for helpers.
+Locals take precedence over the dictionary, so always use translated names for them too.
+Do not rely on differences in case to distinguish names from `IF`, `DO`, `EXIT`, `FORWARD` and similar words.
 
-すべての手続きに、同じ定義先で Sigma の `FORWARD` を先に生成する。
-通常の自己再帰には `RECURSE` を使う。
-他手続きへの呼出しには番号名を使う。
-全トップレベル命令を1個の `:NONAME ... ;` にまとめ、全手続きの完成後に `EXECUTE` する。
-ソース中で手続き宣言の前後にあるトップレベル命令は、元の順で連結する。
-これはコンパイル専用の制御語をトップレベルでも使うための仕様選択である。
+First generate a Sigma `FORWARD` for every procedure in the same compilation wordlist.
+Use `RECURSE` for ordinary self-recursion.
+Refer to other procedures by their numbered names.
+Combine all top-level commands into 1 `:NONAME ... ;` and `EXECUTE` it once all procedures are complete.
+Concatenate top-level commands before and after procedure declarations in their original source order.
+This design choice allows compile-only control words at top level.
 
-### 7.2 局所、大域、末尾呼出し
+### 7.2 Locals, globals and tail calls
 
-仮引数は `{ F: LG@A0 ... -- }` で受け取る。
-局所は入口で0を値領域に入れ、別のセルローカルに未代入フラグを持つ。
-この0は LOGO の初期値ではない。
-参照はフラグを検査してから値を積む。
-`MAKE` は `TO` と代入済みフラグの更新へ変換する。
-大域は `FVARIABLE` とセルの存在フラグを持ち、`F@`、`F!` で扱う。
-仮引数・局所・フラグ・一時値を合わせて Sigma の1定義64ローカルを超える場合は変換エラーにする。
-大域変数はプログラムを終了するたびに消し、次回へ引き継がない。
+Receive formal parameters with `{ F: LG@A0 ... -- }`.
+At entry, initialize each local's value slot to 0 and keep an unassigned flag in a separate cell local.
+This 0 has no meaning as an initial LOGO value.
+Check the flag before pushing a referenced value.
+Translate `MAKE` into `TO` and an update to the assignment flag.
+Give each global an `FVARIABLE` and a cell flag recording existence. Access the value with `F@` and `F!`.
+Report a translation error if parameters, locals, flags and temporaries together exceed Sigma's limit of 64 locals per definition.
+Clear globals at the end of each program. They do not persist into the next run.
 
-自分自身の呼出しが命令手続きの最後の操作なら、その手続きの `BEGIN ... AGAIN` へ戻す。
-末尾の `IF`・`IFELSE` の各枝も末尾位置を引き継ぐ。
-値を返す手続きの `OUTPUT self inputs...` も対象とする。
-呼出し後の演算がある式と、`REPEAT` 本体の途中は対象にしない。
-他手続きへの末尾呼出しは通常呼出しとする。
-再呼出しの全入力は左から評価し、一時領域へ保存してから全仮引数へ同時に代入する。
-更新前の引数値を後ろの入力から参照できる。
-局所の未代入フラグを入口の状態へ戻す。
-外側の末尾ループは `BEGIN` であり、`UNLOOP` の対象にはしない。
-自然に末尾へ到達する経路は命令手続きなら `EXIT`、値手続きなら `-4204 THROW` にする。
-これらの最適化対象の細部は仕様選択である。
+When a self-call is the final operation in a command procedure, return to the procedure's `BEGIN ... AGAIN`.
+Each branch of a final `IF` or `IFELSE` inherits tail position.
+This also covers `OUTPUT self inputs...` in a value-returning procedure.
+Exclude expressions with operations after the call and calls partway through a `REPEAT` body.
+Tail calls to other procedures use ordinary calls.
+Evaluate all inputs to the recursive call from left to right and save them in temporary storage before assigning all formal parameters simultaneously.
+This allows later inputs to refer to earlier parameter values before updating them.
+Reset local unassigned flags to their entry state.
+The outer tail loop uses `BEGIN` and requires no `UNLOOP`.
+On paths that reach the end naturally, emit `EXIT` for command procedures or `-4204 THROW` for value-returning procedures.
+The exact scope of these optimizations is a design choice.
 
-### 7.3 語彙と寿命
+### 7.3 Vocabularies and lifetimes
 
-常駐する `TURTLE`、`LOGO`、描画・変換補助語をすべて先に読み込む。
-ライブラリ読込みの開始時に `GET-ORDER`、`GET-CURRENT`、`BASE @` を保存する。
-正常時と例外時の両方で `SET-ORDER`、`SET-CURRENT`、`BASE !` により復元する。
-`GET-ORDER ( -- wid... n )` の結果は専用の領域へ保存し、データスタックに載せたまま実行しない。
+First load all resident `TURTLE` and `LOGO` definitions and the drawing and translation helpers.
+At the start of library loading, save `GET-ORDER`, `GET-CURRENT` and `BASE @`.
+On both success and exception, restore them with `SET-ORDER`, `SET-CURRENT` and `BASE !`.
+Put the result of `GET-ORDER ( -- wid... n )` in dedicated storage. Keep it off the data stack during execution.
 
-プログラムの開始時にも呼出元の環境を保存する。
-検索順は先頭から `LOGO`、`FORTH`、`Root` とし、定義先は `LOGO`、基数は十進とする。
-`TURTLE` と `GRAPHICS` は生成コードの検索順には入れない。
-タートルの補助別名は、常駐ライブラリの読込み時に正しい実行先へ結び付けておく。
-`LOGO` の公開 `FORWARD` も衝突するため、前方宣言を生成する区間だけ検索順を `FORTH`、`Root` とし、定義先は `LOGO` のままにする。
-宣言後に `LOGO` を先頭へ戻して本体をコンパイルする。
-別途、制御語名が常駐の `LOGO` 語彙で上書きされていないことを読込み時に検査する。
+Save the caller's environment again at program startup.
+Use the search order `LOGO`, `FORTH`, `Root` in descending priority, compile into `LOGO` and set decimal base.
+Keep `TURTLE` and `GRAPHICS` out of the search order for generated code.
+Bind turtle helper aliases to the correct execution targets when loading the resident library.
+The public `FORWARD` in `LOGO` also conflicts. For forward declarations only, use `FORTH`, `Root` as the search order while retaining `LOGO` as the compilation wordlist.
+After the declarations, restore `LOGO` to the front of the search order to compile the bodies.
+Separately check at load time that the resident `LOGO` vocabulary has not overridden control word names.
 
-各プログラムの定義の直前に `MARKER LG@PROGRAM` を作る。
-翻訳表・バッファの所有者とエラー処理は、このマーカーより前の常駐定義に置く。
-プログラム実行中に別のライブラリを読み込まない。
-成功、実行中止、変換・コンパイル・実行エラーのいずれでもプログラムのフレームを抜けてからマーカーを実行する。
-マーカーをプログラム自身の定義内から実行しない。
-これにより次のプログラムまで定義が蓄積しない。
-外部の Forth 利用者が並行して定義を追加する使い方は対象外とする。
-以上の環境管理と寿命は仕様選択である。
+Create `MARKER LG@PROGRAM` immediately before each program's definitions.
+Place ownership of translation tables and buffers and all error handling in resident definitions that precede the marker.
+Load no additional libraries during program execution.
+On success, cancellation or a translation, compilation or runtime error, leave the program frames before executing the marker.
+Never execute the marker from within the program's own definitions.
+This prevents definitions from accumulating across runs.
+Concurrent definition of words by external Forth users is outside the scope.
+These environment and lifetime rules are design choices.
 
-### 7.4 変換の具体例
+### 7.4 Translation example
 
-次は自作の LOGO プログラムである。
+The following is an original LOGO program.
 
 ```logo
 TO BOX :SIDE
@@ -569,14 +571,14 @@ END
 BOX 3
 ```
 
-`LG@AT ( line -- )` は現在の LOGO 行番号を保存する補助語である。
-`LG@POLL ( -- )` は中断を検査する。
-`LG@FD ( F: d -- )` と `LG@RT ( F: a -- )` はタートルへ結んだ補助語である。
-環境保存とマーカー作成を済ませた後、次の本体を生成する。
-次は、同じ行の位置設定、定数回数の検査、重複する中断検査を省いた代表的な形である。
-実際の出力には、8章の位置設定と9章の中断検査が同じ意味のまま追加され、この例とバイト単位では一致しない。
-実際の出力は `docs/emu/logo/IMPLEMENTATION-1477.md` の7.4節の項に示し、検査はその出力と照合する。
-前方宣言の1行だけは7.3節の検索順で評価する。
+The helper `LG@AT ( line -- )` stores the current LOGO line number.
+`LG@POLL ( -- )` checks for cancellation.
+`LG@FD ( F: d -- )` and `LG@RT ( F: a -- )` are helpers bound to the turtle.
+After saving the environment and creating the marker, generate a body of the following form.
+This representative example omits repeated location settings on the same line, checks of constant counts and duplicate cancellation checks.
+Actual output includes the location settings in chapter 8 and cancellation checks in chapter 9 with equivalent semantics. Its bytes differ from this example.
+The entry for section 7.4 in `docs/emu/logo/IMPLEMENTATION-1477.md` shows the actual output used for test comparison.
+Evaluate only the forward declaration line with the search order for forward declarations in section 7.3.
 
 ```forth
 FORWARD LG@P0
@@ -586,30 +588,30 @@ FORWARD LG@P0
 :NONAME 5 LG@AT LG@POLL 3e LG@P0 ; EXECUTE
 ```
 
-行2の1行に複数命令があるため、各命令の間にも同じ行番号を再設定する必要はない。
-実際には各ループ反復の先頭にも `LG@POLL` を生成する。
-上記の定数4のループでは、各反復の `LG@FD` の入力確認で同じ中断検査を行うため、重複する検査を省いている。
-11章の実験は描画補助を計数用の補助に置き換えたものを実行した。
-生成される定義・呼出し・浮動小数点ローカル・制御構造そのものを確認した。
-LOGO の解析器を実装して生成した結果ではない。
+Line 2 contains multiple commands. Setting the same line number again between them is unnecessary.
+The translator also emits `LG@POLL` at the start of each loop iteration.
+The example above omits that duplicate check in the constant-count loop of 4 iterations because input polling in `LG@FD` performs the same check on each iteration.
+The experiment in chapter 11 substituted counting helpers for drawing helpers.
+It verified the structure of generated definitions, calls, floating-point locals and control flow.
+The experiment predates the parser and did not use output from a working LOGO parser.
 
-## 8. エラーと後始末
+## 8. Errors and cleanup
 
-表示は `filename:line: category: message` の1行を基本とする。
-category と message は英語とする。
-例えば `prog.lg:8: runtime: turtle out of bounds (-4200)` である。
-行番号不明は `?` とする。
-ファイルを開けない場合も入力として指定された名前を示す。
+Normally use a single line of the form `filename:line: category: message`.
+Use English for category and message.
+For example, `prog.lg:8: runtime: turtle out of bounds (-4200)`.
+Use `?` for an unknown line number.
+Show the specified input filename even if opening it fails.
 
-| 分類 | 検出対象 |
+| Category | What it detects |
 | --- | --- |
-| `lexical` | 不正 UTF-8、不正文字、不正数、未完の区切り |
-| `translation` | 未知命令、重複宣言、入力不足、値の未使用、値でない手続き、構文制限 |
-| `forth-compile` | `EVALUATE` 中の Sigma のコンパイル失敗、資源不足 |
-| `runtime` | 領域外、値の範囲、未代入、出力なし、算術、描画・ファイル失敗 |
-| `usage` | コマンドラインの誤り |
+| `lexical` | Invalid UTF-8, illegal characters, malformed numbers and unclosed delimiters |
+| `translation` | Unknown commands, duplicate declarations, missing inputs, unused values, procedures without values and syntax restrictions |
+| `forth-compile` | Sigma compilation failure during `EVALUATE`, insufficient resources |
+| `runtime` | Out-of-bounds position, value range, unassigned variable, missing output, arithmetic, drawing and file failures |
+| `usage` | Command-line errors |
 
-| LOGO 固有コード | メッセージ |
+| LOGO-specific code | Message |
 | ---: | --- |
 | -4200 | `turtle out of bounds` |
 | -4201 | `invalid input` |
@@ -618,216 +620,216 @@ category と message は英語とする。
 | -4204 | `procedure did not output` |
 | -4205 | `drawing cancelled` |
 
-語彙衝突、64ローカル超過も `translation` とする。
-Sigma と OS のエラー番号は変更せず、必要なら同じ形式に付加する。
-Forth 単独利用時のタートルは、同じコードを `THROW` する。
-LOGO のファイル名がない場合は `<turtle>:?` とする。
+Vocabulary collisions and exceeding 64 locals also count as `translation` errors.
+Preserve Sigma and OS error numbers, appending them in the same format as needed.
+When used directly from Forth, the turtle uses `THROW` with the same codes.
+Use `<turtle>:?` if there is no LOGO filename.
 
-仕様選択として、生成コードの失敗し得る操作の直前に `LG@AT` を入れる。
-入力式を評価した後、命令本体を実行する直前には命令の行番号を再設定する。
-呼出先へ入ればその手続きの位置に更新する。
-呼出しが正常に戻れば呼出元の次の操作で位置を更新する。
-出力なしの検査では手続きの `END` または `STOP` の行を設定する。
-これにより、最も内側で実行していた LOGO の位置を報告する。
-生成断片と LOGO の開始行の対応表も保持する。
-`EVALUATE` が断片の内部位置を返さない場合、`forth-compile` は断片の先頭行と「生成された定義の範囲」を示す。
-Sigma の `*evaluated string*` だけを LOGO の行番号として扱わない。
-起動中・待機中など LOGO の操作位置がない場合は行番号を `?` とする。
+By design, insert `LG@AT` immediately before each potentially failing operation in generated code.
+After evaluating input expressions, reset the command's line number immediately before executing the command body.
+On entry to a called procedure, update the position to its location.
+After a normal return, update the position on the caller's next operation.
+For missing output checks, set the line of the procedure's `END` or `STOP`.
+This reports the innermost active LOGO position.
+Also maintain a mapping from generated fragments to LOGO starting lines.
+When `EVALUATE` provides no position inside a fragment, `forth-compile` reports the first line of the fragment and the span of the generated definition.
+Sigma's `*evaluated string*` alone cannot serve as a LOGO line number.
+Use `?` for the line number during startup, waiting or any other period with no current LOGO operation.
 
-常駐側で変換・実行を `CATCH ( xt -- 0 | n )` に包む。
-開いた入力・生成出力ファイルは、所有権を記録し、成功・失敗のどちらでも閉じる。
-ヒープの翻訳表とバッファは解放する。
-所有する画像を解放し、表示ありなら窓を閉じる。
-マーカーを実行してから検索順・定義先・`BASE` を元へ戻す。
-マーカー自体が検索環境を復元しても、保存した呼出元の状態を最後に適用する。
-最初のエラーを保存し、後始末のエラーで上書きしない。
-最初にエラーがなければ後始末のエラーを報告する。
-`LOGO-MAIN` は使用法を含むすべての失敗を捕捉し、診断済みなら重ねて表示しない。
-中止以外は LOGO の診断を表示して `QUIT` し、`LOGO-HEADLESS` は元のエラーを再送出する。
-`CATCH` はスタックの深さを戻すが内容の完全な復元とは扱わない。
-管理用の保存値をそのスタックに依存させない。
-失敗した画像や途中まで書いた生成出力を正常な成果物とは扱わない。
-強制終了・OS によるプロセス終了の後始末は保証しない。
+In the resident code, wrap translation and execution in `CATCH ( xt -- 0 | n )`.
+Record ownership of open input and generated output files and close them on success and failure alike.
+Free translation tables and buffers on the heap.
+Release owned images and close the window if running with a display.
+Execute the marker, then restore the search order, compilation wordlist and `BASE`.
+Apply the saved caller state last even if the marker itself restores the search environment.
+Retain the first error. A cleanup error must never overwrite it.
+If there was no prior error, report the cleanup error.
+`LOGO-MAIN` catches all failures, including usage errors. It suppresses duplicate diagnostics.
+Except for cancellation, print a LOGO diagnostic and call `QUIT` from the command-line entry point. `LOGO-HEADLESS` rethrows the original error.
+`CATCH` restores stack depths. Do not assume full restoration of stack contents.
+Keep saved bookkeeping values independent of those stacks.
+A failed image or partially written generated output is invalid.
+Cleanup on forced termination or process termination by the OS is outside the guarantees.
 
-## 9. 窓と終了
+## 9. Windows and termination
 
-表示ありの開始時に `640 480 WINDOW-SIZE` 相当の希望寸法を設定する。
-`WINDOW-CLOSES ( -- n )` の初期値を保持し、その変化で閉じる操作を検出する。
-`INKEY ( -- key | -1 )` を未読がなくなるまで読み、27なら中止する。
-閉じた窓を次の `SHOW` で開き直さないよう、表示の直前にも確認する。
-プログラム開始時、各命令、各ループの反復、各手続き入口、末尾ループの各周回で確認する。
-速度0、描画を含まない再帰、計算だけの繰返しでも確認を続ける。
-中止は `-4205` を常駐側へ戻し、通常のエラー表示はせずに後始末する。
-Esc と窓を閉じる操作による終了状態は0とする。
+At startup with a display, request a window size equivalent to `640 480 WINDOW-SIZE`.
+Save the initial value of `WINDOW-CLOSES ( -- n )` and detect a close request when it changes.
+Read `INKEY ( -- key | -1 )` until the queue is empty. Cancel on 27.
+Check again immediately before displaying to prevent the next `SHOW` from reopening a closed window.
+Check at program startup, on each command, on each loop iteration, at every procedure entry and on every pass through a tail loop.
+Keep checking at speed 0, during recursion without drawing and in computation-only loops.
+Cancellation returns `-4205` to the resident code for cleanup without a normal error diagnostic.
+Esc and window close both give exit status 0.
 
-正常終了時には速度にかかわらず最後の状態を合成して表示する。
-その後は `INKEY` と `WINDOW-CLOSES` を確認し、`1 MS` を挟んで待つ。
-Esc または閉じる操作で終了する。
-実行エラーでは窓を保持せず、診断と後始末を行う。
-使用法・読込み・変換・コンパイル・実行エラーは終了状態1とする。
-コマンドライン入口 `LOGO-MAIN` は、ソース起動・保存アプリとも失敗を捕捉する。
-後始末後に LOGO の診断を1回表示し、`QUIT` で終了状態1にする。
-使用法エラーでは使用法も表示し、Sigma 標準のエラー表示・バックトレースは出さない。
-`LOGO-HEADLESS` は診断と後始末の後、元のエラーを Forth の呼出元へ `THROW` する。
-`-4205` の中止は診断せず、終了状態0とする。
-ソース起動の成功時は `BYE` で終える。
-ライブラリ API の呼出しでは、正常復帰または元の例外を呼出元へ返す。
-窓・速度・中止の実機動作は、このタスクでは確認していない。
+On normal completion, compose and show the final state regardless of speed.
+Then check `INKEY` and `WINDOW-CLOSES` repeatedly with `1 MS` between checks.
+Exit on Esc or window close.
+On a runtime error, report the error and clean up without keeping the window open.
+Usage, loading, translation, compilation and runtime failures give exit status 1.
+The command-line entry point `LOGO-MAIN` catches failures both when run from source and in the saved application.
+After cleanup, print the LOGO diagnostic once and use `QUIT` to exit with status 1.
+For usage errors, also print the usage text. Suppress Sigma's standard error output and backtrace.
+After reporting the error and cleaning up, `LOGO-HEADLESS` uses `THROW` to return the original error to the Forth caller.
+Cancellation with `-4205` produces no diagnostic and gives exit status 0.
+On success when run from source, finish with `BYE`.
+Library API calls either return normally or pass the original exception back to the caller.
+Tests on physical hardware of window behavior, speed and cancellation were outside this task.
 
-## 10. 検査
+## 10. Tests
 
-`test-turtle.fs` は状態の初期値、正式名と略称、負距離、角度正規化、ペン上下、色、太さ、消去の保持規則、`LABEL`、`ARC`、端の3モードを検査する。
-`WRAP` は1辺、角、複数周、境界からの移動、負方向を検査する。
-`FENCE` は失敗時の位置・画素の不変性を検査する。
-合成の前後でキャンバスの画素が変わらないことも検査する。
+`test-turtle.fs` checks initial state, full names and abbreviations, negative distances, heading normalization, pen up/down, colors, width, state preserved on clearing, `LABEL`, `ARC` and all 3 edge modes.
+For `WRAP`, test crossing 1 edge, corners, multiple wraps, movement starting at a boundary and negative directions.
+For `FENCE`, check that failures leave the position and pixels unchanged.
+Also verify that composing a frame leaves canvas pixels unchanged.
 
-仕様選択として、窓なしの基準画像は小画像の全画素を手計算の色配列と厳密比較する。
-PNG の圧縮バイト列や、実装で生成した別の期待画像とは比較しない。
-`GFX-PIXEL ( img x y -- rgb | -1 )` で RGB を読む。
-`LOGO` の検査用入口 `LOGO-HEADLESS ( addr u -- )` は、指定ファイルを初期状態から変換・実行する。
-この入口は途中・最終・待機の表示をすべて省略する。
-正常終了時には生成定義と翻訳バッファを回収し、キャンバスだけを画素検査のために残す。
-呼出元が `TURTLE-DISPOSE` で画像を回収する。
-失敗時には画像も回収して元の例外を返す。
-`LOGO-MAIN ( -- )` とこの入口以外の変換補助 API は公開しない。
-これは S15 の窓なし検査を実際の変換器にも適用するための仕様選択である。
-9×9の黒画像で、原点から y=2まで、そこから x=2まで白で描けば、白の画素は `(4,4)`、`(4,3)`、`(4,2)`、`(5,2)`、`(6,2)` の5個だけである。
-この期待値の全81画素を比べる。
-半画素の丸めの検査は別に偶数寸法で行う。
-円弧は折れ線規則に沿った小半径を使う。
-文字は初期の ASCII フォントの固定字形を対象とする。
-他のフォントと日本語の字形は別の手動確認にする。
+By design, headless reference image tests compare every pixel in a small image exactly against a hand-calculated color array.
+Exclude compressed PNG bytes and other expected images produced by the implementation from this comparison.
+Read RGB with `GFX-PIXEL ( img x y -- rgb | -1 )`.
+The `LOGO` test entry point `LOGO-HEADLESS ( addr u -- )` translates and runs the specified file from the initial state.
+This entry point skips all intermediate, final and waiting displays.
+On success, reclaim generated definitions and translation buffers, retaining only the canvas for pixel checks.
+The caller releases the image with `TURTLE-DISPOSE`.
+On failure, release the image too and return the original exception.
+Expose only `LOGO-MAIN ( -- )` and this entry point from the translation API.
+This design choice applies the headless checks of S15 to the actual translator.
+On a black 9×9 image, draw in white from the origin to y=2, then to x=2. The only 5 white pixels should be `(4,4)`, `(4,3)`, `(4,2)`, `(5,2)` and `(6,2)`.
+Compare all 81 pixels against these expectations.
+Test half-pixel rounding separately with even dimensions.
+For arcs, use small radii following the polyline rule.
+For text, test fixed glyphs in the initial ASCII font.
+Check other fonts and Japanese glyphs manually in a separate step.
 
-`test-logo.fs` は全命令と別名、字句、空白と単項マイナス、優先順位、括弧、入力不足と未使用値を検査する。
-前方参照、相互再帰、引数と局所の衝突名、未代入、大域への `MAKE`、レキシカルな `REPCOUNT` を検査する。
-入れ子の `STOP`・`OUTPUT`、出力のある経路とない経路、値としての `IFELSE`、末尾呼出しの複数引数の同時更新を検査する。
-同一プロセスで成功と失敗を繰り返し、検索順・定義先・基数・辞書使用量・スタック深さ・開いたファイル・画像の寿命を確認する。
-エラーのファイル名と行番号も比較する。
-実際の変換器が出力した Forth を再評価した結果と、直接実行した結果も比べる。
-乱数は上限と整数性を検査し、UCBLogo の系列とは比較しない。
+`test-logo.fs` checks all commands and aliases, tokens, whitespace and unary minus, precedence, parentheses, missing inputs and unused values.
+Test forward references, mutual recursion, conflicting parameter and local names, unassigned variables, `MAKE` on globals and lexical `REPCOUNT`.
+Test nested `STOP` and `OUTPUT`, paths with and without output, `IFELSE` as a value and simultaneous updates of multiple tail-call arguments.
+Repeat successes and failures within one process and check the search order, compilation wordlist, base, dictionary usage, stack depths, open files and image lifetimes.
+Compare diagnostic filenames and line numbers as well.
+Re-evaluate the Forth emitted by the actual translator and compare the result with direct execution.
+Check that random numbers are integers below the upper bound. The UCBLogo sequence is outside the comparison.
 
-自作例は `square.lg`（反復）、`spiral.lg`（自己末尾呼出し）、`branches.lg`（再帰）、`colours.lg`（色と幅）、`edges.lg`（端）、`values.lg`（値と変数）とする。
-`spiral.lg` は有限回で終わる例とする。
-速度測定の目標値は置かない。
-自動検査では `SHOW` と `FRAME` を禁止する。
-失敗ごとに名前・期待値・実値を表示し、最後に `passed N failed M` を表示する。
-失敗があれば未捕捉エラーで状態1にする。
+Provide original examples `square.lg` (iteration), `spiral.lg` (self-tail calls), `branches.lg` (recursion), `colours.lg` (color and width), `edges.lg` (edges) and `values.lg` (values and variables).
+`spiral.lg` must finish after a finite number of iterations.
+There is no performance target.
+Automated tests must never call `SHOW` or `FRAME`.
+Print the name, expected value and actual value for each failure and finish with `passed N failed M`.
+If any checks fail, raise an uncaught error for exit status 1.
 
-## 11. 本仕様作成時の実験と、確かめていないこと
+## 11. Experiments during specification work and limits of testing
 
-2026-11-28に既存の `zig-out/bin/sigma.exe` で以下を実行した。
-実験用 Forth は `.work/1475/` に置いた。
-いずれも `SHOW` と `FRAME` は呼んでいない。
+The following experiments ran on 2026-11-28 using the existing `zig-out/bin/sigma.exe`.
+The experimental Forth sources were in `.work/1475/`.
+None called `SHOW` or `FRAME`.
 
-| 実験 | 出力 | 確かめた範囲 |
+| Experiment | Output | Verified behavior |
 | --- | --- | --- |
-| `translation.fs` の四角 | `square 4 12.` | 7.4節の定義・無名トップレベルがコンパイルでき、距離3を4回渡す |
-| 同、相互再帰 | `mutual -1. 0.` | 2個の `FORWARD` を後続コロン定義で解決し、10回と9回の再帰が実行できる |
-| 同、末尾らせん | `spiral 5000 25005000.` | 距離2〜10000を2刻みで渡す自己末尾変換が5000周実行できる |
-| 同、反復内の終了 | `stop 2` | 3周目の `UNLOOP EXIT` で手続きを終了する |
-| 同、値の分岐 | `ifelse 7. 9.` | 真偽で1値を残す `IF ELSE THEN` を実行できる |
-| 同、終了時深さ | `stacks 0 0` | データ・浮動小数点スタックに残りがない |
-| `forward.fs` | `2. forward 42`、`3. resolved 42` | `TURTLE FORWARD` と Sigma の前方宣言を検索順で分けられる |
-| `pixels.fs` | `pixels 16777215 16777215 16777215 16777215 16777215 0` | 10章の白5点と隣の黒1点を確認した |
-| 同、全画素 | `pixel-mismatches 0` | 全81画素が手計算した白5点・黒76点と一致した |
-| 同、合成 | `screen 16777215` | `DRAW-TO` と `PUT-IMAGE` によるキャンバスから画面へのコピー |
-| 同、三角関数 | `trig 1. 0.` | 0ラジアンの `FSINCOS` の上側が cos、その下が sin |
+| Square in `translation.fs` | `square 4 12.` | The definition and anonymous top level in section 7.4 compile and pass distance 3 a total of 4 times. |
+| Mutual recursion in the same file | `mutual -1. 0.` | Later colon definitions resolve 2 `FORWARD` declarations. Recursion runs for 10 and 9 calls. |
+| Tail-recursive spiral in the same file | `spiral 5000 25005000.` | The self-tail transformation runs for 5000 iterations, passing distances from 2 through 10000 in steps of 2. |
+| Loop exit in the same file | `stop 2` | `UNLOOP EXIT` exits the procedure on iteration 3. |
+| Value branch in the same file | `ifelse 7. 9.` | `IF ELSE THEN` leaves 1 value for either condition. |
+| Final depths in the same file | `stacks 0 0` | The data and floating-point stacks are empty. |
+| `forward.fs` | `2. forward 42`, `3. resolved 42` | The search order distinguishes `TURTLE FORWARD` from Sigma forward declarations. |
+| `pixels.fs` | `pixels 16777215 16777215 16777215 16777215 16777215 0` | The 5 white pixels and 1 adjacent black pixel in chapter 10 match. |
+| All pixels in the same file | `pixel-mismatches 0` | All 81 pixels matched the hand calculation of 5 white and 76 black. |
+| Composition in the same file | `screen 16777215` | `DRAW-TO` and `PUT-IMAGE` copy the canvas to the screen. |
+| Trigonometry in the same file | `trig 1. 0.` | For `FSINCOS` at 0 radians, cos is on top and sin is below it. |
 
-`pixels.fs` は `.work/1475/lines.png` の保存にも成功した。
-画面の窓は開いていない。
-追加の `drawing.fs` では、同じ変換本体の `LG@FD` と `LG@RT` を実際の座標計算・`MLINE` 描画に置き換えて実行した。
-`FSINCOS` による移動を101×101画像へ描き、上表の `square` から `stacks` までの出力が同じになった。
-`.work/1475/spiral.png` の保存にも成功した。
-この補助実装は `WINDOW` 相当のクリップだけを使い、完成する `TURTLE` の `WRAP` は実装していない。
-4本とも最終実行の終了状態は0であった。
-`forward.fs` は `WARNING: SAME NAME WORD EXISTS` を2回表示する。
-`TURTLE` と `LOGO` の双方に同名の `FORWARD` を定義した際の警告である。
-`LOGO` を検索順から外し、定義先を `LOGO` に維持したまま前方宣言する区間も確認した。
-最初の試行では `PREVIOUS` だけで定義先も戻ると扱ったため、次に作った `LOGO` が見つからず `LOGO ?` となった。
-`FORTH DEFINITIONS` を加えて定義先を戻すと、上表の出力になった。
-この失敗も7.3節の定義先復元規則の根拠とする。
+`pixels.fs` also saved `.work/1475/lines.png` successfully.
+No display window opened.
+A further experiment in `drawing.fs` replaced `LG@FD` and `LG@RT` in the same translated body with actual coordinate calculations and `MLINE` drawing.
+It drew movement computed with `FSINCOS` on a 101×101 image. Output matched the rows from `square` through `stacks` in the table.
+Saving `.work/1475/spiral.png` also succeeded.
+This helper used only clipping equivalent to `WINDOW`. It lacked the `WRAP` mode planned for the complete `TURTLE` implementation.
+The final runs of all 4 programs exited with status 0.
+`forward.fs` prints `WARNING: SAME NAME WORD EXISTS` twice.
+These warnings occur when defining the same name `FORWARD` in both `TURTLE` and `LOGO`.
+We also checked forward declarations with `LOGO` removed from the search order but retained as the compilation wordlist.
+The first attempt assumed `PREVIOUS` alone would restore the compilation wordlist. The subsequent definition `LOGO` was unavailable and produced `LOGO ?`.
+Adding `FORTH DEFINITIONS` to restore the compilation wordlist produced the output in the table.
+This failure also supports the rule for restoring the compilation wordlist in section 7.3.
 
-実験の相互再帰は、0なら真を返す手続きと0なら偽を返す手続きが、入力を1減らして呼び合うものである。
-らせんの元プログラムは、入力が10000より大きければ `STOP` し、それ以外は `FD :N RT 90` の後で自分を `:N + 2` で呼ぶものである。
-`translation.fs` の描画命令は計数・距離合計へ置き換えている。
-`drawing.fs` は実際に描画するが、得た画像を期待画像と比較していない。
-このため、これらの実験は再帰的な描画画像の正しさを証明しない。
+In the mutual recursion experiment, one procedure returns true at 0 and the other returns false at 0. Otherwise, they call each other with the input reduced by 1.
+The original spiral program executes `STOP` if the input exceeds 10000. Otherwise it executes `FD :N RT 90` and calls itself with `:N + 2`.
+`translation.fs` replaces drawing commands with counters and distance totals.
+`drawing.fs` actually draws, but the resulting image was never compared against an expected image.
+These experiments therefore cannot establish the correctness of recursively drawn images.
 
-確かめていないことは次のとおりである。
+The following items were outside the experiments.
 
-- LOGO の解析器とタートル API の実装全体。まだ作成していない。
-- UCBLogo の実行結果。記録された資料上の意味だけを参照した。
-- `ARC` の開始方向とパレット RGB の UCBLogo との一致。本仕様では独自に選んだ。
-- `WRAP` 分割、太線、三角形、円弧、文字の完成した実装の画素。
-- 偶数寸法の丸め、全画素比較、画像作成・解放の失敗経路。
-- 実際の窓、Esc、閉じる操作、速度、DPI、バックエンドごとの表示。
-- 完成アプリの `SAVESYS` と保存実行体からの LOGO 起動。本タスクでは生成物を作成していない。
-- 入れ子終了、複数引数の末尾更新、局所未代入フラグ、`CATCH` と `MARKER` を統合した後始末。
-- 一般再帰の限界と性能。末尾ループ5000周の成功を一般再帰の保証には使わない。
+- The complete LOGO parser and turtle API. They had yet to be written.
+- Actual UCBLogo execution results. The study's recorded semantics were the only reference.
+- Agreement of the `ARC` starting direction and palette RGB values with UCBLogo. This specification makes independent choices.
+- Pixels from the complete implementations of `WRAP` splitting, thick lines, triangles, arcs and text.
+- Rounding for even dimensions, full pixel comparisons and failure paths for image creation and release.
+- Actual windows, Esc, closing, speed, DPI and display on each backend.
+- `SAVESYS` of the completed application and LOGO startup from the saved executable. This task produced no such artifact.
+- Nested exits, simultaneous tail updates of multiple arguments, local unassigned flags and integrated cleanup with `CATCH` and `MARKER`.
+- Limits and performance of general recursion. Success over 5000 tail loop iterations gives no guarantee for general recursion.
 
-## 12. 仕様選択の一覧
+## 12. Design choices
 
-次の各行は、利用者の決定で固定されていなかった選択と理由である。
+The table lists choices left open by the user decisions and the reason for each.
 
-| 番号 | 選択と理由 |
+| ID | Choice and rationale |
 | --- | --- |
-| S01 | `--emit-forth` は保存後に実行する。実際に実行した変換結果を確認できるためである |
-| S02 | ソースの無引数・`-e` は読込みだけ、保存入口の無引数は使用法エラーとする。保存と検査を可能にするためである |
-| S03 | 当初は既定のメモリ容量を使い、一般再帰の深さを保証しない。容量測定を行っていないためである |
-| S04 | 画素中心の範囲を幅・高さから1を引いて定める。`MLINE` の縦横倍率をともに1にするためである |
-| S05 | リサイズは画像を変えず縦横比を保つ。LOGO の座標を窓操作で変えないためである |
-| S06 | 境界を半開区間とし、交点で `WRAP` を分割する。重複した位置と画面横断線を避けるためである |
-| S07 | `FENCE` は -4200、移動全体を未変更とする。失敗後の状態を一定にするためである |
-| S08 | 消去の保持規則、背景変更時の消去、寸法変更時の全初期化を定める。画像と状態の関係を単純にするためである |
-| S09 | `ARC` は現在方向から時計回りの折れ線とする。記録にない開始方向を明示し、線描画を共用するためである |
-| S10 | 太線は正方形の筆跡、偶数幅は正方向へ偏らせる。画素の期待値を厳密に定めるためである |
-| S11 | `LABEL` は横書きでペン上下と幅を無視する。Sigma の `TEXT` を直接利用するためである |
-| S12 | 16色の RGB と百分率100の受入れ・四捨五入を定める。UCBLogo の確認待ち値に依存しないためである |
-| S13 | 亀は前10・後6・左右5の輪郭三角形とし、端で複製しない。キャンバスを汚さず表示するためである |
-| S14 | 速度1〜1000を表示間隔 ms、既定10、1歩を1命令とする。`FRAME` の意味と対応させるためである |
-| S15 | 窓なしの初期化・合成・画像参照 API を分ける。表示なしで画素検査するためである |
-| S16 | 寸法2〜4096、幅1〜64、幾何値の絶対値1000000、非有限値拒否を定める。倍率の特異点と過大な処理を避けるためである |
-| S17 | UTF-8、識別子、引用語、固定入力、改行、重複名の規則を限定する。二段階解析の受理範囲を確定するためである |
-| S18 | 真偽値を数の-1・0と同一視し、条件はその2値だけとする。すべての値を浮動小数点スタックで渡すためである |
-| S19 | 演算の優先順位と前置入力の式範囲を固定する。変換結果の曖昧さをなくすためである |
-| S20 | `LOCAL "name` を全手続きの宣言として収集する。Forth のローカル宣言は定義の先頭にまとめる必要があるためである |
-| S21 | `RANDOM` と `REPEAT` に2147483647の上限を置く。整数変換の飽和を仕様に漏らさないためである |
-| S22 | `REPCOUNT` は字句上の最内側だけを見る。レキシカルな今回の指定を、呼出先まで含めて確定するためである |
-| S23 | 値位置の `IFELSE` は各枝1式、`IF` は命令だけとする。値数を変換時に検査するためである |
-| S24 | `OUTPUT` の構文上の有無で値手続きを分類し、出力しない経路は実行時に失敗させる。相互再帰でも先に署名を決めるためである |
-| S25 | 番号付きの `LG@` 名、全手続きの前方宣言、トップレベル全体の無名定義を使う。名前衝突とコンパイル専用構文に対応するためである |
-| S26 | 自己末尾位置の枝・直接 `OUTPUT` を最適化し、入力を同時更新する。他の再帰を変えず自己ループの意味を保つためである |
-| S27 | 局所・大域の未代入フラグと64ローカルの検査を設ける。未初期化値と資源制限を検出するためである |
-| S28 | 生成時の検索順、宣言区間の隔離、マーカーと常駐管理領域の寿命を定める。同名語と後始末による破損を防ぐためである |
-| S29 | 英語診断、操作前の行番号保存、断片単位のコンパイル位置を採用する。得られる情報以上の位置を断定しないためである |
-| S30 | 最初のエラーを優先し、終了時に画像・ファイル・定義・環境を回収する。次の実行に失敗状態を残さないためである |
-| S31 | 正常終了・Esc・閉じる操作は状態0、その他の失敗は状態1、失敗時は窓を保持しない。`LOGO-MAIN` は診断後に `QUIT` して Sigma 標準のエラー表示を抑え、`LOGO-HEADLESS` は元のエラーを再送出する。利用者の中止と失敗を区別するためである |
-| S32 | 小画像の全画素を手計算配列と比較し、自作例6種を用意する。実装同士の比較だけで正しさを判断しないためである |
+| S01 | `--emit-forth` saves and then runs the translation so the user can inspect exactly what ran. |
+| S02 | Source startup without arguments or with `-e` only loads the library. Starting the saved entry point without arguments is a usage error. This supports both saving and testing. |
+| S03 | Start with default memory sizes and give no general recursion depth guarantee because capacity has yet to be measured. |
+| S04 | Subtract 1 from width and height to define the pixel center ranges and give `MLINE` a scale of 1 on both axes. |
+| S05 | Resizing preserves the image and aspect ratio so window operations leave LOGO coordinates unchanged. |
+| S06 | Use half-open intervals and split `WRAP` at intersections to avoid duplicate positions and lines crossing the screen. |
+| S07 | `FENCE` raises -4200 and leaves the entire move unapplied to give a predictable state after failure. |
+| S08 | Specify preservation on clearing, clear when changing background and reinitialize all state on resizing the canvas to simplify the relationship between image and state. |
+| S09 | Draw `ARC` as a clockwise polyline starting at the current heading. This supplies the missing starting direction and reuses line drawing. |
+| S10 | Use a square brush for thick lines and bias even widths in the positive direction to define expected pixels exactly. |
+| S11 | `LABEL` draws horizontally regardless of pen up/down state and width, allowing direct use of Sigma's `TEXT`. |
+| S12 | Define RGB values for 16 colors, accept 100 percent and round to nearest with ties upward to avoid dependence on uncertain UCBLogo values. |
+| S13 | Draw an outline triangle 10 ahead, 6 behind and 5 to either side, without duplicating it at edges, to display the turtle while preserving the canvas. |
+| S14 | Use speeds 1–1000 as display intervals in ms, default 10. Each step covers 1 command to match `FRAME` semantics. |
+| S15 | Separate headless initialization, composition and image access APIs to support pixel checks without a display. |
+| S16 | Limit dimensions to 2–4096, width to 1–64 and absolute geometric values to 1000000. Reject nonfinite values to avoid scale singularities and excessive work. |
+| S17 | Restrict UTF-8, identifiers, quoted words, fixed inputs, newlines and duplicate names to define what the two-pass parser accepts. |
+| S18 | Equate Booleans to -1 and 0 and accept only those 2 values as conditions so all values can travel on the floating-point stack. |
+| S19 | Fix precedence and the scope of expressions in prefix inputs to remove ambiguity in translation. |
+| S20 | Collect `LOCAL "name` as a procedure-wide declaration because Forth locals must be declared together at the start of a definition. |
+| S21 | Cap `RANDOM` and `REPEAT` at 2147483647 so integer conversion saturation cannot affect the specified behavior. |
+| S22 | `REPCOUNT` uses only the innermost lexical loop. This specifies the requested lexical behavior even across calls. |
+| S23 | In value position, require 1 expression per branch of `IFELSE`. Restrict `IF` to commands. This allows checking value counts at translation time. |
+| S24 | Classify value procedures by the syntactic presence of `OUTPUT` and reject paths without output at runtime so signatures are available in advance even for mutual recursion. |
+| S25 | Use numbered `LG@` names, forward declarations for every procedure and an anonymous definition for the entire top level to handle name collisions and compile-only syntax. |
+| S26 | Optimize branches in self-tail position and direct self-calls in `OUTPUT`. Update inputs simultaneously to preserve self-loop semantics while leaving other recursion intact. |
+| S27 | Track unassigned flags for locals and globals and enforce the 64-local limit to catch uninitialized values and resource exhaustion. |
+| S28 | Specify the search order during generation, isolate declarations, and define marker and resident storage lifetimes to prevent damage from name collisions or cleanup. |
+| S29 | Use English diagnostics, save line numbers before operations and report compilation locations by fragment to avoid claiming more precision than is available. |
+| S30 | Give priority to the first error. On exit, release images and files, reclaim definitions and restore the environment to prevent errors from affecting the next run. |
+| S31 | Normal exit, Esc and close give status 0. Other failures give status 1 and close the window. `LOGO-MAIN` uses `QUIT` after diagnostics to suppress Sigma's standard error display. `LOGO-HEADLESS` rethrows the original error. This distinguishes user cancellation from failure. |
+| S32 | Compare every pixel of small images with hand-calculated arrays and provide 6 original examples to check correctness independently of other implementations. |
 
-## 13. 対象外
+## 13. Out of scope
 
-リスト値、リスト処理、`RUN`、実行時のプログラム生成、動的スコープ、対話プロンプトは扱わない。
-可変入力、任意入力、残余入力、括弧による入力数変更、利用者による組込みの再定義は扱わない。
-`FILL`、`FOREVER`、`SUM`、多亀、消しゴム、反転ペン、画像の LOGO からの読込み・保存命令は扱わない。
-色指定と命令ブロックの角括弧はリスト機能に含めない。
-互いに呼び合う末尾呼出しの最適化は行わない。
-Forth 専用の検査・保存 API は LOGO の言語機能には加えない。
+The language excludes list values, list processing, `RUN`, runtime program generation, dynamic scope and an interactive prompt.
+It excludes variable, optional and rest inputs, changes in input count using parentheses and user redefinition of builtins.
+It also excludes `FILL`, `FOREVER`, `SUM`, multiple turtles, eraser and reverse pens, and LOGO commands to load and save images.
+Square brackets for color arguments and command blocks provide no list features.
+Mutual tail calls receive no optimization.
+The Forth-only inspection and save APIs remain outside the LOGO language.
 
-## 参考文献
+## References
 
-- ForthSigma, `docs/DECISIONS.md`, 「LOGOとタートルグラフィックスの仕様（2026-11-28、利用者の決定）」.
-- ForthSigma, `docs/LOGO_TURTLE_STUDY.md`, 2章「既存の機能で使えるもの」、2.4節「LOGOの仕様で確かめたこと」、5章「問題点」. 外部資料の事実はこの記録を介して参照した。
-- ForthSigma, `docs/GRAPHICS_AND_SOUND.ja.md`, 「グラフィックス」「画像」「数学の座標」および表示バックエンドの説明.
-- ForthSigma, `docs/USER_MANUAL.ja.md`, 「起動と入力」「浮動小数点数」「ローカル変数」「ファイルと例外」「語彙」「辞書の保存と単独実行ファイル」「保存アプリの自動起動」.
-- ForthSigma, `docs/WORD_REFERENCE.ja.md`, 本文で挙げた Sigma 語のスタック効果. 特に `FORWARD`、`UNLOOP`、`CATCH`、`MARKER`、`:NONAME`、`EVALUATE`、`NEXT-ARG`、`APP-ENTRY!`、`RANDOM`、`F>S`、`FSINCOS`、`GFX-PIXEL`.
-- ForthSigma, `docs/EXTENSION.ja.md`, 8章「保存アプリの自動起動と実行時資源」.
-- ForthSigma, `src/graphics/graphics.fs`, `LINE`、`TEXT`、画像・コピー・窓・入力・`FRAME` の定義とスタック効果.
-- ForthSigma, `src/graphics/graphics_float.fs`, `X-RANGE`、`Y-RANGE`、`MLINE` と画素への変換.
-- ForthSigma, `emu/chip8/chip8.fs`, 窓のループ、引数消費、入力、中断、`CATCH` による後始末の実装例.
-- ForthSigma, `docs/emu/chip8/SPECIFICATION.md`, 文書の構成と記述形式の参考.
-- Brian Harvey, *UCBLogo User Manual*, https://people.eecs.berkeley.edu/~bh/usermanual . 本タスクではアクセスせず、検討文書2.4節の記録だけを使用した。GPL version 3以降の通知がある。
-- UCBLogo, *Program Logic Manual*, https://github.com/jrincayc/ucblogo-code/blob/master/plm . 本タスクではアクセスせず、検討文書に記録された末尾呼出しの説明だけを使用した。
+- ForthSigma, `docs/design/DECISIONS.md`, “LOGO and turtle graphics specification (2026-11-28, user decisions).”
+- ForthSigma, `docs/design/LOGO_TURTLE_STUDY.md`, chapter 2 on usable existing features, section 2.4 on verified LOGO semantics and chapter 5 on issues. Facts from external sources were consulted through this record.
+- ForthSigma, `docs/manual/GRAPHICS_AND_SOUND.ja.md`, sections on graphics, images, mathematical coordinates and display backends.
+- ForthSigma, `docs/manual/USER_MANUAL.ja.md`, sections on startup and input, floating-point numbers, locals, files and exceptions, vocabularies, saving dictionaries and standalone executables, and automatic startup of saved applications.
+- ForthSigma, `docs/word-reference/WORD_REFERENCE.ja.md`, stack effects of the Sigma words mentioned in this document, particularly `FORWARD`, `UNLOOP`, `CATCH`, `MARKER`, `:NONAME`, `EVALUATE`, `NEXT-ARG`, `APP-ENTRY!`, `RANDOM`, `F>S`, `FSINCOS` and `GFX-PIXEL`.
+- ForthSigma, `docs/manual/EXTENSION.ja.md`, chapter 8 on automatic startup of saved applications and runtime resources.
+- ForthSigma, `src/graphics/graphics.fs`, definitions and stack effects for `LINE`, `TEXT`, images, copying, windows, input and `FRAME`.
+- ForthSigma, `src/graphics/graphics_float.fs`, `X-RANGE`, `Y-RANGE`, `MLINE` and conversion to pixels.
+- ForthSigma, `emu/chip8/chip8.fs`, examples of the window loop, argument consumption, input, cancellation and cleanup with `CATCH`.
+- ForthSigma, `docs/emu/chip8/SPECIFICATION.md`, reference for document structure and presentation.
+- Brian Harvey, *UCBLogo User Manual*, https://people.eecs.berkeley.edu/~bh/usermanual . This task used only the record in section 2.4 of the study without accessing the manual directly. It carries a GPL version 3 or later notice.
+- UCBLogo, *Program Logic Manual*, https://github.com/jrincayc/ucblogo-code/blob/master/plm . This task used only the study's account of tail calls without accessing the manual directly.
 
-UCBLogo のコードとマニュアルの文章は写していない。
-例と実験プログラムは本仕様のために作成した。
-外部資料の実装を取り込まず、記録された動作だけを参考にした。
+No code or manual prose was copied from UCBLogo.
+The examples and experimental programs were written for this specification.
+Only the recorded behavior informed the work. No external implementation was incorporated.

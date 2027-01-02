@@ -1,17 +1,19 @@
-# 検査snapshot version 2
+# Comparison snapshot, version 2
 
-整数はlittle endian。比較用であり機械へ復元するAPIはない。host pointer、padding、decode cache、bus trace、xtは含めない。AB-SNAPSHOTの容量不足は同期や書込みの前に-4307。
+English · [日本語](STATE_FORMAT.ja.md) · [Index](../README.md)
 
-固定サイズは **189038 byte**（USB記録0件の場合）。
+Integers use little-endian byte order. The snapshot is for comparison only. There is no API for restoring it to the machine. It excludes host pointers, padding, the decode cache, bus traces and xt values. If the buffer is too small, AB-SNAPSHOT reports -4307 before synchronizing or writing.
 
-| offset | 内容 | 幅byte |
+The fixed size is **189038 bytes** with no USB records.
+
+| offset | Field | Bytes |
 | ---: | --- | ---: |
 | 0 | version=2 | 4 |
 | 4 | PC | 2 |
 | 6 | SP | 2 |
 | 8 | SREG | 1 |
 | 9 | sleep | 1 |
-| 10 | stop（停止中=1） | 1 |
+| 10 | stop (1 when stopped) | 1 |
 | 11 | cycle | 8 |
 | 19 | R0..31 | 32 |
 | 51 | I/O data[0020..00FF] | 224 |
@@ -20,117 +22,117 @@
 | 35603 | EEPROM | 1024 |
 | 36627 | GDDRAM | 1024 |
 
-## tag 1（header offset 37651、payload 38 byte）
+## Tag 1 (header offset 37651, payload 38 bytes)
 
-tag u16、length u32に続き次の順で格納する。
+The u16 tag and u32 length precede these fields in the order shown.
 
-- `AB@STATE-START`: 8 byte。
-- `AB@STATE-OPCODE`: 8 byte。
-- `AB@STATE-DELAY`: 8 byte。
-- `AB@STATE-STOP`: 8 byte（s64停止理由）。
-- `AB@STATE-DIRTY`: 1 byte。
-- `AB@STATE-SEED`: 4 byte。
-- `AB@STATE-BUTTONS`: 1 byte。
+- `AB@STATE-START`: 8 bytes.
+- `AB@STATE-OPCODE`: 8 bytes.
+- `AB@STATE-DELAY`: 8 bytes.
+- `AB@STATE-STOP`: 8 bytes (signed 64-bit stop reason).
+- `AB@STATE-DIRTY`: 1 byte.
+- `AB@STATE-SEED`: 4 bytes.
+- `AB@STATE-BUTTONS`: 1 byte.
 
-## tag 2（header offset 37695、payload 64 byte）
+## Tag 2 (header offset 37695, payload 64 bytes)
 
-tag u16、length u32に続き次の順で格納する。
+The u16 tag and u32 length precede these fields in the order shown.
 
-- `AB@IRQ-LAST`: 8 byte。
-- `AB@IRQ-CLK-WINDOW`: 8 byte。
-- `AB@IRQ-WDT-WINDOW`: 8 byte。
-- flags[20]、masks[20]: 各u8、真=1。source順は仕様4.3（18・19は Timer1・Timer3 の CAPT。version 2 で追加）。
+- `AB@IRQ-LAST`: 8 bytes.
+- `AB@IRQ-CLK-WINDOW`: 8 bytes.
+- `AB@IRQ-WDT-WINDOW`: 8 bytes.
+- flags[20], masks[20]. Each entry is a u8 with 1 for true. Use the source order in section 4.3 of the specification. Version 2 adds entries 18 and 19 for Timer1 CAPT and Timer3 CAPT.
 
-## tag 3（header offset 37765、payload 544 byte）
+## Tag 3 (header offset 37765, payload 544 bytes)
 
-tag u16、length u32に続き次の順で格納する。
+The u16 tag and u32 length precede these fields in the order shown.
 
-- Timer0/1/3/4順、各17個のu64。count、分周残余、descending、compare抑制、反映済みOCR A/B/C(D)、buffer A/B/C(D)、dirty mask、ICR/TOP、high-write、high-read、output latch、TOP buffer、pending-wrap。
+- Store 17 u64 values per timer in Timer0/1/3/4 order. The fields are count, prescaler remainder, descending, compare suppression, active OCR A/B/C(D), buffer A/B/C(D), dirty mask, ICR/TOP, high-write, high-read, output latch, TOP buffer and pending-wrap.
 
-## tag 4（header offset 38315、payload 7 byte）
+## Tag 4 (header offset 38315, payload 7 bytes)
 
-tag u16、length u32に続き次の順で格納する。
+The u16 tag and u32 length precede these fields in the order shown.
 
-- `AB@ADC-RANDOM`: 4 byte。
-- `AB@ADC-LATCH`: 1 byte。
-- `AB@ADC-LOCK`: 1 byte。
-- `AB-AUTO-SEED`: 1 byte。
+- `AB@ADC-RANDOM`: 4 bytes.
+- `AB@ADC-LATCH`: 1 byte.
+- `AB@ADC-LOCK`: 1 byte.
+- `AB-AUTO-SEED`: 1 byte.
 
-## tag 5（header offset 38328、payload 131128 byte）
+## Tag 5 (header offset 38328, payload 131128 bytes)
 
-tag u16、length u32に続き次の順で格納する。
+The u16 tag and u32 length precede these fields in the order shown.
 
-- `AB@SPI-COUNT`: 8 byte。
-- `AB@SPI-DEADLINE`: 8 byte。
-- `AB@SPI-BYTE`: 8 byte。
-- `AB@SPI-CS`: 8 byte。
-- `AB@SPI-DC`: 8 byte。
-- `AB@SPI-PINS`: 8 byte。
-- `AB@SPI-READ-FLAGS`: 8 byte。
-- 4096 slot、slot番号順。各slotはcompletion-cycle、byte、CS、DCの各u64。未使用slotは0。slotは累積count AND 4095で選ぶ。
+- `AB@SPI-COUNT`: 8 bytes.
+- `AB@SPI-DEADLINE`: 8 bytes.
+- `AB@SPI-BYTE`: 8 bytes.
+- `AB@SPI-CS`: 8 bytes.
+- `AB@SPI-DC`: 8 bytes.
+- `AB@SPI-PINS`: 8 bytes.
+- `AB@SPI-READ-FLAGS`: 8 bytes.
+- 4096 slots in slot number order. Each holds four u64 values for completion-cycle, byte, CS and DC. Unused slots contain zeros. Select a slot with the cumulative count AND 4095.
 
-## tag 6（header offset 169462、payload 48 byte）
+## Tag 6 (header offset 169462, payload 48 bytes)
 
-tag u16、length u32に続き次の順で格納する。
+The u16 tag and u32 length precede these fields in the order shown.
 
-- `AB@EE-ACTIVE`: 8 byte。
-- `AB@EE-WINDOW`: 8 byte。
-- `AB@EE-DEADLINE`: 8 byte。
-- `AB@EE-ADDRESS`: 8 byte。
-- `AB@EE-BYTE`: 8 byte。
-- `AB@EE-MODE`: 8 byte。
+- `AB@EE-ACTIVE`: 8 bytes.
+- `AB@EE-WINDOW`: 8 bytes.
+- `AB@EE-DEADLINE`: 8 bytes.
+- `AB@EE-ADDRESS`: 8 bytes.
+- `AB@EE-BYTE`: 8 bytes.
+- `AB@EE-MODE`: 8 bytes.
 
-## tag 7（header offset 169516、payload 200 byte）
+## Tag 7 (header offset 169516, payload 200 bytes)
 
-tag u16、length u32に続き次の順で格納する。
+The u16 tag and u32 length precede these fields in the order shown.
 
-- 25個のu64: mode、column、page、column-start、column-end、page-start、page-end、start-line、offset、on、invert、segment-remap、COM-reverse、all-on、contrast、pump、clock、precharge、COM-pins、VCOMH、command、remaining-arguments、argument-index、argument0、予約0。
+- 25 u64 values: mode, column, page, column-start, column-end, page-start, page-end, start-line, offset, on, invert, segment-remap, COM-reverse, all-on, contrast, pump, clock, precharge, COM-pins, VCOMH, command, remaining-arguments, argument-index, argument0, reserved zero.
 
-## tag 8（header offset 169722、payload 6 byte）
+## Tag 8 (header offset 169722, payload 6 bytes)
 
-tag u16、length u32に続き次の順で格納する。
+The u16 tag and u32 length precede these fields in the order shown.
 
-- `AB@GPIO-LEDS`: 1 byte。
-- 実効PIN B/C/D/E/F: 各u8。LEDはbit0=R、1=G、2=B、3=TX、4=RX、点灯=1。
+- `AB@GPIO-LEDS`: 1 byte.
+- Effective PIN B/C/D/E/F, one u8 each. LED bits 0 through 4 represent R, G, B, TX and RX in that order. A set bit means lit.
 
-## tag 9（header offset 169734、payload 19288 byte）
+## Tag 9 (header offset 169734, payload 19288 bytes)
 
-tag u16、length u32に続き次の順で格納する。
+The u16 tag and u32 length precede these fields in the order shown.
 
-- `AB@SOUND-LAST`: 8 byte。
-- `AB@SOUND-PHASE`: 8 byte。
-- `AB@SOUND-AREA`: 8 byte。
-- `AB@SOUND-LEVEL`: 8 byte。
-- `AB@SOUND-GENERATED`: 8 byte。
-- `AB@SOUND-DRAINED`: 8 byte。
-- `AB@SOUND-HASH`: 8 byte。
-- `AB@SOUND-MAX`: 8 byte。
-- `AB@SOUND-FULL`: 8 byte。
-- `AB@SOUND-UNDERRUNS`: 8 byte。
-- `AB@SOUND-COUNT`: 8 byte。
-- 末尾19200 byte: queueを読出し順にs16LEで並べ、未使用slotを0埋め。物理headは含めない。AREA/LEVELはtwo's complement s64。他はu64。FULLは満杯chunkの自動回収回数、UNDERRUNSはheadlessでは常に0。DRAINED/HASHは自動回収分のみ（FNV-1a32、s16LEのbyte順）。AB-PCM-READで取り出した分は呼出側が所有する。
+- `AB@SOUND-LAST`: 8 bytes.
+- `AB@SOUND-PHASE`: 8 bytes.
+- `AB@SOUND-AREA`: 8 bytes.
+- `AB@SOUND-LEVEL`: 8 bytes.
+- `AB@SOUND-GENERATED`: 8 bytes.
+- `AB@SOUND-DRAINED`: 8 bytes.
+- `AB@SOUND-HASH`: 8 bytes.
+- `AB@SOUND-MAX`: 8 bytes.
+- `AB@SOUND-FULL`: 8 bytes.
+- `AB@SOUND-UNDERRUNS`: 8 bytes.
+- `AB@SOUND-COUNT`: 8 bytes.
+- Final 19200 bytes — s16LE queue in read order with zero-filled unused slots. Omit the physical head. AREA and LEVEL are two’s complement s64 values. Other counters are u64. FULL counts automatic drains of full chunks. UNDERRUNS is always 0 in headless mode. DRAINED and HASH cover only automatically drained data (FNV-1a32 in s16LE byte order). The caller owns samples taken by AB-PCM-READ.
 
-## tag 10（header offset 189028、payload 4 byte）
+## Tag 10 (header offset 189028, payload 4 bytes)
 
-tag u16、length u32に続き次の順で格納する。
+The u16 tag and u32 length precede these fields in the order shown.
 
-- USB送信記録数 u32、続けて各記録cycle u64 / endpoint u8 / byte u8。現段階ではUSB送信は後続タスクで、count=0、length=4。後続でもこの順序と幅を変えない。
+- USB transmission count (u32), followed by cycle (u64), endpoint (u8) and byte (u8) for each record. At this stage USB transmission was planned for a later task, so count=0 and length=4. Preserve this order and these widths in later implementations.
 
-同versionの幅・順序を変更しない。未知tag、重複tag、不正length、余剰byteは比較エラー。先頭stopはu8の停止真偽値（0/1）、具体的な停止理由はtag1のs64とする。検査はwire imageを独立にdecode→encodeしてround-tripし、機械状態のsave/loadと区別する。
+Field widths and order are fixed within a version. An unknown or duplicate tag, invalid length or trailing bytes cause a comparison error. The initial stop field is a u8 flag (0/1). Tag 1 stores the specific stop reason as s64. The test independently decodes and re-encodes the wire image to check a round trip. Saving and restoring machine state is a separate operation.
 
-明記した0/1以外のForth真偽値は0/FF（u8）、0/FFFFFFFFFFFFFFFF（u64）。s64はtwo's complement、その他は幅内のunsigned値である。
+Unless explicitly encoded as 0/1, Forth flags use 0/FF for u8 and 0/FFFFFFFFFFFFFFFF for u64. Signed 64-bit values use two’s complement. All other values are unsigned within their field width.
 
-## 1487 USB送信記録の接続
+## 1487 — Integrating USB transmission records
 
-version1/tag10の既定形式を実装へ接続した。count=0時の大きさは189034byte（version 2 では189038byte）。
-送信1件につきcycle u64LE、endpoint u8、byte u8の10byteを追加する。
-必要容量は189038+10×count。容量不足は書込み前に-4307。
-USBの状態保持registerは従来のdata領域へ含み、実endpoint bank/FIFOは生成しない。
+The implementation now uses the format defined in version 1, tag 10. With count=0 the size is 189034 bytes in version 1 and 189038 bytes in version 2.
+Each transmission adds 10 bytes for cycle (u64LE), endpoint (u8) and byte (u8).
+Required capacity is 189038 + 10 × count. A short buffer triggers -4307 before writing.
+The existing data region stores USB state registers. The implementation creates no actual endpoint banks or FIFOs.
 
-## tag 11（1700、FX のメモリーがある時だけ、payload 332 byte）
+## Tag 11 (1700, only with FX memory, 332-byte payload)
 
-tag 10 の後に続く。FX がない時は付かず、大きさも内容も従来と同じ。必要容量は 338 byte 増える。
+This tag follows tag 10 and adds 338 bytes. Without FX, the size and contents remain unchanged.
 
-- `AB@FX-COMMAND`、`AB@FX-N`、`AB@FX-ADDRESS`、`AB@FX-BUSY`、`AB@FX-WEL`、`AB@FX-SLEEP`、`AB@SPI-FX`、`AB@SPI-FX-BYTE`、`AB@SPI-MISO`: 各 8 byte。COMMAND は s64（-1 = 命令待ち、-2 = 無視中）。
-- 変更された 4 KiB 区画の番号と内容の FNV-1a32: 4 byte。
-- `AB@FX-PAGE`: 256 byte。
+- `AB@FX-COMMAND`, `AB@FX-N`, `AB@FX-ADDRESS`, `AB@FX-BUSY`, `AB@FX-WEL`, `AB@FX-SLEEP`, `AB@SPI-FX`, `AB@SPI-FX-BYTE`, `AB@SPI-MISO`: 8 bytes each. COMMAND is s64 (-1 = awaiting a command, -2 = ignoring input).
+- FNV-1a32 of the numbers and contents of modified 4 KiB sectors, 4 bytes.
+- `AB@FX-PAGE`: 256 bytes.

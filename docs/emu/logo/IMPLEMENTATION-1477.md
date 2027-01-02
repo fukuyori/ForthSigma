@@ -1,61 +1,63 @@
-# Task 1477 実装・検査報告
+# Task 1477 implementation and test report
 
-検査日: 2026-11-28。既存の `zig-out/bin/sigma.exe` を使用した。
-仕様書は編集していない。Git 操作と Sigma の再ビルドは行っていない。
-画面を開く経路と音声は実行していない。
+English · [日本語](IMPLEMENTATION-1477.ja.md) · [Index](../README.md)
 
-## 作成・変更したファイル
+Tests ran on 2026-11-28 using the existing `zig-out/bin/sigma.exe`.
+The specification stayed unchanged. No Git operations or Sigma rebuild were performed.
+These tests ran without opening a display or playing audio.
 
-- 作成: `emu/logo/logo.fs`、`emu/logo/test-logo.fs`。
-- 作成: `emu/logo/examples/` の `square.lg`、`spiral.lg`、`branches.lg`、
-  `colours.lg`、`edges.lg`、`values.lg`。すべて本タスクで作成した例。
-- 作成: `docs/emu/logo/README.md`、`docs/emu/logo/README.ja.md`、本報告。
-- 変更: `emu/logo/turtle.fs` の `TT@RUN-BODY` から `DISPLAY-WINDOW` を除去。
-  `SHOW` に表示先の選択を任せる。改行は LF にそろえた。
-- `test-turtle.fs` は変更していない。
-- 実験用ソース、ログ、PNG、保存実行体は `.work/1477/` に限定した。
+## Files created or changed
 
-## 最終検査
+- Created `emu/logo/logo.fs` and `emu/logo/test-logo.fs`.
+- Created `square.lg`, `spiral.lg`, `branches.lg`,
+  `colours.lg`, `edges.lg` and `values.lg` in `emu/logo/examples/`. All are original examples for this task.
+- Created `docs/emu/logo/README.md`, `docs/emu/logo/README.ja.md` and this report.
+- Removed `DISPLAY-WINDOW` from `TT@RUN-BODY` in `emu/logo/turtle.fs`.
+  `SHOW` now selects the display target. Line endings were standardized on LF.
+- Left `test-turtle.fs` unchanged.
+- Confined experimental sources, logs, PNGs and saved executables to `.work/1477/`.
 
-| 実行したファイル | 最終行 | Sigma の終了状態 |
+## Final checks
+
+| File run | Final line | Sigma exit status |
 | --- | --- | ---: |
 | `emu/logo/test-turtle.fs` | `passed 3415 failed 0` | 0 |
 | `emu/logo/test-logo.fs` | `passed 19365 failed 0` | 0 |
 
-LOGO 検査は、全命令・別名、UTF-8/BOM/CRLF、空白と符号、優先順位、
-固定入力、前方参照・相互再帰、局所・大域・未代入、値の有無、入れ子終了、
-レキシカルな REPCOUNT、値 IFELSE、乱数の範囲と整数性を検査した。
-自己末尾呼出しは、複数入力の入替え、引数なし、IF/IFELSE の末尾枝、
-入れ子 REPEAT 内の OUTPUT、局所未代入フラグの初期化を含めて検査した。
-自己末尾ループは5,000〜6,000回の例を通した。一般再帰の深さの保証ではない。
+The LOGO tests covered all commands and aliases, UTF-8/BOM/CRLF, whitespace and signs, precedence,
+fixed inputs, forward references and mutual recursion, local, global and unassigned variables, presence or absence of return values, exits from nested constructs,
+lexical REPCOUNT, value-producing IFELSE, and the range and integer nature of random numbers.
+Self-tail-call tests covered swapping several inputs, calls without arguments, tail branches of IF/IFELSE,
+OUTPUT in nested REPEAT and reinitialization of flags marking unassigned locals.
+Self-tail loops passed examples with 5,000–6,000 iterations. This establishes no general recursion depth guarantee.
 
-小画像は LOGO ソースから作り、全画素を手計算した配列と比較した。
-9×9の白5点、正方形、WRAP/WINDOW/FENCE、百分率色、偶数寸法の半画素、
-小半径の円弧、初期 ASCII フォントの A を含む。
-`square.lg` は全81画素を比較した。6例すべてが LOGO-HEADLESS で正常終了した。
+The tests generated small images from LOGO source and compared every pixel with hand-calculated arrays.
+Cases included 5 white points on a 9×9 image, a square, WRAP/WINDOW/FENCE, percentage colors, half pixels for even dimensions,
+arcs with small radii and the letter A in the initial ASCII font.
+All 81 pixels were compared for `square.lg`. All 6 examples completed normally in LOGO-HEADLESS.
 
-成功・失敗を120組繰り返し、各呼出しで検索順の全要素、定義先、16進 BASE、
-HERE、データ・浮動小数点スタック深さ、所有ファイルとヒープ領域、
-マーカーと生成手続きの回収を検査した。画像は成功時に残り、失敗・中止時に回収される。
-通常呼出しの最終深さは双方0。使用可能な追加ファイル枠は63、画像枠は256で、
-反復前後で変わらなかった。ファイル枠の測定中は検査スクリプト自身の入力が開いている。
+The tests repeated 120 pairs of successful and failing calls. Each call checked every search order entry, the current compilation wordlist, hexadecimal BASE,
+HERE, data and floating-point stack depths, owned files and heap storage,
+and reclamation of the marker and generated procedures. Images remain after success and are reclaimed after failure or cancellation.
+Both final stack depths were 0 for normal calls. The 63 additional file slots and 256 image slots available
+were unchanged after repetition. The test script's own input was open during file slot measurement.
 
-診断出力をファイルに捕捉し、ファイル名・行番号・分類の接頭辞を照合した。
-lexical、translation、runtime に加え、仮の immediate 描画別名で
-EVALUATE のコンパイル失敗を起こし、forth-compile と定義範囲1〜3行を確認した。
-無引数 LOGO-MAIN の usage、存在しない入力の `?: runtime` も照合した。
-中止コード -4205 の正常復帰・無診断・画像回収は、仮の描画別名から送出して検査した。
-実際のキーや窓操作による中止を検査した意味ではない。
-後始末の最初のエラー保持と、元のエラーを優先する規則も検査した。
+The tests captured diagnostic output in a file and compared the filename, line number and category prefixes.
+In addition to lexical, translation and runtime errors, a temporary immediate drawing alias forced
+a compilation failure in EVALUATE, confirming forth-compile with a definition spanning lines 1–3.
+The tests also checked usage for LOGO-MAIN without arguments and `?: runtime` for a missing input file.
+Throwing cancellation code -4205 from a temporary drawing alias confirmed normal return, no diagnostic and image reclamation.
+This test did not exercise cancellation with real keys or window controls.
+The tests also checked that cleanup retains its first error and gives priority to the original error.
 
---emit-forth と同じ書出し処理で保存した Forth を、別の画像とマーカー環境で
-再評価し、直接実行と同じ手計算の白5点・黒76点になることを確認した。
-表示を伴う実コマンドラインの成功経路は実行していない。
+Re-evaluating Forth saved by the same writer as `--emit-forth` in a separate image and marker environment
+produced the same 5 white and 76 black pixels as direct execution and the hand calculation.
+The successful command-line path involving a display was outside these tests.
 
-## 7.4節の実際の生成結果
+## Actual generated output for section 7.4
 
-下記は実際の変換器が書き出した内容である。各行末には ASCII の空白が1個ある。
-`test-logo.fs` はこの内容を固定文字列と厳密に比較する。
+The translator emitted the following text. Each line ends in 1 ASCII space.
+`test-logo.fs` compares the content exactly with a fixed string.
 
 ```forth
 ONLY FORTH 
@@ -71,120 +73,120 @@ LOOP
 ; EXECUTE 
 ```
 
-仕様書に印刷された Forth との差は次のとおり。
+The differences from the Forth listing in the specification are as follows.
 
-| 差分 | 理由・対応 |
+| Difference | Reason and handling |
 | --- | --- |
-| `ONLY FORTH` と `ALSO LOGO` の2行を追加 | 前方宣言の検索順切替えを出力ファイル自身に含め、再評価でも LOGO の FORWARD を呼ばないようにした。定義先は常駐側で LOGO に設定する |
-| 同じ行番号の `LG@AT LG@POLL` を繰り返す | 手続き入口、命令入口、変数参照、失敗し得る命令の実行直前を個別に記録する。同行の重複除去はしていない |
-| 整数定数 `4` の代わりに `4e ... LG@COUNT` | LOGO 数値は浮動小数点で生成し、回数の切捨て・上限検査を共通化する。定数畳込みはしていない |
-| `?DO` の直後に `LG@POLL` を追加 | 描画を含まない反復でも毎回中断を確認する。描画命令との重複検査の省略はしていない |
-| `3e` と `LG@P0` の間に行5の位置設定を追加 | 入力式から戻った後、呼出元の命令位置へ戻す共通処理を通している |
-| 改行、インデント、`;` の独立行、末尾空白 | 生成器は命令ごとに改行し、トークンを空白で連結する。空白配置は例示に合わせていない |
+| Added the 2 lines `ONLY FORTH` and `ALSO LOGO` | The output file itself changes the search order for the forward declaration, avoiding a call to LOGO's FORWARD on re-evaluation. The resident code sets LOGO as the compilation wordlist. |
+| Repeated `LG@AT LG@POLL` for the same line number | Procedure entry, command entry, variable access and the point immediately before a potentially failing operation are recorded separately. Same-line duplicates remain. |
+| Used `4e ... LG@COUNT` in place of integer constant `4` | The generator emits LOGO numbers as floating-point values and shares count truncation and upper-bound checks. It performs no constant folding. |
+| Added `LG@POLL` immediately after `?DO` | Check for cancellation on every iteration, even without drawing. Checks that duplicate drawing commands' checks remain in place. |
+| Added a line 5 location setting between `3e` and `LG@P0` | The shared return path from an input expression restores the caller's command position. |
+| Line breaks, indentation, `;` on its own line and trailing spaces | The generator ends a line after each command and joins tokens with spaces. Spacing differs from the example. |
 
-`FORWARD LG@P0`、浮動小数点仮引数 `LG@A0`、`?DO ... LOOP`、
-全手続き完成後の `:NONAME ... ; EXECUTE` は例示と同じ構造である。
-この BOX は自己末尾呼出しを含まないため、BEGIN/AGAIN と更新用一時ローカルは生成しない。
+The example and the output share the same structure for `FORWARD LG@P0`, floating-point parameter `LG@A0`, `?DO ... LOOP`
+and `:NONAME ... ; EXECUTE` after all procedure definitions are complete.
+This BOX has no self-tail call, so the generator emits neither BEGIN/AGAIN nor temporary locals for updating arguments.
 
-## 仕様の不明確な点・残る制約と文案
+## Ambiguities, remaining limitations and proposed wording
 
-### 2章: 同じファイルの判定（残件）
+### Chapter 2. Detecting the same file (open issue at the time)
 
-現行の実装は、同じ綴りと FILE>REALPATH が同じ正規化パスを返す別表記を拒否する。
-`./` を含む別表記は実コマンドラインでも拒否した。
-しかし、`.work/1477/` に同一ファイルの異なるハードリンク名を作った実験では、
-LG@SAME-FILE? は偽を返した。現行の公開 API で確認した FILE-METADATA は
-サイズと更新時刻だけを返し、ファイルIDは返さない。これらを同一性の根拠には使えない。
-**したがって、2章の「同じファイル」をハードリンクまで含める要件は未達である。**
-このケースの実コマンドライン実行は、画面を開く経路へ進むため行っていない。
-ハードリンクの別名を出力先に指定しないこと。
+The implementation rejects identical spellings and alternative spellings for which `FILE>REALPATH` returns the same normalized path.
+An alternative spelling containing `./` was also rejected on the actual command line.
+In an experiment with different hard link names for the same file under `.work/1477/`,
+LG@SAME-FILE? returned false. FILE-METADATA in the public API we checked
+returns only size and modification time, omitting the file ID. These fields cannot establish identity.
+**The implementation therefore falls short if “the same file” in chapter 2 includes hard links.**
+We did not run this case on the actual command line because it would open a display.
+Never specify a hard link alias as the output path.
 
-現行の公開 API の範囲に限定するなら、文案は
-「入力と出力の綴り、または FILE>REALPATH で得る正規化パスが同じなら、書込み前に
-エラーとする。異なるハードリンク名の同一性判定は対象外とする」。
-元の要件を維持する場合は、OS のファイルIDを比較する公開 API が別途必要となる。
-仕様書はどちらにも変更していない。
+Within the current public API, the proposed wording is as follows.
+“If the input and output spellings or their normalized paths from `FILE>REALPATH` match, report an error
+before writing. Detecting the identity of different hard link names is outside the scope.”
+Retaining the original requirement would need a separate public API to compare OS file IDs.
+Neither change had been made to the specification at this point.
 
-### 5.1・3.3節: RGB リテラルの符号
+### Sections 5.1 and 3.3. Signs in RGB literals
 
-5.1節では符号を単項演算とし、3.3節では色成分を数リテラルに限定しているため、
-`[-1 0 0]` の分類が明示されていない。符号付きリテラルは受け付け、
-範囲外を runtime の -4201 とした。一般の色成分式は受け付けない。
-文案: 「各成分は任意の単項符号1個を持てる数リテラルとする。
-成分式は許さず、符号適用後の値で0〜100の範囲を検査する」。
+Section 5.1 treats signs as unary operations, while section 3.3 restricts color components to numeric literals.
+This leaves the classification of `[-1 0 0]` implicit. The implementation accepts signed literals
+and reports out-of-range values as runtime error -4201. It rejects general expressions for color components.
+Proposed wording. “Each component must be a numeric literal with at most 1 optional unary sign.
+Expressions are disallowed. Check the 0–100 range after applying the sign.”
 
-### 6章 RANDOM・6.2節 REPEAT・S21: 上限検査の順序
+### Chapter 6 RANDOM, section 6.2 REPEAT and S21. Order of upper-bound checks
 
-端数を含む上限付近の入力について、切捨て前か後かが明示されていない。
-切捨て後の整数に2147483647の上限を適用した。
-RANDOM 2147483647.9 の受入れと、REPEAT 2147483647.9 の最初の反復から
-STOP する検査が通った。文案: 「有限性を検査し、指定した方向へ切り捨て、
-REPEAT の負数を0とした後、整数の上限2147483647を検査する」。
+For fractional inputs near the limit, the specification leaves the order of truncation and bounds checking implicit.
+The implementation applies the upper limit of 2147483647 to the truncated integer.
+Tests passed for accepting RANDOM 2147483647.9 and executing STOP on the first iteration
+of REPEAT 2147483647.9. Proposed wording. “Check finiteness, truncate in the specified direction,
+clamp negative REPEAT counts to 0 and then check the integer upper bound of 2147483647.”
 
-### 7.4節: 正確な出力と検査の挿入
+### Section 7.4. Exact output and inserted checks
 
-「次の正確な本体」と、8章の操作前の位置設定、9章の入口・命令・反復の中断検査を、
-同じテキスト生成規則としては一意に読めない。上記の差分を明示した実装とした。
-文案: 「次は同行の位置設定、定数回数の検査、重複する中断検査を省いた
-代表的な本体である。省略しない出力では、同じ意味を持つ追加検査を生成してよい」。
-仕様書の印刷内容とのバイト一致は達成していない。固定した実出力との一致は検査した。
+The phrase “the following exact body,” the location settings before operations in chapter 8 and the cancellation checks at entry, commands and iterations in chapter 9
+leave more than one possible rule for generating text. The implementation uses the differences documented above.
+Proposed wording. “The following representative body omits repeated location settings on the same line, constant count checks and duplicate cancellation checks.
+Full output may include additional checks with equivalent semantics.”
+The output differs byte for byte from the printed specification. The test verified an exact match against fixed actual output.
 
-## 実験で確認した Sigma の挙動
+## Sigma behavior observed in experiments
 
-| 実験 | 観測したこと |
+| Experiment | Observation |
 | --- | --- |
-| turtle.fs の既存検査 | DISPLAY-WINDOW 除去後も3415件成功。窓なしで状態と画素を検査できる |
-| 語彙と FORWARD | 通常読込みは同名警告を2回表示する。TURTLE/LOGO の FORWARD と、FORTH の前方宣言を検索順で分離できる |
-| 検索順 | LG@ENV の GET-ORDER は3要素で、先頭から LOGO・FORTH・Root。ONLY 単独の実測では Root が2要素となり、.S は検索できなくなる。コンパイル済みの検査語なら結果を表示できた |
-| 前方宣言・局所 | 後続の手続き定義で前方宣言が解決され、相互再帰と64個の浮動小数点引数を使える。更新用一時値は実際に最適化する手続きだけに確保する |
-| CS-PICK と AGAIN | BEGIN の制御位置を複製し、IF/IFELSE・入れ子の REPEAT を閉じる構造を保ったまま自己末尾ループへ戻れる |
-| UNLOOP / EXIT | 手続き自身の入れ子ループだけを解放して STOP・OUTPUT できる。呼出元の反復は継続する |
-| CATCH と MARKER | 検査した変換・コンパイル・実行失敗後に環境・深さ・HEREが戻る。スタック内容全体の復元は仮定していない |
-| EVALUATE | immediate 別名がコンパイル中に投げた -13 を捕捉でき、マーカーで未完成のプログラムも回収できた。エラーの正確な内部バイト位置は得たと主張せず、断片のソース範囲を表示する |
-| S\" | 解釈時・コンパイル時とも255バイトは成功し、256・400バイトは OUT OF MEMORY。LABEL は生成した CREATE/C, のバイト領域を参照する方式にし、300バイトの引用語を実行できた |
-| UTF-8 と画像 | BOM/CRLF、UTF-8 引用語、引用符・バックスラッシュ入りの LABEL を実行できた。不正UTF-8は変換器が検査する。日本語の字形の目視確認はしていない |
-| MKDIR-PARENTS | 既存の最終ディレクトリに対して -529 FILE EXISTS。検査ハーネスではこの場合だけ既存ディレクトリとして扱う |
-| ファイル・画像 | 反復前後で追加ファイル63枠・画像256枠が同じ。生成出力の読戻しと、Forth API による PNG 保存が成功した |
-| パス | FILE>REALPATH を使うと ./ の別表記を拒否できた。異なるハードリンク名は一致しなかった |
-| NEXT-ARG | 下表の不正コマンドラインを入口で消費し、LOGO ファイルが後続の Forth 入力として扱われずに終了した |
-| SAVESYS / APP-ENTRY! | 完成した LOGO-MAIN を登録して .work/1477/LOGO.EXE を作成できた。無引数起動はプロンプトへ入らず usage と状態1で終了した |
-| PowerShell の引用 | README の全体をシングルクォートで囲む -e、倍にした apostrophe による Forth の tick、窓なし実行、PNG 保存、保存実行体の作成が実際に通った。実験時の出力先は .work/1477/ に置き換えた |
+| Existing turtle.fs tests | All 3415 checks passed after removing DISPLAY-WINDOW. State and pixels can be tested without a window. |
+| Vocabularies and FORWARD | Normal loading prints 2 duplicate-name warnings. The search order distinguishes FORWARD in TURTLE/LOGO from forward declarations in FORTH. |
+| Search order | GET-ORDER in LG@ENV returned 3 entries in priority order, LOGO, FORTH and Root. ONLY by itself produced 2 Root entries and made .S unavailable by name. A compiled test word could display the result. |
+| Forward declarations and locals | Subsequent procedure definitions resolve forward declarations. Mutual recursion and 64 floating-point arguments work. Temporary update values are allocated only for procedures actually optimized. |
+| CS-PICK and AGAIN | Duplicating the BEGIN control position allows a return to the self-tail loop while retaining the structure needed to close IF/IFELSE and nested REPEAT. |
+| UNLOOP / EXIT | STOP and OUTPUT can unwind only the current procedure's nested loops. The caller's iteration continues. |
+| CATCH and MARKER | The environment, stack depths and HERE returned to their previous state after tested translation, compilation and runtime failures. The tests assume no restoration of the entire stack contents. |
+| EVALUATE | An immediate alias throwing -13 during compilation was caught, and the marker reclaimed the incomplete program. Diagnostics report the source span of the fragment without claiming an exact byte offset inside it. |
+| S\" | In both interpretation and compilation, 255 bytes succeeded and 256 and 400 bytes caused OUT OF MEMORY. LABEL uses a byte area generated with CREATE/C, allowing execution of a 300-byte quoted word. |
+| UTF-8 and images | BOM/CRLF, UTF-8 quoted words and LABEL containing quotes and backslashes worked. The translator checks for invalid UTF-8. Japanese glyphs were outside the visual checks. |
+| MKDIR-PARENTS | An existing final directory gives -529 FILE EXISTS. The harness treats only this result as an existing directory. |
+| Files and images | The 63 additional file slots and 256 image slots remained available after repetition. Reading generated output back and saving PNGs through the Forth API succeeded. |
+| Paths | `FILE>REALPATH` allowed rejection of alternative spellings with ./. Different hard link names did not match. |
+| NEXT-ARG | The entry point consumed the invalid command lines below and exited without treating the LOGO file as subsequent Forth input. |
+| SAVESYS / APP-ENTRY! | Registering the completed LOGO-MAIN produced .work/1477/LOGO.EXE. Starting without arguments printed usage and exited with status 1 without entering the prompt. |
+| PowerShell quoting | The README examples worked with the whole -e argument in single quotes, doubled apostrophes for Forth tick, headless execution, PNG saving and creation of the saved executable. Experimental output paths were redirected to .work/1477/. |
 
-### 実コマンドラインで早期終了を確認したケース
+### Early exits checked on the actual command line
 
-以下はすべて終了状態1。画面を開く前に停止した。
+All of the following exited with status 1 before opening a display.
 
 - `--unknown`
-- `--emit-forth`（出力先・入力なし）
-- `--emit-forth .work/1477/out.fs`（入力なし）
+- `--emit-forth` (missing output and input)
+- `--emit-forth .work/1477/out.fs` (missing input)
 - `emu/logo/examples/square.lg extra`
 - `--emit-forth emu/logo/examples/square.lg emu/logo/examples/square.lg`
 - `--emit-forth emu/logo/examples/./square.lg emu/logo/examples/square.lg`
 - `.work/1477/not-found.lg`
 - `--emit-forth .work/1477/out.fs --emit-forth emu/logo/examples/square.lg`
 
-保存前の Sigma と SAVESYS コマンドは状態0。
-保存実行体の無引数起動は `<command-line>:?: usage: invalid command line (-4202 )`
-と使用法を表示して状態1。
+Sigma before saving and the SAVESYS command exited with status 0.
+Starting the saved executable without arguments printed `<command-line>:?: usage: invalid command line (-4202 )`
+and the usage text, then exited with status 1.
 
-## 検証していないこと
+## Limits of the original tests
 
-**2026-12-08 追記（tque 1723）：次の一覧は 1477 の時点のもの。**窓は 1478（Windows、利用者）と 1723（Linux、仮想の X11 画面、`.work/1721/logo.py`）で確かめた。
-1723 で確かめたもの：6つの例の画素（ソースと保存実行体）、大きさの変更、Esc・閉じる・Ctrl+C、速さ、`--emit-forth` の成功とディスク満杯・フォルダーなし・権限なし、`-m 8M -l 16k` の保存実行体、深さ 2000 の一般再帰（5000 は -5 で止まる）、日本語の `LABEL`（組み込みのフォントでは `?`、`SYSTEM-FONT` で出る）。
-Mac の窓、UCBLogo との比較は、利用者の決定で確かめない。
+**Update on 2026-12-08 (tque 1723). The list below describes the scope at the time of 1477.** Window checks followed in 1478 (Windows, user) and 1723 (Linux, virtual X11 display, `.work/1721/logo.py`).
+Task 1723 checked pixels for all 6 examples (source and saved executable), resizing, Esc/close/Ctrl+C, speed, `--emit-forth` success and failures for a full disk, missing directory or denied permission, a saved executable with `-m 8M -l 16k`, general recursion to depth 2000 (5000 stops with -5), and Japanese `LABEL` output (`?` in the built-in font, Japanese text with `SYSTEM-FONT`).
+At the user's request, checks of Mac windows and comparisons with UCBLogo are omitted.
 
-- 実際の窓、表示バックエンド、Esc、閉じる操作、速度、DPI、リサイズ、画面保持。
-- 表示を伴う source 起動・保存実行体の正常プログラム実行と、実CLIによる
-  --emit-forth 成功経路。書出し処理と再評価は窓なしで別に検査した。
-- 異なるハードリンク名の拒否。上述の判定補助語の実験では拒否できないと確認した。
-- OS の権限・ディスク枯渇・画像作成失敗・FREE 失敗など、実際の資源障害すべて。
-  後始末エラーの優先規則は制御した例外で検査した。
-- 保存実行体での正常な描画、非既定の -m/-l、保存後の深い一般再帰。
-- Linux/macOS 等の別ホストと、ファイルシステムが実行中に変化する場合。
-- 日本語の字形、変更されたフォント、UCBLogo の実機結果、乱数系列の一致。
-- 一般再帰の容量限界、性能目標、強制終了時の回収。
+- Actual windows, display backends, Esc, closing, speed, DPI, resizing and keeping the display open.
+- Successful runs of ordinary programs with a display from source and the saved executable, and the successful
+  --emit-forth path through the actual CLI. Writing and re-evaluation were tested separately without a window.
+- Rejection of different hard link names. The helper experiment above showed that the check cannot reject them.
+- The full range of actual resource failures, including OS permission errors, a full disk, image allocation failure and FREE failure.
+  Controlled exceptions tested the precedence of cleanup errors.
+- Normal drawing in the saved executable, nondefault -m/-l settings and deep general recursion after saving.
+- Other hosts such as Linux and macOS, and changes to the file system during execution.
+- Japanese glyphs, changed fonts, results on an actual UCBLogo installation and agreement of random sequences.
+- General recursion capacity limits, performance targets and cleanup on forced termination.
 
-実験ログと実行体は `.work/1477/` の一時成果物である。
+The experimental logs and executables are temporary artifacts under `.work/1477/`.
 
 ## Review fix round 1: newline-aware pre-pass lookahead
 
@@ -218,11 +220,11 @@ exit status 0
 Logs: `.work/1477/review-round1-logo.log` and
 `.work/1477/review-round1-turtle.log`.
 
-## 仕様の不明確な点の解決（2026-11-28）
+## Resolution of specification ambiguities (2026-11-28)
 
-「仕様の不明確な点・残る制約と文案」の4件は、利用者の承認により文案どおり仕様書へ反映した。
-2章はハードリンクの別名を判定の対象外とし、3.3節、6章、6.2節、7.4節は現行の実装の挙動を仕様とした。
-コードの変更はない。
+With the user's approval, the specification adopted the proposed wording for all 4 items in “Ambiguities, remaining limitations and proposed wording.”
+Chapter 2 excludes hard link aliases from identity checks. Sections 3.3, 6, 6.2 and 7.4 specify the behavior of the current implementation.
+No code changed.
 
 ## Windows check fix (task 1478)
 

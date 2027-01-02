@@ -20,8 +20,8 @@
 
 拒否テストも、全画面要求が保留中にWINDOW-ONを受ける経路へ強化した。その実行で、place_firstが保留中にも内部の再要求フラグを立て続け、期限切れ処理を遅らせるケースを発見した。place_firstはstate_askedとrestore_pendingが空の場合だけとし、再検証が成功した。この最後の条件と、作業領域の反映待ちは、Claudeの最終スナップショットより後の変更である。
 
-混在倍率ではRandRの矩形が先に変わり、_NET_WORKAREAの更新が遅れる実測も得た。矩形だけの反映待ちでは作業領域が旧構成のままのプローブを採取できたため、両方が期待値になるまで待つようにした。Mutterの色モード・RGBレンジ・実験的機能も記録する。設定適用後に親へSIGTERMを送り、元の設定への復元とwatchdog終了を確認した。これらは[混在倍率検証](../LINUX_MIXED_SCALE_VALIDATION.md)へ記録する。
+混在倍率ではRandRの矩形が先に変わり、_NET_WORKAREAの更新が遅れる実測も得た。矩形だけの反映待ちでは作業領域が旧構成のままのプローブを採取できたため、両方が期待値になるまで待つようにした。Mutterの色モード・RGBレンジ・実験的機能も記録する。設定適用後に親へSIGTERMを送り、元の設定への復元とwatchdog終了を確認した。これらは[混在倍率検証](../validation/LINUX_MIXED_SCALE_VALIDATION.md)へ記録する。
 
-最終の実行結果・ソース指紋は[WINDOW-ON検証](../LINUX_WINDOW_ON_VALIDATION.md)、[混在倍率検証](../LINUX_MIXED_SCALE_VALIDATION.md)、[Tk検証](../LINUX_TK_DISPLAY_VALIDATION.md)を参照。レビューを実機確認の代用にはしていない。
+最終の実行結果・ソース指紋は[WINDOW-ON検証](../validation/LINUX_WINDOW_ON_VALIDATION.md)、[混在倍率検証](../validation/LINUX_MIXED_SCALE_VALIDATION.md)、[Tk検証](../validation/LINUX_TK_DISPLAY_VALIDATION.md)を参照。レビューを実機確認の代用にはしていない。
 
 固定1秒後に各段階を照合する検証のため、遅いWMの一般的な受け入れ試験にはしない。現在のGNOME/XWaylandでの確認である。WMの外部ショートカットによる全画面窓の移動・最大化状態・物理切断は残る範囲として扱う。

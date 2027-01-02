@@ -15,7 +15,7 @@ for word,(src,exp) in cases.items():
  actual=' '.join(r.stdout.split());ok=r.returncode==0 and actual==exp
  rows.append({'case_id':'P02a:'+word,'word':word,'input':src,'expected':exp,'gforth_actual':actual,'exit_code':r.returncode,'pass':ok})
  if not ok:print('MISMATCH',word,repr(exp),repr(actual),r.stderr[:100])
-p=Path('docs/gforth-p00-runtime-cases.tsv');old=list(csv.DictReader(p.open(),delimiter='\t'));old=[r for r in old if not r['case_id'].startswith('P02a:')]
+p=Path('docs/spec/gforth-p00-runtime-cases.tsv');old=list(csv.DictReader(p.open(),delimiter='\t'));old=[r for r in old if not r['case_id'].startswith('P02a:')]
 with p.open('w') as f:
  w=csv.DictWriter(f,fieldnames=list(dict.fromkeys(k for row in old+rows for k in row)),delimiter='\t',lineterminator='\n',quoting=csv.QUOTE_ALL);w.writeheader();w.writerows(old+rows)
 print('Integer cases',len(rows),'passed',sum(r['pass'] for r in rows))

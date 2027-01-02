@@ -326,7 +326,7 @@ GETENV の取得元が `host.environ_map` であることは、私は確認し�
 
 ## パス検査の最終レビュー
 
-レモン、読み取りだけで確認しました。読んだのは `src/host_process_spec.zig` の全体、`.work/643/claude-foundation-rereview.txt`、`docs/PROCESS_MANAGEMENT_DESIGN.md` の該当行です。コマンドは実行していないので、ビルドとテストが通るかは確認前（後に確認済み）です。
+レモン、読み取りだけで確認しました。読んだのは `src/host_process_spec.zig` の全体、`.work/643/claude-foundation-rereview.txt`、`docs/design/PROCESS_MANAGEMENT_DESIGN.md` の該当行です。コマンドは実行していないので、ビルドとテストが通るかは確認前（後に確認済み）です。
 
 ## 結論
 基盤として残っている阻害要因はありません。

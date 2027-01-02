@@ -1,105 +1,107 @@
-# 1485：Timer0/1/3/4、IRQ、PLL、ADC、SPI、EEPROM
+# 1485：Timer0/1/3/4, IRQ, PLL, ADC, SPI, EEPROM
 
-実装・検査日：2026-11-28。リポジトリ直下のPowerShellから既存実行体を使用。
-実行処理はすべてARDUBOY語彙内のForth。Sigma本体・Zigは変更せず、再ビルド、Git操作、
-速度測定、外部ROM取得、他リポジトリ参照、Web/GitHub参照は行っていない。
-今回の数値・register・vectorの根拠は同梱SPECIFICATION.mdであり、外部headerの取込みはない。
+English · [日本語](IMPLEMENTATION-1485.ja.md) · [Index](../README.md)
 
-## ファイル
+Implemented and tested on 2026-11-28 using existing executables from PowerShell at the repository root.
+All execution uses Forth in the ARDUBOY vocabulary. The Sigma core and Zig remained unchanged. This task involved no rebuild, Git operations,
+speed measurements, external ROM downloads, consultation of other repositories, web access or GitHub access.
+Values, registers and vectors are based on the bundled SPECIFICATION.md. No external header was imported.
 
-| ファイル | 内容 |
+## Files
+
+| File | Contents |
 | --- | --- |
-| `peripherals/timers.fs` | 4タイマ、全指定WGM、分周、方向、OCR/TOP buffer、FOC、COM出力、W1C、16/10bit latch、PRR |
-| `peripherals/irq.fs` | 最短イベントで分割する時刻同期、次イベント、reset、IRQ受付通知、GTCCRと限定共通register |
-| `peripherals/pll-adc.fs` | PLL即lock、Timer4時計比、ADC即完了、ADIF/ADIE、ADCL/H latch、xorshift seed |
-| `peripherals/spi.fs` | 8×分周の完了期限、WCOL、read-clear、PRSPI停止、CS/DC保持、配送hook、転送記録 |
-| `peripherals/eeprom.fs` | 4cycle未満の許可窓、busy、3mode、開始時latch、CPU追加cycle、ready level、dirty |
-| `state.fs` / `bus.fs` | IRQ受付hook、EEPROM公開書込みで同値の場合dirtyを増やさない処理 |
-| `arduboy.fs` | 周辺include、reset接続、AB-SEED!の32bit非0検査・乱数初期化 |
-| `cpu.fs` / `tools/generate-cpu.py` | IRQのflag clear直後にsourceを受付hookへ通知する処理 |
-| `preflight.fs` / `tools/preflight.py` | peripheralファイルを含め全公開・予約定義を衝突検査 |
-| `tools/generate-peripherals.py` | 周辺Forthのliteral templateと生成処理。実行時Python依存なし |
-| `tools/generate-peripheral-tests.py` / `tests/test-timer-oracle.fs` | 独立した1tickモデルから全WGMの期待count/flagを生成 |
-| `tests/test-peripherals.fs` / `tests/run.fs` | 自作命令列、境界・IRQ・buffer・全状態一致検査と既存検査への追加 |
-| `tests/roms/peripherals.md` | 手組みwordの符号化、時刻・flag・乱数の独立計算 |
-| `docs/SPECIFICATION.md` | GTCCR分周resetの対象が未指定だった箇所を1件補足 |
+| `peripherals/timers.fs` | 4 timers, all specified WGM modes, prescaling, direction, OCR/TOP buffering, FOC, COM output, W1C, 16/10-bit latches and PRR |
+| `peripherals/irq.fs` | Time synchronization split at the nearest event, next event, reset, IRQ acceptance notification, GTCCR and selected common registers |
+| `peripherals/pll-adc.fs` | Immediate PLL lock, Timer4 clock ratio, immediate ADC completion, ADIF/ADIE, ADCL/H latch and xorshift seed |
+| `peripherals/spi.fs` | Completion deadline at 8×divisor, WCOL, read-clear, PRSPI stop, CS/DC retention, delivery hook and transmission log |
+| `peripherals/eeprom.fs` | Enable window under 4 cycles, busy, 3 modes, startup latch, additional CPU cycles, ready level and dirty state |
+| `state.fs` / `bus.fs` | IRQ acceptance hook and preservation of the dirty flag on public EEPROM writes of unchanged values |
+| `arduboy.fs` | Peripheral includes, reset connection, AB-SEED! nonzero 32-bit validation and random state initialization |
+| `cpu.fs` / `tools/generate-cpu.py` | Notify the acceptance hook of the source immediately after IRQ flag clearing |
+| `preflight.fs` / `tools/preflight.py` | Collision checks for all public and reserved definitions, including peripheral files |
+| `tools/generate-peripherals.py` | Literal templates and generation of peripheral Forth code without a runtime Python dependency |
+| `tools/generate-peripheral-tests.py` / `tests/test-timer-oracle.fs` | Generate expected counts and flags for every WGM from an independent 1-tick model |
+| `tests/test-peripherals.fs` / `tests/run.fs` | Original instruction sequences, boundary/IRQ/buffer checks and full state comparisons integrated into existing tests |
+| `tests/roms/peripherals.md` | Encoding of hand-assembled words and independent computation of timing, flags and random values |
+| `docs/SPECIFICATION.md` | Clarify the previously unspecified GTCCR prescaler reset targets in 1 place |
 
-新規・変更ソースはUTF-8/LF。作業用生成・検査ログは `.work/arduboy/1485/` 内。
-1484検査データは既存 `.work/arduboy/1484/` のものを使用した。
+New and changed sources use UTF-8/LF. Working outputs and test logs are under `.work/arduboy/1485/`.
+The tests reused task 1484's data under `.work/arduboy/1484/`.
 
-## 実装
+## Implementation
 
-Timer0は8bit、Timer1/3は16bit、Timer4はTC4Hとlowを組み合わせた10bit。
-仕様6.1に列挙された全WGMを受け入れる。OCR読出し値と反映済み比較値を分け、
-phaseのTOP、phase/frequencyのBOTTOM、fastの指定境界でbufferを反映する。
-Timer4のOCR4CもPWM時にbufferを使い、ICR1/3は即更新する。
-TCNT書込みの次の1tickだけcompareを抑制する。COM出力latch、0%/100%端点、FOCを扱う。
-capture、外部時計、PWM COM=1、PWM6、fault/dead-time/enhanced/complementary設定等は診断停止する。
+Timer0 uses 8 bits, Timer1/3 use 16 bits and Timer4 combines TC4H and the low byte for 10 bits.
+All WGM modes listed in specification section 6.1 are accepted. Separate readable OCR values from active compare values.
+Transfer buffered values at TOP for phase correct, BOTTOM for phase/frequency correct and the specified boundary for fast PWM.
+Timer4's OCR4C is also buffered in PWM. ICR1/3 update immediately.
+Suppress comparison for just 1 tick after a TCNT write. Support COM output latches, 0%/100% endpoints and FOC.
+Capture, external clocks, PWM COM=1, PWM6, fault, dead-time, enhanced and complementary settings stop with diagnostics.
 
-分周はdelta×時計比＋残余からtick数を求め、次の比較・TOP・BOTTOM・wrapまで整数で進める。
-イベントのないtickごとのForth呼出しはない。schedulerも全タイマとSPI/EE/許可窓の最短期限で
-deltaを分割し、同時刻の周辺反映をすべて済ませ、出力確定hook、次I/O、CPUのIRQ選択へ進む。
-I/Oは命令開始時、IRQは命令完了時という1484の境界を維持する。
-CPU4cycleの受付とidle追加4cycleにも周辺を進める。SEI/RETIの1命令遅延は既存実装を維持。
-Timer4 COMPA/B/D/OVFのvectorは004C/004E/0050/0052である。
+The prescaler derives ticks from delta×clock ratio plus remainder. Use integer arithmetic to advance to the next compare, TOP, BOTTOM or wrap.
+Ticks without events incur no individual Forth calls. The scheduler splits the delta at the earliest deadline among all timers, SPI, EEPROM and enable windows.
+Apply all simultaneous peripheral updates before the output hook, next I/O and CPU interrupt selection.
+Preserve the boundaries from 1484 with I/O at instruction start and IRQ at instruction completion.
+Advance peripherals during the 4 CPU cycles of acceptance and the extra 4 for waking from idle. Retain the 1-instruction SEI/RETI delay.
+Timer4 COMPA/B/D/OVF vectors are 004C/004E/0050/0052.
 
-PLLとADCは仕様どおり同じI/O操作で完了する近似。ADCに実機の変換待ち時間は加えない。
-AB-SEED!は1..FFFFFFFFを受け、現在の乱数状態とreset用seedを設定する。
-AB-RESETは同じseedへ戻る。AB-AUTO-SEEDは既定偽で、UTIMEによる設定は後続UIの責務。
+PLL and ADC approximate completion in the same I/O operation as specified. ADC omits the physical conversion delay.
+AB-SEED! accepts 1..FFFFFFFF and sets the current random state and reset seed.
+AB-RESET restores that seed. AB-AUTO-SEED defaults to false. The later UI handles UTIME-based initialization.
 
-SPIはbusy中の再要求でWCOLを立て元転送を保ち、SPSR読出し後のSPDRアクセスでflagをclearする。
-MISO=FF。全SPR/SPI2Xの組合せを検査した。EEPROMは開始時のaddress/data/modeを保持し、
-期限にだけ内容を更新する。busy中のEEREは追加待ちなしで無視する。
-同値書込みではdirtyを増やさず、resetは未完了要求だけを取り消す。
+A repeat SPI request while busy sets WCOL and preserves the original transfer. Accessing SPDR after reading SPSR clears the flags.
+MISO=FF. Tests covered every SPR/SPI2X combination. EEPROM latches address, data and mode at start
+and updates its contents only on the deadline. EERE while busy is ignored without extra delay.
+Writing an unchanged value leaves dirty unchanged. Reset cancels only incomplete requests.
 
-## 後続タスクへの接続口
+## Interfaces for later tasks
 
-- `AB@SPI-SINK-XT`：`( byte cs dc -- )`。転送完了時、CS=0の場合だけ呼ぶ。再入不可。
-  CS=1もflag・記録は残す。`AB@SPI-RECORD` は4096件の環状cell列で、1件は
-  completion-cycle / byte / CS / DC。`AB@SPI-COUNT`は累積件数で、格納slotは件数AND4095。
-- `AB@SPI-PINS-CHECK ( effective-portd -- )`：GPIO側が変更前に呼び、busy中の
-  CS/DC/RESET変化を拒否する。1485ではGPIO未接続なので開始時のCS/DCはPORTD latchから採る。
-  1486でGPIOの実効端子経路とRESET処理を接続する。テストではraw PORTDを明示設定する。
-- `AB@TIMER-PIN ( PORT-address bit -- level owned )`：COM接続と出力latchの純粋照会。
-  GPIO側はDDR入力ならoverrideせず、owned偽ならPORTへ戻す。
-- `AB@IRQ-OUTPUT-XT ( -- )`：同時刻の全周辺完了後の出力確定hook。イベント時刻は
-  `AB@IRQ-LAST @`。大きなdelta同期中のAB-CYCLES@は要求期限でありイベント時刻とは限らない。
-  1486/1487のGPIO・音声・外部入力の段階をここから接続する。既定は無操作。
+- `AB@SPI-SINK-XT` has effect `( byte cs dc -- )`. Call only at completion with CS=0. Reentry is prohibited.
+  CS=1 still records flags and events. `AB@SPI-RECORD` is a ring of 4096 records in cells, each containing
+  completion-cycle / byte / CS / DC. `AB@SPI-COUNT` is cumulative. The storage slot is count AND 4095.
+- GPIO calls `AB@SPI-PINS-CHECK ( effective-portd -- )` before a change to reject
+  CS/DC/RESET transitions while busy. At stage 1485 GPIO was still disconnected, so initial CS/DC came from the PORTD latch.
+  Task 1486 connects effective GPIO pins and RESET handling. Tests explicitly set raw PORTD.
+- `AB@TIMER-PIN ( PORT-address bit -- level owned )` queries COM connection and output latches without side effects.
+  GPIO skips overrides for DDR inputs and reverts to PORT when owned is false.
+- `AB@IRQ-OUTPUT-XT ( -- )` finalizes outputs after all simultaneous peripheral completions. The event time is
+  `AB@IRQ-LAST @`. During large delta synchronization AB-CYCLES@ is the requested deadline and may differ from the event time.
+  This hook connects GPIO, audio and external input in 1486/1487. It defaults to a no-op.
 
-GPIO実効端子・SSD1306・音声・外部ボタン投入は後続タスクであり、今回それらの実動作を検査済みとはしない。
+Effective GPIO pins, SSD1306, audio and external button input remain for subsequent tasks. Current results exclude their actual operation.
 
-## 独立期待値と検査
+## Independent expectations and tests
 
-期待値は実装の出力を採取して作っていない。全WGMは検査専用の1tick整数モデル、
-分周・IRQ・PLL・ADC・SPI・EEPROM・buffer境界はコメントとROM文書の手計算で導出した。
-モデルはイベント距離・実装ソース・実行結果を参照しない。
-fast PWMのOVFはTOP到達時であり、次tickのwrapで再要求しないことを別途検査する。
+Expected values came from an independent integer model advancing 1 tick at a time for every WGM.
+Hand calculations in comments and the ROM document supplied prescaler, IRQ, PLL, ADC, SPI, EEPROM and buffer boundary results.
+The model uses neither event distances nor implementation sources or execution results.
+A separate check verifies the fast PWM rule used at this stage, OVF on reaching TOP with no repeat request on the next tick's wrap.
 
-全data/flash/EEPROM、IRQ、timerのbuffer/残余/方向/出力、SPI列、ADC状態、EEPROM期限、
-CPU制御、seedを同じcycle数でbyte比較した。60000cycle一括指定と1cycle反復、
-実NOPのAB-STEP反復とcycle runnerで一致。host pointer、decode cache、診断traceは比較対象外。
-これは比較用テストコピーであり、公開save stateや全周辺版AB-SNAPSHOTの実装ではない。
+At equal cycle counts we compared all data, flash, EEPROM, IRQs, timer buffers, remainders, directions and outputs, SPI sequences, ADC state, EEPROM deadlines,
+CPU controls and seeds byte by byte. A single 60000-cycle request matched repeated 1-cycle requests.
+Repeated AB-STEP on real NOPs matched the cycle runner. The comparison excluded host pointers, decode cache and diagnostic traces.
+These are test copies for comparison. Public save states and a full peripheral AB-SNAPSHOT are beyond their scope.
 
-リポジトリ直下のPowerShellで実行した最終結果：
+Final results from PowerShell at the repository root follow.
 
-| コマンド | 最終行 | 終了状態 |
+| Command | Final line | Exit status |
 | --- | --- | ---: |
 | `.\.work\arduboy\fast\bin\sigma.exe emu/arduboy/tests/run.fs` | `passed 4879946 failed 0 skipped 0` | 0 |
 | `.\zig-out\bin\sigma.exe emu/arduboy/tests/run.fs` | `passed 4879946 failed 0 skipped 0` | 0 |
 
-ログ：`.work/arduboy/1485/fast-final.log`、`standard-final.log`。
-生成ツール4本の再実行で生成済み8ファイルのSHA256がすべて一致した。
-変更した20ソース・文書のUTF-8/LF/BOMなしも確認した。
-1484の4541045検査をそのまま含む。負例のARDUBOY error行は期待した診断でありFAILではない。
-既存実行体のビルド条件の再検証・再ビルド・速度測定は行っていない。
+Logs are `.work/arduboy/1485/fast-final.log` and `standard-final.log`.
+Rerunning the 4 generators reproduced the SHA256 values of all 8 generated files.
+All 20 modified source files and documents used UTF-8 with LF and no BOM.
+The tests include the 4541045 checks from 1484 unchanged. ARDUBOY error lines for negative cases are expected diagnostics, distinct from FAIL.
+The work excluded verifying the existing build conditions again, rebuilding and measuring speed.
 
-## 仕様変更・差異・残件
+## Specification changes, differences and remaining work
 
-仕様変更は6.1のGTCCR説明への1件のみ：分周reset対象をPSRSYNC=Timer0/1/3、
-PSRASY=Timer4、TCCR4B.PSR4=Timer4と明記した。従来の「対象分周残余」には具体的な対象がなかった。
-これは本エミュレータの近似の補足であり、実機の非同期時計機能を再現する宣言ではない。
-PLL/ADCの即時近似、SPI/EEPROMの期限、vector、WGM集合、同時刻規則は変更していない。
+The sole specification change in section 6.1 clarified GTCCR prescaler reset targets as PSRSYNC=Timer0/1/3,
+PSRASY=Timer4 and TCCR4B.PSR4=Timer4. The previous wording left the affected prescaler remainders unspecified.
+This clarifies the emulator approximation without promising physical asynchronous clock behavior.
+Immediate PLL/ADC approximation, SPI/EEPROM deadlines, vectors, WGM set and simultaneous event rules are unchanged.
 
-1485の周辺モデルについて既知の仕様逸脱はない。外部ROMは後に1487で確認済み。実機・avr-gcc・Rust版との比較は省略（2027-01-01、利用者の判断）。
-GPIO接続・SSD1306・PCM・UI・EEPROM disk永続化・公開snapshotは後続範囲。
-利用者の判断が必要な未決事項はない。推奨は1486で上記のSPI/端子hookを接続して進めること。
+The 1485 peripheral model has no known specification deviations. External ROMs were checked later in 1487. Comparisons against physical hardware, avr-gcc and Rust are omitted by user decision on 2027-01-01.
+GPIO integration, SSD1306, PCM, UI, EEPROM disk persistence and public snapshots belong to later stages.
+No open question requires a user decision. The recommendation is to connect the SPI and pin hooks above in 1486.

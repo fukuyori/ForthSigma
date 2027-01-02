@@ -1,7 +1,7 @@
 # 1134 提案レビュー: Forth で書く NES APU（NTSC、4声）の仕様と、実測結果をどう判断するか
 
 **前提**
-- 読んだのはリポジトリ内の文書だけです（`docs/PCM_SYNTH_PROTOTYPE.md`、`src/core/defs.zig:1204` のエラーコード表など）。
+- 読んだのはリポジトリ内の文書だけです（`docs/development/PCM_SYNTH_PROTOTYPE.md`、`src/core/defs.zig:1204` のエラーコード表など）。
 - NESdev のページは今回開いていません。下の NES の挙動は私の知識によるもので、**親が NESdev で確かめる必要があります（確認前、後に確認済み）**。
 - テストは実行しておらず、何も確かめていません。任天堂の公式な裏付けもありません。
 

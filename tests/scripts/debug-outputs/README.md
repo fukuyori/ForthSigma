@@ -3,7 +3,7 @@
 Japanese version: [README.ja.md](README.ja.md).
 
 This folder keeps what `tests/scripts/verify-debug-outputs.py` recorded on each system,
-so that the output of the debugging features (see [docs/DEBUGGING.md](../../../docs/DEBUGGING.md))
+so that the output of the debugging features (see [docs/manual/DEBUGGING.md](../../../docs/manual/DEBUGGING.md))
 can be compared between systems line by line. It was made for tque #890: comparing the
 output on macOS directly with the output on Windows and on Linux.
 
@@ -16,7 +16,7 @@ output on macOS directly with the output on Windows and on Linux.
 ## What is recorded
 
 The script runs 27 cases, each in a new folder in the system's temporary folder, with the
-same program (`prog.fs` of docs/DEBUGGING.md) and inputs on every system, so the outputs
+same program (`prog.fs` of docs/manual/DEBUGGING.md) and inputs on every system, so the outputs
 hold no absolute paths. For each case it keeps:
 
 - the arguments and the standard input it gave,
@@ -24,7 +24,7 @@ hold no absolute paths. For each case it keeps:
 - the standard output and the standard error, as they came (decoded as UTF-8),
 - the files the case writes: `fmt.fs` after `--format`, and `run.jsonl` of `--debug-log`.
 
-The cases are the examples of docs/DEBUGGING.md (the backtrace, `--max-steps`, `--trace`,
+The cases are the examples of docs/manual/DEBUGGING.md (the backtrace, `--max-steps`, `--trace`,
 `~~` and `~~BT`, `DBG` with the keys from a pipe, `WATCH`, `--profile`, `--coverage`,
 `--lint`, `--format-check`, `--debug-log`) and the features without one (`--max-steps=N`,
 `--trace-limit`, `~~1BT` and `ONCE`, `~~VALUE` and `~~VARIABLE`, the `DBG` keys `n`, `u`,
@@ -71,7 +71,7 @@ The last line counts the cases and those that differ. The exit status is 0 when 
 differ and 1 otherwise.
 
 Every difference is to be explained before the check is done: it is either a bug, or a
-difference of the systems that is meant (record it in docs/DECISIONS.md). Both files
+difference of the systems that is meant (record it in docs/design/DECISIONS.md). Both files
 should come from the same commit; compare the version lines at the top of the report.
 
 ## Results

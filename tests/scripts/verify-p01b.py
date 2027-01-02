@@ -14,7 +14,7 @@ parser.add_argument("--report", type=pathlib.Path)
 args = parser.parse_args()
 names = {"2NIP", "2RDROP", "2TUCK", "FOURTH", "RDROP", "THIRD"}
 recorded = []
-with pathlib.Path("docs/gforth-p00-runtime-cases.tsv").open() as handle:
+with pathlib.Path("docs/spec/gforth-p00-runtime-cases.tsv").open() as handle:
     for row in csv.DictReader(handle, delimiter="\t"):
         if row["word"] in names:
             recorded.append((row["case_id"], row["input"], row["expected"].split()))

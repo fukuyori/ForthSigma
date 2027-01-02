@@ -93,8 +93,8 @@ These manual checks have not been performed for 1380.
 
 Deadline, input-to-screen latency and resource budget acceptance remain untested.
 Obtain separate authorization before timing; fix the fixtures and conditions
-from [usage conditions](../../docs/TASK_CONTROL_USAGE_CONDITIONS.md) first. The
-[1380 report](../../docs/TASK_CONTROL_IMPL_1380.md) separates automated evidence,
+from [usage conditions](../../docs/manual/TASK_CONTROL_USAGE_CONDITIONS.md) first. The
+[1380 report](../../docs/development/TASK_CONTROL_IMPL_1380.md) separates automated evidence,
 manual procedures, Linux handoff and remaining acceptance work.
 
 ## Reclamation on each main-loop turn

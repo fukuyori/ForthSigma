@@ -136,7 +136,7 @@ Windows(1295)と macOS(1299)の受け入れは実施待ちのまま、という�
 
 **1. Low〜Medium：コールバックがTkの判定を両方向に上書きしている**（`src/core/tcl.zig:427-431`）
 - `values[2] = @intFromBool(minimized)` なので、WM_STATEが通常または非表示（1/0）なら、Tkが `iconic` と答えていても「最小化していない」に変わります。
-- ドキュメント（`docs/GRAPHICS_AND_SOUND.md:85,159`、`ja.md:85,159`）は「Tkのキャッシュを補う／加えて照合」と書いており、実装と合いません。
+- ドキュメント（`docs/manual/GRAPHICS_AND_SOUND.md:85,159`、`ja.md:85,159`）は「Tkのキャッシュを補う／加えて照合」と書いており、実装と合いません。
 - タイミング競合が起きます。`wm iconify .` の直後はTkの状態がすぐ `iconic` になりますが、WMがWM_STATE=3にするまでは「最小化していない」と返ります。
 - 単体テスト `src/tests/graphics_test.zig:3552` は true の場合だけで、false で上書きする経路はテストしていません。
 - 対応案は2つです。

@@ -19,8 +19,8 @@
 | HEADだけではソースを特定できない | working_tree、実行体SHA-256を記録。速度測定は測定時の別実行体を明記。 |
 | 古い設計の1334残件表記 | 現在の状況を更新し、1298時点のnative専用表記は過去の記録と明記。 |
 
-Tk close制御1326・未対応フレーム1300・補間未対応1318・状態1295は[追加検証](../WINDOWS_TK_DISPLAY_VALIDATION.md)。
-[速度測定](../DRAWING_SPEED_VALIDATION.md)はCPUTIMEの粒度と対象範囲を明示。
+Tk close制御1326・未対応フレーム1300・補間未対応1318・状態1295は[追加検証](../validation/WINDOWS_TK_DISPLAY_VALIDATION.md)。
+[速度測定](../validation/DRAWING_SPEED_VALIDATION.md)はCPUTIMEの粒度と対象範囲を明示。
 
 ## 最終の実装レビューと再確認
 

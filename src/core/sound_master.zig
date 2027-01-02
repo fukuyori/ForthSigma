@@ -1,5 +1,5 @@
 //! The effects on all the voices together (tque 1198, 3.7 of
-//! docs/SOUND_CORE_DESIGN_STUDY.md): the reverb (a delay with feedback and FIR
+//! docs/design/SOUND_CORE_DESIGN_STUDY.md): the reverb (a delay with feedback and FIR
 //! coefficients), a fixed filter, the bass and treble, and the volume. They take
 //! effect at once and stay over BEEP and stops, as the instruments do.
 

@@ -1,4 +1,4 @@
-レモン、監査の再確認が終わりました。**残っている High/Medium の欠陥はありません。** 指摘した8件はすべて解消を確認しました。読んだのは `docs/AUDIO_TARGET_AUDIT.md` の全体、JSON の metadata・`primary_pdfs`・`created_tasks`・`tasks_snapshot` の該当部分と末尾、`EMULATOR_CORE_PLAN.md` の決定事項の節です。ソース本文（`source_snapshots_lf`）は読んでいません。
+レモン、監査の再確認が終わりました。**残っている High/Medium の欠陥はありません。** 指摘した8件はすべて解消を確認しました。読んだのは `docs/reviews/AUDIO_TARGET_AUDIT.md` の全体、JSON の metadata・`primary_pdfs`・`created_tasks`・`tasks_snapshot` の該当部分と末尾、`EMULATOR_CORE_PLAN.md` の決定事項の節です。ソース本文（`source_snapshots_lf`）は読んでいません。
 
 ## 前回の指摘の解消状況
 

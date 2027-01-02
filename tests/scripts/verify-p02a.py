@@ -10,9 +10,9 @@ parser.add_argument("sigma", nargs="?", default="zig-out/bin/sigma")
 parser.add_argument("--gforth-build", type=pathlib.Path)
 parser.add_argument("--report", type=pathlib.Path)
 args = parser.parse_args()
-names = [r["name"] for r in csv.DictReader(open("docs/gforth-p00-spec-cases.tsv"), delimiter="\t") if r["unit"] == "P02a"]
+names = [r["name"] for r in csv.DictReader(open("docs/spec/gforth-p00-spec-cases.tsv"), delimiter="\t") if r["unit"] == "P02a"]
 cases = []
-for r in csv.DictReader(open("docs/gforth-p00-runtime-cases.tsv"), delimiter="\t"):
+for r in csv.DictReader(open("docs/spec/gforth-p00-runtime-cases.tsv"), delimiter="\t"):
     if r["word"] in names and r["case_id"].startswith("P02a:"):
         cases.append((r["case_id"], r["input"], r["expected"].split()))
 recorded = len(cases)

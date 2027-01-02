@@ -5,7 +5,7 @@ blocked-consumer fixture (outside the normal install/release). Run
 `python tests/scripts/verify-audio-shutdown.py .work/1127/windows/audio-check/x86_64-windows/probe.exe`
 to verify three owned child processes exit with status 1 while retaining storage.
 Use a Linux target and run the generated probe under Linux for the POSIX check.
-See [lifecycle results](../../docs/PCM_HOST_LIFETIME_IMPLEMENTATION.md).
+See [lifecycle results](../../docs/development/PCM_HOST_LIFETIME_IMPLEMENTATION.md).
 
 `python tests/scripts/verify-saved-application.py PATH` creates owned SAVESYS
 executables and checks entry dispatch, raw arguments, host bypass, corrupt images,
@@ -14,7 +14,7 @@ PTY for interruption and terminal restoration. `--no-debug` and `--no-files` sel
 feature-disabled expectations. On Windows, `verify-saved-application-windows.py
 PATH` checks Ctrl+C in a hidden private console. Both scripts clean up their own
 files under `.work/1069`; neither sends input to the user console. See
-[results and Mac procedure](../../docs/SAVED_APPLICATION_STARTUP_IMPLEMENTATION.md).
+[results and Mac procedure](../../docs/development/SAVED_APPLICATION_STARTUP_IMPLEMENTATION.md).
 
 `verify-filesystem.py --sigma PATH --output PATH` checks 1,010 observed Gforth
 COMPACT cases, long byte paths, realpath capacity/alias/links, regular-file metadata
@@ -149,45 +149,45 @@ Run `python tests/scripts/verify-execution-control.py PATH_TO_SIGMA` for public 
 
 `python tests/scripts/verify-pcm-stream.py PATH_TO_SIGMA` runs owned processes with silent PCM: write/full wait/drain/close, memory error recovery, busy open, saved applications and dictionary append. Use `--no-image` for image-excluded builds.
 
-`python tests/scripts/verify-pcm-terminal.py PATH_TO_SIGMA` uses a dedicated hidden Windows console or a Linux PTY. It injects characters, Japanese, incomplete ESC and Ctrl+C, verifies WAIT/STOP -28 and CLOSE -516/retry, retained input and restored terminal settings. It never injects into the user's console. All frames are zero; this does not verify audible sound or physical keys. Results: [PCM validation](../../docs/PCM_PUBLIC_IMPLEMENTATION.md).
+`python tests/scripts/verify-pcm-terminal.py PATH_TO_SIGMA` uses a dedicated hidden Windows console or a Linux PTY. It injects characters, Japanese, incomplete ESC and Ctrl+C, verifies WAIT/STOP -28 and CLOSE -516/retry, retained input and restored terminal settings. It never injects into the user's console. All frames are zero; this does not verify audible sound or physical keys. Results: [PCM validation](../../docs/development/PCM_PUBLIC_IMPLEMENTATION.md).
 
 ## Forth synthesis prototype
 
-`python tests/scripts/verify-pcm-synth.py PATH_TO_SIGMA [--benchmark]` checks hand-calculated samples, independent Python s16LE vectors, split/render/register continuity, invalid arguments, forced partial/full/timeout/close failures and silent real PCM integration. Benchmark mode records seven warmed synthesis-only NTIME/CPUTIME intervals with a final-buffer checksum; the separate paced run uses an external monotonic clock and records write/wait/underrun counts and AUDIO?. It does not validate a chip emulator or audible output. Run from the repository root. [Scope and results](../../docs/PCM_SYNTH_PROTOTYPE.md).
+`python tests/scripts/verify-pcm-synth.py PATH_TO_SIGMA [--benchmark]` checks hand-calculated samples, independent Python s16LE vectors, split/render/register continuity, invalid arguments, forced partial/full/timeout/close failures and silent real PCM integration. Benchmark mode records seven warmed synthesis-only NTIME/CPUTIME intervals with a final-buffer checksum; the separate paced run uses an external monotonic clock and records write/wait/underrun counts and AUDIO?. It does not validate a chip emulator or audible output. Run from the repository root. [Scope and results](../../docs/development/PCM_SYNTH_PROTOTYPE.md).
 
 ## NES APU Forth subset
 
-`python tests/scripts/verify-nes-apu.py PATH_TO_SIGMA [--benchmark]` compares Forth per-cycle/batched state and PCM against an independent Python per-cycle model. It checks frame/reset/IRQ boundaries, envelope/length/sweep/linear behavior, timestamped writes, queue ordering/capacity, invalid input and silent real PCM integration. Benchmark mode times nominal/reference and fastest-noise APU workloads in seven warmed processes with 128 timed writes. This regression workload leaves DMC playback disabled and excludes emulated CPU/PPU, bus arbitration and device playback; the five-voice workload is in verify-nes-dmc.py. Long schedules use owned temporary Forth files, avoiding CLI -e length limits. [Specification, source audit and results](../../docs/NES_APU_FORTH.md).
+`python tests/scripts/verify-nes-apu.py PATH_TO_SIGMA [--benchmark]` compares Forth per-cycle/batched state and PCM against an independent Python per-cycle model. It checks frame/reset/IRQ boundaries, envelope/length/sweep/linear behavior, timestamped writes, queue ordering/capacity, invalid input and silent real PCM integration. Benchmark mode times nominal/reference and fastest-noise APU workloads in seven warmed processes with 128 timed writes. This regression workload leaves DMC playback disabled and excludes emulated CPU/PPU, bus arbitration and device playback; the five-voice workload is in verify-nes-dmc.py. Long schedules use owned temporary Forth files, avoiding CLI -e length limits. [Specification, source audit and results](../../docs/development/NES_APU_FORTH.md).
 
 ## NES DMC model
 
-`python tests/scripts/verify-nes-dmc.py PATH_TO_SIGMA [--benchmark]` checks all rates, copied buffers, loop/stop/restart, IRQ/status, address wrap, direct DAC parity limits, all32799 LUT entries and mapped-memory validation. Streaming8kHz DAC exceeds1024 queued writes and compares full output with Python. Benchmark mode records seven processes per nominal/reference/maximum-noise-DMC/direct-DAC workload. The companion verify-nes-apu.py retains the fixed1134 output SHA. Own sample patterns only; no ROM, hardware DMA or audible generated output. [Contract and measurements](../../docs/NES_DMC_FORTH.md).
+`python tests/scripts/verify-nes-dmc.py PATH_TO_SIGMA [--benchmark]` checks all rates, copied buffers, loop/stop/restart, IRQ/status, address wrap, direct DAC parity limits, all32799 LUT entries and mapped-memory validation. Streaming8kHz DAC exceeds1024 queued writes and compares full output with Python. Benchmark mode records seven processes per nominal/reference/maximum-noise-DMC/direct-DAC workload. The companion verify-nes-apu.py retains the fixed1134 output SHA. Own sample patterns only; no ROM, hardware DMA or audible generated output. [Contract and measurements](../../docs/development/NES_DMC_FORTH.md).
 
 ## SID register model and filter proxy
 
-`python tests/scripts/verify-sid.py PATH_TO_SIGMA [--benchmark]` checks per-clock Python against both Forth paths, scheduled three-voice PCM, ADSR/sync/noise boundaries, atomic rejection, pulse/ring/routing hand values, all2048 coefficients,64 filter impulse cases and8kHz queue compaction with full PCM comparison. Benchmark mode uses seven warmed fresh processes for nominal/reference/maximum mixed-filter-sync/three-noise/8kHz write workloads. `python scripts/sid-filter-coeffs.py --check` reproduces the Decimal table. Audio checks submit silence. No real6581/8580 or ROM oracle is claimed. [Contract and limits](../../docs/SID_FORTH.md).
+`python tests/scripts/verify-sid.py PATH_TO_SIGMA [--benchmark]` checks per-clock Python against both Forth paths, scheduled three-voice PCM, ADSR/sync/noise boundaries, atomic rejection, pulse/ring/routing hand values, all2048 coefficients,64 filter impulse cases and8kHz queue compaction with full PCM comparison. Benchmark mode uses seven warmed fresh processes for nominal/reference/maximum mixed-filter-sync/three-noise/8kHz write workloads. `python scripts/sid-filter-coeffs.py --check` reproduces the Decimal table. Audio checks submit silence. No real6581/8580 or ROM oracle is claimed. [Contract and limits](../../docs/development/SID_FORTH.md).
 
 ## Paula stereo register model
 
-`python tests/scripts/verify-paula.py PATH_TO_SIGMA [--benchmark]` compares independent per-clock Python with both Forth paths and split stereo PCM. It checks DMA/reload/IRQ, manual-data latches, volume and attachment masks, memory wrap/preservation, atomic errors and queue compaction. Benchmarks record seven processes for nominal/reference/minimum-period/attachment/8kHz volume/manual workloads, each preceded by full PCM verification outside timing. Audio tests submit silence; Mac and generated-sound audition remain separate. [Contract and limitations](../../docs/PAULA_FORTH.md).
+`python tests/scripts/verify-paula.py PATH_TO_SIGMA [--benchmark]` compares independent per-clock Python with both Forth paths and split stereo PCM. It checks DMA/reload/IRQ, manual-data latches, volume and attachment masks, memory wrap/preservation, atomic errors and queue compaction. Benchmarks record seven processes for nominal/reference/minimum-period/attachment/8kHz volume/manual workloads, each preceded by full PCM verification outside timing. Audio tests submit silence; Mac and generated-sound audition remain separate. [Contract and limitations](../../docs/development/PAULA_FORTH.md).
 
 Supplemental `python tests/scripts/verify-paula-stream.py PATH_TO_SIGMA` runs ten isolated stereo callback/hand-attachment checks without opening native PCM. It forces partial/full retries and checks nonzero bytes,4-byte offsets,cleanup errors and attach alternation.
 
 ## YM2149/ST register and virtual-port model
 
-`python tests/scripts/verify-ym2149.py PATH_TO_SIGMA [--benchmark]` checks independent master-clock Python against both Forth paths: all16 envelope shapes,64 mixer truth tables,32 coefficients,3072 I/O cases,ST select/data,atomic errors,queue compaction and full PCM. Benchmark mode verifies all32768frames and37 semantic state fields for six workloads, then times seven fresh processes; every timed final state is also checked after warmup/reset. `python tests/scripts/verify-ym2149-stream.py PATH_TO_SIGMA` adds isolated mono callback/cleanup and relative-time/query/bus/reset-state hand checks. `python scripts/ym2149-levels.py --check` reproduces the ideal DAC table. Native zero-volume regression runs with `zig build test`. No real peripheral or physical-chip oracle. [Contract and measurements](../../docs/YM2149_FORTH.md).
+`python tests/scripts/verify-ym2149.py PATH_TO_SIGMA [--benchmark]` checks independent master-clock Python against both Forth paths: all16 envelope shapes,64 mixer truth tables,32 coefficients,3072 I/O cases,ST select/data,atomic errors,queue compaction and full PCM. Benchmark mode verifies all32768frames and37 semantic state fields for six workloads, then times seven fresh processes; every timed final state is also checked after warmup/reset. `python tests/scripts/verify-ym2149-stream.py PATH_TO_SIGMA` adds isolated mono callback/cleanup and relative-time/query/bus/reset-state hand checks. `python scripts/ym2149-levels.py --check` reproduces the ideal DAC table. Native zero-volume regression runs with `zig build test`. No real peripheral or physical-chip oracle. [Contract and measurements](../../docs/development/YM2149_FORTH.md).
 
 ## PCM audio exclusion and listening acceptance
 
-For CHIP-8 audio, run `python tests/scripts/verify-chip8-audio.py PATH_TO_SIGMA` for independent math/fullPCM/state checks and `python tests/scripts/verify-chip8-audio-stream.py PATH_TO_SIGMA` for nonzero RAM-only mono/cleanup fixtures. `python scripts/chip8-pitches.py --check` reproduces all256 integer steps. Run from the repository root; these commands do not submit generated sound to a device. [Contract](../../docs/CHIP8_AUDIO_FORTH.md).
+For CHIP-8 audio, run `python tests/scripts/verify-chip8-audio.py PATH_TO_SIGMA` for independent math/fullPCM/state checks and `python tests/scripts/verify-chip8-audio-stream.py PATH_TO_SIGMA` for nonzero RAM-only mono/cleanup fixtures. `python scripts/chip8-pitches.py --check` reproduces all256 integer steps. Run from the repository root; these commands do not submit generated sound to a device. [Contract](../../docs/development/CHIP8_AUDIO_FORTH.md).
 
-`python tests/scripts/verify-pcm-exclusion.py PATH_TO_SIGMA --audio enabled` (or `disabled`) executes REQUIRE-AUDIO through EVALUATE/CATCH and checks actual name lookup/stack depth. It opens no audio. `python tests/scripts/pcm-listen.py PATH_TO_SIGMA --case 1` runs a silent acceptance case. Add `--audible` explicitly for generated sound; cases1..8 cover mono/stereo, MML/SFX mix, discard/reopen, drain, SAVESYS and foreground Ctrl+C/ACCEPT. Execution JSON never claims a human listening result. [Procedure and remaining acceptance](../../docs/PCM_LISTENING_ACCEPTANCE.md).
+`python tests/scripts/verify-pcm-exclusion.py PATH_TO_SIGMA --audio enabled` (or `disabled`) executes REQUIRE-AUDIO through EVALUATE/CATCH and checks actual name lookup/stack depth. It opens no audio. `python tests/scripts/pcm-listen.py PATH_TO_SIGMA --case 1` runs a silent acceptance case. Add `--audible` explicitly for generated sound; cases1..8 cover mono/stereo, MML/SFX mix, discard/reopen, drain, SAVESYS and foreground Ctrl+C/ACCEPT. Execution JSON never claims a human listening result. [Procedure and remaining acceptance](../../docs/validation/PCM_LISTENING_ACCEPTANCE.md).
 
 ## ZX Spectrum audio (1169)
 
 `python tests/scripts/verify-zx-spectrum-audio.py PATH_TO_SIGMA` checks all 65536 OUT/IN ports, AY masks/envelopes, independent CPU-tick PCM/state, same-tick ordering and error boundaries. It opens no audio device.
 
-`python tests/scripts/verify-zx-spectrum-audio-stream.py PATH_TO_SIGMA` checks partial writes, copied bytes, timeout/cleanup and stream preflight with RAM callbacks. Generated audio remains in memory. See [scope and results](../../docs/ZX_SPECTRUM_AUDIO_FORTH.md). Speed measurements require a separate start confirmation.
+`python tests/scripts/verify-zx-spectrum-audio-stream.py PATH_TO_SIGMA` checks partial writes, copied bytes, timeout/cleanup and stream preflight with RAM callbacks. Generated audio remains in memory. See [scope and results](../../docs/development/ZX_SPECTRUM_AUDIO_FORTH.md). Speed measurements require a separate start confirmation.
 
 `python tests/scripts/measure-zx-spectrum-audio.py PATH_TO_SIGMA` verifies six full32768frame workloads without timing by default. Use `--measure` only after user timing-start approval; it performs seven fresh-process rounds. See [preparation review](../../docs/reviews/1170-1171-review-response.md).
 
@@ -195,7 +195,7 @@ For CHIP-8 audio, run `python tests/scripts/verify-chip8-audio.py PATH_TO_SIGMA`
 
 `python tests/scripts/verify-apple2-audio.py PATH_TO_SIGMA` checks the speaker and Mockingboard model against an independent per-cycle oracle: every address written and read, the 6522 ports and AY bus functions, AY masks/envelopes, the speaker mean, whole stereo PCM and state on the batched and per-cycle paths, same-cycle ordering and error boundaries. It opens no audio device. A Debug build takes a few minutes.
 
-`python tests/scripts/verify-apple2-audio-stream.py PATH_TO_SIGMA` checks partial writes, copied bytes, the initial eight blocks, timeout/cleanup and stream preflight with RAM callbacks. Generated audio remains in memory. See [the specification and results](../../docs/APPLE2_AUDIO_FORTH.md).
+`python tests/scripts/verify-apple2-audio-stream.py PATH_TO_SIGMA` checks partial writes, copied bytes, the initial eight blocks, timeout/cleanup and stream preflight with RAM callbacks. Generated audio remains in memory. See [the specification and results](../../docs/development/APPLE2_AUDIO_FORTH.md).
 
 `python tests/scripts/measure-apple2-audio.py PATH_TO_SIGMA` verifies six workloads of 32768 frames against the oracle without timing by default. Use `--measure` only after the user has approved the start of timing; it then runs each workload in seven fresh processes.
 
@@ -209,7 +209,7 @@ For CHIP-8 audio, run `python tests/scripts/verify-chip8-audio.py PATH_TO_SIGMA`
 
 `python tests/scripts/verify-snes-dsp-audio.py PATH_TO_SIGMA --reference-doc CACHED_FULLSNES_HTML` checks exhaustiveBRR/Gauss/rates/registers/ARAM, independentPCM/state/fullARAM and queue/error boundaries. A cached [fullsnes](https://problemkaputt.de/fullsnes.htm) HTML is checked against its pinned hash. Without the option, the numeric hash still checks the table but independent document extraction is omitted. No audio device opens.
 
-`python tests/scripts/verify-snes-dsp-audio-stream.py PATH_TO_SIGMA` checks19 owned stereo RAM callback fixtures:4byte offsets, prime/continuation, partial writes, timeout and cleanup. See [scope/results](../../docs/SNES_DSP_AUDIO_FORTH.md).
+`python tests/scripts/verify-snes-dsp-audio-stream.py PATH_TO_SIGMA` checks19 owned stereo RAM callback fixtures:4byte offsets, prime/continuation, partial writes, timeout and cleanup. See [scope/results](../../docs/development/SNES_DSP_AUDIO_FORTH.md).
 
 `python tests/scripts/measure-snes-dsp-audio.py PATH_TO_SIGMA` validates six16384frame workloads without timing by default. Use `--measure` only after user timing-start approval.
 

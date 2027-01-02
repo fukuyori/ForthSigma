@@ -5,7 +5,7 @@
 - `linux-followup-review-input.json`（全体）
 - `probe-linux-zero.py`
 - `linux-device-checked-zero.json`（新しいゼロ出力の stdout 全体）
-- `docs/AUDIO_TARGET_AUDIT.md` と `linux-*.txt`（どちらも grep のみ）
+- `docs/reviews/AUDIO_TARGET_AUDIT.md` と `linux-*.txt`（どちらも grep のみ）
 
 ## 前回の指摘ごとの判定
 

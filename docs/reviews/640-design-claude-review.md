@@ -4,7 +4,7 @@
 
 # 640 設計レビュー（UAX #29 rev 49 / strict UTF-8）
 
-レモン、レビュー結果です。編集とコマンド実行はしていません。読んだのは `.work/640/review/design.md`、`docs/GRAPHEME_DESIGN.md`、`src/core/words_xchar.zig`、`words_extension.zig`、`image_format.zig`、`forth.zig` の `memoryAddress`、`tests/data/unicode-18.0.0/*`、`THIRD_PARTY_NOTICES.md` です。
+レモン、レビュー結果です。編集とコマンド実行はしていません。読んだのは `.work/640/review/design.md`、`docs/design/GRAPHEME_DESIGN.md`、`src/core/words_xchar.zig`、`words_extension.zig`、`image_format.zig`、`forth.zig` の `memoryAddress`、`tests/data/unicode-18.0.0/*`、`THIRD_PARTY_NOTICES.md` です。
 
 ## 高
 

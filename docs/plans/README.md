@@ -1,0 +1,67 @@
+# Plans
+
+[Documentation](../README.md) · [日本語](README.ja.md)
+
+Check schedules, proposals and acceptance plans.
+
+[General](#group-0) · [Audio](#group-1) · [Forth compatibility](#group-2) · [Task control](#group-3) · [Virtual machine](#group-4) · [Data and supporting files](#group-5)
+
+<a id="group-0"></a>
+
+## General
+
+- [ASYNC CORE PLAN](ASYNC_CORE_PLAN.md) (Japanese)
+- [ASYNC OVERVIEW](ASYNC_OVERVIEW.md) (Japanese)
+- [CORE EXTENSION PLAN](CORE_EXTENSION_PLAN.md) (Japanese)
+- [DEVELOPMENT SCHEDULE](DEVELOPMENT_SCHEDULE.md) (Japanese)
+- [EMULATOR CORE PLAN](EMULATOR_CORE_PLAN.md) (Japanese)
+- [EMULATOR CPU PLAN](EMULATOR_CPU_PLAN.md) (Japanese)
+- [1057: Integrated acceptance plan for all of 613](INTEGRATION_ACCEPTANCE_PLAN_1057.md) · [日本語](INTEGRATION_ACCEPTANCE_PLAN_1057.ja.md)
+- [LITERATE PROGRAMMING CONCEPT](LITERATE_PROGRAMMING_CONCEPT.md) (Japanese)
+- [MEMORY AND GRAPHICS PLAN](MEMORY_AND_GRAPHICS_PLAN.md) (Japanese)
+- [SAVED APPLICATION STARTUP PLAN](SAVED_APPLICATION_STARTUP_PLAN.md) (Japanese)
+
+<a id="group-1"></a>
+
+## Audio
+
+- [NES PLAN](NES_PLAN.md) (Japanese)
+- [ZX SPECTRUM 128K PLAN](ZX_SPECTRUM_128K_PLAN.md) (Japanese)
+- [ZX SPECTRUM EMULATOR PLAN](ZX_SPECTRUM_EMULATOR_PLAN.md) (Japanese)
+
+<a id="group-2"></a>
+
+## Forth compatibility
+
+- [GFORTH WORD PHASES](GFORTH_WORD_PHASES.md) (Japanese)
+
+<a id="group-3"></a>
+
+## Task control
+
+- [TASK CONTROL ACCEPTANCE PLAN](TASK_CONTROL_ACCEPTANCE_PLAN.md) (Japanese)
+- [TASK CONTROL ACCEPTANCE PLAN MACOS](TASK_CONTROL_ACCEPTANCE_PLAN_MACOS.md) (Japanese)
+- [TASK CONTROL DETAILED PLAN](TASK_CONTROL_DETAILED_PLAN.md) (Japanese)
+- [TASK CONTROL PLAN](TASK_CONTROL_PLAN.md) (Japanese)
+
+<a id="group-4"></a>
+
+## Virtual machine
+
+- [VM ADDITIONAL MEASURES SELECTION](VM_ADDITIONAL_MEASURES_SELECTION.md) (Japanese)
+- [VM ADJACENT PAIR PLAN](VM_ADJACENT_PAIR_PLAN.md) (Japanese)
+- [VM BUILTIN SPECIALIZATION SELECTION](VM_BUILTIN_SPECIALIZATION_SELECTION.md) (Japanese)
+- [VM CANDIDATE REPRIORITIZATION](VM_CANDIDATE_REPRIORITIZATION.md) (Japanese)
+- [VM CELL LOCAL FETCH PLAN](VM_CELL_LOCAL_FETCH_PLAN.md) (Japanese)
+- [VM PARTIAL ADOPTION CONTINUATION PLAN](VM_PARTIAL_ADOPTION_CONTINUATION_PLAN.md) (Japanese)
+- [VM PARTIAL ADOPTION EVALUATION PLAN](VM_PARTIAL_ADOPTION_EVALUATION_PLAN.md) (Japanese)
+- [VM PERFORMANCE PLAN](VM_PERFORMANCE_PLAN.md) (Japanese)
+- [VM SHORT WORKLOAD TIMING PLAN](VM_SHORT_WORKLOAD_TIMING_PLAN.md) (Japanese)
+- [VM THREE CANDIDATES PLAN](VM_THREE_CANDIDATES_PLAN.md) (Japanese)
+- [VM WINDOWS ETW CONTROL PLAN](VM_WINDOWS_ETW_CONTROL_PLAN.md) (Japanese)
+
+<a id="group-5"></a>
+
+## Data and supporting files
+
+- [gforth-word-plan.tsv](gforth-word-plan.tsv)

@@ -66,7 +66,7 @@
 
 ### Added
 
-- AUDIO, sound chip words (Issue #12): fifteen `SND-CHIP-*` words compute a YM2203 or a YM2608 with the ymfm library (BSD-3-Clause, linked statically; the executable stays a single file). The build option `-Dymfm` is on by default wherever audio is included; `-Dymfm=false` leaves out the words and the library. Time is the absolute tick of the chip's input clock. A chip makes its internal samples from tick 0, right after creation and `SND-CHIP-RESET`, each 12 ticks for the YM2203 and each 24 ticks for the YM2608, so the FM engine is clocked at tick 0 and at even intervals with each prescaler, and Timer B's first expiry follows from it. `SND-CHIP-WRITE`, `SND-CHIP-READ` and `SND-CHIP-INPUT` act at a tick, `SND-CHIP-RUN` applies a batch of timed operations and returns PCM, and a run split into parts gives the same PCM and state as one run. `SND-CHIP-STATE`, `SND-CHIP-TIME` and `SND-CHIP-DEADLINE` read the status, the IRQ line, the time and the next timer expiry. `SND-CHIP-PARTS32` gives the FM and SSG parts before mixing. `SND-CHIP-ROM` loads the YM2608 rhythm ROM, which is not included; the rhythm section is silent until one is loaded. Chips live until `SND-CHIP-DESTROY` or exit, and are not saved in images. See "Sound chips" in `docs/GRAPHICS_AND_SOUND.md`.
+- AUDIO, sound chip words (Issue #12): fifteen `SND-CHIP-*` words compute a YM2203 or a YM2608 with the ymfm library (BSD-3-Clause, linked statically; the executable stays a single file). The build option `-Dymfm` is on by default wherever audio is included; `-Dymfm=false` leaves out the words and the library. Time is the absolute tick of the chip's input clock. A chip makes its internal samples from tick 0, right after creation and `SND-CHIP-RESET`, each 12 ticks for the YM2203 and each 24 ticks for the YM2608, so the FM engine is clocked at tick 0 and at even intervals with each prescaler, and Timer B's first expiry follows from it. `SND-CHIP-WRITE`, `SND-CHIP-READ` and `SND-CHIP-INPUT` act at a tick, `SND-CHIP-RUN` applies a batch of timed operations and returns PCM, and a run split into parts gives the same PCM and state as one run. `SND-CHIP-STATE`, `SND-CHIP-TIME` and `SND-CHIP-DEADLINE` read the status, the IRQ line, the time and the next timer expiry. `SND-CHIP-PARTS32` gives the FM and SSG parts before mixing. `SND-CHIP-ROM` loads the YM2608 rhythm ROM, which is not included; the rhythm section is silent until one is loaded. Chips live until `SND-CHIP-DESTROY` or exit, and are not saved in images. See "Sound chips" in `docs/manual/GRAPHICS_AND_SOUND.md`.
 - Examples: `examples/ym2203.fs` and `examples/ym2608.fs` play the two chips through a PCM stream.
 
 ### Fixed
@@ -312,13 +312,13 @@ This release also holds the changes of 0.13.1, which was not released by itself.
   - `(` and `CHAR` have dictionary entries, so `'`, `FIND`, and `SEARCH-WORDLIST` find them. Added built-in words change the dictionary ABI; recreate dictionary images.
 - The examples use `?DO` where the range of a loop is decided at run time and could be empty (144 loops in 13 files), so that they keep ending with the new `DO`. Their checked output is unchanged.
 - Updated the product version and startup examples to 0.11.1.
-- The README lists the Forth 2012 words that are available (446 of the 450 glossary entries; `docs/forth2012-word-status.tsv`), the results of the Forth 2012 test suite, and the known differences from gforth.
+- The README lists the Forth 2012 words that are available (446 of the 450 glossary entries; `docs/spec/forth2012-word-status.tsv`), the results of the Forth 2012 test suite, and the known differences from gforth.
 
 ## [0.11.0] - 2026-11-15
 
 ### Added
 
-- Implemented the standard-first word plan: 380 previously unsupported words and dictionary entries for four existing assignment forms, covering numeric and memory operations, strings, files, host I/O, compilation, dictionary definitions, and diagnostics. The implementation and comparison records are in `docs/GFORTH_WORD_PHASES.md`.
+- Implemented the standard-first word plan: 380 previously unsupported words and dictionary entries for four existing assignment forms, covering numeric and memory operations, strings, files, host I/O, compilation, dictionary definitions, and diagnostics. The implementation and comparison records are in `docs/plans/GFORTH_WORD_PHASES.md`.
 - Added the complete English and Japanese word reference, with 1,503 entries including syntax, usage examples, and cautions.
 - Completed P10 integration checks on Windows, WSL, native Linux, and native macOS, including eight individually excluded feature configurations and cross-configuration dictionary loading (312 integration cases per environment).
 
@@ -353,7 +353,7 @@ This release also holds the changes of 0.13.1, which was not released by itself.
 - `--max-steps N`, among the options at the start of the command line, ends a program after its compiled code has run `N` operations for an argument or a line, with the new error `STEP LIMIT !` (-280) and its backtrace; `CATCH` does not catch it. It is for finding where a program that does not end is running.
 - `--trace` shows on standard error each colon definition as it starts and ends, with the data stack, indented by the nesting; `--trace-limit N` ends the trace after `N` lines.
 - `--profile` shows on standard error, when the program ends, how often each colon definition was called and how many operations it ran, by itself and with the words it called.
-- A debugging guide, `docs/DEBUGGING.md` (and `DEBUGGING.ja.md`), ordered by what one wants to find out, with notes for agents.
+- A debugging guide, `docs/manual/DEBUGGING.md` (and `DEBUGGING.ja.md`), ordered by what one wants to find out, with notes for agents.
 - `--lint` checks the definitions of the files after loading them: redefined and unused words, unreachable code, paths that meet with different stack depths, the return stack, and stack comments `( a b -- c )` that the code does not keep to. The exit status is 2 with findings.
 - `--format` sets the indentation of source files by their colon definitions and control structures and removes the blanks at the ends of lines, without running them; `--format-check` only says how many lines would change (exit status 2), and `--format-indent N` sets the blanks of a step (3).
 - `--coverage` counts how often each block of the code runs, for gforth's coverage words `.COVER-RAW`, `COV%`, and `.COVERAGE`; the places and counts are those of gforth.
@@ -457,7 +457,7 @@ This release also holds the changes of 0.13.1, which was not released by itself.
 - Added the audio output: waveOut on Windows; on Linux, PulseAudio or ALSA in builds that can load libraries, and otherwise the commands `pacat`, `pw-play`, or `aplay` (the release builds). Without an audio device, and on macOS, the words work without sound; `AUDIO?` tells which.
 - Added the build option `-Daudio=false`, which leaves the sound out; `REQUIRE-AUDIO` then throws the new error `AUDIO UNAVAILABLE` (-275).
 - Added `examples/music.fs`, which plays a tune on each chip and a sound effect.
-- Added the graphics and sound manual (`docs/GRAPHICS_AND_SOUND.md`, and `.ja.md` in Japanese): the Graphics chapter moved there from the user manual, and a new Sound chapter.
+- Added the graphics and sound manual (`docs/manual/GRAPHICS_AND_SOUND.md`, and `.ja.md` in Japanese): the Graphics chapter moved there from the user manual, and a new Sound chapter.
 - Added `examples/hopper.fs` (Sky Hopper), a side-scrolling platform game with sound effects and a tune of its own for each course; `examples/paddle.fs` and `examples/runner.fs` got sound effects. The games play silently in a build without the audio words.
 
 ### Changed

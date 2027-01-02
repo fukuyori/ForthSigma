@@ -2,7 +2,7 @@
 //! filter, and pan for each of 16 voices, with no chip's limits. A chip's character is
 //! added by the effect libraries in include/ (tque 1190), not here.
 //!
-//! Units follow docs/SOUND_CORE_DESIGN_STUDY.md 3.3.1: ratios 0 to 65535, frequencies
+//! Units follow docs/design/SOUND_CORE_DESIGN_STUDY.md 3.3.1: ratios 0 to 65535, frequencies
 //! in Hz, times in milliseconds, pitch differences in cents, pan -65535 to 65535 (a
 //! negative side is inverted). Everything runs on the audio thread at the output's
 //! sample rate, allocates nothing, and calls no Forth.

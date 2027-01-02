@@ -1,6 +1,6 @@
 # NES (an emulator written in Forth)
 
-It runs games of the NTSC NES in a window, with sound. It is written in Forth only; Sigma itself is unchanged. The CPU is the [6502](../6502/README.md). It runs only cartridges of the kinds (mappers) 0 to 4. The plan is [NES_PLAN.md](../../NES_PLAN.md) (in Japanese).
+It runs games of the NTSC NES in a window, with sound. It is written in Forth only; Sigma itself is unchanged. The CPU is the [6502](../6502/README.md). It runs only cartridges of the kinds (mappers) 0 to 4. The plan is [NES_PLAN.md](../../plans/NES_PLAN.md) (in Japanese).
 
 ## Playing
 

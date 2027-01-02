@@ -16,7 +16,7 @@ L1のヘッダ例はPS-DEMO-SETUPを含めた。L2のtimeoutとOPEN busyの-528�
 ## 初期レビューの採否
 
 - 採用：NTIMEとCPUTIMEを分け、非正のwall差/負のCPU差を除外。音声を起動しない合成専用processと、無音の実PCM送出を分ける。送出側のpartial/full/wait/underrunとAUDIO?を記録する。時間を測ったprocessでも最終バッファを照合する。
-- 状態と計算順は既に実装した独自仕様に固定した。Hz整数からQ24増分へ床除算し、advance-before-output、16bit LFSRを採る。初期レビューのadvance-after-output/15bit LFSR/別レジスタ表は代替案であり、元の仕様の欠陥ではない。[仕様](../PCM_SYNTH_PROTOTYPE.md)と独立Python・手計算値を基準とする。
+- 状態と計算順は既に実装した独自仕様に固定した。Hz整数からQ24増分へ床除算し、advance-before-output、16bit LFSRを採る。初期レビューのadvance-after-output/15bit LFSR/別レジスタ表は代替案であり、元の仕様の欠陥ではない。[仕様](../development/PCM_SYNTH_PROTOTYPE.md)と独立Python・手計算値を基準とする。
 - 「OPEN直後の実WRITEは必ずcapacity分」という案は採用しない。consumerは同時に進められるため、一般にはその値を保証できない。部分・満杯・期限切れは決定的なmockで強制し、実hostでは受理総数と終了を検査する。
 - WAITは最小の空き1frameを待ち、capacity超過を要求しない。CLOSE自体がdiscard/detachを行うため、例外時の冗長なSTOPは追加しない。失敗IDを保持して明示的なPS-CLEANUP再試行を可能にする。3回で必ず回収できる保証は加えない。
 - 今回は汎用の合成負荷の最初の子タスク。機種別のイベント表・実機音源・CPUとの同時負荷は1132へ分ける。この結果だけで本体移行を決めない。

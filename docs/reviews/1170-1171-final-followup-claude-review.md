@@ -9,7 +9,7 @@
 ## Medium 3件の確認
 
 **M1. 古い「待ち」の記述と矛盾する経過の記述：解消**
-- `docs/ZX_SPECTRUM_AUDIO_FORTH.md` から、前回指摘した古い文はなくなっています。
+- `docs/development/ZX_SPECTRUM_AUDIO_FORTH.md` から、前回指摘した古い文はなくなっています。
   - 「物理再試験待ち」
   - 「原因特定・修正と再確認は実施待ち」
   - 「物理Ctrl+C後…は確認待ち」

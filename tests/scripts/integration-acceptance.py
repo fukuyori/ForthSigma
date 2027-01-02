@@ -583,7 +583,7 @@ def main():
     p.add_argument('--backend',choices=['native','tk','terminal'],default='native')
     p.add_argument('--audio-route',default='system default (unverified)')
     p.add_argument('--output',type=Path,default=ROOT/'.work/integration-acceptance')
-    p.add_argument('--plan',type=Path,default=ROOT/'docs/INTEGRATION_ACCEPTANCE_PLAN_1057.ja.md')
+    p.add_argument('--plan',type=Path,default=ROOT/'docs/plans/INTEGRATION_ACCEPTANCE_PLAN_1057.ja.md')
     p.add_argument('--plan-sha256')
     args=p.parse_args()
     if args.recheck_output:
@@ -599,7 +599,7 @@ def main():
         if digest(args.saved_app)!=load_meta['app_sha256'] or digest(args.binary)!=load_meta['binary_sha256']:p.error('load artifact hash mismatch')
     if args.binary and len(args.configs)!=1:p.error('--binary requires exactly one configuration')
     if args.smoke and os.environ.get('SIGMA_ACCEPTANCE_SMOKE')!='1':p.error('smoke requires SIGMA_ACCEPTANCE_SMOKE=1')
-    if args.plan.resolve()!=ROOT/'docs/INTEGRATION_ACCEPTANCE_PLAN_1057.ja.md':p.error('actual Japanese 1057 plan required')
+    if args.plan.resolve()!=ROOT/'docs/plans/INTEGRATION_ACCEPTANCE_PLAN_1057.ja.md':p.error('actual Japanese 1057 plan required')
     if args.plan_sha256 and args.plan_sha256!=digest(args.plan):p.error('plan hash mismatch')
     if args.baseline and (not args.measure or not args.load_schedule):p.error('baseline requires --measure and --load-schedule')
     if args.measure and args.backend!='native':p.error('IA-06 PAINTTRACE requires native backend')
@@ -623,7 +623,7 @@ def main():
                   smoke=args.smoke,argv=sys.argv,backend=args.backend,audio_route=args.audio_route,
                   terminal_environment=dict(inherited=inherited_term,effective=os.environ.get('TERM')),
                   head=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
-                  plan_sha256=digest(args.plan),english_plan_sha256=digest(ROOT/'docs/INTEGRATION_ACCEPTANCE_PLAN_1057.md'),
+                  plan_sha256=digest(args.plan),english_plan_sha256=digest(ROOT/'docs/plans/INTEGRATION_ACCEPTANCE_PLAN_1057.md'),
                   sources={str(v.relative_to(ROOT)):digest(v) for v in [Path(__file__).resolve(),ROOT/'tests/scripts/manual-acceptance-tty.py',ROOT/'tests/task/task-path-worker.fs',ROOT/'tests/task/task-search-worker.fs',ROOT/'tests/task/task-console.fs',ROOT/'tests/task/task-native-common.fs',ROOT/'tests/audio/pcm-synth.fs',ROOT/'src/main.zig',ROOT/'src/tests/task_reap_test.zig',*sorted((ROOT/'tests/integration').glob('*.fs'))]},confirmed=args.confirmed)
     save(root/'manifest.json',manifest)
     command(['git','diff','--binary'],root,'working-tree')

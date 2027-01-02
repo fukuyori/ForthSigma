@@ -1,6 +1,6 @@
 # 1138 YM2149/ST：レビュー評価と採否
 
-2026-11-20。[設計原文](1138-design-claude-review.md)と[実装原文](1138-implementation-claude-review.md)を保持し、原文・評価・採否を分ける。ClaudeはRead/Glob/Grepのみでコマンド・試験・ネットワーク・Git操作を実行していない。メーカーPDFの図表とAtariの原資料はロクが照合し、[現行契約](../YM2149_FORTH.md)へ出典と宣言を分けて記録する。
+2026-11-20。[設計原文](1138-design-claude-review.md)と[実装原文](1138-implementation-claude-review.md)を保持し、原文・評価・採否を分ける。ClaudeはRead/Glob/Grepのみでコマンド・試験・ネットワーク・Git操作を実行していない。メーカーPDFの図表とAtariの原資料はロクが照合し、[現行契約](../development/YM2149_FORTH.md)へ出典と宣言を分けて記録する。
 
 ## 設計採否
 

@@ -1,12 +1,12 @@
 # ZX Spectrum 48Kと128K（Forthで書いたもの）
 
-ZX Spectrum 48Kです。[Z80](../z80/README.ja.md)とULAを持ち、画面、枠、キーボード、ブザー、共有メモリーの待ち（「競合」）、浮動バスを再現します。Forthだけで書き、Sigma本体は変えていません。計画は[ZX_SPECTRUM_EMULATOR_PLAN.md](../../ZX_SPECTRUM_EMULATOR_PLAN.md)です。
+ZX Spectrum 48Kです。[Z80](../z80/README.ja.md)とULAを持ち、画面、枠、キーボード、ブザー、共有メモリーの待ち（「競合」）、浮動バスを再現します。Forthだけで書き、Sigma本体は変えていません。計画は[ZX_SPECTRUM_EMULATOR_PLAN.md](../../plans/ZX_SPECTRUM_EMULATOR_PLAN.md)です。
 
 これは計画の段階2〜4です。本体、スナップショットとテープの読み込み、窓とキーとジョイスティックと音で遊ぶ部分です。
 
 時刻は、Fuseの48K（Issue 3）に合わせました。
 
-ZX Spectrum 128K（最初の型、いわゆるToastrack。灰色の+2も時刻は同じ）は、計画[ZX_SPECTRUM_128K_PLAN.md](../../ZX_SPECTRUM_128K_PLAN.md)で足しているところです。段階1の本体は済みました。メモリーのページ、時刻、2つ目の画面、音の石（AY-3-8910）で、下の[128K](#128k)に書きます。128Kのスナップショットとテープの読み込み、128Kで遊ぶことは、段階2と3で作ります。
+ZX Spectrum 128K（最初の型、いわゆるToastrack。灰色の+2も時刻は同じ）は、計画[ZX_SPECTRUM_128K_PLAN.md](../../plans/ZX_SPECTRUM_128K_PLAN.md)で足しているところです。段階1の本体は済みました。メモリーのページ、時刻、2つ目の画面、音の石（AY-3-8910）で、下の[128K](#128k)に書きます。128Kのスナップショットとテープの読み込み、128Kで遊ぶことは、段階2と3で作ります。
 
 ## ROM
 

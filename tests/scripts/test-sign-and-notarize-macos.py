@@ -114,9 +114,9 @@ class PackageTests(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name) / 'repository with spaces'
         (self.root / 'scripts').mkdir(parents=True)
-        (self.root / 'docs').mkdir()
+        (self.root / 'docs/manual').mkdir(parents=True)
         for filename in ['scripts/sign-and-notarize-macos.sh', 'scripts/build-release.sh', 'scripts/release-builds.sh', 'build.zig', 'scripts/sigma-macos.entitlements', 'VERSION', 'LICENSE',
-                         'THIRD_PARTY_NOTICES.md', 'README.md', 'docs/USER_MANUAL.md', 'scripts/emu-files.txt']:
+                         'THIRD_PARTY_NOTICES.md', 'README.md', 'docs/manual/USER_MANUAL.md', 'scripts/emu-files.txt']:
             shutil.copy2(ROOT / filename, self.root / filename)
         shutil.copytree(ROOT / 'examples', self.root / 'examples')
         # The libraries and the emulators of the full package: include/*.fs and the

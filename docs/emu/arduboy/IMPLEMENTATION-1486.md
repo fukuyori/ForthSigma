@@ -1,112 +1,114 @@
-# 1486：SSD1306、ボタン入力、音のPCM変換と窓なし検査
+# 1486. SSD1306, button input, PCM conversion and headless tests
 
-実装・検査日：2026-11-28。実行処理はARDUBOY語彙内のForthだけで実装した。
-変更先は `emu/arduboy/` と `.work/arduboy/`。Git操作、Sigma再ビルド、速度測定、
-窓・音声deviceの初期化、外部ROM取得、Web/GitHub参照、他リポジトリ参照は行っていない。
-根拠は同梱SPECIFICATION.mdと1484/1485の接続口である。ライブラリ本文の取込みはない。
+English · [日本語](IMPLEMENTATION-1486.ja.md) · [Index](../README.md)
 
-## ファイル
+Implemented and tested on 2026-11-28. All execution uses Forth in the ARDUBOY vocabulary.
+Changes were confined to `emu/arduboy/` and `.work/arduboy/`. This task involved no Git operations, Sigma rebuild, speed measurements,
+window or audio device initialization, external ROM retrieval, web/GitHub access or consultation of other repositories.
+The implementation follows the bundled SPECIFICATION.md and interfaces from 1484/1485. No library code was imported.
 
-| ファイル | 内容 |
+## Files
+
+| File | Contents |
 | --- | --- |
-| `peripherals/gpio.fs` | PORT B/C/D/E/F、DDR/PORT/PIN、6ボタン、pull-up/PUD、timer override、active-low LED、OLED reset、出力確定 |
-| `ssd1306.fs` | command/引数parser、addressing3mode、GDDRAM1024byte、向き等を適用した8192byte framebuffer |
-| `sound.fs` | PC6−PC7の整数有理積分、48kHz s16LE、9600標本queue、READ、自動回収hash・統計 |
-| `snapshot.fs` | 公開AB-SNAPSHOT、version1のlittle endian wire image |
-| `bus.fs` | I/O書込みcommit後の出力hook。timer COM/FOC/PUDもGPIO・音声へ即反映 |
-| `peripherals/spi.fs` | 転送開始時のCS/DC/RSTを実効GPIOから読む交換可能hook |
-| `arduboy.fs` | 新規Forthのinclude、現在cycleへのAB-BUTTONS!投入と実効入力更新 |
-| `tools/generate-peripherals.py` | SPIのliteral templateを更新。再生成で接続口を失わない |
-| `tools/preflight.py` / `preflight.fs` | OLED/音声/snapshot/GPIOを含む全公開・予約名の衝突検査 |
-| `tests/test-devices.fs` | OLED・入力・LED・PCM・ROM・snapshot容量/再現性・1cycle/batch比較 |
-| `tests/test-snapshot.fs` | 独立wire decode/encode、異常version/tag/length、STEP/batch、timer出力・PWM波形 |
-| `tests/roms/devices.fs` / `display-sound.md` | 手書きアセンブラ・OLED列、各命令の符号化/時刻/画素/波形の手計算 |
-| `tests/run.fs` / `test-peripherals.fs` | 新規検査の登録、既存単体検査のhookを明示分離 |
-| `docs/STATE_FORMAT.md` | payloadのtag・field順・幅・offsetを固定 |
-| `docs/SPECIFICATION.md` | 下記3点の矛盾・不足を補足 |
-| `CREDITS.md` | 独自Forth実装と参照範囲の通知 |
+| `peripherals/gpio.fs` | Ports B/C/D/E/F, DDR/PORT/PIN, 6 buttons, pull-ups/PUD, timer override, active-low LEDs, OLED reset and output finalization |
+| `ssd1306.fs` | Command and argument parser, 3 addressing modes, 1024-byte GDDRAM and 8192-byte framebuffer with orientation and other transformations |
+| `sound.fs` | Integer rational integration of PC6−PC7, 48 kHz s16LE, 9600-sample queue, READ, automatic collection hash and statistics |
+| `snapshot.fs` | Public AB-SNAPSHOT, version 1 little-endian wire image |
+| `bus.fs` | Output hook after I/O write commit. Timer COM/FOC/PUD also immediately affect GPIO and audio. |
+| `peripherals/spi.fs` | Replaceable hook reading effective CS/DC/RST from GPIO at transfer start |
+| `arduboy.fs` | Include new Forth code, apply AB-BUTTONS! at the current cycle and update effective inputs |
+| `tools/generate-peripherals.py` | Updated SPI literal template to retain the interface on regeneration |
+| `tools/preflight.py` / `preflight.fs` | Check collisions of all public and reserved names, including OLED, sound, snapshot and GPIO |
+| `tests/test-devices.fs` | OLED, input, LEDs, PCM, ROM, snapshot capacity and repeatability, 1-cycle/batch comparison |
+| `tests/test-snapshot.fs` | Independent wire decoding/encoding, invalid versions/tags/lengths, STEP/batch, timer output and PWM waveforms |
+| `tests/roms/devices.fs` / `display-sound.md` | Handwritten assembly and OLED sequences, hand calculations of instruction encodings, times, pixels and waveforms |
+| `tests/run.fs` / `test-peripherals.fs` | Register new checks and explicitly isolate hooks in existing unit tests |
+| `docs/STATE_FORMAT.md` | Fixed payload tags, field order, widths and offsets |
+| `docs/SPECIFICATION.md` | Address the 3 inconsistencies and omissions below |
+| `CREDITS.md` | Notice on original Forth implementation and reference scope |
 
-新規・変更ソースはUTF-8/LF/BOMなし。Pythonは準備・生成・検査補助だけであり、
-AVR実行・端子・OLED・PCM・snapshot生成はForthから完結する。
+New and changed sources use UTF-8/LF without BOM. Python only assists with preparation, generation and testing.
+Forth handles AVR execution, pins, OLED, PCM and snapshot generation independently.
 
-## 接続と挙動
+## Integration and behavior
 
-I/Oは現在cycleへ同期してから操作する。schedulerの同時刻周辺完了後とI/O書込み後に
-同じGPIO出力経路を呼ぶ。音声は旧levelをイベント時刻まで積分してから端子差を更新する。
-GPIO書込み、DDR、PUD、COM接続/解除、FOC、compare/PWMを共通経路へ通す。
-SPI busy中のCS/DC/RST変更はGPIOの事前検査と出力hookで診断し、timer由来の変更も見逃さない。
-GPIO/DDR/PUDの事前検査は値を一時照会して元へ戻し、不正writeのlatchをcommitしない。
-timer出力イベントなど既に起きた副作用を伴う診断は巻戻さない。
+Synchronize I/O to the current cycle before each operation. Call the same GPIO output path after the scheduler completes simultaneous peripheral events
+and after I/O writes. Audio integrates the old level up to the event time before updating the pin difference.
+GPIO writes, DDR, PUD, COM connection/disconnection, FOC, compare and PWM all share this path.
+GPIO prechecks and the output hook diagnose CS/DC/RST changes while SPI is busy, including timer-driven changes.
+GPIO/DDR/PUD prechecks temporarily query values and restore them, avoiding latch commits on invalid writes.
+Diagnostics preserve side effects that already occurred, such as timer output events.
 
-6ボタンは仕様6.3のbit順・配線で押下low。出力端子は押下で強制しない。
-入力のpull-upとPUDを扱い、floatingは0。LEDはDDR出力の実効lowだけを点灯とする。
-PC7はOC4Aとspeakerで同じ正本を参照する。
+The 6 buttons follow the bit order and wiring in section 6.3, with pressed low. Presses leave output pins under device control.
+Inputs support pull-ups and PUD. Floating inputs read 0. LEDs light only on effective low DDR outputs.
+OC4A and the speaker share one source of truth for PC7.
 
-SPI開始時の実効CS/DCを保持し、完了時にだけOLEDへ配送する。
-CS highとRESET lowではOLEDへ取り込まない。RESETの下降はparser・表示状態・RAMを初期化する。
-引数待ちはCS解除を越えて保持し、DC=dataで引数を代用するとbyte/command/argumentを診断する。
-全指定commandを扱い、contrast/pump/clock/precharge/COM/VCOMHは状態だけ保持する。
-framebufferは公開参照時に展開し、RAMと分ける。反転・向き・all-on/offでRAMを破壊しない。
+Latch effective CS/DC at SPI start and deliver to OLED only on completion.
+CS high and RESET low both block delivery. A falling RESET initializes the parser, display state and RAM.
+Pending arguments survive CS deassertion. DC=data in place of an argument produces a diagnostic with byte, command and argument.
+All specified commands are supported. Contrast, pump, clock, precharge, COM and VCOMH only store state.
+Expand the framebuffer on public access and keep it separate from RAM. Inversion, orientation and all-on/off preserve RAM.
 
-標本幅を1000、1cycleを3とする整数単位で積分する。区間端の1/3cycleを正確に保持し、
-負の商も0方向へ丸める。未完了標本はREADへ出さず位相/面積を保持する。
-AB-PCM-READのcapacityはbyte数でなく標本数。取り出したs16LEは呼出側が所有する。
-満杯chunkは再使用前に全byteをFNV-1a32と回収標本数へ集計するため、長時間runnerで無断破棄しない。
-READが受け取るのは自動回収後に残っている標本である。最大queue/満杯回収回数も記録し、
-再生deviceのないheadlessではunderrun=0、空READは0標本。UIの待機・partial device writeは1488の範囲。
+Integrate in integer units of 1000 per sample and 3 per cycle. Preserve 1/3-cycle interval endpoints exactly
+and truncate negative quotients toward 0 as well. Retain phase and area for incomplete samples and exclude them from READ.
+AB-PCM-READ measures capacity in samples. The caller owns the retrieved s16LE data.
+Before reusing a full chunk, accumulate every byte into FNV-1a32 and update the collected sample count to avoid silent loss on long runs.
+READ returns the samples remaining after automatic collection. Also record peak queue depth and the number of full chunks collected.
+In headless mode without a playback device, underrun=0 and an empty READ returns 0 samples. Task 1488 covers UI waits and partial device writes.
 
-snapshotはUSB記録0件時189034byte。容量不足は書込み・同期前に-4307。
-stop真偽値に加え実際の停止理由をs64で保持する。timer全状態、SPI転送記録、
-GPIO・LED・OLED parser、PCM位相/積分/queue/hashも含む。queueは論理読出し順で格納し未使用を0埋めする。
-host pointer、padding、decode cache、trace、hook xtは含めない。比較用であり再開用save/loadではない。
-USB送信の実動作は後続範囲で、現段階のtag10はcount=0。将来の記録もcycle u64/endpoint u8/byte u8と固定した。
+The snapshot occupies 189034 bytes with 0 USB records. Insufficient capacity raises -4307 before any write or synchronization.
+Store the actual stop reason as s64 alongside the Boolean stop flag. Include full timer state, SPI transmission records,
+GPIO, LEDs, OLED parser and PCM phase, integral, queue and hash. Store the queue in logical read order with unused bytes zero-filled.
+Exclude host pointers, padding, decode cache, trace and hook tokens. This comparison format has no resume or save/load function.
+Actual USB transmission belongs to a later task, so tag 10 currently has count=0. Future records use cycle u64/endpoint u8/byte u8.
 
-## 独立期待値と検査結果
+## Independent expectations and test results
 
-期待値は実装出力から採取していない。小さなRAM patternと全画素位置、address wrap、
-3標本/half periodの8000Hz square、AVR設定prefixを含む絶対cycle、PWM積分を手計算した。
-1秒48000標本とゼロbyte列hashは整数算術の別式で照合する。
-詳細は `tests/roms/display-sound.md`。新規検査はForthのみで実行できる。
+Expected values were calculated independently of implementation output. Hand calculations covered small RAM patterns, all pixel positions, address wrap,
+an 8000 Hz square wave with 3 samples per half period, absolute cycles including the AVR setup prefix and PWM integration.
+Separate integer formulas check 48000 samples in 1 second and the hash of the zero-byte sequence.
+See `tests/roms/display-sound.md`. The new tests run entirely in Forth.
 
-- OLEDは全1024byteの2byte patternと全8192画素、3addressing mode、CS保持/解除、reset、全command、異常引数・busy端子を検査。
-- ボタンは全64maskとAVR IN、pull-up/PUD、DDR出力、PIN toggle。RGB/TX/RXはactive-lowとtimer override解除を検査。
-- OLED ROMはbegin相当の25command byteと3data byteをAVRからSPI送信し、6画素を照合。
-- tone ROMはTimer3 CTCをAVRで設定してRJMPを実行し、cycle8000までの24標本を照合。
-- Timer4 OC4A/PC7、Timer3/4 fast PWM、GPIO同値/逆相/片側入力、負のpartial標本、0capacity/空READ、sink満杯・hash・underrun統計を検査。
-- snapshotは容量不足の全領域不変、version/size/offset、独立decoder→encoderのround-tripと異常入力、reset再現性を検査。
-- 全周辺snapshotで6000cycle一括対1cycle反復、実NOPのSTEP対cycle runnerを全byte比較。
+- OLED checks covered a 2-byte pattern over all 1024 bytes and all 8192 pixels, 3 addressing modes, CS retention/release, reset, every command, invalid arguments and pin transitions while busy.
+- Button tests covered all 64 masks, AVR IN, pull-ups/PUD, DDR outputs and PIN toggle. RGB/TX/RX checks covered active-low behavior and timer override release.
+- The OLED ROM sent 25 command bytes equivalent to begin and 3 data bytes over SPI from the AVR, then checked 6 pixels.
+- The tone ROM set Timer3 CTC on the AVR, ran RJMP and checked 24 samples through cycle 8000.
+- Tests covered Timer4 OC4A/PC7, Timer3/4 fast PWM, equal GPIO levels, opposite phases, one pin as input, negative partial samples, 0 capacity, empty READ and full sink/hash/underrun statistics.
+- Snapshot tests covered preservation of the entire area on insufficient capacity, version/size/offsets, independent decoder-to-encoder round trips, invalid inputs and repeatability after reset.
+- Byte-by-byte comparisons of full peripheral snapshots matched a 6000-cycle batch to repeated 1-cycle requests, and STEP on actual NOPs to the cycle runner.
 
-既存1484/1485の数値期待値は変更していない。既存単体検査は時刻/IRQ/SPI hookを差し替えるため、
-その間だけ出力adapterを無操作、SPI端子を従来のraw PORTD照会へ明示設定する。
-新規検査の前に全GPIO・OLED・音声hookを復元し、実経路で検査する。
+Existing numeric expectations for 1484/1485 stayed unchanged. Existing unit tests substitute time/IRQ/SPI hooks.
+Only during those tests, explicitly set the output adapter to a no-op and SPI pins to the previous raw PORTD query.
+Restore all GPIO, OLED and audio hooks before the new tests to exercise the actual paths.
 
-リポジトリ直下、PowerShellから既存実行体を使用した。
+We used existing executables from PowerShell at the repository root.
 
-| コマンド | 最終行 | 終了状態 |
+| Command | Final line | Exit status |
 | --- | --- | ---: |
 | `.\.work\arduboy\fast\bin\sigma.exe emu/arduboy/tests/run.fs` | `passed 5170350 failed 0 skipped 0` | 0 |
 | `.\zig-out\bin\sigma.exe emu/arduboy/tests/run.fs` | `passed 5170350 failed 0 skipped 0` | 0 |
 
-ログは `.work/arduboy/1486/fast-final.log`、`standard-final.log`。
-負例のARDUBOY errorは期待する診断である。速度値は測定していない。
-`generate-peripherals.py` と `preflight.py` の再実行で、生成対象とGPIOを含む7ファイルのSHA256一致を確認。
-最終の全45ソース・文書でUTF-8/LF/BOMなしを確認した。
+Logs are `.work/arduboy/1486/fast-final.log` and `standard-final.log`.
+ARDUBOY error lines in negative cases are expected diagnostics. Timing was outside the scope.
+Rerunning `generate-peripherals.py` and `preflight.py` reproduced SHA256 values for all 7 files including generated sources and GPIO.
+All 45 final source files and documents used UTF-8/LF without BOM.
 
-## 仕様変更3点
+## Three specification changes
 
-1. 6.4の上位column commandを10..17へ修正し、18..1Fは範囲外診断と明記。
-   従来の10..1Fでは128..255columnを指定でき、128column/GDDRAM1024byteと矛盾したため。
-2. 6.5のheadless回収について、9600標本chunk、再使用前のFNV-1a32/標本数集計、
-   READは未回収分を返すこと、最大queue/満杯回収回数、deviceなしunderrun=0を明記。
-   従来はhash/標本数への回収だけが指定され、具体的なheadlessの計数・取得範囲が未固定だったため。
-3. 8.1のsnapshot stop u8を停止中1/通常0とし、具体的な停止理由はpayloadのs64と明記。
-   既存の負の診断codeをそのままu8へ縮めると理由を失うため。
+1. Section 6.4 now restricts high column commands to 10..17 and specifies a range diagnostic for 18..1F.
+   The old 10..1F range allowed columns 128..255, inconsistent with 128 columns and 1024 bytes of GDDRAM.
+2. Section 6.5 now specifies 9600-sample chunks for headless collection, hashing with FNV-1a32 and counting before reuse,
+   READ returning outstanding samples, peak queue depth, full chunk collection count and underrun=0 without a device.
+   Previously, only collection into a hash and sample count was specified. The exact headless counting and retrieval scope was open.
+3. Section 8.1 specifies snapshot stop u8 as 1 while stopped and 0 normally. The payload records the actual stop reason as s64.
+   Narrowing negative diagnostic codes directly to u8 would lose the reason.
 
-その他の配線、CPU、timer、SPI期限、画素式、48000Hz、同時刻規則は変更していない。
+Other wiring, CPU, timers, SPI deadlines, pixel formulas, 48000 Hz and ordering of simultaneous events remain unchanged.
 
-## 残件と判断事項
+## Remaining work and decisions
 
-1486の実装範囲について利用者の追加判断が必要な事項はない。
-推奨はこのForth実装と固定した比較形式を維持して後続作業へ進むこと。
-窓・実音声device・UI操作は1488、USB送信とEEPROM disk永続化などは後続範囲であり、
-このheadless検査から実機・外部ゲーム・実聴の成功を主張しない。
+No additional user decision is needed for the scope of 1486.
+The recommendation is to continue with the Forth implementation and the fixed comparison format.
+Task 1488 covers windows, live audio devices and UI operations. USB transmission, EEPROM persistence on disk and other items remain for later tasks.
+These headless results alone cannot establish success on hardware, in external games or in listening tests.

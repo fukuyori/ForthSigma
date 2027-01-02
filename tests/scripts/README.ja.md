@@ -4,7 +4,7 @@
 consumerの専用fixtureを作る。通常のinstall/releaseには含めない。
 `python tests/scripts/verify-audio-shutdown.py .work/1127/windows/audio-check/x86_64-windows/probe.exe`
 は自分で起動した子を3回実行し、領域保持とstatus1の終了を確認する。
-Linux targetの生成probeはLinuxで実行する。[検証記録](../../docs/PCM_HOST_LIFETIME_IMPLEMENTATION.md)を参照。
+Linux targetの生成probeはLinuxで実行する。[検証記録](../../docs/development/PCM_HOST_LIFETIME_IMPLEMENTATION.md)を参照。
 
 `python tests/scripts/verify-saved-application.py PATH`は自分専用のSAVESYS実行体を作り、
 起動語・引数・起動回避・破損画像・再保存・自己別名拒否と終了コードを検査する。
@@ -12,7 +12,7 @@ POSIXでは専用PTYで中断と端末設定の復元も照合する。機能除
 `--no-files`で期待結果を切り替える。Windows用の
 `verify-saved-application-windows.py PATH`は非表示の専用consoleでCtrl+Cを確認する。
 所有ファイルは`.work/1069`内へ作り後始末する。利用者のconsoleへ入力は送らない。
-[検証結果とMac手順](../../docs/SAVED_APPLICATION_STARTUP_IMPLEMENTATION.md)を参照。
+[検証結果とMac手順](../../docs/development/SAVED_APPLICATION_STARTUP_IMPLEMENTATION.md)を参照。
 
 `verify-filesystem.py --sigma PATH --output PATH`は、実測したGforthのCOMPACT
 1,010例、長いパス、実パスの容量・重複・リンク、通常fileのmetadata、SYNCの方向切替・
@@ -152,45 +152,45 @@ Macのクロスコンパイルを実機確認の代わりにしません。
 
 `python tests/scripts/verify-pcm-stream.py SIGMAのパス`は専用プロセスに無音PCMを渡し、書込み・満杯待機・drain・close、メモリエラーからの回復、二重open、保存アプリ、辞書追記を確認します。image除外構成には`--no-image`を付けます。
 
-`python tests/scripts/verify-pcm-terminal.py SIGMAのパス`は専用の非表示WindowsコンソールかLinux PTYを使います。文字・日本語・未完成ESCとCtrl+Cを送り、WAIT/STOPの-28、CLOSEの-516と再試行、入力保持、端末設定復元を確認します。利用者のコンソールには入力しません。フレームはすべて0で、可聴音や物理キーの確認にはなりません。結果は[PCM検証記録](../../docs/PCM_PUBLIC_IMPLEMENTATION.md)を参照してください。
+`python tests/scripts/verify-pcm-terminal.py SIGMAのパス`は専用の非表示WindowsコンソールかLinux PTYを使います。文字・日本語・未完成ESCとCtrl+Cを送り、WAIT/STOPの-28、CLOSEの-516と再試行、入力保持、端末設定復元を確認します。利用者のコンソールには入力しません。フレームはすべて0で、可聴音や物理キーの確認にはなりません。結果は[PCM検証記録](../../docs/development/PCM_PUBLIC_IMPLEMENTATION.md)を参照してください。
 
 ## Forth音源の試作
 
-`python tests/scripts/verify-pcm-synth.py SIGMAのパス [--benchmark]`は、手計算した標本、独立したPythonのs16LE列、分割・レジスタ変更時の連続性、不正引数、強制した部分書込み・満杯・期限切れ・close失敗と、実PCMへの無音送出を確認します。benchmark指定時はwarm-up後のNTIME/CPUTIME差を7回測り、最終バッファのチェックサムも照合します。別の送出試験は外側の単調時計を使い、書込み・待機・アンダーラン回数とAUDIO?も記録します。実機の音源や可聴音を検証するものではありません。リポジトリ直下から実行してください。[範囲と結果](../../docs/PCM_SYNTH_PROTOTYPE.md)。
+`python tests/scripts/verify-pcm-synth.py SIGMAのパス [--benchmark]`は、手計算した標本、独立したPythonのs16LE列、分割・レジスタ変更時の連続性、不正引数、強制した部分書込み・満杯・期限切れ・close失敗と、実PCMへの無音送出を確認します。benchmark指定時はwarm-up後のNTIME/CPUTIME差を7回測り、最終バッファのチェックサムも照合します。別の送出試験は外側の単調時計を使い、書込み・待機・アンダーラン回数とAUDIO?も記録します。実機の音源や可聴音を検証するものではありません。リポジトリ直下から実行してください。[範囲と結果](../../docs/development/PCM_SYNTH_PROTOTYPE.md)。
 
 ## NES APUのForthサブセット
 
-`python tests/scripts/verify-nes-apu.py SIGMAのパス [--benchmark]`は、Forthの1クロック版・まとめ処理版の状態とPCMを独立したPythonモデルと比較します。frame/reset/IRQの境界、envelope/length/sweep/linear、時刻付き書込み、予定表の順序・容量、不正入力、実PCMへの無音送出を確認します。benchmark指定時は通常・1クロック版・最速noiseの負荷をwarm-up付き7processで測り、128件の時間指定書込みを含めます。この回帰負荷ではDMC再生を無効にし、CPU/PPU・バス競合・装置再生は含みません。5声の負荷はverify-nes-dmc.pyで扱います。長い予定表は専用の一時Forthファイルにし、CLIの-e長制限を避けます。[仕様・資料照合・結果](../../docs/NES_APU_FORTH.md)。
+`python tests/scripts/verify-nes-apu.py SIGMAのパス [--benchmark]`は、Forthの1クロック版・まとめ処理版の状態とPCMを独立したPythonモデルと比較します。frame/reset/IRQの境界、envelope/length/sweep/linear、時刻付き書込み、予定表の順序・容量、不正入力、実PCMへの無音送出を確認します。benchmark指定時は通常・1クロック版・最速noiseの負荷をwarm-up付き7processで測り、128件の時間指定書込みを含めます。この回帰負荷ではDMC再生を無効にし、CPU/PPU・バス競合・装置再生は含みません。5声の負荷はverify-nes-dmc.pyで扱います。長い予定表は専用の一時Forthファイルにし、CLIの-e長制限を避けます。[仕様・資料照合・結果](../../docs/development/NES_APU_FORTH.md)。
 
 ## NES DMCモデル
 
-`python tests/scripts/verify-nes-dmc.py SIGMAのパス [--benchmark]`は全レート、コピーしたbuffer、loop/stop/restart、IRQ/status、番地の折返し、直接DACの境界、全32799 LUT項目とメモリ検査を照合します。8kHz直接DACで1024件を超えて登録し、全出力をPythonと比較します。benchmark指定時は通常/基準版/最速noise-DMC/直接DACを各7processで測定します。verify-nes-apu.pyは1134の固定出力SHAを保持します。独自データだけを使用し、ROM・実機DMA・可聴音の確認ではありません。[契約と測定](../../docs/NES_DMC_FORTH.md)。
+`python tests/scripts/verify-nes-dmc.py SIGMAのパス [--benchmark]`は全レート、コピーしたbuffer、loop/stop/restart、IRQ/status、番地の折返し、直接DACの境界、全32799 LUT項目とメモリ検査を照合します。8kHz直接DACで1024件を超えて登録し、全出力をPythonと比較します。benchmark指定時は通常/基準版/最速noise-DMC/直接DACを各7processで測定します。verify-nes-apu.pyは1134の固定出力SHAを保持します。独自データだけを使用し、ROM・実機DMA・可聴音の確認ではありません。[契約と測定](../../docs/development/NES_DMC_FORTH.md)。
 
 ## SIDレジスタとフィルター近似
 
-`python tests/scripts/verify-sid.py SIGMAのパス [--benchmark]`は独立したPythonの1clock版とForthの両経路を比較します。時刻指定3声PCM、ADSR/同期/ノイズ境界、不正入力の状態保持、パルス/リング/配線の手計算値、全2048係数、64種のフィルターインパルスと8kHz予定表回収の全PCMを照合します。benchmarkは通常/基準版/最大フィルター・同期の混在/3声noise/8kHz書込みをwarm-up付き7processで測定します。`python scripts/sid-filter-coeffs.py --check`でDecimalの表を再生成せず検証します。音声試験は無音を送り、実際の6581/8580やROMを正解値とした検証ではありません。[契約と制限](../../docs/SID_FORTH.md)。
+`python tests/scripts/verify-sid.py SIGMAのパス [--benchmark]`は独立したPythonの1clock版とForthの両経路を比較します。時刻指定3声PCM、ADSR/同期/ノイズ境界、不正入力の状態保持、パルス/リング/配線の手計算値、全2048係数、64種のフィルターインパルスと8kHz予定表回収の全PCMを照合します。benchmarkは通常/基準版/最大フィルター・同期の混在/3声noise/8kHz書込みをwarm-up付き7processで測定します。`python scripts/sid-filter-coeffs.py --check`でDecimalの表を再生成せず検証します。音声試験は無音を送り、実際の6581/8580やROMを正解値とした検証ではありません。[契約と制限](../../docs/development/SID_FORTH.md)。
 
 ## Paulaステレオレジスタモデル
 
-`python tests/scripts/verify-paula.py SIGMAのパス [--benchmark]`は独立したPythonの1tickモデルをForthの両経路・分割ステレオPCMと比較します。DMA/reload/IRQ、手動DAT保持、volume/attachの全mask、メモリ折返し/保持、不正値の原子性、予定表の回収を確認します。benchmarkは通常/基準版/最小周期/変調/8kHz volume・手動DATを各7processで測り、先に計時外で全PCMを照合します。音声試験は無音を送り、Macと生成音の実聴は別確認です。[契約と制限](../../docs/PAULA_FORTH.md)。
+`python tests/scripts/verify-paula.py SIGMAのパス [--benchmark]`は独立したPythonの1tickモデルをForthの両経路・分割ステレオPCMと比較します。DMA/reload/IRQ、手動DAT保持、volume/attachの全mask、メモリ折返し/保持、不正値の原子性、予定表の回収を確認します。benchmarkは通常/基準版/最小周期/変調/8kHz volume・手動DATを各7processで測り、先に計時外で全PCMを照合します。音声試験は無音を送り、Macと生成音の実聴は別確認です。[契約と制限](../../docs/development/PAULA_FORTH.md)。
 
 補助の`python tests/scripts/verify-paula-stream.py SIGMAのパス`は実PCMを開かず、ステレオcallbackと変調の手計算値の10検査を行います。部分/満杯からの再試行、非ゼロbyte列、4byte単位のoffset、cleanup例外、attachの交互動作を確認します。
 
 ## YM2149/STのレジスタと仮想ポート
 
-`python tests/scripts/verify-ym2149.py SIGMAのパス [--benchmark]`は独立したPythonのmaster clockモデルをForth両経路と比較します。全16envelope、64mixer真理表、32係数、3072種I/O、ST select/data、不正値の原子性、予定表回収と全PCMを確認します。benchmarkは6負荷の全32768frameと37項目の状態を比較後、7つの新processを測り、warmup/reset後の計時終了状態もすべて照合します。`python tests/scripts/verify-ym2149-stream.py SIGMAのパス`はmono callback/cleanupと相対時刻/query/bus/reset状態の手計算を補います。`python scripts/ym2149-levels.py --check`で理想DAC表を検証し、native固定0の回帰は`zig build test`で実行します。実周辺機器や実機の正解値による検証ではありません。[契約と測定](../../docs/YM2149_FORTH.md)。
+`python tests/scripts/verify-ym2149.py SIGMAのパス [--benchmark]`は独立したPythonのmaster clockモデルをForth両経路と比較します。全16envelope、64mixer真理表、32係数、3072種I/O、ST select/data、不正値の原子性、予定表回収と全PCMを確認します。benchmarkは6負荷の全32768frameと37項目の状態を比較後、7つの新processを測り、warmup/reset後の計時終了状態もすべて照合します。`python tests/scripts/verify-ym2149-stream.py SIGMAのパス`はmono callback/cleanupと相対時刻/query/bus/reset状態の手計算を補います。`python scripts/ym2149-levels.py --check`で理想DAC表を検証し、native固定0の回帰は`zig build test`で実行します。実周辺機器や実機の正解値による検証ではありません。[契約と測定](../../docs/development/YM2149_FORTH.md)。
 
 ## PCM語群除外と実聴の受け入れ
 
-CHIP-8音源は`python tests/scripts/verify-chip8-audio.py SIGMAのパス`で独立数理モデルと全PCM/状態を照合し、`python tests/scripts/verify-chip8-audio-stream.py SIGMAのパス`で非ゼロRAMだけのmono/cleanup fixtureを確認します。`python scripts/chip8-pitches.py --check`は全256整数stepを再生成照合します。リポジトリ直下から実行し、これらのコマンドは生成音を実装置へ送りません。[契約](../../docs/CHIP8_AUDIO_FORTH.md)。
+CHIP-8音源は`python tests/scripts/verify-chip8-audio.py SIGMAのパス`で独立数理モデルと全PCM/状態を照合し、`python tests/scripts/verify-chip8-audio-stream.py SIGMAのパス`で非ゼロRAMだけのmono/cleanup fixtureを確認します。`python scripts/chip8-pitches.py --check`は全256整数stepを再生成照合します。リポジトリ直下から実行し、これらのコマンドは生成音を実装置へ送りません。[契約](../../docs/development/CHIP8_AUDIO_FORTH.md)。
 
-`python tests/scripts/verify-pcm-exclusion.py SIGMAのパス --audio enabled`（または`disabled`）はEVALUATE/CATCHでREQUIRE-AUDIOを実行し、実際の名前検索とstack深さを照合します。音声は開きません。`python tests/scripts/pcm-listen.py SIGMAのパス --case 1`は無音で実行します。明示した`--audible`時だけ生成音を出します。case1..8でmono/stereo・MML/SFX混合・破棄/再open・drain・SAVESYS・前面端末でのCtrl+C/ACCEPTを確認します。実行JSONだけで利用者の実聴成功とはしません。[手順と残件](../../docs/PCM_LISTENING_ACCEPTANCE.md)。
+`python tests/scripts/verify-pcm-exclusion.py SIGMAのパス --audio enabled`（または`disabled`）はEVALUATE/CATCHでREQUIRE-AUDIOを実行し、実際の名前検索とstack深さを照合します。音声は開きません。`python tests/scripts/pcm-listen.py SIGMAのパス --case 1`は無音で実行します。明示した`--audible`時だけ生成音を出します。case1..8でmono/stereo・MML/SFX混合・破棄/再open・drain・SAVESYS・前面端末でのCtrl+C/ACCEPTを確認します。実行JSONだけで利用者の実聴成功とはしません。[手順と残件](../../docs/validation/PCM_LISTENING_ACCEPTANCE.md)。
 
 ## ZX Spectrum音源（1169）
 
 `python tests/scripts/verify-zx-spectrum-audio.py PATH_TO_SIGMA` は全65536 OUT/IN port、AY mask/envelope、独立CPU-tickのPCM/状態、同tick順序とerror境界を検査する。音声装置は開かない。
 
-`python tests/scripts/verify-zx-spectrum-audio-stream.py PATH_TO_SIGMA` はRAM callbackで部分送出・全byteのコピー・timeout/cleanup・streamの事前検査を確認する。生成音はメモリ内だけに保持する。[仕様・結果](../../docs/ZX_SPECTRUM_AUDIO_FORTH.md)を参照。速度測定の開始には別途確認が必要。
+`python tests/scripts/verify-zx-spectrum-audio-stream.py PATH_TO_SIGMA` はRAM callbackで部分送出・全byteのコピー・timeout/cleanup・streamの事前検査を確認する。生成音はメモリ内だけに保持する。[仕様・結果](../../docs/development/ZX_SPECTRUM_AUDIO_FORTH.md)を参照。速度測定の開始には別途確認が必要。
 
 `python tests/scripts/measure-zx-spectrum-audio.py PATH_TO_SIGMA` は既定では計時せず、6負荷各32768frameを照合する。`--measure` は計時開始への利用者の了承後だけ使い、7回の別processで測定する。[準備レビュー](../../docs/reviews/1170-1171-review-response.md)を参照。
 
@@ -198,7 +198,7 @@ CHIP-8音源は`python tests/scripts/verify-chip8-audio.py SIGMAのパス`で独
 
 `python tests/scripts/verify-apple2-audio.py PATH_TO_SIGMA` は、スピーカーとMockingboardのモデルを、1サイクルずつ進める独立したモデルと照合する。全アドレスの書込みと読取り、6522のポートとAYの機能、AYのmask/envelope、スピーカーの平均、まとめて進める経路と1サイクルずつの経路の全ステレオPCMと状態、同じサイクルの順序、誤りの境界を検査する。音声装置は開かない。Debugの実行ファイルでは数分かかる。
 
-`python tests/scripts/verify-apple2-audio-stream.py PATH_TO_SIGMA` はRAM callbackで部分送出・全byteのコピー・初回の8ブロック・timeout/cleanup・streamの事前検査を確認する。生成音はメモリ内だけに保持する。[仕様・結果](../../docs/APPLE2_AUDIO_FORTH.md)を参照。
+`python tests/scripts/verify-apple2-audio-stream.py PATH_TO_SIGMA` はRAM callbackで部分送出・全byteのコピー・初回の8ブロック・timeout/cleanup・streamの事前検査を確認する。生成音はメモリ内だけに保持する。[仕様・結果](../../docs/development/APPLE2_AUDIO_FORTH.md)を参照。
 
 `python tests/scripts/measure-apple2-audio.py PATH_TO_SIGMA` は既定では計時せず、6負荷各32768frameを独立モデルと照合する。`--measure` は計時開始への利用者の了承後だけ使い、各負荷を7回の別processで測定する。
 
@@ -212,7 +212,7 @@ CHIP-8音源は`python tests/scripts/verify-chip8-audio.py SIGMAのパス`で独
 
 `python tests/scripts/verify-snes-dsp-audio.py PATH_TO_SIGMA --reference-doc CACHED_FULLSNES_HTML` は全BRR/Gauss/rate/register/ARAM、独立PCM/状態/全ARAM、時刻・queue/errorを検査する。元HTMLは[fullsnes](https://problemkaputt.de/fullsnes.htm)から取得したものを使い、記録済みhashを照合する。option省略時もnumeric pin hashを確認するが、元資料との別抽出は省略される。音声装置は開かない。
 
-`python tests/scripts/verify-snes-dsp-audio-stream.py PATH_TO_SIGMA` は生成音をRAMだけへ送り、stereo4byte offset・prime/継続・partial/timeout/cleanup等19caseを検査する。[仕様・結果](../../docs/SNES_DSP_AUDIO_FORTH.md)を参照。
+`python tests/scripts/verify-snes-dsp-audio-stream.py PATH_TO_SIGMA` は生成音をRAMだけへ送り、stereo4byte offset・prime/継続・partial/timeout/cleanup等19caseを検査する。[仕様・結果](../../docs/development/SNES_DSP_AUDIO_FORTH.md)を参照。
 
 `python tests/scripts/measure-snes-dsp-audio.py PATH_TO_SIGMA` は既定では計時せず6負荷各16384frameを全PCM/状態/ARAMと照合する。`--measure` は計時開始への利用者の了承後だけ使う。
 

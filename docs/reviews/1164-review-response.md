@@ -18,4 +18,4 @@
 
 Lowのstream全体の時刻前検査を採用し、overflowでOPEN前に返ることをfixtureで確認。RENDERの残り時刻ちょうどの成功と超過の原子性を追加した。生成表の--checkはassertに頼らず、python -Oでも実行確認した。
 
-最終レビューはHigh/Mediumなし。残るLowの不正出力memoryによる部分進行は文書で明示済み。Decimal生成と独立doubleのfloor比較に不一致があれば失敗させ、8構成で一致した。[仕様・結果](../CHIP8_AUDIO_FORTH.md)、[全記録](../measurements/2026-11-20-chip8-audio.json)。1164の成功でWindows1165/Linux1166の実聴/性能測定やMac1167を代用しない。
+最終レビューはHigh/Mediumなし。残るLowの不正出力memoryによる部分進行は文書で明示済み。Decimal生成と独立doubleのfloor比較に不一致があれば失敗させ、8構成で一致した。[仕様・結果](../development/CHIP8_AUDIO_FORTH.md)、[全記録](../measurements/2026-11-20-chip8-audio.json)。1164の成功でWindows1165/Linux1166の実聴/性能測定やMac1167を代用しない。

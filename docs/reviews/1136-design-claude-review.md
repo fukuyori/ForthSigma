@@ -1,6 +1,6 @@
 # 1136 SID の設計レビュー（ファイルを読んだだけ）
 
-読んだファイルは `docs/SOUND_RESEARCH.md:210-309`、`src/core/sound_c64.zig`、`docs/NES_APU_FORTH.md`、`docs/NES_DMC_FORTH.md`、1135 の設計レビューです。コマンドの実行、データシート PDF・Oxyron の閲覧、tque の確認はしていないので、これらの状態はすべて、この時点では確かめていません（資料は後に照合した。tqueの状態は、確認できない（レビュー時の状態は、もう見られない））。git の状態も同じで、手元にあるのは会話開始時点の情報（main・clean・8eff166）だけです。
+読んだファイルは `docs/design/SOUND_RESEARCH.md:210-309`、`src/core/sound_c64.zig`、`docs/development/NES_APU_FORTH.md`、`docs/development/NES_DMC_FORTH.md`、1135 の設計レビューです。コマンドの実行、データシート PDF・Oxyron の閲覧、tque の確認はしていないので、これらの状態はすべて、この時点では確かめていません（資料は後に照合した。tqueの状態は、確認できない（レビュー時の状態は、もう見られない））。git の状態も同じで、手元にあるのは会話開始時点の情報（main・clean・8eff166）だけです。
 
 ## 資料の扱いの前提
 

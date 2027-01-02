@@ -5,7 +5,7 @@
 ## 依頼
 
 ```text
-Read-only design review for task638. Read docs/EVENT_QUEUE_DESIGN.md, docs/ASYNC_CORE_PLAN.md section2, ASYNC_COMMON_RULES sections2-4, src/core/event_input.zig, standard_keys.zig, input_redirect.zig, words_xchar.zig, graphics_input.zig readInput, host_interface.zig, src/host_input.zig nextStandard, src/main.zig terminalEventKey, relevant src/tests/xchar_test.zig and p06c_test.zig. Need concrete decisions on proposed API fixed event flag ior, bounded partial buffer and lookahead, whole deadline, mouse metadata, paste, KEY/INKEY switching, legacy callbacks and images. Identify flaws and recommend exact resolution instead of asking user spec questions. Do not modify files or execute commands. Return concise Japanese ranked issues and recommended accepted design. User authorized development while asking you to review.
+Read-only design review for task638. Read docs/design/EVENT_QUEUE_DESIGN.md, docs/plans/ASYNC_CORE_PLAN.md section2, ASYNC_COMMON_RULES sections2-4, src/core/event_input.zig, standard_keys.zig, input_redirect.zig, words_xchar.zig, graphics_input.zig readInput, host_interface.zig, src/host_input.zig nextStandard, src/main.zig terminalEventKey, relevant src/tests/xchar_test.zig and p06c_test.zig. Need concrete decisions on proposed API fixed event flag ior, bounded partial buffer and lookahead, whole deadline, mouse metadata, paste, KEY/INKEY switching, legacy callbacks and images. Identify flaws and recommend exact resolution instead of asking user spec questions. Do not modify files or execute commands. Return concise Japanese ranked issues and recommended accepted design. User authorized development while asking you to review.
 ```
 
 ## 原文

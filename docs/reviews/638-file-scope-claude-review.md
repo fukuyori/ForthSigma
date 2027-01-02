@@ -5,16 +5,16 @@
 ## 依頼
 
 ```text
-Follow-up design decision needed from implementation review items1/8. Evaluate restricting NEW EKEY-WAIT to standard stdin (including redirected stdin), returning HostUnavailable before consuming input for non-stdin INFILE-EXECUTE. Existing EKEY/EKEY? in a selected file continue to use the legacy path unchanged (byte readiness, UTF8, literal ESC). INFILE-EXECUTE still saves/restores outer standard decoder but cannot create a new decoder backlog in inner selected files. Reasons: arbitrary FileOps.unread only guarantees1byte, and preserving split UTF8 over scope exit for pipes needs persistent per-handle buffering across KEY-FILE/READ-FILE/position/close/reused file IDs. That belongs to639 nonblocking I/O/multi-source wait;638 task title/API plan focuses standard keyboard and already defers multi-source waiting to639. Alternative implementing that generic file cache now expands638 substantially. Is stdin-only EKEY-WAIT a coherent concrete638 boundary, preserving all existing file behavior? Identify contradictions with docs/ASYNC_CORE_PLAN.md task638 and whether a smaller lossless alternative exists. No file changes/commands. Japanese concise recommendation, no user questions.
+Follow-up design decision needed from implementation review items1/8. Evaluate restricting NEW EKEY-WAIT to standard stdin (including redirected stdin), returning HostUnavailable before consuming input for non-stdin INFILE-EXECUTE. Existing EKEY/EKEY? in a selected file continue to use the legacy path unchanged (byte readiness, UTF8, literal ESC). INFILE-EXECUTE still saves/restores outer standard decoder but cannot create a new decoder backlog in inner selected files. Reasons: arbitrary FileOps.unread only guarantees1byte, and preserving split UTF8 over scope exit for pipes needs persistent per-handle buffering across KEY-FILE/READ-FILE/position/close/reused file IDs. That belongs to639 nonblocking I/O/multi-source wait;638 task title/API plan focuses standard keyboard and already defers multi-source waiting to639. Alternative implementing that generic file cache now expands638 substantially. Is stdin-only EKEY-WAIT a coherent concrete638 boundary, preserving all existing file behavior? Identify contradictions with docs/plans/ASYNC_CORE_PLAN.md task638 and whether a smaller lossless alternative exists. No file changes/commands. Japanese concise recommendation, no user questions.
 ```
 
 ## 原文
 
 ## 結論
 
-stdin専用の `EKEY-WAIT` は、638の範囲として筋が通っています。既存のファイル入力の動作もすべて保てるので、この案を推奨します。ただし、`docs/EVENT_QUEUE_DESIGN.md` に書き換えが必要な箇所が3つあり、決めておくべき点が2つあります。
+stdin専用の `EKEY-WAIT` は、638の範囲として筋が通っています。既存のファイル入力の動作もすべて保てるので、この案を推奨します。ただし、`docs/design/EVENT_QUEUE_DESIGN.md` に書き換えが必要な箇所が3つあり、決めておくべき点が2つあります。
 
-根拠として読んだのは `docs/ASYNC_CORE_PLAN.md`（40・88〜113行）と `docs/EVENT_QUEUE_DESIGN.md` の全体です。実装コードは読んでおらず、確認前（後に確認済み）です。
+根拠として読んだのは `docs/plans/ASYNC_CORE_PLAN.md`（40・88〜113行）と `docs/design/EVENT_QUEUE_DESIGN.md` の全体です。実装コードは読んでおらず、確認前（後に確認済み）です。
 
 ## 638の範囲と合っているか
 

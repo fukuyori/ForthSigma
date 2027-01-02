@@ -1,4 +1,4 @@
-\ The common part of the chip libraries (tque 1190, 4 of docs/SOUND_CORE_DESIGN_STUDY.md).
+\ The common part of the chip libraries (tque 1190, 4 of docs/design/SOUND_CORE_DESIGN_STUDY.md).
 \ The chips' character is made of the standard sound's own words (PITCH-PERIOD,
 \ VOLUME-STEPS, VOICE-LIMIT and the others); the words go into the AUDIO vocabulary.
 \ Clocks are in 1/1000 Hz.

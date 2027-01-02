@@ -1,6 +1,6 @@
 ## Scope and navigation
 
-See the [extension manual](EXTENSION.md) for terminals, asynchronous I/O, child processes and tasks, and the [graphics and sound manual](GRAPHICS_AND_SOUND.md) for drawing, GUI, games and audio. [Registered words](USER_MANUAL.md#registered-words) summarizes loading and entry counts by group.
+See the [extension manual](../manual/EXTENSION.md) for terminals, asynchronous I/O, child processes and tasks, and the [graphics and sound manual](../manual/GRAPHICS_AND_SOUND.md) for drawing, GUI, games and audio. [Registered words](../manual/USER_MANUAL.md#registered-words) summarizes loading and entry counts by group.
 
 The [complete word reference](WORD_REFERENCE.md) inventories current registration sources, including both old and newly added words. Entries are grouped under FORTH, Root, EKEYS, EXTENSION, GRAPHICS, GUI, GAME and AUDIO. Parser forms and local declarations appear under Syntax. Public words precede private helpers within each vocabulary. Private helpers are not a stable API. Arbitrary user-defined names and unimplemented words are outside this inventory.
 
@@ -32,7 +32,7 @@ Check a returned `ior` or pass it to THROW; zero means success. CATCH also retur
 
 Release owned regions returned by ALLOCATE, SAVE-MEM or S+ through the corresponding mechanism. Borrowed strings are not owned allocations and may become invalid after subsequent operations. Persist addresses in dictionary images using explicit typed references such as ACONSTANT, AVARIABLE or A,. Relocation never guesses addresses from ordinary numeric cells.
 
-The inventory assumes the full build. Feature-disabled builds such as `-Dfloat=false` omit their corresponding words. Listing GUI or audio words does not imply identical display or sound device support on all OSes. See [graphics and sound](GRAPHICS_AND_SOUND.md) for prerequisites and limits.
+The inventory assumes the full build. Feature-disabled builds such as `-Dfloat=false` omit their corresponding words. Listing GUI or audio words does not imply identical display or sound device support on all OSes. See [graphics and sound](../manual/GRAPHICS_AND_SOUND.md) for prerequisites and limits.
 
 Implementation-source fingerprints also detect Zig-body changes. This is a change-detection review gate, not proof of translation or semantic correctness. Private storage roles are maintained in private-storage.json. KEY-IOR returns a byte OR a negative I/O result in one cell: do not pass an ordinary byte to THROW. RECURSE and local declarations require definition compilation.
 

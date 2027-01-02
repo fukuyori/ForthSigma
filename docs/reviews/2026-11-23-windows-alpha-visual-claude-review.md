@@ -33,8 +33,8 @@
 
 ## 読んだ範囲と、実行していないこと
 
-- **全文**: `tests/scripts/verify-alpha-visual.py`、`docs/ALPHA_VISUAL_VALIDATION.md`、`docs/DRAWING_SPEED_VALIDATION.md`
-- **部分**: `docs/WINDOWS_TK_DISPLAY_VALIDATION.md:55-73`
+- **全文**: `tests/scripts/verify-alpha-visual.py`、`docs/validation/ALPHA_VISUAL_VALIDATION.md`、`docs/validation/DRAWING_SPEED_VALIDATION.md`
+- **部分**: `docs/validation/WINDOWS_TK_DISPLAY_VALIDATION.md:55-73`
 - **前回の指摘を特定するため**: `docs/reviews/2026-11-23-windows-display-final-followup.md`(全文)、`docs/reviews/2026-11-23-windows-display-final-claude-review.md`(全文)
 - **読んでいないもの**: `measurements/*.json` と `*.png`、`WINDOWS_DISPLAY_CONTRACT_VALIDATION.md`、ソースコード全般
 - **実行していないもの**: スクリプト、ビルド、テストはどれも実行していません。614,400バイトの一致、5本の再実行の成功、各JSONの SHA-256 が同一であること、PNGを目で見た確認は、ご報告に基づくもので、こちらでは確認前（後に確認済み）です。

@@ -282,9 +282,9 @@ no sound. Use the numbers in settings such as `* b9=reset b8=quit`.
 | `CH8-PAD-PRINT ( dirs buttons mapped -- )` | Print one diagnostic line |
 | `CH8-PAD-TEST ( -- )` | Run the windowless diagnostic for up to 30 seconds |
 
-Sources: `docs/WORD_REFERENCE.ja.md`, entries `GAMEPAD-HAT`, `GAMEPAD-HATS`,
+Sources: `docs/word-reference/WORD_REFERENCE.ja.md`, entries `GAMEPAD-HAT`, `GAMEPAD-HATS`,
 `GAMEPAD-AXES`, `GAMEPAD-AXIS`, `GAMEPAD-BUTTON-COUNT`, `GAMEPAD-BUTTONS`;
-`docs/GRAPHICS_AND_SOUND.ja.md` line 366 describes raw-axis startup values.
+`docs/manual/GRAPHICS_AND_SOUND.ja.md` line 366 describes raw-axis startup values.
 The six shipped ROM direction meanings require gameplay confirmation.
 Tests cover host-free state conversion, parsing, accumulation/precedence,
 aliases, edges, axis startup and fixed-value diagnostic formatting.

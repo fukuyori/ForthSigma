@@ -14,7 +14,7 @@ Claude Code model_usage_since_last_result: claude-opus-5-5。読み取り専用�
 ## Medium
 
 **M1. Tkへの切替えを、記録の主張どおりには確認できていない**
-- 場所: `tests/scripts/verify-windows-display-contract.py:135-147`、`docs/WINDOWS_DISPLAY_CONTRACT_VALIDATION.md:29`
+- 場所: `tests/scripts/verify-windows-display-contract.py:135-147`、`docs/validation/WINDOWS_DISPLAY_CONTRACT_VALIDATION.md:29`
 - 内容: `graphics.fs:335-337` で、Tk表示中の `WINDOW-PIXELS` はTkのウィンドウの大きさを返します。ところがnativeもTkも同じ `160 100 WINDOW-SIZE` なので、rows[2] の width/height/x/y はどちらから来た値でも 160/100/0/10 になります。
 - assert しているのは `rows[2]['tcl'] == -1` だけです。focused（JSONでは0から-1に変化）や大きさの出どころは確認していません。
 - 再現条件: `WINDOW-PIXELS` が Tk 選択中も誤って `GFX-WINDOW-STATE`（native）を返す実装に戻っても、この case は pass します。
@@ -61,7 +61,7 @@ Claude Code model_usage_since_last_result: claude-opus-5-5。読み取り専用�
    - 修正案: `git status --porcelain` の結果を JSON に入れる。
 9. **ループの残骸**（同 `104`）
    - `for ... in [(args.sigma, 'full')]` は Linux版の名残で、1要素だけのループです。害はありません。
-10. **設計書に古い記述が残っている**（`docs/CORE_EXTENSION_DETAILED_DESIGN.md:688`）
+10. **設計書に古い記述が残っている**（`docs/design/CORE_EXTENSION_DETAILED_DESIGN.md:688`）
     - 「Windows共通受け入れ1334…を残し」とあり、660行の完了記述と食い違います。現状を書く文書なので、688行から1334を外すのが適切です。
     - `LINUX_NATIVE_VALIDATION.md:366` は1333時点の記録なので、そのままで問題ありません。
 

@@ -8,7 +8,7 @@
 //! notes with an end mark, and the next PLAY starts only when all voices reached theirs
 //! (and the producer has put all of the next one in).
 //!
-//! The voices are shared out once (a user decision, docs/SOUND_CORE_DESIGN_STUDY.md
+//! The voices are shared out once (a user decision, docs/design/SOUND_CORE_DESIGN_STUDY.md
 //! 3.6): PLAY has voices 1 to 8, SFX 9 to 12, and MOD 13 to 16, so none takes another's.
 //! The engine has no chip: a chip's character comes from the effect libraries in
 //! include/ (tque 1190).

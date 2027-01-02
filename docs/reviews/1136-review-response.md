@@ -1,6 +1,6 @@
 # 1136 SID：レビュー評価と採否
 
-2026-11-20。[設計原文](1136-design-claude-review.md)と実装レビュー、採否を分ける。[実装原文](1136-implementation-claude-review.md)、[追加原文](1136-followup-claude-review.md)、[最終原文](1136-final-claude-review.md)も保存した。ClaudeはRead/Glob/Grepだけを許可し、実行・変更・ネットワーク・Git操作を依頼していない。試験・計測はロクが実行し、[SIDの契約と結果](../SID_FORTH.md)へ記録する。
+2026-11-20。[設計原文](1136-design-claude-review.md)と実装レビュー、採否を分ける。[実装原文](1136-implementation-claude-review.md)、[追加原文](1136-followup-claude-review.md)、[最終原文](1136-final-claude-review.md)も保存した。ClaudeはRead/Glob/Grepだけを許可し、実行・変更・ネットワーク・Git操作を依頼していない。試験・計測はロクが実行し、[SIDの契約と結果](../development/SID_FORTH.md)へ記録する。
 
 ## 設計指摘
 

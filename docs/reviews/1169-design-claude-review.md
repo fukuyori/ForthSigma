@@ -3,7 +3,7 @@
 読み取りのみで行いました。編集・実行・ネットワークアクセスはしていません。
 
 読んだもの:
-- `docs/ZX_SPECTRUM_AUDIO_FORTH.md`
+- `docs/development/ZX_SPECTRUM_AUDIO_FORTH.md`
 - `examples/ym2149.fs`（envelope・noise・mixer・level の部分だけ）
 - `.work/1169/zx128-5.png` と `zx128-19.png`（128K manual の scan）
 

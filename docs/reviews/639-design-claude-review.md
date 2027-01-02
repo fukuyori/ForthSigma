@@ -2,7 +2,7 @@
 
 # 639 設計レビュー：Windows の reader/writer と公開契約の確定案
 
-読んだもの：`docs/ASYNC_IO_DESIGN.md`、`docs/ASYNC_CORE_PLAN.md` の §3・進める順序・決定事項、`docs/FILE_INPUT_WAIT_DESIGN.md`、`src/main.zig`（`fileOpenMode` から `fileEventWait` までと `rawStandardInputByte`、`redirectedInputReady`）、`src/host_wait.zig`、`src/host_wake.zig`、`src/host_process.zig`（`writeProgram` と `Watch`）。ファイルは変更していません。ビルドもテストも実行していません。
+読んだもの：`docs/design/ASYNC_IO_DESIGN.md`、`docs/plans/ASYNC_CORE_PLAN.md` の §3・進める順序・決定事項、`docs/design/FILE_INPUT_WAIT_DESIGN.md`、`src/main.zig`（`fileOpenMode` から `fileEventWait` までと `rawStandardInputByte`、`redirectedInputReady`）、`src/host_wait.zig`、`src/host_wake.zig`、`src/host_process.zig`（`writeProgram` と `Watch`）。ファイルは変更していません。ビルドもテストも実行していません。
 
 ## 1. 採用案の要旨
 

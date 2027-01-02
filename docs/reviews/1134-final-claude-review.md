@@ -1,4 +1,4 @@
-レモン、再レビューの結果です。読んだのは `.work/1132/implementation-review.md`、`examples/nes-apu.fs`、`tests/audio/nes-apu-play.fs`、`tests/scripts/verify-nes-apu.py`、`docs/NES_APU_FORTH.md` で、ほかに Grep で docs 内のリンク元とリンク先を探しました。コマンドは実行していないので、試験が通るかどうかは**確認前（後に確認済み）**です。
+レモン、再レビューの結果です。読んだのは `.work/1132/implementation-review.md`、`examples/nes-apu.fs`、`tests/audio/nes-apu-play.fs`、`tests/scripts/verify-nes-apu.py`、`docs/development/NES_APU_FORTH.md` で、ほかに Grep で docs 内のリンク元とリンク先を探しました。コマンドは実行していないので、試験が通るかどうかは**確認前（後に確認済み）**です。
 
 ## High
 なし。H1 は解決しています。
@@ -11,19 +11,19 @@
 ## Medium(未解決または新規)
 
 **1. 文書の待ち行列の説明が古いままです(H1 に付随)**
-- 場所: `docs/NES_APU_FORTH.md:45`
+- 場所: `docs/development/NES_APU_FORTH.md:45`
 - 「予定表は1024件、処理済みもRESETまで容量を使う」と書かれていますが、今の実装と逆です。
 - 修正案: 「待っている書込みは1024件まで。反映済みの分は、次の登録のときに回収する」と書き換えます。
 
 **2. M4 の書き方が一部残っています**
-- 場所: `docs/NES_APU_FORTH.md:51`、`:64`。`verify-nes-apu.py:2` の docstring にも同じ問題があります。
+- 場所: `docs/development/NES_APU_FORTH.md:51`、`:64`。`verify-nes-apu.py:2` の docstring にも同じ問題があります。
 - `:51` には「同じ状態を使い」とあるだけです。Forth の 1 クロック版が `NA-CLOCK`、`NA-FRAME-END`、`NA-STORE`、`NA-TARGET` をまとめ処理版と共用していることは、どこにも書かれていません。
 - `:64` の「独立Pythonモデル」には補足がありません。フィールドの配置と分岐の構造が Forth と同じなので、両方が資料を同じように読み違えると試験では見つからない、という点です。
 - 手計算の期待値として挙げているのが pulse/sweep/IRQ だけです。追加した LFSR とミキサー表の 2 点(`:191-192`)が入っていません。
 - 修正案: この 3 点を `:64` に追記します。
 
 **3. 文書のレビューへのリンク先がありません**
-- 場所: `docs/NES_APU_FORTH.md:77`
+- 場所: `docs/development/NES_APU_FORTH.md:77`
 - `docs/reviews/1134-*.md` の 3 つのファイルを Grep で探しましたが、見つかりませんでした。
 - このあとレビューの原文を保存する予定であれば、問題にはなりません。
 

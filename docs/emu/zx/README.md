@@ -1,12 +1,12 @@
 # ZX Spectrum 48K and 128K (written in Forth)
 
-The ZX Spectrum 48K: the [Z80](../z80/README.md) and the ULA, with the picture, the border, the keyboard, the beeper, the wait states of the shared memory ("contention") and the floating bus. It is written in Forth only; Sigma itself is unchanged. The plan is [ZX_SPECTRUM_EMULATOR_PLAN.md](../../ZX_SPECTRUM_EMULATOR_PLAN.md) (in Japanese).
+The ZX Spectrum 48K: the [Z80](../z80/README.md) and the ULA, with the picture, the border, the keyboard, the beeper, the wait states of the shared memory ("contention") and the floating bus. It is written in Forth only; Sigma itself is unchanged. The plan is [ZX_SPECTRUM_EMULATOR_PLAN.md](../../plans/ZX_SPECTRUM_EMULATOR_PLAN.md) (in Japanese).
 
 These are stages 2 to 4 of the plan: the machine, loading snapshots and tapes, and playing in a window with keys, a joystick and sound.
 
 The times are those of Fuse for its 48K machine (Issue 3).
 
-The ZX Spectrum 128K (the first one, the "toastrack"; the grey +2 has the same times) is being added by the plan [ZX_SPECTRUM_128K_PLAN.md](../../ZX_SPECTRUM_128K_PLAN.md) (in Japanese). Stage 1, the machine, is done: its memory pages, its times, its second screen and its sound chip (the AY-3-8910), described in [The 128K](#the-128k) below. Loading 128K snapshots and tapes, and playing the 128K, come in stages 2 and 3.
+The ZX Spectrum 128K (the first one, the "toastrack"; the grey +2 has the same times) is being added by the plan [ZX_SPECTRUM_128K_PLAN.md](../../plans/ZX_SPECTRUM_128K_PLAN.md) (in Japanese). Stage 1, the machine, is done: its memory pages, its times, its second screen and its sound chip (the AY-3-8910), described in [The 128K](#the-128k) below. Loading 128K snapshots and tapes, and playing the 128K, come in stages 2 and 3.
 
 ## The ROM
 

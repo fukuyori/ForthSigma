@@ -1,6 +1,6 @@
 # 1067 保存アプリ起動：レビュー評価と採否
 
-2026-11-20。[全体レビュー原文](1067-design-claude-review.md)、[比較レビュー原文](1067-metadata-claude-review.md)、[原案](1067-design-proposal.md)、[採用設計](../SAVED_APPLICATION_STARTUP_DESIGN.md)。Claudeは読み取り専用で、実行確認はロクが担当。
+2026-11-20。[全体レビュー原文](1067-design-claude-review.md)、[比較レビュー原文](1067-metadata-claude-review.md)、[原案](1067-design-proposal.md)、[採用設計](../design/SAVED_APPLICATION_STARTUP_DESIGN.md)。Claudeは読み取り専用で、実行確認はロクが担当。
 
 | 指摘 | 評価・採否 |
 | --- | --- |
@@ -28,7 +28,7 @@ feature検査はStateなしでも既存image_featuresを使えるのでinspect�
 
 ## 確認済みと当時の残り
 
-Windows/Linuxの現行SAVESYS（入口なし）、空/空白/日本語引数、saved layout拒否、SIGEND01とCRC/system領域を独立probeで確認した。[照合・試験表](../SAVED_APPLICATION_STARTUP_ACCEPTANCE.md)。これは新APIや新起動動作の合格ではない。
+Windows/Linuxの現行SAVESYS（入口なし）、空/空白/日本語引数、saved layout拒否、SIGEND01とCRC/system領域を独立probeで確認した。[照合・試験表](../validation/SAVED_APPLICATION_STARTUP_ACCEPTANCE.md)。これは新APIや新起動動作の合格ではない。
 
 1067は仕様・レビュー・採否の完了。1068の実装、1069の生成実行体受け入れは別に記録する。測定文書の既存未コミット差分を保持し、コミット・タグ・pushは行っていない。
 

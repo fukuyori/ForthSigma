@@ -1,6 +1,6 @@
 # 997 レビューの評価・採否・反映
 
-2026-11-19。[詳細設計](../PHYSICAL_KEY_DESIGN.md)と[実装記録](../PHYSICAL_KEY_IMPLEMENTATION.md)に反映。
+2026-11-19。[詳細設計](../design/PHYSICAL_KEY_DESIGN.md)と[実装記録](../development/PHYSICAL_KEY_IMPLEMENTATION.md)に反映。
 
 ## 設計レビュー
 

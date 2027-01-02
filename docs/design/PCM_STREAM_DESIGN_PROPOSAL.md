@@ -1,0 +1,45 @@
+# 998 PCM streams — design proposal before review
+
+English · [日本語](PCM_STREAM_DESIGN_PROPOSAL.ja.md) · [Index](README.md)
+
+2026-11-20, baseline 6512916, Zig 0.17.1. This proposal has not been adopted. It does not describe an existing implementation.
+
+## Source code examined
+
+`sound_engine.Engine` has one producer and one consumer. Ring is a fixed-capacity single-producer, single-consumer (SPSC) ring of u32 values. `host_audio` uses 48 kHz, s16 stereo, with 8 buffers of 480 frames on Windows and macOS. Linux uses Pulse simple, ALSA writei, or pipe write. The audio consumer runs on a dedicated thread on Windows, Linux, and the silent backend, and in an AudioQueue callback on macOS. `startThread` detaches the thread. There is no shutdown request, join, or device release. Silent consumption also continues indefinitely. Implementation must address this lifetime. PCM-CLOSE alone does not shut down the whole host.
+
+`sound_pcm.pool` is append-only storage for samples, SFX, and MOD. Keep continuous PCM streams out of it. In `Engine.render`, the existing chip/MOD/SFX sum passes through `filtered`, which removes DC and applies 0.6 gain. Adding PCM before this step would change its DC component and waveform. We propose adding the existing filtered output and the s16 PCM data in i32 and saturating the result. This preserves the existing volume characteristics.
+
+`words_audio.Waiter` uses the host's `audio_wait_fn` and propagates interrupts as RuntimeError. Follow the partial write, deadline, and cancellation rules of 900/639. An interruption leaves accepted PCM intact. Copy the data rather than passing the source slice to the audio thread.
+
+## Proposed API (AUDIO)
+
+The first version supports only interleaved s16 little-endian data. The buffer may be unaligned. Support mono and stereo, 8,000..192,000 Hz, and power-of-two capacities of 256..65,536 input frames. Allow one active stream per VM/host. The handle is a positive generation ID. Reusing storage yields a new ID. Task 1053 will decide sharing with worker VMs. This proposal allows only one producer.
+
+- `PCM-OPEN ( hz channels capacity -- pcm ior )` validates the arguments, allocates a bounded ring, publishes it to the consumer, and obtains acknowledgment. Return handle,0 on success or 0,ior on failure. An existing active stream gives busy. With a fixed format, we propose omitting a configuration record.
+- `PCM-WRITE ( addr frames pcm -- written ior )` copies up to the available space without blocking. For 0 frames, address 0 is valid. A full buffer returns 0,0. First check the range of bytes for the entire request and check frames × channels × 2 for overflow. On partial failure, return the number written and the ior. Publish only complete frames.
+- `PCM-QUEUED ( pcm -- frames ior )` returns the number of input frames still awaiting consumption by the audio engine. Include the current frame held by the resampler. Return a consistent snapshot for the producer. This value does not indicate the actual playback position.
+- `PCM-WAIT ( frames timeout-ns pcm -- ready ior )` waits for space for at least the requested number of frames in the input ring. The timeout is relative, in ns. Zero polls, -1 waits indefinitely, and lower values are invalid. The ready result is a Forth flag. Timeout returns false,0 and interruption returns false,-28. Set one deadline using the monotonic clock and recheck after every wake. The frame count must be in 1..capacity.
+- `PCM-STOP ( mode timeout-ns pcm -- stopped ior )` uses 0 for discard and 1 for engine drain. Return true,0 once the consumer acknowledges the stop. If the ring does not empty before the drain deadline, return false,0 and keep running. An interruption also preserves the ring. Success enters the stopped state, which rejects WRITE. The device buffer may still contain data. Even discard cannot recall audio already handed to the device.
+- `PCM-CLOSE ( pcm -- ior )` detaches the stream from the consumer, waits for acknowledgment, frees storage, and invalidates the handle. Discard data even if the stream is still running. Use a bounded internal control acknowledgment wait (proposed limit of 1 second). On timeout, return busy and retain ownership and storage. We propose finishing cleanup even after an interrupt and returning -28 afterward. Repeating CLOSE after success gives an invalid handle error. A failed close must preserve the handle.
+- `PCM-UNDERRUNS ( pcm -- u ior )` counts episodes since opening in which the running stream ran out of input. A continuous interval of silence counts once, regardless of the number of frames. The counter saturates at the u64 maximum, and conversion to a cell saturates at the maximum signed cell value. We propose counting an empty period immediately after open.
+
+Return fixed stack results and an ior even for ordinary invalid values, addresses, or handles. Reserve THROW for an insufficient stack. Choose values from the existing ior table and minimize new entries. We propose placing primary ownership in a transient State field. Exclude live handles, rings, pointers, and positions from images. Even if SAVE retains an old integer handle as a literal, generation and owner checks should reject it. Allow SAVE itself. Compare the handling of active resources during full restore and typed append with task 900 and choose between rejecting the operation as busy and explicitly stopping the stream. LOAD does not automatically restart playback.
+
+## Consumer and resampling
+
+Implement the input ring in a new `sound_stream.zig`. Allocate up to 4 bytes per stereo frame for the configured capacity, with a limit of 256 KiB. Only the producer updates tail and only the consumer updates head. Duplicate mono samples. For the first version we propose zero-order hold (sample and hold) with an integer phase accumulator. Document the lack of filtering or anti-aliasing. This is a basic resampler. The ratio rate/output_rate uses integers, avoiding long-term drift for rates such as 48k/44.1k. On underrun, output silence. Define the rules for the current sample and phase so that the last sample does not continue indefinitely. Test that splitting blocks or WRITE operations leaves the result unchanged.
+
+Use a single-slot atomic mailbox separate from the ring for control, with a request generation for open, stop, or close and a consumer acknowledgment. Only the consumer resets the resampler. The producer leaves the contents unchanged until acknowledgment. Resetting the normal command ring, CHIPS, and FREE-SAMPLES must preserve PCM unless explicitly discarded. Mix PCM independently of existing PLAY, MOD, and SFX. The callback performs no allocations, locking, waits, or host calls.
+
+## Host shutdown and failures
+
+Whether or not a new stream exists, defer audio shutdown in main so it runs before runtime storage is released. Make the audio thread joinable. Request a stop, unblock device waits, stop callbacks and finish the consumer, join, then release the device, pool, and ring. Check the actual APIs for Windows waveOutReset/UnprepareHeader/Close, AudioQueueStop/Dispose and callback lifetime, stopping Linux pipes, reaping children, enabling nonblocking mode, and unblocking Pulse simple and ALSA writes. If a consumer misses the stop deadline, keep its storage allocated. Coordinate with the existing process registry to avoid reaping twice.
+
+Do not assume a Pulse simple blocking write can safely be interrupted from outside. Options are to migrate to asynchronous Pulse, use only nonblocking ALSA and pipes, or isolate playback in a helper process and stop it through existing process management. Settle this point after comparing the options with Claude. Any reduction in existing audio output support must be explicit. Document backend differences and tests still awaiting physical hardware.
+
+## Verification and work breakdown
+
+Split 998 into specification, ring and resampler, public words and host lifetime, Windows/Linux acceptance, and testing on a Mac. Dependencies are the common work in 1064 and the standard word set infrastructure for public PCM words in 1056. In the core, use a mock consumer for deterministic checks of a full ring, partial writes, wraparound, invalid input, close races, delayed acknowledgment, sample rates, underruns, saturation, mixing, and waveform continuity. On the host, use a dedicated consumer and virtual capture to check repeated opening and closing, file descriptors, threads, handles, absence of a device, stopping a blocked write, and rollback on failure. Distinguish listening tests, process tests of public words, and cross-compilation. Test `audio=false`, `debug=false`, `graphics=false`, `extension=false`, and startup, interruption, and exit from a saved application. Arrange the work so that only tests on a Mac can remain outstanding.
+
+Use the review to finalize specific values, stop/close/timeout semantics, ownership boundaries, resampler edge cases, and a shutdown strategy compatible with the existing backends. Save the adopted design in a separate document and leave this proposal unchanged.

@@ -4,6 +4,8 @@
 
 FORTH/Σ（フォース・シグマ）の言語コアを、Zigで動くネイティブな移植版として実装するプロジェクトです。1982年の月刊アスキー誌面に掲載されたFORTH/Σの説明とZ80ソースリストを仕様調査の資料として使っています。Z80の命令や機械語を実行・エミュレートするものではありません。
 
+[ドキュメント総合目次](https://github.com/fukuyori/ForthSigma/blob/main/docs/README.ja.md) · [利用者向けマニュアル](https://github.com/fukuyori/ForthSigma/blob/main/docs/manual/USER_MANUAL.ja.md) · [ワードリファレンス](https://github.com/fukuyori/ForthSigma/blob/main/docs/word-reference/WORD_REFERENCE.ja.md) · [Forth の書き方と高速化](https://github.com/fukuyori/ForthSigma/blob/main/docs/manual/FORTH_STYLE.ja.md)
+
 ## 動画
 
 以前の版のデモです（YouTube）。
@@ -24,16 +26,16 @@ FORTH/Σ（フォース・シグマ）の言語コアを、Zigで動くネイテ
 - `S"` などの文字列、`123.` 形式の倍長整数（128ビット）、`<<# # #S #> #>>` による数値の書式、`ACCEPT`、`EVALUATE`、`KEY` を使えます。
 - WORDS、FORGET、BYEを対話用ワードとして提供します。
 - この移植版の拡張として、グラフィックス（`REQUIRE-GRAPHICS`）を使えます。メモリ上の画像に線、図形、塗りつぶし、グラフ、文字（組み込みのASCIIフォント、BDFフォント、Windowsではシステムのフォント）を描き、端末（半角ブロックかSixel）、Sigma自身のウィンドウ（Windows、macOS、X11またはXWaylandのLinux）、Tkのウィンドウに表示します。ほかにも画像を作って描いたり写し合ったりでき、PNG、BMP、PPM のファイルから読み込めます。キーとマウス（`INKEY`、`MOUSE`、`MOUSE-EVENT`）、毎フレーム描く GUI（`REQUIRE-GUI`）、ゲーム用のスプライト、タイルマップ、パレット（`REQUIRE-GAME`）と、Sigmaが起動する `wish` でのTcl/Tkのスクリプト（`TCL`、`TCL-EVAL`、`TCL-EVENT`）も使えます。Tcl/TkはSigmaにリンクしないので、TCL の語を使うにはTcl/Tkを入れておく必要があります。
-- この移植版の拡張として、サウンド（`REQUIRE-AUDIO`）を使えます。MSX BASIC の `PLAY`、`BEEP` と MML を、音のスレッドがプログラムと並行して鳴らします。音は、16声の標準の音と音色（エンベロープ、フィルター、変調、リバーブ）で作ります。`include/` のライブラリで、MSX（`SOUND` を含む）、Atari ST、NES、C64、コナミの SCC、Amiga の機種らしさを、1つずつ、またはいくつか同時に加えられます。WAV ファイルの録音した音と効果音、ProTracker のモジュール（MOD ファイル）も鳴らせます。[サウンド](https://github.com/fukuyori/ForthSigma/blob/main/docs/GRAPHICS_AND_SOUND.ja.md#サウンド)と `examples/music.fs` を参照してください。
-- この移植版の拡張として、EXTENSIONの語彙（`REQUIRE-EXTENSION`）を使えます。ホストのOS、端末のモードと大きさ、キー・マウス・貼り付けのイベントの待ち、プログラムと並行して動き取り消せる計算タスク、ファイルとパスの道具、ZIPファイルの読み書き、書記素クラスター、実行の制限を扱います。[拡張機能のマニュアル](https://github.com/fukuyori/ForthSigma/blob/main/docs/EXTENSION.ja.md)を参照してください。
+- この移植版の拡張として、サウンド（`REQUIRE-AUDIO`）を使えます。MSX BASIC の `PLAY`、`BEEP` と MML を、音のスレッドがプログラムと並行して鳴らします。音は、16声の標準の音と音色（エンベロープ、フィルター、変調、リバーブ）で作ります。`include/` のライブラリで、MSX（`SOUND` を含む）、Atari ST、NES、C64、コナミの SCC、Amiga の機種らしさを、1つずつ、またはいくつか同時に加えられます。WAV ファイルの録音した音と効果音、ProTracker のモジュール（MOD ファイル）も鳴らせます。[サウンド](https://github.com/fukuyori/ForthSigma/blob/main/docs/manual/GRAPHICS_AND_SOUND.ja.md#サウンド)と `examples/music.fs` を参照してください。
+- この移植版の拡張として、EXTENSIONの語彙（`REQUIRE-EXTENSION`）を使えます。ホストのOS、端末のモードと大きさ、キー・マウス・貼り付けのイベントの待ち、プログラムと並行して動き取り消せる計算タスク、ファイルとパスの道具、ZIPファイルの読み書き、書記素クラスター、実行の制限を扱います。[拡張機能のマニュアル](https://github.com/fukuyori/ForthSigma/blob/main/docs/manual/EXTENSION.ja.md)を参照してください。
 - Forthで書いたZX Spectrum 48K・128Kのエミュレーター、ファミコンのエミュレーター、Arduboyエミュレーター、CHIP-8インタープリター、LOGOとタートルグラフィックスが、全部入りの版で動きます。[エミュレーターとLOGO](#エミュレーターとlogo)を見てください。
 - 辞書、コンパイル済み定義、メモリ、入出力をホスト環境から分離し、他のOS・CPUへ移植しやすい構成にしています。
 
-対応ワードと移植上の判断は[実装ノート](https://github.com/fukuyori/ForthSigma/blob/main/docs/IMPLEMENTATION.md)、資料から整理した言語仕様は[FORTH/Σ仕様書](https://github.com/fukuyori/ForthSigma/blob/main/docs/SPEC.ja.md)を参照してください。実装は開発中であり、誌面の全ワードや機種固有機能には対応していません。
+対応ワードと移植上の判断は[実装ノート](https://github.com/fukuyori/ForthSigma/blob/main/docs/development/IMPLEMENTATION.md)、資料から整理した言語仕様は[FORTH/Σ仕様書](https://github.com/fukuyori/ForthSigma/blob/main/docs/spec/SPEC.ja.md)を参照してください。実装は開発中であり、誌面の全ワードや機種固有機能には対応していません。
 
-使い方と現在登録されている組み込みワードの一覧は[ユーザーマニュアル](https://github.com/fukuyori/ForthSigma/blob/main/docs/USER_MANUAL.ja.md)を、グラフィックスとサウンドは[グラフィックスとサウンドのマニュアル](https://github.com/fukuyori/ForthSigma/blob/main/docs/GRAPHICS_AND_SOUND.ja.md)を、EXTENSIONの語彙は[拡張機能のマニュアル](https://github.com/fukuyori/ForthSigma/blob/main/docs/EXTENSION.ja.md)を、プログラムの悪いところの調べ方は[デバッグの手引き](https://github.com/fukuyori/ForthSigma/blob/main/docs/DEBUGGING.ja.md)を参照してください。
+使い方と現在登録されている組み込みワードの一覧は[ユーザーマニュアル](https://github.com/fukuyori/ForthSigma/blob/main/docs/manual/USER_MANUAL.ja.md)を、グラフィックスとサウンドは[グラフィックスとサウンドのマニュアル](https://github.com/fukuyori/ForthSigma/blob/main/docs/manual/GRAPHICS_AND_SOUND.ja.md)を、EXTENSIONの語彙は[拡張機能のマニュアル](https://github.com/fukuyori/ForthSigma/blob/main/docs/manual/EXTENSION.ja.md)を、プログラムの悪いところの調べ方は[デバッグの手引き](https://github.com/fukuyori/ForthSigma/blob/main/docs/manual/DEBUGGING.ja.md)を参照してください。
 
-現在の全語・構文の日本語説明・使用例・注意点は[全ワードリファレンス](docs/WORD_REFERENCE.ja.md)と[読み方・使用例](docs/WORD_REFERENCE_GUIDE.ja.md)を参照してください。
+現在の全語・構文の日本語説明・使用例・注意点は[全ワードリファレンス](docs/word-reference/WORD_REFERENCE.ja.md)と[読み方・使用例](docs/word-reference/WORD_REFERENCE_GUIDE.ja.md)を参照してください。
 
 利用者がデータを持つワードを作る定義用語（BUILDS/DOES）にも対応しています。
 
@@ -41,7 +43,7 @@ FORTH/Σ（フォース・シグマ）の言語コアを、Zigで動くネイテ
 標準の`LOAD`は`blocks.fb`の番号付きブロックを実行します。保存済み辞書の読込は`LOAD-DICTIONARY filename`です。
 
 
-ワードごとの対応状況は[互換性一覧](https://github.com/fukuyori/ForthSigma/blob/main/docs/COMPATIBILITY.ja.md)、資料で確定した仕様と移植上の判断の区別は[決定事項・保留事項](https://github.com/fukuyori/ForthSigma/blob/main/docs/DECISIONS.md)を参照してください。
+ワードごとの対応状況は[互換性一覧](https://github.com/fukuyori/ForthSigma/blob/main/docs/spec/COMPATIBILITY.ja.md)、資料で確定した仕様と移植上の判断の区別は[決定事項・保留事項](https://github.com/fukuyori/ForthSigma/blob/main/docs/design/DECISIONS.md)を参照してください。
 
 現時点では、LIST、ソースファイルやエディタの操作、CP/Mのファイル機能、PC-8001のモニタ機能、Z80機械語を使うワードには対応していません。
 
@@ -70,7 +72,7 @@ REQUIRE-GRAPHICS  ALSO GRAPHICS
 DISPLAY-TERMINAL  16 DISPLAY-COLORS  TRUE DITHER  SHOW
 ```
 
-詳しくは[グラフィックモードのマニュアル](https://github.com/fukuyori/ForthSigma/blob/main/docs/GRAPHICS_MODES.ja.md)を参照してください。
+詳しくは[グラフィックモードのマニュアル](https://github.com/fukuyori/ForthSigma/blob/main/docs/manual/GRAPHICS_MODES.ja.md)を参照してください。
 
 ## エミュレーターとLOGO
 
@@ -170,7 +172,7 @@ zig build -Doptimize=fast
 zig-out/bin/sigma examples/boing-hfr.fs
 ```
 
-HFR版は1280×800の窓で開き、リサイズできます。目標値はモニターの実表示fpsを保証しません。各版の違いと性能上の制限は[グラフィックスとサウンドのマニュアル](docs/GRAPHICS_AND_SOUND.ja.md)を参照してください。
+HFR版は1280×800の窓で開き、リサイズできます。目標値はモニターの実表示fpsを保証しません。各版の違いと性能上の制限は[グラフィックスとサウンドのマニュアル](docs/manual/GRAPHICS_AND_SOUND.ja.md)を参照してください。
 
 `examples/calculator.fs` は、窓とボタンはTkで、計算はForthで行う電卓です。Tcl/Tkが必要で、Sigmaは `SIGMA_WISH`、なければ `PATH` の `wish` を使います。Windowsではそれもなければ Git for Windows の `wish`、macOSではシステムの `/usr/bin/wish` は飛ばし、それもなければHomebrewかMacPortsのものを使います。
 
@@ -205,7 +207,7 @@ HFR版は1280×800の窓で開き、リサイズできます。目標値はモ�
 | 9つのオプションすべて | すべてのグループ | 1,020,928バイト | 1,834,496バイト |
 | FORTH 2012プロファイル：`-Dgraphics=false -Daudio=false -Dextension=false` | グラフィックス、サウンド、EXTENSION（リリースの2つ目のZIP） | 1,797,120バイト | 1,058,304バイト |
 
-大きさは、版0.16.1をリリースと同じ `-Doptimize=fast -Dcpu=baseline -Dstrip=true` でWindows x86_64向けにビルドしたものです（2027-01-02に測定）。全部入りは0.15.7より26,624バイト大きくなりました。Linux（x86_64 musl）の全部入りは3,120,448バイトで、X11のウィンドウを除く `-Dx11=false` では2,888,944バイト、FORTH 2012プロファイルは1,792,952バイトです。macOS（arm64）の全部入りは2,773,192バイト、FORTH 2012プロファイルは1,629,112バイトです。オプションは組み合わせられます（例: `zig build -Doptimize=fast -Dfloat=false -Dhelp=false`）。ほかの組み合わせの大きさは[サイズ測定・速度比較](docs/SIZE_SPEED_MEASUREMENT.md)にあります。
+大きさは、版0.16.1をリリースと同じ `-Doptimize=fast -Dcpu=baseline -Dstrip=true` でWindows x86_64向けにビルドしたものです（2027-01-02に測定）。全部入りは0.15.7より26,624バイト大きくなりました。Linux（x86_64 musl）の全部入りは3,120,448バイトで、X11のウィンドウを除く `-Dx11=false` では2,888,944バイト、FORTH 2012プロファイルは1,792,952バイトです。macOS（arm64）の全部入りは2,773,192バイト、FORTH 2012プロファイルは1,629,112バイトです。オプションは組み合わせられます（例: `zig build -Doptimize=fast -Dfloat=false -Dhelp=false`）。ほかの組み合わせの大きさは[サイズ測定・速度比較](docs/measurements/SIZE_SPEED_MEASUREMENT.md)にあります。
 
 ### 速さ
 
@@ -236,7 +238,7 @@ HFR版は1280×800の窓で開き、リサイズできます。目標値はモ�
 同じ日に測り直した0.15.7と比べると、時間の幾何平均はWindows、WSL2、macOS、Core i7-8700Kのどれでも1.0%以内の差です。浮動小数点は、Windowsで17%長くなり、ほかの3つでは1.3%以内の差です。18のカーネルは、0.16.1で高速ループの命令の並びにコンパイルするようにした10語（`0<>`、`MIN`、`?DUP`など）を使いません。この変更だけを入れた版では、ZX SpectrumとZ80のエミュレーターの時間が、パソコンによって1〜12%短くなりました。0.14.0は0.13.0の2.1倍（Windows）、1.8倍（WSL2）の速さでした。別のパソコン（Core i7-8700K、Linux）では、時間はGforthの平均2.5倍でした。このパソコンでは、コードの置かれる場所だけで時間が2〜3割変わることがあります。どれも小さな診断用のカーネルで、プログラム全体の速さではありません。WindowsのCPU時間は約16ミリ秒刻みです。
 
 
-EXTENSIONの語彙は既定で含まれます。`REQUIRE-EXTENSION ALSO EXTENSION HOST-OS TYPE PREVIOUS` で、Sigmaが動いているOSの系列（`windows`、WSLとAndroidを含む`linux`、`macos`、`unknown`）を表示します。この語彙には、端末のモードと大きさ（`TERM-MODE!`、`TERM-MODE@`、`COLS`、`ROWS`）、キー・マウス・貼り付けのイベントの待ち（`EKEY-WAIT`、`EKEY-MOUSE`）、計算タスク、ファイルとパスの道具、ZIPファイルと圧縮データの語もあります。すべての語は[拡張機能のマニュアル](docs/EXTENSION.ja.md)に、タスクの使用例は[タスクAPIの説明](docs/README.ja.md#計算タスク)にあります。`-Dextension=false` では `REQUIRE-EXTENSION` は未定義の語（-13）になります。音と描画が内部で使う時計と待ちは残ります。
+EXTENSIONの語彙は既定で含まれます。`REQUIRE-EXTENSION ALSO EXTENSION HOST-OS TYPE PREVIOUS` で、Sigmaが動いているOSの系列（`windows`、WSLとAndroidを含む`linux`、`macos`、`unknown`）を表示します。この語彙には、端末のモードと大きさ（`TERM-MODE!`、`TERM-MODE@`、`COLS`、`ROWS`）、キー・マウス・貼り付けのイベントの待ち（`EKEY-WAIT`、`EKEY-MOUSE`）、計算タスク、ファイルとパスの道具、ZIPファイルと圧縮データの語もあります。すべての語は[拡張機能のマニュアル](docs/manual/EXTENSION.ja.md)に、タスクの使用例は[タスクAPIの説明](docs/CATALOG.ja.md#計算タスク)にあります。`-Dextension=false` では `REQUIRE-EXTENSION` は未定義の語（-13）になります。音と描画が内部で使う時計と待ちは残ります。
 
 除いたグループの語は辞書になく、`HELP` の説明もありません。グループはそれぞれ独立しているので、ファイルの語を除いても、`SAVE`・`LOAD-DICTIONARY`・`SAVESYS` はイメージのファイルを書き読みし、`LOCATE` はソースファイルを読みます（それぞれのグループも除いた場合を除きます）。組み込み語の実行トークンは機能構成間で共通ですが、読込み先が除いた語群の追加組込み語や直接組込み命令を含むイメージは、変更前に`INVALID IMAGE`で拒否します。生の数値として保存した実行トークンを使う場合の`INVALID EXECUTION TOKEN`の防御も維持します。組込み語の表が異なる旧版イメージもABI照合で拒否します。
 
@@ -248,7 +250,7 @@ EXTENSIONの語彙は既定で含まれます。`REQUIRE-EXTENSION ALSO EXTENSIO
 
 ## Gforth・標準Forthとの関係
 
-2026-10-28から、数値まわりと基本ワードを[Gforth](https://github.com/forthy42/gforth)の挙動に合わせ、教材ForthBasicMasterのサンプルが動くことを目標にしています。作業は6段階に分けており、段階1（64ビットセル、真=-1、床関数除算、全文字の名前照合、`TYPE ( addr u )`、基本標準ワード）、段階2（浮動小数点）、段階3（`S"` などの文字列、倍長整数、`<# #>` による数値書式）と、教材で使う小規模なワード（`WITHIN`、`:NONAME`、`STATE`、`MS`、`GETENV`、`SYSTEM` など）、`THROW`／`CATCH` と主なファイル操作（`OPEN-FILE`、`READ-LINE`、`WRITE-LINE` など）、`ALLOCATE` と動的文字列（`$!`、`$[]!` など）、ローカル変数（`{ a b -- c }`、`F:` などの型指定、`LOCALS|`）、ソースファイルの読み込み（`INCLUDE`、`REQUIRE` など）、`SEE`・`LOCATE`・`MARKER`、語彙（`VOCABULARY`、`ONLY`、`ALSO` など）と `[IF]` を実装済みで、6段階はすべて終わりました（[決定事項・保留事項](https://github.com/fukuyori/ForthSigma/blob/main/docs/DECISIONS.md)）。
+2026-10-28から、数値まわりと基本ワードを[Gforth](https://github.com/forthy42/gforth)の挙動に合わせ、教材ForthBasicMasterのサンプルが動くことを目標にしています。作業は6段階に分けており、段階1（64ビットセル、真=-1、床関数除算、全文字の名前照合、`TYPE ( addr u )`、基本標準ワード）、段階2（浮動小数点）、段階3（`S"` などの文字列、倍長整数、`<# #>` による数値書式）と、教材で使う小規模なワード（`WITHIN`、`:NONAME`、`STATE`、`MS`、`GETENV`、`SYSTEM` など）、`THROW`／`CATCH` と主なファイル操作（`OPEN-FILE`、`READ-LINE`、`WRITE-LINE` など）、`ALLOCATE` と動的文字列（`$!`、`$[]!` など）、ローカル変数（`{ a b -- c }`、`F:` などの型指定、`LOCALS|`）、ソースファイルの読み込み（`INCLUDE`、`REQUIRE` など）、`SEE`・`LOCATE`・`MARKER`、語彙（`VOCABULARY`、`ONLY`、`ALSO` など）と `[IF]` を実装済みで、6段階はすべて終わりました（[決定事項・保留事項](https://github.com/fukuyori/ForthSigma/blob/main/docs/design/DECISIONS.md)）。
 
 この実装は**ANS Forth／Forth 2012準拠を保証する処理系ではありません**。調べた範囲の状況は、下の[Forth 2012の準拠状況](#forth-2012の準拠状況)にまとめています。Gforthと意味が衝突しないFORTH/Σ固有のワードは残しています。
 
@@ -299,7 +301,7 @@ EXTENSIONの語彙は既定で含まれます。`REQUIRE-EXTENSION ALSO EXTENSIO
 | XCHAR | 10 / 10 |  |
 | XCHAR EXT | 11 / 11 |  |
 
-利用できない4語はプログラミングツール拡張の語で、アセンブラーまたはエディターを必要とします。語ごとの状況は[語の一覧](docs/forth2012-word-status.tsv)にあります。
+利用できない4語はプログラミングツール拡張の語で、アセンブラーまたはエディターを必要とします。語ごとの状況は[語の一覧](docs/spec/forth2012-word-status.tsv)にあります。
 
 この集計の意味と限界は次のとおりです。
 
@@ -330,7 +332,7 @@ EXTENSIONの語彙は既定で含まれます。`REQUIRE-EXTENSION ALSO EXTENSIO
 
 ### Gforthとの違い
 
-SigmaはGforthと合わせられる範囲でGforthに従い、WSLで動かしたGforthと語を比べています。分かっている違いは次のとおりです。語ごとの記録は[互換性一覧](docs/COMPATIBILITY.ja.md)にあります。
+SigmaはGforthと合わせられる範囲でGforthに従い、WSLで動かしたGforthと語を比べています。分かっている違いは次のとおりです。語ごとの記録は[互換性一覧](docs/spec/COMPATIBILITY.ja.md)にあります。
 
 | 項目 | Gforth | Sigma |
 | --- | --- | --- |
@@ -363,7 +365,7 @@ SigmaはGforthと合わせられる範囲でGforthに従い、WSLで動かした
 | 同「FORTH/Σ」『エンサイクロペディア・アスキー 第12巻 ASCII 1982年8月号』 | pp. 144–151 | 数値出力、算術処理などのソースリスト。 |
 | 同「FORTH/Σ」『エンサイクロペディア・アスキー 第13巻 ASCII 1982年9月号』 | pp. 172–179 | CP/M版の編集・ファイル処理。 |
 
-上記の誌面ページ情報は[FORTH/Σ仕様書](https://github.com/fukuyori/ForthSigma/blob/main/docs/SPEC.ja.md)に記録しています。誌面のZ80ソースは処理内容を調べるために参照したもので、移植版はZ80機械語や誌面のソースコードを収録・実行していません。
+上記の誌面ページ情報は[FORTH/Σ仕様書](https://github.com/fukuyori/ForthSigma/blob/main/docs/spec/SPEC.ja.md)に記録しています。誌面のZ80ソースは処理内容を調べるために参照したもので、移植版はZ80機械語や誌面のソースコードを収録・実行していません。
 
 ### 比較・照合に使った資料
 

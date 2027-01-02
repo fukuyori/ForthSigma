@@ -18,4 +18,4 @@
 
 修正後の再レビューは対象5点にHigh/Mediumなし。残るLowはCtrl+Cを押すタイミングと出力flush。READY後に1回だけ押す手順を記載した。Windowsの専用非表示console全体へのCTRL_C_EVENT、Linuxの専用process group全体へのSIGINTを実際に送り、親Pythonの継続・Sigmaの-28/close0・CLOSE表示後の合成hello入力・JSON保存まで確認した。両OSでCLOSE行はhello投入前に観測できたが、全端末での物理入力・実聴を確認した意味ではない。
 
-1159/1160は元の保存済み実行体16構成と新実行体4構成で成功し完了。実聴1148/1149は未完了。Linux現環境はAUDIO?=0で、システム変更はしていない。[手順と検証範囲](../PCM_LISTENING_ACCEPTANCE.md)。
+1159/1160は元の保存済み実行体16構成と新実行体4構成で成功し完了。実聴1148/1149は未完了。Linux現環境はAUDIO?=0で、システム変更はしていない。[手順と検証範囲](../validation/PCM_LISTENING_ACCEPTANCE.md)。

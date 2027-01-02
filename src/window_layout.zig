@@ -1,5 +1,5 @@
 //! Sizes of the native window that do not depend on the OS, so that Windows, macOS, and
-//! Linux give the same numbers (docs/NATIVE_WINDOW_STUDY.md 10.10).
+//! Linux give the same numbers (docs/design/NATIVE_WINDOW_STUDY.md 10.10).
 
 const std = @import("std");
 

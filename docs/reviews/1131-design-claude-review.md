@@ -1,4 +1,4 @@
-レモン、999の最初のマイルストーン案をレビューしました。読み取り専用で、読んだのは `docs/EMULATOR_CORE_PLAN.md` の10節、`CORE_EXTENSION_DETAILED_DESIGN.md` の8節、`PCM_STREAM_DESIGN.md`、`PCM_PUBLIC_IMPLEMENTATION.md`、`src/core/words_pcm.zig`、`src/core/sound_stream.zig`、`src/core/sound_engine.zig` の `render`、`src/host_audio.zig`、`src/core/sound_nes.zig`、`tests/scripts/verify-pcm-stream.py` です。ビルド、テスト、時間の測定は行っていません。Mac実機の受け入れ（1130・1124ほか）は未完了のまま残しています。
+レモン、999の最初のマイルストーン案をレビューしました。読み取り専用で、読んだのは `docs/plans/EMULATOR_CORE_PLAN.md` の10節、`CORE_EXTENSION_DETAILED_DESIGN.md` の8節、`PCM_STREAM_DESIGN.md`、`PCM_PUBLIC_IMPLEMENTATION.md`、`src/core/words_pcm.zig`、`src/core/sound_stream.zig`、`src/core/sound_engine.zig` の `render`、`src/host_audio.zig`、`src/core/sound_nes.zig`、`tests/scripts/verify-pcm-stream.py` です。ビルド、テスト、時間の測定は行っていません。Mac実機の受け入れ（1130・1124ほか）は未完了のまま残しています。
 
 ## 結論
 

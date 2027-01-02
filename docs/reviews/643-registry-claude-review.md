@@ -14,7 +14,7 @@ Read・Grep だけで調べ、ビルドやテストは実行していません�
 **1. 終了処理の「全体3秒」の上限が守られない(修正)**
 - `src/host_process_registry.zig:93` の `abortStart` は、毎回 `native.abort(3000)` を独自の 3 秒で呼びます。
 - `shutdown` の待ちループ(`:218-226`)では、起動に失敗して後始末が残っているエントリ(設定中で native を所有したまま)の status は `state=0, ior=16` です。そのため待たずにループを抜け、`:227` の `free` から `:177` の `abortStart` に入ります。
-- その結果、該当するエントリが N 件あると、共通の deadline とは別に最大 N×3 秒かかります。設計書(`docs/PROCESS_MANAGEMENT_DESIGN.md:55`)の「全体3秒を上限」に反します。
+- その結果、該当するエントリが N 件あると、共通の deadline とは別に最大 N×3 秒かかります。設計書(`docs/design/PROCESS_MANAGEMENT_DESIGN.md:55`)の「全体3秒を上限」に反します。
 - 修正案: `abortStart` に待ち時間の上限を引数で渡せるようにします。`shutdown` からは deadline の残り時間を、`start` の失敗時は従来どおり 3000 を渡します。
 
 **2. `fclose` が失敗すると、子の回収がされないまま残る(修正)**

@@ -1,12 +1,12 @@
 //! The music macro language of MSX BASIC's PLAY, turned into the notes of one voice.
 //!
 //! The commands, their ranges, the defaults of an omitted number, the pitches, and the
-//! lengths follow the MSX Red Book's description of the MSX1 ROM (see docs/DECISIONS.md,
+//! lengths follow the MSX Red Book's description of the MSX1 ROM (see docs/design/DECISIONS.md,
 //! "MSX の MML"). The Red Book's length constant, 12000, is that of the 50 Hz ROMs; the
 //! 60 Hz ROMs have 14400, so a note lasts as long on both. BASIC's variables (X and =name;) are not taken: a Forth program joins
 //! the strings itself.
 //!
-//! Sigma's own commands change a note at a time (docs/MML_COMMANDS_STUDY.md, 5): `@`
+//! Sigma's own commands change a note at a time (docs/design/MML_COMMANDS_STUDY.md, 5): `@`
 //! the instrument, `P` the left and right levels, `Y` the vibrato, `K` cents added to
 //! the pitch, `Q` how much of its length a note sounds, and after a note `&` (go on to
 //! the next note without starting it anew) and `_` (the same, sliding to its pitch).

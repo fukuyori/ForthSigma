@@ -2563,7 +2563,7 @@ const StartOptions = struct {
     /// --max-steps: how many operations compiled code may run for each argument and each
     /// line of input; 0 is any number.
     max_steps: u64 = 0,
-    // --no-fast-loop is documented for users in docs/USER_MANUAL.md and docs/USER_MANUAL.ja.md.
+    // --no-fast-loop is documented for users in docs/manual/USER_MANUAL.md and docs/manual/USER_MANUAL.ja.md.
     no_fast_loop: bool = false,
     no_native_code: bool = false,
     native_code_proof_report: bool = false,

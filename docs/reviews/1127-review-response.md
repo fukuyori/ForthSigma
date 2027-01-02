@@ -1,6 +1,6 @@
 # 1127 音声ホスト寿命：レビュー評価と判断
 
-2026-11-20、基点416caf9。Claude CodeへRead/Glob/Grepのみで依頼した。[初回](1127-claude-review.md)、[再レビュー](1127-followup-claude-review.md)、[最終指摘](1127-final-claude-review.md)、[close再試行の確認](1127-close-retry-claude-review.md)。実行検証は[実装記録](../PCM_HOST_LIFETIME_IMPLEMENTATION.md)に分ける。
+2026-11-20、基点416caf9。Claude CodeへRead/Glob/Grepのみで依頼した。[初回](1127-claude-review.md)、[再レビュー](1127-followup-claude-review.md)、[最終指摘](1127-final-claude-review.md)、[close再試行の確認](1127-close-retry-claude-review.md)。実行検証は[実装記録](../development/PCM_HOST_LIFETIME_IMPLEMENTATION.md)に分ける。
 
 ## 初回の指摘
 

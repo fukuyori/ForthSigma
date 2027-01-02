@@ -42,7 +42,7 @@ Claude Code CLIに`--model claude-opus-5-5 --tools Read,Grep,Glob`を指定。�
 ### 2. 【低】ドキュメントの「物理ピクセル」が実際の値と合わない
 - **場所**：
   - `docs/word-reference/translations.ja.tsv` の GFX-WINDOW-PIXELS
-  - `docs/WORD_REFERENCE.ja.md:42929`
+  - `docs/word-reference/WORD_REFERENCE.ja.md:42929`
   - `graphics.fs:330-331`
 - **影響**：コード内のコメント（`host_display_linux.zig:22`）は正しく「X server pixels」と書いています。ところが、XWaylandで拡大率が1でないとき（Mutterのネイティブ拡大を使わない場合）、Xのピクセルは論理ピクセルなので、物理ピクセルにはなりません。今回の確認は倍率1だけで行われています。
 - **修正案**：Linuxでは「Xサーバーのピクセル。XWaylandで拡大しているときは物理ピクセルと異なることがある」と書く。
@@ -81,7 +81,7 @@ Claude Code CLIに`--model claude-opus-5-5 --tools Read,Grep,Glob`を指定。�
 ## 検証記録
 
 ### 8. 【低】記録の不正確な点
-1. **`docs/HANDOFF.md:82`「以下は未コミット」**：コミットした後には事実と合いません。
+1. **`docs/development/HANDOFF.md:82`「以下は未コミット」**：コミットした後には事実と合いません。
 2. **`HANDOFF.md:82` と JSONの`notes`**：`WM_CHANGE_STATE`（IconicState）はEWMHではなくICCCM（§4.1.4）の仕組みです。EWMHなのは `_NET_ACTIVE_WINDOW` だけです。
 3. **JSONの`native_probe_source`と`native_source`**：同じ内容が2つ入っています。また、ネイティブ側の確認にはバイナリのsha256がなく、どのバイナリで確かめたかたどれません。
 4. **HANDOFF:84「変更後も25/25ステップ成功（ホスト181成功…）」**：変更前の1357件と対象の範囲が違うので、「も」と並べると同じ規模の結果に見えます。今回はコア側を変えていないので、キャッシュが使われたこと自体は妥当です。

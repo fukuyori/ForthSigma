@@ -1,22 +1,24 @@
-# 参照元と移植の通知
+# Sources and porting notices
 
-作成日：2026-11-28
+English · [日本語](CREDITS.ja.md) · [Index](../README.md)
 
-## Rust版
+Created on 2026-11-28
 
-参照プロジェクトは利用者の arduboy-emu、読取り元は `D:/home/source/rust/arduboy-emu` である。MIT/Apache-2.0の選択から、`emu/arduboy` での翻訳・移植にはMITを選ぶ。
+## Rust version
+
+The reference project was the user's arduboy-emu at `D:/home/source/rust/arduboy-emu`. Of the two licenses offered, MIT and Apache-2.0, we chose MIT for the translation and port to `emu/arduboy`.
 
 Copyright (c) 2025 arduboy-emu contributors
 
-許諾全文は [LICENSE-MIT-RUST.txt](../../../emu/arduboy/LICENSE-MIT-RUST.txt) に保存した。
+[LICENSE-MIT-RUST.txt](../../../emu/arduboy/LICENSE-MIT-RUST.txt) contains the full license.
 
-今回の成果物は `docs/emu/arduboy/SPECIFICATION.md` である。opcode分類・mask、CPU状態・演算、busと周辺register、ボタン配線、HEXの対応typeの確認に下表のソースを参照した。Rustのコード本文・依存crate・ゲームROMを取り込んだ実装は今回作成していない。仕様は非対応での停止、厳格なHEX、時刻付きSPI/EEPROM、mono音声、OLEDの表示変換、保存規則を別途定めた。RustのTimer4 vectorと通常実機のスピーカー配線には差があり、一次資料を優先した。
+This stage produced `docs/emu/arduboy/SPECIFICATION.md`. We consulted the files below for opcode classes and masks, CPU state and operations, the bus and peripheral registers, button wiring and supported HEX record types. We did not include Rust source, dependencies or game ROMs in an implementation. The specification separately defines how to stop on unsupported operations, parse HEX strictly, time SPI and EEPROM events, generate mono sound, transform the OLED display and save data. For discrepancies involving the Rust Timer4 vector and speaker wiring on standard hardware, primary sources took precedence.
 
-後続実装がコード・テストを翻訳/移植する場合は、移植先ファイル先頭にも元パス、MIT選択、変更の旨を記し、ここに元→移植先の対応と変更内容を追記する。依存物やROMは個別に権利を確認する。
+If later implementations translate or port code or tests, identify the source path, the choice of MIT and the changes at the top of each destination file. Record the source-to-destination mapping and changes here too. Check rights to dependencies and ROMs individually.
 
-Git操作をせず2026-11-28に読んだファイルを識別するため、SHA256を記録する。
+SHA256 digests identify the files read on 2026-11-28 without using Git.
 
-| 元ファイル | SHA256 |
+| Source file | SHA256 |
 | --- | --- |
 | `crates/core/src/opcodes.rs` | `f0890d8e292c7b256f5b4043616c3c2d8048dcffb73bc96e3b0f2f1ad2b14a7e` |
 | `crates/core/src/cpu.rs` | `ac54f9054cf5b9483e93926f5d6d22521794d3448fee49f0e92b954c50e7df1c` |
@@ -34,36 +36,25 @@ Git操作をせず2026-11-28に読んだファイルを識別するため、SHA2
 | `crates/core/src/peripherals/eeprom.rs` | `4678c594419c3c3b1c6c84dfa900acde52eb045de4ebcefd62d40ad32879a07d` |
 | `LICENSE-MIT` | `ff1c5ae4ce74fb0b21d500da47f0e143623c335b3845e4bcf7b6b8c1dbc127ac` |
 
-## 一次資料の照合
+## Checks against primary sources
 
-- [avr-libc iom32u4.h](https://github.com/avrdudes/avr-libc/blob/main/include/avr/iom32u4.h)：Timer4 vector、register位置、bit定義を照合した。ヘッダー本文はコピーしていない。
-- [Arduboy2Core.h](https://github.com/MLXXXp/Arduboy2/blob/master/src/Arduboy2Core.h)：通常ARDUBOY_10のボタン、OLED、speaker PC6/PC7、RGBのactive-lowを照合した。ライブラリ本文は取り込んでいない。
+- [avr-libc iom32u4.h](https://github.com/avrdudes/avr-libc/blob/main/include/avr/iom32u4.h) — Verified the Timer4 vector, register locations and bit definitions. We did not copy the header.
+- [Arduboy2Core.h](https://github.com/MLXXXp/Arduboy2/blob/master/src/Arduboy2Core.h) — Checked the buttons, OLED, PC6/PC7 speaker wiring and active-low RGB signals on a standard ARDUBOY_10. We did not incorporate the library.
 
-参照日は2026-11-28である。Web上のmain/masterは可変であり、ここでは参照箇所と照合結果を仕様書に残す。将来コードを取り込む場合は、その版とライセンス全文を別途固定する。
+We consulted these sources on 2026-11-28. The main and master branches can change. The specification records what we consulted and what we found. Pin the revision and retain the full license separately if code is incorporated later.
 
-## 1484 の Forth 実装（2026-11-28）
+## Forth implementation for 1484 (2026-11-28)
 
-`state.fs`、`bus.fs`、`cpu.fs`、`loader.fs`、`arduboy.fs` と検査は、本リポジトリの
-SPECIFICATION.md と1483のForth最適化試作を基に作成した。Rustソース本文、Rustの検査、
-依存crate、外部ゲームROMを新たに読み込んだりコピーしたりしていない。
-opcode分類など既存仕様の参照元については上記の通知と LICENSE-MIT-RUST.txt を維持する。
-検査ROMは `tests/roms/sum.md` の独自の手組みプログラムである。
+We wrote `state.fs`, `bus.fs`, `cpu.fs`, `loader.fs`, `arduboy.fs` and the tests from this repository's SPECIFICATION.md and the Forth optimization prototype for 1483. We did not reread or copy Rust source, Rust tests, dependency crates or external game ROMs. Retain the notices above and LICENSE-MIT-RUST.txt for the sources behind the existing specification, including opcode classification. The test ROM is an original hand-assembled program described in `tests/roms/sum.md`.
 
-## 1486 の Forth 実装（2026-11-28）
+## Forth implementation for 1486 (2026-11-28)
 
-GPIO、SSD1306、PCM、snapshotと検査は同梱SPECIFICATION.mdから独自に作成した。
-外部コード・ゲームROM・ライブラリ本文の取込みはない。このタスクではGitHub/Webや他リポジトリを参照していない。
-配線とcommandの根拠は仕様書内に既に記録された資料と仕様選択である。
-自作ROMと手計算は `tests/roms/devices.fs`、`tests/roms/display-sound.md` に置く。
+We independently implemented GPIO, SSD1306, PCM, snapshots and their tests from the bundled SPECIFICATION.md. This task used no external code, game ROMs or library source and involved no consultation of GitHub, other websites or other repositories. Wiring and commands follow the sources and design choices already recorded in the specification. See `tests/roms/devices.fs` and `tests/roms/display-sound.md` for the original ROM and manual calculations.
 
 ## Task 1487
 
-`peripherals/usb.fs`、USB/WDT回帰テストとゲームrunnerは仕様6.6に基づく独自Forth実装。
-USB ready値は仕様で承認された起動用近似であり、実USB列挙を実装した意味ではない。
-2026-11-28にGitHub上の[avr-libc iom32u4.h](https://github.com/avrdudes/avr-libc/blob/main/include/avr/iom32u4.h)
-を読取り、WDTCSRの番地とWDE/WDCE/WDIEのbit番号、SMCRのSE/SM bit、TWCR=BC、TCCR4AのPWM4A/COM4Aのbitを確認した。
-header本文の取込みはない。その他のWeb参照・Rustエミュレータ実行は行っていない。
-ゲームのライセンスは利用者提供の各game.iniに記載された値を記録する。
-ROMの複製・テストへの埋込み・再配布は行わない。
+The Forth implementation of `peripherals/usb.fs`, the USB/WDT regression tests and the game runner follow section 6.6 of the specification. USB ready values implement the approved approximation for startup. They do not perform USB enumeration.
 
-1487のregister名/bitfield照合では[Atmel ATDFのGitHubミラー](https://github.com/avr-rust/avr-mcu/blob/40d15c1c56c34926f0ee3a00cff2ceda491d8389/packs/atmega/ATmega32U4.atdf)も読取り。本文の取込みはない。
+On 2026-11-28 we read [avr-libc iom32u4.h](https://github.com/avrdudes/avr-libc/blob/main/include/avr/iom32u4.h) on GitHub to check the WDTCSR address, WDE/WDCE/WDIE bit numbers, SE/SM bits in SMCR, TWCR=BC and PWM4A/COM4A bits in TCCR4A. We did not incorporate the header, consult other web sources in that step or run the Rust emulator. Record each game's license as listed in its user-provided game.ini. Do not copy ROMs, embed them in tests or redistribute them.
+
+For the register names and bit fields in 1487, we also consulted the [GitHub mirror of Atmel ATDF](https://github.com/avr-rust/avr-mcu/blob/40d15c1c56c34926f0ee3a00cff2ceda491d8389/packs/atmega/ATmega32U4.atdf) without incorporating its contents.

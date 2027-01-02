@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Runs the debugging features of sigma (the examples of docs/DEBUGGING.md and the
+"""Runs the debugging features of sigma (the examples of docs/manual/DEBUGGING.md and the
 features without one) the same way on every system, and keeps what each run printed, so
 that the results of two systems can be compared line by line (tque #890).
 

@@ -1,6 +1,6 @@
 # 1135 DMCモデルと対象一覧：レビュー評価・採否
 
-2026-11-20。[設計原文](1135-design-claude-review.md)、[実装原文](1135-implementation-claude-review.md)、[最終原文](1135-final-claude-review.md)を分ける。ClaudeはRead/Grep/Globだけで、コマンド・試験を実行していない。実行結果は[NES DMCの記録](../NES_DMC_FORTH.md)へ分ける。最終レビューはHigh/Mediumなし、M1〜M4解決済み。
+2026-11-20。[設計原文](1135-design-claude-review.md)、[実装原文](1135-implementation-claude-review.md)、[最終原文](1135-final-claude-review.md)を分ける。ClaudeはRead/Grep/Globだけで、コマンド・試験を実行していない。実行結果は[NES DMCの記録](../development/NES_DMC_FORTH.md)へ分ける。最終レビューはHigh/Mediumなし、M1〜M4解決済み。
 
 ## 対象範囲と完了条件
 

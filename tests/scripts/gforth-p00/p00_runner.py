@@ -12,7 +12,7 @@ def run(prefix,cases):
   actual=' '.join(r.stdout.split());exp=expected+' -1 -1';ok=r.returncode==0 and (expected[9:] in actual and actual.endswith('-1 -1') if expected.startswith('CONTAINS:') else actual==exp)
   rows.append({'case_id':prefix+':'+word,'stdin':('LF*1000' if stdin=='\n'*1000 else stdin),'word':word,'input':src,'expected':exp,'gforth_actual':actual,'exit_code':r.returncode,'pass':ok})
   if not ok:print('MISMATCH',word,repr(exp),repr(actual),r.stderr[:180])
- p=Path('docs/gforth-p00-runtime-cases.tsv');old=list(csv.DictReader(p.open(),delimiter='\t'));old=[r for r in old if not r['case_id'].startswith(prefix+':')]
+ p=Path('docs/spec/gforth-p00-runtime-cases.tsv');old=list(csv.DictReader(p.open(),delimiter='\t'));old=[r for r in old if not r['case_id'].startswith(prefix+':')]
  with p.open('w') as f:
   w=csv.DictWriter(f,fieldnames=list(rows[0]),delimiter='\t',lineterminator='\n',quoting=csv.QUOTE_ALL);w.writeheader();w.writerows(old+rows)
  print(prefix,len(rows),'cases',sum(r['pass'] for r in rows),'passed')

@@ -1,4 +1,4 @@
-# 998 PCMストリーム設計提案（docs/PCM_STREAM_DESIGN_PROPOSAL.md）レビュー報告
+# 998 PCMストリーム設計提案（docs/design/PCM_STREAM_DESIGN_PROPOSAL.md）レビュー報告
 
 これは静的レビューです。ファイルの読取り（Read/Glob/Grep）だけで行いました。ビルド、テスト、git コマンド、実機での確認はしていないので、以下に「実行結果」はありません。ファイルも書いていません。tque への登録もしていません（書込み禁止の指示に従いました）。外部 API の挙動（waveOut、ALSA、Pulse、AudioQueue）は公式文書と照合していません（2026-12-31 に照合した。結果は末尾の一覧に書いた）。
 

@@ -5,7 +5,7 @@
 ## 依頼
 
 ```text
-Read-only implementation review. Inspect src/core/physical_keys.zig (standalone pure 256-key state + 256-event ring, now imported by src/forth_test.zig) against docs/PHYSICAL_KEY_DESIGN.md queue/focus/overflow sections only. Do not change files or execute commands. This is an implementation foundation, not integrated with host or public Forth words. 8 standalone tests passed with Zig0.17.1 on Windows; do not claim additional tests. Identify substantive correctness issues, especially exact capacity, state updates after overflow, all held bits released despite overflow, resync sticky, wrap, and atomicity obligations of future host wrappers. Return concise Japanese review. If no blocking issues, state so and list remaining host integration responsibilities without requesting user decisions.
+Read-only implementation review. Inspect src/core/physical_keys.zig (standalone pure 256-key state + 256-event ring, now imported by src/forth_test.zig) against docs/design/PHYSICAL_KEY_DESIGN.md queue/focus/overflow sections only. Do not change files or execute commands. This is an implementation foundation, not integrated with host or public Forth words. 8 standalone tests passed with Zig0.17.1 on Windows; do not claim additional tests. Identify substantive correctness issues, especially exact capacity, state updates after overflow, all held bits released despite overflow, resync sticky, wrap, and atomicity obligations of future host wrappers. Return concise Japanese review. If no blocking issues, state so and list remaining host integration responsibilities without requesting user decisions.
 
 ```
 
@@ -13,7 +13,7 @@ Read-only implementation review. Inspect src/core/physical_keys.zig (standalone 
 
 # 物理キー Tracker 実装レビュー（読み取りのみ）
 
-**結論：ブロッキングになる問題は見つかりませんでした。** 確認したのは `src/core/physical_keys.zig` 全体と、`docs/PHYSICAL_KEY_DESIGN.md` の 29〜45 行目（状態機械・フォーカス・overflow・ホスト口）です。ファイルの変更やコマンドの実行はしていません。テストについては、ご提示の「Zig 0.17.1 / Windows で単体テスト 8 件が成功」以外は主張しません。`src/forth_test.zig:4` で import されていることは確認しました。
+**結論：ブロッキングになる問題は見つかりませんでした。** 確認したのは `src/core/physical_keys.zig` 全体と、`docs/design/PHYSICAL_KEY_DESIGN.md` の 29〜45 行目（状態機械・フォーカス・overflow・ホスト口）です。ファイルの変更やコマンドの実行はしていません。テストについては、ご提示の「Zig 0.17.1 / Windows で単体テスト 8 件が成功」以外は主張しません。`src/forth_test.zig:4` で import されていることは確認しました。
 
 ## 指定された観点の確認
 

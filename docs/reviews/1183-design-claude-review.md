@@ -1,4 +1,4 @@
-レモン、`docs/SNES_DSP_NATIVE_DESIGN.md` は今のままでは実装に入れません。実装前に設計書で決めておくべき点が 3 つあります。どれも本文に1〜2文足せば解消できます。今回はファイルを読んだだけで、実装・ビルド・テスト・計測は一切していません。
+レモン、`docs/design/SNES_DSP_NATIVE_DESIGN.md` は今のままでは実装に入れません。実装前に設計書で決めておくべき点が 3 つあります。どれも本文に1〜2文足せば解消できます。今回はファイルを読んだだけで、実装・ビルド・テスト・計測は一切していません。
 
 ## ブロッカー(実装前に設計書で確定すべき点)
 
@@ -42,7 +42,7 @@
 6. 発音していない voice や KON 遅延中の voice でも、ENVX には `env>>4` を書きます。0 ではありません(`SD-PUBLISH`、`:105-112`)。
 7. voice 処理の順序: 同じ voice の中で FLG soft reset → KOFF → KON の順を守り、KON が reset より優先されるようにします(`:159-164`)。
 8. 作業用の `SD-MIX`/`SD-EMIX` は native 実行後に古い値のまま残ります。「未規定」と明記してください。既存テストには、これを直接設定して `SD-ECHO` を呼ぶもの(`verify:223`)があります。
-9. builtin tag を追加すると、末尾に追加しても ABI の fingerprint が変わり、全 build で既存 image が読めなくなります(`docs/IMAGE_FORMAT45.md:33`)。設計書の書き方を「ID は動かないが、旧 image は作り直しになる」に変えることを推奨します。
+9. builtin tag を追加すると、末尾に追加しても ABI の fingerprint が変わり、全 build で既存 image が読めなくなります(`docs/spec/IMAGE_FORMAT45.md:33`)。設計書の書き方を「ID は動かないが、旧 image は作り直しになる」に変えることを推奨します。
 10. globals を CREATE にまとめると、参照 Forth のソースが変わります。HERE の記録値(122880→218632)と既存の検証記録は取り直しになります。
 11. native を選んだまま MARKER/FORGET で adapter を消すと、選択中の実行トークンが消えた word を指したままになります(一般的な Forth の注意事項として記載)。
 
@@ -75,4 +75,4 @@
 
 ## 確認待ち
 
-`src/tests/audio_test.zig`、help テストの実装、image の ABI 生成コード、Builtin enum が feature で絞られるかどうかは、実際には読んでいません。リスク 9 は `docs/IMAGE_FORMAT45.md` の記述だけを根拠にしています。
+`src/tests/audio_test.zig`、help テストの実装、image の ABI 生成コード、Builtin enum が feature で絞られるかどうかは、実際には読んでいません。リスク 9 は `docs/spec/IMAGE_FORMAT45.md` の記述だけを根拠にしています。

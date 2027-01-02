@@ -18,4 +18,4 @@
 
 `python3 tests/scripts/verify-linux-display-change-events.py --output docs/measurements/2026-11-23-linux-randr-event-routing.json`で、所有する窓に合成RandRリソース通知を送り、画面数・所属・窓の大きさが変わらないまま、変更回数が1→2となった。[記録](../measurements/2026-11-23-linux-randr-event-routing.json)。画面構成そのものは変えない、イベント処理の回帰検査である。物理抜き差しの合格には使わない。
 
-先行する修正後試行は300秒内に再切断が観測されずincompleteだった。その後の[最終実機確認](../LINUX_DISPLAY_HOTPLUG_VALIDATION.md#最終実機確認完了)で、切断・不在画面の指定での再起動・再接続・10秒保持・明示的選択を確認し、利用者の事後申告も記録した。1336・1345と共通受け入れ1047は完了。1037全体はWindowsの葉3件を残して93%。
+先行する修正後試行は300秒内に再切断が観測されずincompleteだった。その後の[最終実機確認](../validation/LINUX_DISPLAY_HOTPLUG_VALIDATION.md#最終実機確認完了)で、切断・不在画面の指定での再起動・再接続・10秒保持・明示的選択を確認し、利用者の事後申告も記録した。1336・1345と共通受け入れ1047は完了。1037全体はWindowsの葉3件を残して93%。

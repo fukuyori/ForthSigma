@@ -12,4 +12,4 @@
 
 一時的に最終権限で作る瞬間は空のfileであり、内容は0600への変更成功後に書く。OS/FSによるACLの全パターン・電源断・敵対的なdirectory同時変更を実証したわけではない。所有する通常の保存失敗では、既存先保持とtemp回収をテストする。
 
-実行確認は[実装・検証記録](../SAVED_APPLICATION_STARTUP_IMPLEMENTATION.md)に保存した。Windows/Linuxの22構成、core/host、保存故障7段階、専用console/PTY、画像破損、引数と英日文書を確認。Macはクロスコンパイルのみで実機1124を残す。レビュー原文の静的評価と実行結果を混同しない。
+実行確認は[実装・検証記録](../development/SAVED_APPLICATION_STARTUP_IMPLEMENTATION.md)に保存した。Windows/Linuxの22構成、core/host、保存故障7段階、専用console/PTY、画像破損、引数と英日文書を確認。Macはクロスコンパイルのみで実機1124を残す。レビュー原文の静的評価と実行結果を混同しない。

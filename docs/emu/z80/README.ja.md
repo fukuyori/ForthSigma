@@ -1,6 +1,6 @@
 # Z80（Forthで書いたCPU）
 
-NMOSのZ80です。全部の命令があります。前置きCB・ED・DD・FD・DD CB・FD CBの命令、非公式の命令、フラグのビット5と3、内部のレジスターWZ（MEMPTR）も入っています。Forthだけで書いてあり、Sigma本体には手を加えていません。ZX Spectrumのエミュレーターに使うCPUです。計画は[ZX_SPECTRUM_EMULATOR_PLAN.md](../../ZX_SPECTRUM_EMULATOR_PLAN.md)です。
+NMOSのZ80です。全部の命令があります。前置きCB・ED・DD・FD・DD CB・FD CBの命令、非公式の命令、フラグのビット5と3、内部のレジスターWZ（MEMPTR）も入っています。Forthだけで書いてあり、Sigma本体には手を加えていません。ZX Spectrumのエミュレーターに使うCPUです。計画は[ZX_SPECTRUM_EMULATOR_PLAN.md](../../plans/ZX_SPECTRUM_EMULATOR_PLAN.md)です。
 
 メモリーの読み書きの1回ごとに、命令の中での時刻（Tステート）があります。メモリーを使わないTステートにも、1つずつ時刻があります。このため機種の側で、その時にバスに出ている番地に応じて、待ち時間を足せます。ZX SpectrumのULAが起こす待ち（メモリーの競合）は、これで作ります。
 

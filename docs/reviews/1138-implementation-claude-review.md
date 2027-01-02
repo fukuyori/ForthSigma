@@ -7,7 +7,7 @@ High はありません。Medium が1件、Low が5件です。
 
 ## Medium
 
-**M1. 標本時刻の契約が、RENDER 以外で時刻を進めたときに成り立たない**（`docs/YM2149_FORTH.md:63`、`examples/ym2149.fs:127-130`）
+**M1. 標本時刻の契約が、RENDER 以外で時刻を進めたときに成り立たない**（`docs/development/YM2149_FORTH.md:63`、`examples/ym2149.fs:127-130`）
 - **文書の記述**: 「n番目の標本は floor(n*2000000/48000) まで処理した後の状態」。
 - **実装の動き**: `YM-RENDER` は、その時点の `YM-CYCLE` から持ち越した `YM-FRACTION` を使って相対的に `YM-RUN` します。このため `YM-WRITE`、`YM-READ`、`YM-TO`、`YM-RUN`、`YM-BUS@` で先に時刻を進めると、標本の格子がその分ずれます。その間の PCM は作られません。
 - **最小再現**（読んだ結果からの予想値です）:

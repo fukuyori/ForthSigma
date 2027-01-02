@@ -1,184 +1,186 @@
-# 1487：実ゲーム起動のUSB対応と互換性検証
+# 1487. USB startup support and compatibility testing with real games
 
-## 結論（2026-12-07）
+English · [日本語](IMPLEMENTATION-1487.ja.md) · [Index](../README.md)
 
-- ArduboyCollection 317本は、3秒の実行で315本が完走する。止まるのは Arduminer と Ardynia だけで、ゲームがメモリの範囲外にアクセスするため対象外（1668）。
-- FX collection と NoIntro の、中身の違う410本は、406本が3秒を完走する。止まる4本も、完走しても画面が真っ黒の6本も、対象外の理由が分かっている（1670）。
-- core set 20本の10秒の確認（入力あり・なし）は、40回すべて完走し、画面も正しい（1679）。
-- 対象外のまま：FX flash、flash の自己書き換え、製品版と違う配線、data 範囲外のアクセス。
-- datasheet と違うと分かっていて変えないもの：Timer0/1/3 の出力 OCnx は一致と同時に変わる（1677）。datasheet に定めがないもの：Timer4 の counter が OCR4C を超えると次の tick で0に戻す（1676）。
-- 以下は時系列の記録で、途中の節の「残り」「未検証」「確認待ち」はその時点のもの。
+## Conclusions (2026-12-07)
 
-## 2026-11-28 の記録
+- Of 317 ArduboyCollection games, 315 ran for the full 3 seconds. The only two that stopped, Arduminer and Ardynia, access memory out of bounds and are outside the supported scope (1668).
+- Of 410 distinct binaries from the FX collection and NoIntro, 406 ran for the full 3 seconds. We identified why the 4 that stopped and the 6 that finished with a black screen are outside the supported scope (1670).
+- We ran all 20 core set games for 10 seconds with and without input. All 40 runs finished and displayed the correct image (1679).
+- FX flash, self-programming flash, wiring that differs from the production model and out-of-range data accesses remain unsupported.
+- We retain one known difference from the datasheet. Timer0/1/3 outputs OCnx change at the instant of a match (1677). For an unspecified case, we reset the Timer4 counter to 0 on the next tick if it exceeds OCR4C (1676).
+- The following record is chronological. References to remaining work, missing tests and pending checks describe the situation at the time.
 
-実装日：2026-11-28。この時点ではタスク全体は未完了。以下は実測済みの範囲と実施待ちを区別した記録。
-すべてのAVR実行・周辺処理・入力・画面取得は外部Forthで行う。
-Sigma本体の変更・再ビルド、Git操作、Rust版の実行、ROMの複製・再配布は行っていない。
-書込みは`emu/arduboy/`と`.work/arduboy/`内だけ。
+## Record for 2026-11-28
 
-## 実装とファイル
+Implementation date 2026-11-28. The overall task was still in progress. This record distinguishes measured results from work still to do.
+External Forth handles all AVR execution, peripheral processing, input and screen capture.
+We made no changes to Sigma, did no rebuilds or Git operations, did not run the Rust version and did not copy or redistribute ROMs.
+We wrote only under `emu/arduboy/` and `.work/arduboy/`.
 
-- `peripherals/usb.fs`：仕様6.6のホスト未接続USB起動用近似、endpoint選択、ready応答、送信記録。
-- `arduboy.fs`：USB読込みとreset接続。
-- `snapshot.fs`：tag10へ件数とcycle/endpoint/byteの送信記録を格納。既定version1の形式を維持。
-- `bus.fs`：data範囲外の診断addressを、直前の正常アクセスではなく要求された番地にする。
-- `peripherals/irq.fs` / `tools/generate-peripherals.py`：対象外のwatchdog IRQ有効化を診断停止し、TWCRの無効状態だけを受理する。
-- `tests/test-usb.fs`：ROMを含まない手組みAVRのUSB初期化/poll、WDT無効化、ready/config、endpoint、送信上限/reset、snapshot。
-- `tools/game-runner.fs`：AB-LOAD、AB-RUN-CYCLES、cycle指定AB-BUTTONS!、8192byteのframebuffer、短い診断行。
-- `tools/run-games.ps1`：fast版を1件ずつ逐次実行、ゲームごとのcheckpoint・exit・wall時間・結果JSON。重い実行を並列化しない。
-- `tools/core-set.json`：game.iniの記載から選んだ許容的ライセンス20本。ROM内容は含まない。
-- `tools/framebuffer-png.py`：Forthが書いた8192byte画面だけをPNGへ変換。AVR実行には使わない。
-- `preflight.fs`、`tools/preflight.py`：新しい予約語の衝突確認。
+## Implementation and files
 
-## 根拠と仕様変更
+- `peripherals/usb.fs` implements the USB startup approximation without a connected host from section 6.6, endpoint selection, ready responses and a transmission log.
+- `arduboy.fs` loads the USB code and connects it to reset.
+- `snapshot.fs` stores the count and the cycle/endpoint/byte transmission records in tag 10, retaining the default version 1 format.
+- `bus.fs` reports the requested address for out-of-range data accesses. Previously it reported the last successful address.
+- `peripherals/irq.fs` / `tools/generate-peripherals.py` stop with a diagnostic on enabling unsupported watchdog IRQs and accept only the disabled state for TWCR.
+- `tests/test-usb.fs` tests USB initialization and polling with hand-assembled AVR code containing no game ROM, WDT disabling, ready/configuration, endpoints, transmission limits, reset and snapshots.
+- `tools/game-runner.fs` uses AB-LOAD, AB-RUN-CYCLES and cycle-scheduled AB-BUTTONS!, captures the 8192-byte framebuffer and emits short diagnostics.
+- `tools/run-games.ps1` runs one game at a time on the fast build and records checkpoints, exit status, wall time and JSON results per game. Heavy runs are sequential.
+- `tools/core-set.json` lists 20 permissively licensed games selected from game.ini entries. It contains no ROM data.
+- `tools/framebuffer-png.py` converts only the 8192-byte screen written by Forth to PNG. It plays no part in AVR execution.
+- `preflight.fs` and `tools/preflight.py` check new reserved words for collisions.
 
-主根拠は同梱SPECIFICATION.mdの6.6（承認済み起動用近似）。
-GitHubの[avr-libc iom32u4.h](https://github.com/avrdudes/avr-libc/blob/main/include/avr/iom32u4.h)を読取り、
-WDTCSRの60、WDE/WDCE/WDIEのbit番号、SMCRのSE/SMを確認した。header本文の取込みはない。TWCR=BC、TCCR4AのPWM4A/COM4Aのbitも同headerで照合。
-[Atmel ATDFのGitHubミラー](https://github.com/avr-rust/avr-mcu/blob/40d15c1c56c34926f0ee3a00cff2ceda491d8389/packs/atmega/ATmega32U4.atdf)もregister名/bitfield確認に読取り、本文は取り込んでいない。
-USB ready固定値を実機datasheetの正確な状態と扱わない。その他のWeb参照はしていない。
+## References and specification changes
 
-SPECIFICATION.md 6.6へ登録番地と近似の限界を補足した。
+The primary reference is section 6.6 of the accompanying SPECIFICATION.md (approved startup approximation).
+We consulted [avr-libc iom32u4.h](https://github.com/avrdudes/avr-libc/blob/main/include/avr/iom32u4.h) on GitHub
+to check WDTCSR at 60, the WDE/WDCE/WDIE bit positions and SE/SM in SMCR. We also checked TWCR=BC and the PWM4A/COM4A bits in TCCR4A against the header without copying its text.
+We consulted the [GitHub mirror of the Atmel ATDF](https://github.com/avr-rust/avr-mcu/blob/40d15c1c56c34926f0ee3a00cff2ceda491d8389/packs/atmega/ATmega32U4.atdf) for register names and bit fields without copying its text.
+The fixed USB ready values approximate startup and do not represent precise datasheet states. We used no other web sources.
 
-| register（16進） | 動作 |
+We added register addresses and the limits of the approximation to SPECIFICATION.md section 6.6.
+
+| Register (hex) | Behavior |
 | --- | --- |
-| UHWCON D7、USBINT DA | 状態保持 |
-| USBCON D8 | USBE/FRZCLK/OTGPADE（B0）保持 |
-| USBSTA D9 | 08固定 |
-| UDCON E0、UDINT E1、UDIEN E2 | 状態保持。USB IRQなし |
-| UDADDR E3 | 書込み値 OR 80を返す |
-| UEINTX E8 | A1固定、clear受理後もready |
-| UENUM E9 | 下位3bit、0..6受理、7は-4304 |
-| UERST EA、UECONX EB、UECFG0X/1X EC/ED、UEIENX F0 | 共通の状態保持latch。実endpoint bank/FIFOなし |
-| UESTA0X/1X EE/EF | 61/00固定 |
-| UEDATX F1 | read=0。ep>=3 writeは最大65536件のcycle/ep/byte記録とhexログ |
-| UEBCLX/HX F2/F3 | 40/00固定 |
+| UHWCON D7, USBINT DA | Retain state |
+| USBCON D8 | Retain USBE/FRZCLK/OTGPADE (B0) |
+| USBSTA D9 | Fixed at 08 |
+| UDCON E0, UDINT E1, UDIEN E2 | Retain state. No USB IRQ |
+| UDADDR E3 | Return the written value OR 80 |
+| UEINTX E8 | Fixed at A1. Still ready after accepting a clear |
+| UENUM E9 | Low 3 bits. Accept 0..6, return -4304 for 7 |
+| UERST EA, UECONX EB, UECFG0X/1X EC/ED, UEIENX F0 | Shared state latch. No actual endpoint bank or FIFO |
+| UESTA0X/1X EE/EF | Fixed at 61/00 |
+| UEDATX F1 | Read=0. For ep>=3 writes, record up to 65536 cycle/ep/byte entries and log in hex |
+| UEBCLX/HX F2/F3 | Fixed at 40/00 |
 
-TWCR=BCはread=0/write=0だけを追加し、TWI通信やIRQは生成しない。非0 writeは-4304。
+The only addition for TWCR=BC is read=0/write=0. It generates no TWI communication or IRQ. Nonzero writes return -4304.
 
-PLLCSRの既存PLLE即PLOCKを使用。USB時計/実列挙/ホスト接続/受信を実装した意味ではない。
-USB ready値はPLL/attachによらない起動用近似である。
-WDTCSRは無効化準備/無効化のみ受理しread=0。WDCEなしWDEとWDIEは-4304。
-watchdog reset、idle以外のsleep、その他対象外のアクセスは診断停止を維持する。
-STATE_FORMAT.mdにもtag10の必要容量189034+10×件数を追記した。
+We use the existing PLLCSR behavior that sets PLOCK immediately on PLLE. USB clocking, actual enumeration, host connection and reception remain outside the implementation.
+The startup approximation returns USB ready values regardless of PLL or attach state.
+WDTCSR accepts only preparation for disabling and the disable operation itself. Reads return 0. WDE without WDCE and WDIE return -4304.
+Watchdog reset, sleep modes other than idle and other unsupported accesses still stop with diagnostics.
+We added the space requirement of 189034+10×record count for tag 10 to STATE_FORMAT.md.
 
-## 回帰テスト
+## Regression tests
 
-初回USB実装時：
+Results for the initial USB implementation
 
-| コマンド | 最終行 | 終了状態 |
+| Command | Last line | Exit status |
 | --- | --- | ---: |
 | `.\.work\arduboy\fast\bin\sigma.exe emu/arduboy/tests/run.fs` | `passed 5170432 failed 0 skipped 0` | 0 |
 | `.\zig-out\bin\sigma.exe emu/arduboy/tests/run.fs` | `passed 5170432 failed 0 skipped 0` | 0 |
 
-使用した既存実行体（再ビルドなし）：
+Existing executables used without rebuilding
 
 | path | byte | SHA256 |
 | --- | ---: | --- |
 | `.work/arduboy/fast/bin/sigma.exe` | 2610688 | `a341ee9e6b1a979c487d3dfe4eb7d4cc1ac0dc1850189fb84eae702dfe552e8f` |
 | `zig-out/bin/sigma.exe` | 15864320 | `744def2a4252e6dfc77765fe292176c233baa49db472cb608af8659441f451f1` |
 
-ログは`.work/arduboy/1487/fast-test.log`と`standard-test.log`。
-WDIE負例・診断address・TWCR無効状態を含む最終fast結果は
-`passed 5170449 failed 0 skipped 0`、終了0（`fast-final.log`）。通常版も同じ最終行、終了0（`standard-final.log`）。
-手組みsum ROMのcycle10/20でA押下/解放するrunner検査も`RUNNER PASS`、終了0。
-PowerShell逐次scriptも手組み43cycle HEXでprocess終了0・checkpoint生成を確認した。
-負例のARDUBOY errorは意図した診断である。
+The logs are `.work/arduboy/1487/fast-test.log` and `standard-test.log`.
+The final fast run included the WDIE negative test, diagnostic addresses and disabled TWCR state. It reported
+`passed 5170449 failed 0 skipped 0` and exited with 0 (`fast-final.log`). The standard build printed the same last line and exited with 0 (`standard-final.log`).
+The runner test that pressed and released A at cycles 10 and 20 of the hand-assembled sum ROM also reported `RUNNER PASS` and exited with 0.
+The sequential PowerShell script exited with 0 and generated a checkpoint for a hand-assembled 43-cycle HEX file.
+The ARDUBOY errors in negative tests are intentional diagnostics.
 
-## 変更前の全件調査（指定どおり3仮想秒予算）
+## Full survey before the change (requested budget of 3 virtual seconds)
 
-ArduboyCollectionの実際の.hex件数は317。入力なし、48000000cycle予算。
-全件が予算到達前に診断停止。batchのprocess終了状態は0（各ゲームの例外をrunnerが捕捉）。
-`.work/arduboy/1487/before.log`に全結果。
+ArduboyCollection contains 317 actual .hex files. Each run had no input and a budget of 48000000 cycles.
+All stopped with diagnostics before reaching the budget. The batch process exited with 0 because the runner caught each game exception.
+All results are in `.work/arduboy/1487/before.log`.
 
-| 結果 | 本数 |
+| Result | Games |
 | --- | ---: |
 | ok | 0 |
 | -4304 / D8 USBCON write | 312 |
 | -4304 / 4E SPDR write | 2 |
 | -4304 / C0 TCCR4A write | 1 |
 | -4304 / BC read | 1 |
-| -4303 / data範囲外 | 1 |
-| 合計 | 317 |
+| -4303 / data out of range | 1 |
+| Total | 317 |
 
-範囲外の旧ログaddress=07B3は直前のアクセスが残っており、失敗要求番地を示さない。
-1487でbusの診断更新順を修正した。原因の確定は修正後の再実行とtraceで行う。
-USBCON以外の5件はUSB実装前から現れていた停止であり、USB修正の効果とは別に扱う。
+The old log entry address=07B3 retained the previous access, so it did not identify the failing address.
+In 1487 we corrected the order in which the bus updates diagnostics. A rerun with traces will establish the cause.
+The 5 stops unrelated to USBCON occurred before USB implementation and must be assessed separately from the USB change.
 
-## 起動の追加診断と時間
+## Additional startup diagnostics and timing
 
-1943（作者・ライセンスは下表）は
-1600000cycle=仮想0.1秒を停止なしで実行。
-code=0、cycle=1600000、点灯979画素、PCM4800標本、process終了0、wall=44.1337378秒。
-`.work/arduboy/1487/pilot.log`、`pilot.raw`、`pilot.png`に記録。
-PNGを目視すると白い輪郭の大きな文字の一部が画面外へ続く。起動表示の途中であり、タイトルやゲーム画面の合格判定には使わない。
+The game 1943 (see below for the author and license)
+ran for 1600000 cycles, or 0.1 virtual seconds, without stopping.
+Results were code=0, cycle=1600000, 979 lit pixels, 4800 PCM samples, process exit 0 and wall time 44.1337378 seconds.
+See `.work/arduboy/1487/pilot.log`, `pilot.raw` and `pilot.png`.
+Visual inspection of the PNG showed large white outlined letters extending off the screen. This intermediate startup image cannot establish whether the title or gameplay screen passes.
 
-※推計：この1回の速度を単純に延長すると、317本×3秒は約116時間、
-20本×10秒×入力あり/なし2条件は約49時間。ROMごとの速度差や停止により実際の時間は変わる。
-32,000cycleの全件起動診断を追加で実施するが、これは**3仮想秒の調査の代用ではない**。
-変更後の3秒調査件数・20本の合格数は未確定であり、起動成功数をそのまま合格数にしない。
+Estimate based on extrapolating this single run at constant speed. Running 317 games for 3 seconds each would take about 116 hours,
+and 20 games for 10 seconds under 2 conditions (with and without input) about 49 hours. Actual times depend on ROM speed and stops.
+We will also run a 32,000-cycle startup diagnostic across all games. **The 3-virtual-second survey is still required.**
+The number of post-change 3-second runs and the pass count for the 20 games remain to be determined. Successful startup alone does not count as a pass.
 
-32,000cycle（仮想0.002秒）の全317本追加診断は完了し、process終了0。
+The additional 32,000-cycle (0.002 virtual seconds) diagnostic completed across all 317 games with process exit 0.
 
-| 追加診断の結果 | 本数 |
+| Additional diagnostic result | Games |
 | --- | ---: |
-| 32,000cycle以上へ到達 | 314 |
+| Reached at least 32,000 cycles | 314 |
 | -4304 / 4E | 2 |
-| -4303 / data範囲外 | 1 |
-| 合計 | 317 |
+| -4303 / data out of range | 1 |
+| Total | 317 |
 
-`.work/arduboy/1487/startup.log`。最終番地修正前の実行体なので範囲外addressは旧値07B3。
-この表は上の3秒予算表と実行条件が異なる。互換性の修正前後比較や3秒完走とは扱わない。
+See `.work/arduboy/1487/startup.log`. The executable predates the final address fix, so the out-of-range address still reads 07B3.
+The conditions differ from those in the 3-second budget table above. This table cannot establish a before/after compatibility comparison or completion of 3 seconds.
 
-### 個別traceで確認した残りの停止
+### Remaining stops identified in individual traces
 
-> 途中の記録。ここに挙げた残りは、その後すべて対応するか対象外と決めた（冒頭の「結論」）。
+> Interim record. We subsequently addressed each item below or classified it as out of scope (see Conclusions above).
 
-`.work/arduboy/1487/probe.log`に400,000cycle予算と各停止時の直近256traceを記録。
+`.work/arduboy/1487/probe.log` records the 400,000-cycle budget and the last 256 trace entries at each stop.
 
-| title/source | 確認した停止条件 | 残件 |
+| Title/source | Observed stop condition | Remaining work |
 | --- | --- | --- |
-| Evade 2 / ArduboyCollection | cycle172588、TCCR4A=C0へ42を書込み。PWM4AとCOM4A=1 | 仕様6.1で初期非対応のPWM COM=1。datasheetの出力表と照合して拡張を判断する |
-| Pipe Boy / ArduboyCollection | cycle351658、TWCR=BC読出し | TWCRのread=0/write=0だけを追加後、400,000cycleへ到達。非0 writeは-4304を維持 |
-| Ardynia / ArduboyCollection | cycle11001、data 18C6へSTS | data上限0AFFを越えることを確認。対象機種/ビルドの確認が必要で、RAM拡大では回避しない |
-| Starduino / ArduboyCollection | cycle12661、SPCR=5C（master/MSB/SPI mode3）でSPDR write | 仕様6.2はmode0だけ。SSD1306のclock条件を一次資料で確認してから拡張する |
+| Evade 2 / ArduboyCollection | At cycle 172588, write 42 to TCCR4A=C0. PWM4A and COM4A=1 | PWM COM=1 initially unsupported under section 6.1. Check the datasheet output table before deciding on an extension |
+| Pipe Boy / ArduboyCollection | At cycle 351658, read TWCR=BC | Reached 400,000 cycles after adding only TWCR read=0/write=0. Nonzero writes still return -4304 |
+| Ardynia / ArduboyCollection | At cycle 11001, STS to data 18C6 | Confirmed above data limit 0AFF. Check the target model and build. Do not work around this by expanding RAM |
+| Starduino / ArduboyCollection | At cycle 12661, SPDR write with SPCR=5C (master/MSB/SPI mode 3) | Section 6.2 covers only mode 0. Verify SSD1306 clock requirements in primary sources before extending support |
 
-StarduinoTurboも変更前は同じPC/opcode/addressの停止。今回の個別traceはStarduinoのみ。
-これらの確認待ち部分を推測で実装したり、対象外と断定して除外したりしていない。
+Before the change StarduinoTurbo also stopped at the same PC/opcode/address. We collected an individual trace only for Starduino.
+We left these issues open pending evidence, without implementing speculative behavior or declaring them out of scope.
 
-## Core set（7ジャンル、20本）
+## Core set (7 genres, 20 games)
 
-game.iniの記載をそのまま使用し、ライセンス本文の再監査や作者名の推測はしない。
-受入条件は入力なし10秒と、3秒A/5秒B/7秒Rightを各0.5秒押す10秒を同じseedで比較する。
-両条件が無停止、最終画面が非空、入力あり/なしの最終画面が異なること、PNG目視を要求する。
-単なる時間変化を入力反応と誤認しないため同cycleの対照実行を置く。
+We use the game.ini entries as supplied, without reauditing license texts or guessing author names.
+For acceptance, compare two 10-second runs with the same seed, one with no input and one pressing A at 3 seconds, B at 5 seconds and Right at 7 seconds for 0.5 seconds each.
+Both runs must finish without stopping and yield nonempty, distinct final images. Inspect the PNGs visually.
+Run the control for the same number of cycles to distinguish input responses from changes over time.
 
-| title | author | license | genre | 結果 | 画面 |
+| Title | Author | License | Genre | Result | Screen |
 | --- | --- | --- | --- | --- | --- |
-| 1943 | Simon Holmes (filmote) | MIT | Arcade | 未検証（10秒条件） | 確認前（後に確認済み） |
-| Bangi | Ignacio Viña (igvina) | Apache-2.0 | Action | 未検証（10秒条件） | 確認前（後に確認済み） |
-| Choplifter | Simon Holmes (filmote) | BSD-3-Clause | Action | 未検証（10秒条件） | 確認前（後に確認済み） |
-| Fire | Simon Holmes (filmote) and Stephane C (vampirics) | MIT | Action | 未検証（10秒条件） | 確認前（後に確認済み） |
-| Helii | BHSPitMonkey | MIT | Action | 未検証（10秒条件） | 確認前（後に確認済み） |
-| 1944 | Press Play On Tape (Filmote and Vampirics) | MIT | Arcade | 未検証（10秒条件） | 確認前（後に確認済み） |
-| Ardu-man | Seth Robinson | MIT | Arcade | 未検証（10秒条件） | 確認前（後に確認済み） |
-| Pong | Taylor Hansen (CrazyGuy108) | MIT | Arcade | 未検証（10秒条件） | 確認前（後に確認済み） |
-| CastleBoy | jlauener | MIT | Platformer | 未検証（10秒条件） | 確認前（後に確認済み） |
-| Nohzdyve | Daniel C (Electro L.I.B) | MIT | Platformer | 未検証（10秒条件） | 確認前（後に確認済み） |
-| ARDecipher | databhor | MIT | Puzzle | 未検証（10秒条件） | 確認前（後に確認済み） |
-| ArduLO | Jon Thysell | MIT | Puzzle | 未検証（10秒条件） | 確認前（後に確認済み） |
-| Minesweeper | Pharap | Apache-2.0 | Puzzle | 未検証（10秒条件） | 確認前（後に確認済み） |
-| Reversi | obono | MIT | Puzzle | 未検証（10秒条件） | 確認前（後に確認済み） |
-| Ard-Drivin | Rem and LP | MIT | Racing | 未検証（10秒条件） | 確認前（後に確認済み） |
-| Ardu-Racer | tonym128 | MIT | Racing | 未検証（10秒条件） | 確認前（後に確認済み） |
-| Dark & Under | Garage Collective (Cyril Guichard (Luxregina), Simon Holmes (Filmote), Pharap) | BSD-3-Clause | RPG | 未検証（10秒条件） | 確認前（後に確認済み） |
-| Rogue | BlueMax | MIT | RPG | 未検証（10秒条件） | 確認前（後に確認済み） |
-| Galaxion | tako2 | MIT | Shooter | 未検証（10秒条件） | 確認前（後に確認済み） |
-| Night Raid | Evan Barger | MIT | Shooter | 未検証（10秒条件） | 確認前（後に確認済み） |
+| 1943 | Simon Holmes (filmote) | MIT | Arcade | 10-second test pending | Awaiting review (later checked) |
+| Bangi | Ignacio Viña (igvina) | Apache-2.0 | Action | 10-second test pending | Awaiting review (later checked) |
+| Choplifter | Simon Holmes (filmote) | BSD-3-Clause | Action | 10-second test pending | Awaiting review (later checked) |
+| Fire | Simon Holmes (filmote) and Stephane C (vampirics) | MIT | Action | 10-second test pending | Awaiting review (later checked) |
+| Helii | BHSPitMonkey | MIT | Action | 10-second test pending | Awaiting review (later checked) |
+| 1944 | Press Play On Tape (Filmote and Vampirics) | MIT | Arcade | 10-second test pending | Awaiting review (later checked) |
+| Ardu-man | Seth Robinson | MIT | Arcade | 10-second test pending | Awaiting review (later checked) |
+| Pong | Taylor Hansen (CrazyGuy108) | MIT | Arcade | 10-second test pending | Awaiting review (later checked) |
+| CastleBoy | jlauener | MIT | Platformer | 10-second test pending | Awaiting review (later checked) |
+| Nohzdyve | Daniel C (Electro L.I.B) | MIT | Platformer | 10-second test pending | Awaiting review (later checked) |
+| ARDecipher | databhor | MIT | Puzzle | 10-second test pending | Awaiting review (later checked) |
+| ArduLO | Jon Thysell | MIT | Puzzle | 10-second test pending | Awaiting review (later checked) |
+| Minesweeper | Pharap | Apache-2.0 | Puzzle | 10-second test pending | Awaiting review (later checked) |
+| Reversi | obono | MIT | Puzzle | 10-second test pending | Awaiting review (later checked) |
+| Ard-Drivin | Rem and LP | MIT | Racing | 10-second test pending | Awaiting review (later checked) |
+| Ardu-Racer | tonym128 | MIT | Racing | 10-second test pending | Awaiting review (later checked) |
+| Dark & Under | Garage Collective (Cyril Guichard (Luxregina), Simon Holmes (Filmote), Pharap) | BSD-3-Clause | RPG | 10-second test pending | Awaiting review (later checked) |
+| Rogue | BlueMax | MIT | RPG | 10-second test pending | Awaiting review (later checked) |
+| Galaxion | tako2 | MIT | Shooter | 10-second test pending | Awaiting review (later checked) |
+| Night Raid | Evan Barger | MIT | Shooter | 10-second test pending | Awaiting review (later checked) |
 
-## 再実行
+## Rerunning
 
-リポジトリ直下のPowerShellから、既存fast版だけを用いる。保存先は新規ディレクトリを指定する。
+Run from PowerShell at the repository root using only the existing fast build. Specify a new directory for output.
 
 ```powershell
 .\emu\arduboy\tools\run-games.ps1 -Mode survey -Output .work/arduboy/1487/after
@@ -186,227 +188,227 @@ game.iniの記載をそのまま使用し、ライセンス本文の再監査や
 python emu/arduboy/tools/framebuffer-png.py .work/arduboy/1487/core
 ```
 
-`-Resume`は同じForthソース・runner・fast実行体・ROM hash・設定で完了したゲームを飛ばす。中断中の1本は最初から実行する。
-実行結果は各`NNN.log`/`NNN-status.json`、集計は`results.json`。process exit=0だけでゲーム合格としない。
-HEXは元のパスをAB-LOADへ渡し、ROMファイルや隣接EEPROMを書き換えない。
-FX collection/NoIntroは今回まだ実行していない。FXの.binは対象外。ライセンス不明ROMはtitle/sourceだけを記録する。
+`-Resume` skips games completed with the same Forth source, runner, fast executable, ROM hash and settings. An interrupted game restarts from the beginning.
+Each game writes `NNN.log`/`NNN-status.json`. The summary is in `results.json`. Process exit=0 alone does not constitute a pass.
+Pass the original HEX path to AB-LOAD. Leave the ROM file and adjacent EEPROM unchanged.
+The FX collection and NoIntro had yet to run at this point. FX .bin files are out of scope. For ROMs with unknown licenses record only title/source.
 
-## 残件と推奨
+## Remaining work and recommendations
 
-> 途中の記録。ここに挙げた残りは、その後すべて対応するか対象外と決めた（冒頭の「結論」）。
+> Interim record. We subsequently addressed each item below or classified it as out of scope (see Conclusions above).
 
-- 変更後の317本×3秒の完走、停止原因histogramと修正前後比較。
-- 20本×10秒の対照/入力実行、入力反応とPNG目視。現在の合格数は未確定。
-- SPDR、Timer4、data範囲外の追加根拠の照合。TWCR修正後のPipeBoyの長時間確認。原因を確認してから対象内の不足を修正する。
-- USBホスト/実CDC接続、watchdog reset、FX flashは対象外。無操作で握り潰さない。
-- FX collectionの任意調査は通常版の受入れ後とする。
+- Run all 317 games for 3 seconds after the change, plot a histogram of stop reasons and compare results before and after.
+- Run 20 games for 10 seconds each with and without input, check responses and inspect PNGs visually. The pass count remains open.
+- Check further evidence on SPDR, Timer4 and out-of-range data accesses. Run PipeBoy for longer after the TWCR change. Establish causes before fixing gaps within scope.
+- USB host/actual CDC connections, watchdog reset and FX flash are outside scope. Do not silently ignore these operations.
+- Leave the optional FX collection survey until the standard version passes acceptance.
 
-推奨はForthのまま上記の逐次検証を継続し、長時間実行のcheckpointを次回調査にも使うこと。
-本記録は1487完了や全ゲーム互換を宣言するものではない。
+We recommend continuing the sequential tests in Forth and reusing long-run checkpoints in the next survey.
+This record alone establishes neither completion of 1487 nor compatibility with all games.
 
-## 一次資料へのアクセスの残件
+## Outstanding access to primary sources
 
-SPI mode3とTimer4 PWM COM=1の意味を実装へ反映するには、一次資料のclock/output表を確認する必要がある。
-GitHubで[SSD1306 datasheetのファイル](https://github.com/libdriver/ssd1306/blob/main/datasheet/ssd1306_datasheet.pdf)を特定したが、
-GitHub connectorはPDFをunsupported/too largeとして取得できず、Web取得もcache miss、PowerShellのGitHub通信も接続拒否で本文未読。
-SPI/Timer4を推測で拡張せず、現状の診断を維持した。
-推奨は仕様書に載っているMicrochip/AtmelとSSD1306の公式資料PDFへの読取りアクセスを許可して照合すること。
+We need to consult the clock and output tables in primary sources before implementing SPI mode 3 and Timer4 PWM COM=1 semantics.
+We located the [SSD1306 datasheet file](https://github.com/libdriver/ssd1306/blob/main/datasheet/ssd1306_datasheet.pdf) on GitHub.
+The GitHub connector reported the PDF as unsupported/too large, web retrieval returned a cache miss and PowerShell connections to GitHub were refused. We could not read the text.
+We kept the existing diagnostics pending evidence for SPI/Timer4 extensions.
+We recommend granting read access to the official Microchip/Atmel and SSD1306 PDFs cited in the specification for cross-checking.
 
-## 長時間検証の実行状態
+## Long-run validation status
 
-`.work/arduboy/1487/long-run.ps1`で、まず`after-usb-twi/`へ317本×3秒を逐次実行し、
-終了後に`core/`へ20本×10秒の対照/入力条件を逐次実行するジョブを開始した。
-現在のphaseは`.work/arduboy/1487/long-run-state.txt`、完了した本数と結果は各`results.json`で確認する。
-ジョブ開始時点では変更後3秒調査の完了本数0、coreの実行本数0。
-この実行中状態を合格・作業完了と扱わない。
-途中でForth/runner/fast実行体/ROMが変われば、次のゲームへ進む前に停止し、異なる条件を混ぜない。
-再実行時は新しい出力先を使うか、条件が同一の場合だけ`-Resume`を使う。
-自動実行後もPNGの目視・停止原因の修正・必要な再調査・本記録の最終表は残る。
+We started a job with `.work/arduboy/1487/long-run.ps1` to run 317 games sequentially for 3 seconds each under `after-usb-twi/`,
+followed by sequential 10-second control and input runs for 20 games under `core/`.
+Check `.work/arduboy/1487/long-run-state.txt` for the current phase and each `results.json` for completions and results.
+At launch, the post-change 3-second survey had 0 completions and the core set had 0 runs.
+A running job does not indicate a pass or completion.
+If the Forth code, runner, fast executable or ROM changes, the job stops before the next game to avoid mixing conditions.
+Use a new output destination for a rerun. Use `-Resume` only under identical conditions.
+Visual PNG checks, fixes for stop causes, any necessary retests and the final table for this record remain after automation.
 
-## 2026-12-05 Linux での全件調査と Timer4 の対応
+## 2026-12-05 Full Linux survey and Timer4 support
 
-### 調査の条件
+### Survey conditions
 
-- 実行体：main `303171c`（1614 U8 まで）の fast 版（`-Doptimize=fast -Dfast-loop=on -Dnative-code=l1`、i7-8700K）。
-- 1491〜1614 の高速化で、1943 の0.1仮想秒は 44.1秒（11/28、Windows）から 0.49秒になった。3仮想秒は14秒。
-- runner は `tools/game-runner.fs` のまま。Linux 用の逐次の代わりに、`.work/arduboy/1487/run_survey.py` で1本1プロセスを6本並べて実行した（結果は決定的）。
-- 条件：入力なし、48000000 cycle（3仮想秒）。
+- The fast build of main `303171c` (through 1614 U8) ran on an i7-8700K with `-Doptimize=fast -Dfast-loop=on -Dnative-code=l1`.
+- Optimizations 1491–1614 reduced wall time for 0.1 virtual seconds of 1943 from 44.1 seconds (11/28, Windows) to 0.49 seconds. Running 3 virtual seconds took 14 seconds.
+- We retained `tools/game-runner.fs`. On Linux, `.work/arduboy/1487/run_survey.py` launched 6 games in parallel, one process per game, with deterministic results.
+- No input, 48000000 cycles (3 virtual seconds).
 
-### 317本×3秒の結果（`.work/arduboy/1487/survey-3s/`）
+### Results for 317 games × 3 seconds (`.work/arduboy/1487/survey-3s/`)
 
-| 結果 | 本数 |
+| Result | Games |
 | --- | ---: |
-| 3秒分を停止なしで完走 | 304 |
-| -4304 TCCR4A=42（Timer4 COM4A=01 の PWM） | 5 |
-| -4304 TCCR1B=10／12（Timer1 の PWM の TOP=ICR1 が0） | 2 |
-| -4304 SPSR（0x4D）の直後（SPI 転送中の端子の検査の疑い。確認前（後に確認済み）） | 2 |
-| -4304 SPDR 書込み（SPCR=5C、SPI mode3） | 2 |
-| -4303 data 範囲外（0x0AFF より上） | 2 |
-| 合計 | 317 |
+| Completed 3 seconds without stopping | 304 |
+| -4304 TCCR4A=42 (Timer4 PWM with COM4A=01) | 5 |
+| -4304 TCCR1B=10/12 (Timer1 PWM with TOP=ICR1 at 0) | 2 |
+| -4304 immediately after SPSR (0x4D) (suspected pin check during SPI transfer, pending investigation at the time and later checked) | 2 |
+| -4304 SPDR write (SPCR=5C, SPI mode 3) | 2 |
+| -4303 data out of range (above 0x0AFF) | 2 |
+| Total | 317 |
 
-- 完走304本のうち画面が空のまま終わったのは3本。完走は入力なしで止まらないことだけを示し、遊べることの確認ではない。
-- Tiny 系5本（Tiny Depth、Tiny NS-Tower、Tiny Sokoban、Tiny Asteroids、Tiny Digital Invader）は完走するが、3仮想秒に約820秒かかる（1943 の約60倍）。プロファイルでは時間の大半が Timer の同期（AB@TIMER-ADVANCE、AB@IRQ-SYNC がほぼ1命令ごと）。
-- 停止したゲーム：TCCR4A は Evade 2、BiriBiriBeat、abSynth FM、Sensitive、Ardletics。TCCR1B は HP35boy、CyberHack。SPSR は TTyGO、Little Rook Chess。SPI mode3 は Starduino、Starduino Turbo。範囲外は Ardynia（cycle 11001、0x18C6 へ STS）、Arduminer（cycle 18385048、0x286F へ ST）。
+- Of the 304 games that finished, 3 ended with blank screens. Completion establishes only that execution continued without input. Playability requires separate checks.
+- The 5 Tiny games (Tiny Depth, Tiny NS-Tower, Tiny Sokoban, Tiny Asteroids and Tiny Digital Invader) finished but took about 820 seconds for 3 virtual seconds (about 60 times as long as 1943). Profiling attributed most of this time to timer synchronization (AB@TIMER-ADVANCE and AB@IRQ-SYNC almost every instruction).
+- TCCR4A stopped Evade 2, BiriBiriBeat, abSynth FM, Sensitive and Ardletics. TCCR1B stopped HP35boy and CyberHack. SPSR appeared in TTyGO and Little Rook Chess. SPI mode 3 stopped Starduino and Starduino Turbo. Out-of-range accesses stopped Ardynia (cycle 11001, STS to 0x18C6) and Arduminer (cycle 18385048, ST to 0x286F).
 
-### Timer4 の対応
+### Timer4 support
 
-一次資料は Microchip の ATmega16U4/32U4 datasheet（Atmel-7766J、04/2016）の PDF。2026-12-05 に利用者の許可を得て取得し、手元で文字に起こして読んだ（本文は取り込んでいない）。
+Our primary source was the Microchip ATmega16U4/32U4 datasheet PDF (Atmel-7766J, 04/2016). We obtained it with user permission on 2026-12-05 and extracted the text locally for reading without incorporating the text into the project.
 
-- COM4A=01 かつ PWM4A（Table 15-6／15-7）：OC4A（PC7）は COM4A=10 と同じ波形、/OC4A（PC6）はその反転。ArduboyTones の大音量の出し方。channel B/D の相補出力は対象外として停止を続ける。DT4=0 だけを受け付けるので dead time はない。
-- TCCR4E の ENHC4（15.6.2）：OCR4A/B/D は書いた値を読み返し、比較には右へ1bitずらした値を使う。LSB による同じ timer clock の逆側の端での一致（半 clock の遅れ）は表さない。OC4OE（PWM6）は停止を続ける。
-- TCCR4B の PWM4X（15.12.2）：PWM の channel の OC4x と /OC4x を両方反転する。
-- 試験：`tests/test-peripherals.fs` に PC6/PC7 の波形、COM4A=10 での PC6 の切離し、ENHC4 の比較値、channel B と OC4OE の停止、PWM4X の反転を追加。Arduboy の試験は fast 版の既定と `--no-native-code` で passed 75992706 failed 0。arduboy-long の命令数は +0.008%。
-- 5本を3秒で再実行（`.work/arduboy/1487/t4-3s/`）：Evade 2、abSynth FM、Sensitive、Ardletics は完走し、音の標本は無音と異なる。BiriBiriBeat は PWM4X で止まったので PWM4X を加え、完走を確認した。
+- With COM4A=01 and PWM4A (Tables 15-6/15-7), OC4A (PC7) has the same waveform as COM4A=10 and /OC4A (PC6) has its inverse. ArduboyTones uses this for high volume. Complementary outputs on channels B/D remain unsupported and stop execution. Only DT4=0 is accepted, so there is no dead time.
+- For ENHC4 in TCCR4E (15.6.2), OCR4A/B/D read back as written. Comparisons use the value shifted right by 1 bit. We omit matches on the opposite edge of the same timer clock due to the LSB (half a clock late). OC4OE (PWM6) still stops execution.
+- PWM4X in TCCR4B (15.12.2) inverts both OC4x and /OC4x on PWM channels.
+- Added tests in `tests/test-peripherals.fs` for PC6/PC7 waveforms, PC6 disconnection at COM4A=10, ENHC4 comparison values, stops on channel B and OC4OE, and PWM4X inversion. Arduboy tests on the fast build reported passed 75992706 failed 0 with defaults and `--no-native-code`. The arduboy-long instruction count changed by +0.008%.
+- We reran the 5 games for 3 seconds each (`.work/arduboy/1487/t4-3s/`). Evade 2, abSynth FM, Sensitive and Ardletics finished with nonsilent samples. BiriBiriBeat stopped at PWM4X and finished after we added support.
 
-### 残り
+### Remaining work
 
-> 途中の記録。ここに挙げた残りは、その後すべて対応するか対象外と決めた（冒頭の「結論」）。
+> Interim record. We subsequently addressed each item below or classified it as out of scope (see Conclusions above).
 
-- TCCR1B（ICR1=0 の PWM）、SPSR の直後の停止、SPI mode3、data 範囲外の各2本は、原因の確定と仕様の判断が要る。
-- Tiny 系の Timer の同期の速さ。
-- core set 20本の10秒の入力あり／なしの比較と PNG の目視は実施前（後に実施済み）。
+- Establish the causes and decide on specifications for the 2 games each affected by TCCR1B (PWM with ICR1=0), stops immediately after SPSR, SPI mode 3 and out-of-range data accesses.
+- Improve timer synchronization speed in the Tiny games.
+- The 10-second comparison with and without input and visual PNG inspection of the 20 core set games were still pending at this point (completed later).
 
-## 2026-12-06 core set の受け入れ確認（Linux、10仮想秒）
+## 2026-12-06 Core set acceptance (Linux, 10 virtual seconds)
 
-- runner は `.work/arduboy/1487/run_core.py OUTDIR [JOBS]`（入力なしと入力あり：3秒A・5秒B・7秒Right を各0.5秒。run-games.ps1 の core と同じ）。実行体は `sigma-u8-native`（src は `303171c` から不変）。結果は `.work/arduboy/1487/core-10s/`。
-- 20本×2回の40回すべてが停止なしで10秒を完走（reason=budget）。12本並べて約37分。
-- 入力で最終画面が変わったのは18本。変わらなかったのは2本：
-  - Nohzdyve：両方とも ACCEPT/REFUSE の画面（A・B・Right では先へ進まない画面と見られる）。
-  - Ardu-Racer：両方ともタイトルの menu（Cont が選ばれたまま）。A が効いていないように見える。原因は未調査。
-- Helii の入力ありの最終画面は大部分が黒で、白い帯だけが残る。場面の切り替えの途中か崩れかは確認前（後に確認済み）。
-- **画面の向き**：AB-FRAMEBUFFER は SSD1306 の chip から見た向き（A1・C8 を仕様書どおりに適用）。Arduboy のゲームは起動時に A1・C8 を送り、実機は panel を180度回して付けているので、PNG は全部が180度回って見える。180度回すと、40枚すべてがタイトル・menu・遊んでいる画面として正しく見える。
-- Tiny 以外にも遅い ROM がある：Bangi・Helii・Ardu-man・Nohzdyve・Galaxion は10秒に約15〜37分かかる。
-- **利用者の決定（2026-12-06）：AB-FRAMEBUFFER は Arduboy の実機で人が見る向きの画面を返す。** `ssd1306.fs` の AB-FRAMEBUFFER は、画面の(x,y)に panel の(127−x,63−y)を置く。AB@OLED-PIXEL と GDDRAM は panel の座標のまま。仕様書 6.4、`tests/roms/display-sound.md`、`tests/test-devices.fs` の期待 index を画面の向きに直した。試験は fast 版の既定と `--no-native-code` で passed 75992706 failed 0。1943 のタイトルが正立して出ることを確かめた。`core-10s/` の raw・PNG は直す前の向き（180度回って見える）。
-- 残った3本を、0.5秒ごとの画面で確かめた（`.work/arduboy/1487/timeline.py OUTDIR ROM "秒:mask,…" "秒,…"`、結果は `.work/arduboy/1487/tl/`）。3本ともエミュレータの不具合ではなく、入力の時刻とゲームの進み方による。
-  - Ardu-Racer：3秒の A で Level 1 の画面へ進み、5秒の B でタイトルへ戻る。7秒の Right はタイトルの menu では効かない。
-  - Nohzdyve：起動の演出（作者表示 → PLEASE WAIT … IS LOADING → 顔の絵）が約10秒続き、10秒でやっと ACCEPT/REFUSE が出る。入力はすべて演出の間だった。
-  - Helii：3秒の A で始まる。A を離すとヘリが落ち、約5.5秒でぶつかる。そのあとは得点の表示が点滅する画面になる（10秒の画面は点滅の消えている時）。
-- これで core set 20本の受け入れ確認は、40回すべて完走、画面はすべて正しい、入力で進まなかった3本も理由がわかった、とする。
+- We used `.work/arduboy/1487/run_core.py OUTDIR [JOBS]` with the same core conditions as run-games.ps1 (no input, then A at 3 seconds, B at 5 seconds and Right at 7 seconds for 0.5 seconds each). The executable was `sigma-u8-native` (src unchanged since `303171c`). See `.work/arduboy/1487/core-10s/`.
+- All 40 runs (20 games × 2 runs) completed 10 seconds without stopping (reason=budget). Running 12 in parallel took about 37 minutes.
+- Input changed the final screen in 18 games. The other 2 were
+  - Nohzdyve. Both runs showed ACCEPT/REFUSE. A, B and Right appeared unable to advance this screen.
+  - Ardu-Racer. Both runs showed the title menu with Cont selected. A appeared ineffective. We had yet to investigate the cause.
+- With input, Helii ended on a mostly black screen with only a white stripe. At this point it was unclear whether this was a transition or corruption (resolved later).
+- **Screen orientation.** AB-FRAMEBUFFER uses the SSD1306 chip orientation, applying A1 and C8 as specified. Arduboy games send A1 and C8 on startup. The actual hardware mounts the panel rotated 180 degrees, so all PNGs appeared rotated 180 degrees. After a 180-degree rotation, all 40 looked correct as title, menu or gameplay screens.
+- Several ROMs beyond the Tiny games also run slowly. Bangi, Helii, Ardu-man, Nohzdyve and Galaxion take about 15–37 minutes for 10 seconds.
+- **User decision (2026-12-06). AB-FRAMEBUFFER returns the screen as a person sees it on a physical Arduboy.** AB-FRAMEBUFFER in `ssd1306.fs` places panel pixel (127−x,63−y) at screen (x,y). AB@OLED-PIXEL and GDDRAM retain panel coordinates. We updated section 6.4, `tests/roms/display-sound.md` and the expected indices in `tests/test-devices.fs` for screen orientation. Tests reported passed 75992706 failed 0 on the fast build with defaults and `--no-native-code`. We verified that the 1943 title appeared upright. The raw files and PNGs in `core-10s/` retain the old orientation (rotated 180 degrees).
+- We checked the remaining 3 games at 0.5-second intervals (`.work/arduboy/1487/timeline.py OUTDIR ROM "seconds:mask,…" "seconds,…"`, results under `.work/arduboy/1487/tl/`). Input timing and game progression explained all 3 cases. We found no emulator defect.
+  - Ardu-Racer. A at 3 seconds enters Level 1 and B at 5 seconds returns to the title. Right at 7 seconds has no effect on the title menu.
+  - Nohzdyve. The startup sequence (author credit → PLEASE WAIT … IS LOADING → face) lasts about 10 seconds. ACCEPT/REFUSE first appears at 10 seconds. All inputs fell during the sequence.
+  - Helii. A starts play at 3 seconds. Releasing A makes the helicopter fall and crash at about 5.5 seconds. The score then flashes on and off. At 10 seconds it was off.
+- This concludes acceptance for the 20 core set games. All 40 runs finished, every screen was correct and we explained the apparent lack of progress with input in 3 games.
 
-## 2026-12-06 まだ止まる8本の原因
+## 2026-12-06 Causes of the remaining 8 stops
 
-止まった命令の前後を `.work/arduboy/1487/avrdis.py ROM 語番地 [前] [後]`（小さな逆アセンブラ）で読んだ。
+We examined the instructions around each stop with a small disassembler, `.work/arduboy/1487/avrdis.py ROM word-address [before] [after]`.
 
-| 種類 | ROM | 原因 |
+| Type | ROM | Cause |
 | --- | --- | --- |
-| Timer1 の PWM の TOP=0 | HP35boy、CyberHack | 初期化で TCCR1B（WGM13=1）を先に書き、その数命令後に ICR1 を書く順番。HP35boy は TCCR1B=10（clock なし）の後に TCCR1A=0。CyberHack は TCCR1A=F2、TCCR1B=12（clk/8）の約6 cycle 後に ICR1=00FF。TOP=0 の時間は数 cycle だけ。今は TOP=0 の PWM の設定を書いた時点で停止する |
-| OLED の command 2E | TTyGO、Little Rook Chess | SPI の転送の完了時に、SSD1306 が command 2E（Deactivate scroll）で停止（`ARDUBOY OLED byte=46`）。仕様 6.4 は scroll 26..2F を停止としている。SPSR の待ちループは、転送の完了がそこで起きるだけ |
-| SPI mode3 | Starduino、Starduino Turbo | SPCR=5C（CPOL=1、CPHA=1）で SPDR を書いて停止。仕様 6.2 は OLED に mode0 だけを受理 |
-| data 範囲外 | Ardynia、Arduminer | Ardynia：`sts 0x18C6,r28`（r28=FF）。番地が命令に埋め込まれた定数で、ゲームの不具合。Arduminer：`ldd r24,Z+0`、Z=0x08C7＋（32bit 値 mod 20000）。0x08C7 から2万バイトの範囲を読むので、SRAM の外（0x286F）を読む。どちらも実機でどうなるかは datasheet に書かれていない |
-- **利用者の決定（2026-12-06）：PWM の TOP=0 で停止せず、TOP が0でなくなるまで timer を止める。** `generate-peripherals.py` に AB@TIMER-FROZEN?（PWM かつ TOP=0）を足し、AB@TIMER-DIV がそのとき0（clock なしと同じ）を返す。TOP=0 を停止にしていた2か所の検査（ICR/OCR の low の書込み、制御 register の書込み）を外した。試験 AB@TEST-BAD-ZERO-TOP を、HP35boy・CyberHack の順番で書いて数えないこと、ICR1 を書くと数え、0に戻すとそこで止まることを確かめる AB@TEST-ZERO-TOP に置き換えた。passed 75992713 failed 0（既定・`--no-native-code`）。
-  - HP35boy は3秒を完走し、電卓の画面が出る。
-  - CyberHack は先へ進み、cycle 440207 の TIMSK1=21（ICIE1・TOIE1）で停止（仕様 6.2 は capture の有効化を停止としている）。WGM1=1010（phase correct、TOP=ICR1）。datasheet の TIFR1 の ICF1 の説明では、ICR1 を TOP に使う動作では counter が TOP に達した時に ICF1 が立つ。CyberHack は TIMER1_CAPT の処理（0x2C1D）を持ち、これを周期の割込みとして使っていると見られる。
-- **利用者の決定（2026-12-06）：ICR を TOP に使う WGM でだけ Timer1/3 の CAPT を受け付け、counter が TOP に達した時に ICF を立てる。** 根拠は ATmega16U4/32U4 datasheet（Atmel-7766J、04/2016。利用者の許可を得て取り直した）の TIFRn の ICFn の説明「ICRn が TOP のとき、counter が TOP に達すると ICFn が立つ」と、CTC・fast PWM・phase correct・phase and frequency correct の各節。
-  - 割込みの source を18→20に増やし（18＝Timer1 CAPT、vector 0020。19＝Timer3 CAPT、vector 003E）、AB@CPU-PENDING で vector の順を保つ（`generate-cpu.py`）。`state.fs`、`generate-peripherals.py`（TIFR/TIMSK の bit5、TOP での ICF、CTC で TOP に止まる距離、ほかの WGM での停止）。
-  - 検査 snapshot を version 2 にした（flags・masks が20個、189038 byte）。`docs/STATE_FORMAT.md` の offset を直した。
-  - 試験：AB@TEST-CAPTURE-TOP を追加。1485 の独立 oracle（`generate-peripheral-tests.py`）に ICF を足し、WGM 8/10/12/14 の期待値が +32。pending の順の試験、snapshot の版・大きさの試験を直した。passed 75992758 failed 0（既定・`--no-native-code`）。
-  - CyberHack は3秒を完走し、起動画面（PRESS PLAY ON TAPE）が出る。約200万 cycle の間に CAPT の vector へ480回入り、間隔は約4060 cycle（phase correct、ICR1=FF、clk/8 の周期 4080 cycle）。
-  - 速さ：arduboy-long（`.work/arduboy/1609/long.fs`、1943 を400万 cycle）を、今日の timer の変更の前（`511ffc5` の emu）と比べた。PC と GDDRAM の hash は同じ。この Linux の機械は perf が使えない（perf_event_paranoid=4）ので時間で比べ、5回ずつの中央値は 1.277秒→1.281秒（+0.35%、ばらつきの範囲）。
-- **利用者の決定（2026-12-06）：SSD1306 の command 2E（Deactivate scroll）を受け付け、何もしない。** 根拠は SSD1306 datasheet（Solomon Systech、Rev 1.5、Aug 2010。GitHub の libdriver/ssd1306 の PDF を利用者の許可を得て取得）の 9章の scroll の表と 10.2.3：引数のない1バイトの command で、26h/27h/29h/2Ah で設定した scroll を止める。scroll を始める command（26/27/29/2A/2F）と A3 は今までどおり停止する。`ssd1306.fs`、仕様 6.4、`tests/test-devices.fs`（2E の後の byte が command として読まれること、2F の停止）。passed 75992761 failed 0（既定・`--no-native-code`）。TTyGO と Little Rook Chess は3秒を完走し、起動画面と menu が出る。
-- **利用者の決定（2026-12-06）：OLED への SPI 転送で mode3（CPOL=1、CPHA=1、MSB first）も受け付ける。** 根拠：SSD1306 datasheet（Rev 1.5）8.1.3「SDIN は SCLK の立ち上がりごとに D7..D0 の順で 8bit の shift register へ入る」、ATmega16U4/32U4 datasheet Table 17-2：mode0 は立ち上がり（leading）で標本化、mode3 は立ち下がり（leading）で setup し立ち上がり（trailing）で標本化。どちらも SSD1306 が読む立ち上がりで同じ bit が届く。mode1/2 と LSB first は今までどおり停止。`generate-peripherals.py`→`spi.fs` の AB@SPI-CHECK（SPCR の DORD|MSTR|CPOL|CPHA が 16 か 28）、仕様 6.2、試験（`test-devices.fs` の mode3 転送、`test-peripherals.fs` の mode1/mode2 停止）。passed 75992766 failed 0（既定・`--no-native-code`）。
-  - Starduino と Starduino Turbo は10秒を完走（3秒A・6秒Right）。title から A で game が始まり、score が増える（`.work/arduboy/1487/tl/Starduino*`）。
-  - 速さ：arduboy-long の5回の中央値は変更前後とも 1.27秒、PC と GDDRAM の hash は同じ。
+| Timer1 PWM with TOP=0 | HP35boy, CyberHack | Initialization writes TCCR1B (WGM13=1) first, then ICR1 a few instructions later. HP35boy writes TCCR1B=10 (no clock), then TCCR1A=0. CyberHack writes TCCR1A=F2, TCCR1B=12 (clk/8), then ICR1=00FF about 6 cycles later. TOP=0 lasts only a few cycles. The emulator currently stops as soon as it receives a PWM setting with TOP=0 |
+| OLED command 2E | TTyGO, Little Rook Chess | When the SPI transfer completes, SSD1306 stops on command 2E (Deactivate scroll) with `ARDUBOY OLED byte=46`. Section 6.4 specifies a stop for scroll commands 26..2F. The transfer simply happens to complete in the SPSR wait loop |
+| SPI mode 3 | Starduino, Starduino Turbo | Writing SPDR with SPCR=5C (CPOL=1, CPHA=1) stops execution. Section 6.2 accepts only mode 0 for OLED |
+| Data out of range | Ardynia, Arduminer | Ardynia executes `sts 0x18C6,r28` (r28=FF). The address is a constant embedded in the instruction, a game bug. Arduminer executes `ldd r24,Z+0` with Z=0x08C7 + (32-bit value mod 20000). The 20000-byte range starting at 0x08C7 leads to a read outside SRAM (0x286F). The datasheet does not specify hardware behavior for either case |
+- **User decision (2026-12-06). For PWM with TOP=0, freeze the timer until TOP becomes nonzero and let execution continue.** We added AB@TIMER-FROZEN? (PWM and TOP=0) to `generate-peripherals.py`. AB@TIMER-DIV then returns 0 as if the clock were off. We removed the 2 TOP=0 stop checks on writes to the low ICR/OCR byte and control registers. AB@TEST-ZERO-TOP replaces AB@TEST-BAD-ZERO-TOP. It checks that the HP35boy and CyberHack write sequences leave the counter frozen, writing ICR1 starts counting and returning it to 0 freezes the counter there. Tests reported passed 75992713 failed 0 (defaults and `--no-native-code`).
+  - HP35boy ran for 3 seconds and showed the calculator.
+  - CyberHack advanced to cycle 440207 and stopped at TIMSK1=21 (ICIE1 and TOIE1). Section 6.2 stops on capture enable. WGM1=1010 (phase correct, TOP=ICR1). The datasheet entry for ICF1 in TIFR1 states that when ICR1 serves as TOP, the counter reaching TOP sets ICF1. CyberHack has a TIMER1_CAPT handler (0x2C1D) and appears to use it as a periodic interrupt.
+- **User decision (2026-12-06). Accept Timer1/3 CAPT only in WGMs using ICR as TOP and set ICF when the counter reaches TOP.** The ATmega16U4/32U4 datasheet (Atmel-7766J, 04/2016, retrieved again with user permission) describes this behavior for ICFn in TIFRn when ICRn is TOP. We also consulted the CTC, fast PWM, phase correct and phase and frequency correct sections.
+  - Increased interrupt sources from 18 to 20 (18 = Timer1 CAPT, vector 0020. 19 = Timer3 CAPT, vector 003E). AB@CPU-PENDING preserves vector order (`generate-cpu.py`). Updated `state.fs` and `generate-peripherals.py` for TIFR/TIMSK bit 5, ICF at TOP, distance to a stop at TOP in CTC and stops in other WGMs.
+  - Updated diagnostic snapshots to version 2 (20 flags and masks, 189038 bytes) and corrected offsets in `docs/STATE_FORMAT.md`.
+  - Added AB@TEST-CAPTURE-TOP. Adding ICF to the independent oracle from 1485 (`generate-peripheral-tests.py`) increases expected values for WGM 8/10/12/14 by +32. Updated the pending order and snapshot version/size tests. Results were passed 75992758 failed 0 (defaults and `--no-native-code`).
+  - CyberHack completed 3 seconds and showed the startup screen (PRESS PLAY ON TAPE). It entered the CAPT vector 480 times in about 2 million cycles at intervals of about 4060 cycles (phase correct, ICR1=FF, clk/8 period 4080 cycles).
+  - We compared arduboy-long (`.work/arduboy/1609/long.fs`, 4 million cycles of 1943) with the emulator before today's timer changes (`511ffc5`). PC and GDDRAM hash matched. This Linux machine disallows perf (perf_event_paranoid=4), so we compared elapsed times. Medians of 5 runs each went from 1.277 seconds to 1.281 seconds (+0.35%, within run-to-run variation).
+- **User decision (2026-12-06). Accept SSD1306 command 2E (Deactivate scroll) as a no-op.** The scroll table in chapter 9 and section 10.2.3 of the SSD1306 datasheet (Solomon Systech, Rev 1.5, Aug 2010, PDF obtained from libdriver/ssd1306 on GitHub with user permission) specify a 1-byte command without arguments that stops scrolling configured with 26h/27h/29h/2Ah. Scroll setup and activation commands (26/27/29/2A/2F) and A3 still stop execution. Updated `ssd1306.fs`, section 6.4 and `tests/test-devices.fs` (the byte after 2E is a command, 2F stops). Results were passed 75992761 failed 0 (defaults and `--no-native-code`). TTyGO and Little Rook Chess completed 3 seconds, showing the startup screen and menu.
+- **User decision (2026-12-06). Also accept mode 3 (CPOL=1, CPHA=1, MSB first) for OLED SPI transfers.** Section 8.1.3 of the SSD1306 datasheet (Rev 1.5) describes SDIN shifting into the 8-bit register in D7..D0 order on each rising SCLK edge. According to ATmega16U4/32U4 datasheet Table 17-2, mode 0 samples on the rising (leading) edge and mode 3 sets up on the falling (leading) edge and samples on the rising (trailing) edge. Both deliver the same bit on the rising edge read by SSD1306. Modes 1/2 and LSB first still stop. Updated AB@SPI-CHECK in `generate-peripherals.py` → `spi.fs` (DORD|MSTR|CPOL|CPHA in SPCR equals 16 or 28), section 6.2 and tests (mode 3 transfer in `test-devices.fs`, mode 1/mode 2 stops in `test-peripherals.fs`). Results were passed 75992766 failed 0 (defaults and `--no-native-code`).
+  - Starduino and Starduino Turbo completed 10 seconds (A at 3 seconds and Right at 6 seconds). A starts play from the title and the score increases (`.work/arduboy/1487/tl/Starduino*`).
+  - Median arduboy-long time over 5 runs was 1.27 seconds before and after, with identical PC and GDDRAM hash.
 
-## 2026-12-06 codex のレビュー（6ブロック）
+## 2026-12-06 Codex review (6 blocks)
 
-利用者の指示で、Claude が実装したブロックごとに codex（`codex exec -s read-only`）へレビューを頼む。依頼文と結果は `.work/arduboy/1487/review/`（`*-prompt.md`、`*-result.md`）。今日の5つと前回の Timer4（`f2ac93b`）を頼んだ。画面の向きと 2E は重要な指摘なし。
+At the user's request, Codex (`codex exec -s read-only`) reviews each block Claude implemented. See `.work/arduboy/1487/review/` (`*-prompt.md`, `*-result.md`) for requests and results. We submitted today's 5 blocks and the preceding Timer4 change (`f2ac93b`). There were no significant findings for screen orientation or 2E.
 
-指摘を確かめ、仕様の判断が要らないものを直した：
-- CAPT：`test-cpu.fs` の全 vector の試験が 18 source のままだった → 20。`test-peripherals.fs` の比較用 snapshot が flags/masks を 18 cell しか見ていなかった → 20。仕様 9 と STATE_FORMAT の tag10 の必要容量が 189034 のままだった → 189038。
-- TOP=0：Timer4 の PLL（1 CPU cycle に複数 tick）で、buffer から TOP=0 を受けた後も同じ呼び出しの残りの tick を数え、比較の flag を立てていた → 受けた時点で残りを捨てる。制御の書き込みで TOP=0 に入ると AB@TIMER-ENDPOINTS が OCR=TOP と見て出力を変えていた → TOP=0 では何もしない（仕様 6.1「flag・出力・IRQ も起こさない」どおり）。
-- 2E：引数の位置の 2E（`81 2E`）が引数として読まれる試験を追加。
-- 試験：passed 75992841 failed 0（既定・`--no-native-code`）。直す前の timers.fs では新しい試験が失敗する（出力 latch 1、PLL では OCF4A が立ち TCNT4=0）。速さ：arduboy-long の中央値 1.27秒→1.28秒（ばらつきの範囲）、PC と hash は同じ。
+We checked the findings and corrected those requiring no specification decision.
+- CAPT. The all-vector test in `test-cpu.fs` still used 18 sources. We updated it to 20. The comparison snapshot in `test-peripherals.fs` checked just 18 cells for flags/masks. It now checks 20. We corrected the tag 10 space requirement in section 9 and STATE_FORMAT from 189034 to 189038.
+- TOP=0. With Timer4 PLL (multiple ticks per 1 CPU cycle), ticks remaining in the same call after loading TOP=0 from the buffer still counted and set compare flags. We now discard them immediately. When a control write set TOP=0, AB@TIMER-ENDPOINTS saw OCR=TOP and changed the output. It now takes no action for TOP=0, consistent with section 6.1 (no flags, output or IRQ).
+- 2E. Added a test that 2E in argument position (`81 2E`) is read as an argument.
+- Tests reported passed 75992841 failed 0 (defaults and `--no-native-code`). The new tests fail with the preceding timers.fs (output latch 1 and, with PLL, OCF4A set and TCNT4=0). Median arduboy-long time changed from 1.27 to 1.28 seconds within run-to-run variation. PC and hash matched.
 
-仕様の判断が要るので残したもの：
-- TOP=0（`49a0cce`）：OCR を TOP にする PWM（Timer1/3 の WGM 15 など、Timer0 の WGM 5/7、Timer4 の OCR4C）では、OCR の書き込みが buffer に入り TOP/BOTTOM で移る。凍結中は TOP/BOTTOM に来ないので抜けられない。
-- Timer4（`f2ac93b`）：ENHC4 を切り替えても、今の比較値を計算し直さない。PC6 で OC3A と /OC4A が両方有効な時に出力を OR している（datasheet の優先の確認が要る）。
-- SPI mode3（`6cc5a95`）：転送中の SPCR の書き換え（mode や分周の変更）を検査していない（以前からの漏れ）。
-- `632b461` の codex のレビュー（`review/fix1-result.md`）：新たな重要な指摘なし。
-- **利用者の決定（2026-12-06）：TOP=0 で止まっている間の OCR の書き込みは、buffer を待たずにすぐ移す。** TOP=0 では counter が常に TOP かつ BOTTOM にあるので、実機でも次の timer clock で移るはず。これで OCR を TOP にする mode（Timer1/3 の WGM 15 など、Timer0 の WGM 5/7、Timer4 の OCR4C）も抜けられる。`AB@TIMER-THAW`（生成器→`timers.fs`）、仕様 6.1、試験（Timer1 WGM15、Timer0 WGM7、Timer4 fast PWM の OCR4C）。passed 75992847 failed 0（既定・`--no-native-code`）。直す前の timers.fs では新しい試験が失敗する（TCNT1 が 0 のまま）。arduboy-long の中央値は前後とも 1.28秒、PC と hash は同じ。
-  - codex のレビュー（`review/thaw-result.md`）：抜けた直後に端の出力（OCR=TOP の 100% duty など）を更新していなかった。AB@TIMER-THAW で buffer の後に AB@TIMER-ENDPOINTS を呼ぶよう直し、COM1A=2・OCR1A=TOP・clock なしで出力 latch が 1 になる試験を足した。passed 75992848 failed 0（既定・`--no-native-code`）。直す前では失敗する。
-- `c29d488` の codex のレビュー（`review/thaw2-result.md`）：重要な指摘なし。
-- **利用者の決定（2026-12-06）：Timer4 の ENHC4 を切り替えたら、使用中の比較値をすぐ作り直す（codex の指摘、datasheet 15.6.2）。** buffer に待ちのない channel は最後に書いた値から作り直す。待ちのある channel は、ENHC4 を 1 にした時に使用中の値を右へ1bitずらす。待ちのある channel がある時に ENHC4 を 0 にすると、使用中の値の LSB が残っていないので -4304 で止める。`AB@TIMER-REENHANCE` と AB@TIMER-CHECK（生成器→`timers.fs`）、仕様 6.1、試験 `AB@TEST-T4-ENHC4-SWITCH`。passed 75992858 failed 0（既定・`--no-native-code`）。直す前の timers.fs では失敗する（比較値 9 のまま）。
-  - codex のレビュー（`review/enhc4-result.md`）：実装の不具合なし。試験が clock を進めず、本当の buffer 転送も通らないとの指摘で、試験を足した。clock を進めて比較値が counter を飛び越える場合（OCF4A は次の周回で立つ）、ENHC4=1 の再書き込みで二重にずれないこと、TOP での転送（待ちの 16 が 8 で入る）、OCR4C だけが待ちの時は ENHC4=0 を受け付けること。passed 75992866 failed 0（既定・`--no-native-code`）。
-  - 2回目の codex のレビュー（`review/enhc4b-result.md`）：不具合なし。TOP での転送の時点（19 tick では 4、20 tick の TOP で 8）、次の周回で 8 に一致、ENHC4=0 で 4→9 になり同じ周回の 9 で一致、比較値が TOP になった時に出力がすぐ変わること（OCR4A=41→20、OC4A が High）の試験を足した。passed 75992876 failed 0（既定・`--no-native-code`）。
-  - 3回目の codex の確認（`review/enhc4c-result.md`）：比較値が 0 になる時の出力の試験だけ足りないとの指摘で追加（OCR4A=1→0、BOTTOM から High の OC4A がすぐ Low）。passed 75992879 failed 0（既定・`--no-native-code`）。
-- `4142933` までの ENHC4 の codex の確認（`review/enhc4c-result.md`）の指摘は、同じ commit で対応済み。
-- **利用者の決定（2026-12-06）：PC6 で Timer3 の OC3A（COM3A≠0）と Timer4 の /OC4A（COM4A=01 の PWM）を同時に有効にする書き込みは -4304 で止める（codex の指摘）。** datasheet（Atmel-7766J 04/2016）の Table 10-7 は、PC6 の PVOV に OC3A だけを挙げ、/OC4A は出てこない（ATmega32U4 にない外部メモリの SRE/XMM の式が残っていて、ほかの品種の表を写したものに見える）。10.3.2 の本文も、両方の時の動きを書いていない。PB7 の OC1C と OC0A（16章の modulator）と違い、定めがない。AB@TIMER-CHECK（生成器→`timers.fs`）、仕様 6.1、試験 `AB@TEST-PC6-SHARED`（どちらの順に書いても止まる。片方ずつと、COM4A=10 と OC3A の組み合わせは受け付ける）。passed 75992883 failed 0（既定・`--no-native-code`）。
-  - 影響の確認：/OC4A を使えるのは Timer4 の相補出力を使うゲームだけで、3秒の調査でそれに当たったのは5本（相補出力の対応の前に止まっていた）。BiriBiriBeat、Evade 2、abSynth FM、Sensitive、Ardletics を3秒流し、5本とも完走（`.work/arduboy/1487/pc6-3s/`）。
-  - codex のレビュー（`review/pc6-result.md`）：(1) TCCR4C の bit7..4（COM4A1S/0S、COM4B1S/0S）は datasheet 15.12.3 で「COM4A/COM4B の shadow bits」・R/W とあるが、今の実装は黙って捨てる（前からの漏れ）。shadow bits を書いた時に TCCR4A が変わるのかは datasheet に書かれていないので、利用者の判断を待つ。(2) 拒否した書き込みが残らないこと、override が戻ること、DDRC6 によらないことの試験を足した。passed 75992890 failed 0（既定・`--no-native-code`）。
-- `a1533e7` の codex の確認（`review/pc6b-result.md`）：重要な指摘なし。
-- **利用者の決定（2026-12-06）：TCCR4C の bit7..4（COM4A1S/0S・COM4B1S/0S）は、TCCR4A の今の COM4A/COM4B と同じ値の書き込みだけ受け付け、違えば -4304 で止める。読むと TCCR4A の COM4A/COM4B を返す（codex の指摘）。** datasheet 15.12.3 は「shadow bits」・R/W とだけ書き、書いた時に TCCR4A が変わるかを書いていない。同じ値ならどちらの解釈でも結果は同じ。今までは黙って捨てていたので、TCCR4C 経由で PC6 の停止を通り抜けられた。AB@TIMER-CHECK と AB@TIMER-READ（生成器→`timers.fs`）、仕様 6.1、試験 `AB@TEST-T4-SHADOW`。既存の FOC の試験は COM4A=01 のまま shadow を 0 で書いていたので、shadow に 64 を足した。passed 75992898 failed 0（既定・`--no-native-code`）。Timer4 を使う5本は3秒を完走（`.work/arduboy/1487/shadow-3s/`）。arduboy-long の中央値 1.27秒→1.28秒（ばらつきの範囲）、PC と hash は同じ。
-  - codex のレビュー（`review/shadow-result.md`）：不具合なし。COM4B の場合（TCCR4A=32 で 32 は受理、0 は停止、読むと 32）と、停止の後に override が戻ることの試験を足した。passed 75992903 failed 0（既定・`--no-native-code`）。
-- `9bed074` の後、shadow の codex の確認の指摘には同じ commit で対応済み。
-- **利用者の決定（2026-12-06）：転送の途中（SPIF が立つ前）の SPCR の書き込みで、SPIE 以外のビット（SPE/DORD/MSTR/CPOL/CPHA/SPR）を変えるものは -4304 で止める（codex の指摘）。** datasheet に定めがないため。SPIE だけの変更と同じ値の書き込みは受け付ける。AB@SPI-CHECK（生成器→`spi.fs`）、仕様 6.2、試験（mode・分周・SPE・DORD・MSTR の停止、SPIE の受付と割り込み、完了の直前と直後の境界）。passed 75992918 failed 0（既定・`--no-native-code`）。
-  - codex のレビュー（`review/spcr-result.md`）：不具合なし。境界と SPIE の割り込みの試験を足した。SPSR の SPI2X の途中の変更も速さを変えるが、今回の決定は SPCR だけなので、次の判断として残す。
-  - 影響の確認：core set と SPCR を2か所以上で書く ROM の156本を3秒（`.work/arduboy/1487/spcr-3s/`、時間切れの49本は単独で `spcr-3s-rerun/`）。新しい検査で止まったものは0本。止まったのは Arduminer（既知の data 範囲外、-4303）だけ。
-- **利用者の決定（2026-12-06）：転送の途中の SPSR の書き込みで SPI2X を変えるものも -4304 で止める。** 同じ値の書き込みと、SPIF の後の変更は受け付ける。AB@SPI-CHECK（生成器→`spi.fs`）、仕様 6.2、試験（両方向の停止、同じ値、SPIF の後、完了の直前と直後の境界）。passed 75992925 failed 0（既定・`--no-native-code`）。
-  - codex のレビュー（`review/spi2x-result.md`）：不具合なし。境界の試験を足した。新しい指摘（転送中に DDRB で SCK/MOSI を入力にしても配送する）は tque 1667 として残す。
-  - 影響の確認：SPSR を2か所以上で書く46本を3秒（`.work/arduboy/1487/spi2x-3s/`）。新しい検査で止まったものは0本。止まったのは Arduminer（既知の -4303）だけ。SPSR を1か所だけで書く270本は、普通は起動時に1回書くだけなので流していない。
-- tque：利用者の指示で 1487 の進み具合を auto にし、子タスク 1658〜1670 を作った。1658〜1665 は完了。
-- **利用者の決定（2026-12-06、tque 1667）：SPI の転送を始める時（SPE=1、PRSPI=0 の SPDR の書き込み）に SCK（PB1）か MOSI（PB2）が DDRB で出力でなければ -4304 で止める。転送の途中に DDRB でどちらかを入力にする書き込みも止める（codex の指摘、datasheet Table 17-1：master の SCK/MOSI の向きは User Defined）。** 転送していない時の DDRB の書き込みは変わらない。AB@SPI-CHECK（生成器→`spi.fs`）、AB@GPIO-CHECK（`gpio.fs`、手書き）、仕様 6.2、試験 `AB@TEST-SPI-DIRECTION`。
-  - 既存の試験は SPI の前に DDRB=6 を置いた。周辺だけの試験（AB@IRQ-CONNECT の reset）は音の状態を戻さないため、本物の GPIO の書き込みで -4300（時計の逆行）になった。そこで生の書き込み（AB@BUS-RAW!）を使い、AB@TEST-PERIPHERAL-RESET で AB@SOUND-RESET も呼ぶ。`run.fs` は group のエラーの時に試験名も出す。
-  - codex のレビュー（`review/ddrb-result.md`）：不具合なし。MOSI だけを入力にする場合、完了の直前と直後の境界、PRSPI の場合の試験を足した。passed 75992940 failed 0（既定・`--no-native-code`）。arduboy-long の中央値 1.27秒→1.28秒、PC と hash は同じ。
-  - 影響の確認：全317本×3秒（`.work/arduboy/1487/ddrb-3s/`）で、315本が完走。新しい検査で止まったものは0本。止まったのは Arduminer と Ardynia（既知の data 範囲外、-4303）だけ。
-- **利用者の決定（2026-12-07、tque 1668）：data 範囲外（0x0AFF より上）へのアクセスは、今までどおり -4303 で止める。Ardynia と Arduminer は「ゲームがメモリの範囲外にアクセスするため対象外」とする。** 範囲外の書き込みを捨てて読み出しに 0 を返す案は、実機と同じという根拠が datasheet になく、ほかの不具合も見つけにくくなるので採らない。コードの変更はない。
-- **tque 1669：遅いゲームの原因と対策（2026-12-07）。** Tiny 系だけでなく、Bangi、Blocks、Galaxion なども遅かった。原因は、Timer1 か Timer3 が CTC・TOP=0・分周なし・COM=0・割り込み無効のまま動いていること。毎 cycle 一致の予定が入り、すでに立っている flag を立て直すだけの同期を繰り返していた。tick で何も変わらない間は予定を入れないようにした（`AB@TIMER-QUIET?`、生成器→`timers.fs`、仕様 6.1）。割り込みの受付は無効な source の flag を消さず、timer の register の書き込みは必ず予定を作り直すので、抜け漏れはない。
-  - 効果：4,000,000 cycle で Tiny Depth 74.9秒→1.0秒、Tiny NS-Tower 75.0秒→0.9秒、Galaxion 44.8秒→1.4秒。19本（この原因で遅かった14本と、そうでない5本）で、結果の行と snapshot（189038 byte）の hash が変更前と全部同じ（`.work/arduboy/1487/quiet-before.txt`、`quiet-after.txt`）。
-  - 試験：`AB@TEST-TIMER-QUIET`。passed 75992991 failed 0（既定・`--no-native-code`）。arduboy-long の中央値は前 1.28秒、後 1.28〜1.29秒、PC と hash は同じ。
-  - `preflight.fs` は 1487 で足した word の名前が抜けていたので、`tools/preflight.py` で作り直した。
-  - codex のレビュー（`review/quiet-result.md`）：不具合なし。TCNT を書いた後の1 tick の抑制と、CPU の本当の割り込み受付の試験を足した。
-  - 影響の確認：全317本×3秒（`.work/arduboy/1487/quiet-3s/`）で、結果の行と画面が前回（`ddrb-3s/`）と全部同じ。全体は17分で終わり、一番長いものは 1827秒→103秒（12本並列）。
-- **利用者の決定（2026-12-07、tque 1671）：Timer0/1/3 の CTC・fast PWM で counter が TOP を超えている時は、最大値まで数えてから0に戻す（1669 の codex のレビューで見つかった、以前からの不具合）。** 今までは次の tick で0に戻していた。datasheet 13.6.2・14.8.2（CTC、MAX からの wrap で TOV）、14.8.3（fast PWM、TOV は TOP に達した時だけ）。途中の OCR とは一致する。`AB@TIMER-LIMIT`（生成器→`timers.fs`）、仕様 6.1。Timer4 と両方向 PWM は datasheet に定めがなく、変えていない。
-  - 試験：1 tick ずつ数える独立の oracle（`AB@TEST-ABOVE-*`、16 mode×22時点）と、TOP を下げる `AB@TEST-TIMER-LOWER`。直す前の timers.fs では17件とも失敗する。
-  - codex のレビュー（`review/above-result.md`）：TOP を超えている間に、別の channel の一致をきっかけに OCR=TOP の定常出力が出ていた。`AB@TIMER-ENDPOINTS` を、TOP を超えている間は何もしないように直した。2回目（`review/above2-result.md`）は不具合なし。Timer0 の buffer 転送の時の出力の試験を足した。
-  - passed 75994072 failed 0（既定・`--no-native-code`）。arduboy-long の中央値は前後とも 1.29秒、PC と hash は同じ。
-  - 影響の確認：全317本×3秒（`.work/arduboy/1487/above-3s/`）で、止まるのは既知の2本だけ。`quiet-3s/` と比べて40本で3秒後の状態が変わり、うち11本は画面も違う。40本とも、起動時の PWM の TCNT が残ったまま TOP=0 の CTC に切り替えるなど、TOP を超える場面を通っていた（`above-trace.txt`）。画面を見比べた4本（Fanboat、Quadrastic、Evade、Bangi）は、場面は同じで進み具合が違う。
-  - 割り込みのずれは約50µs なのに進み具合が大きく違う理由を調べ、以前からの別の不具合を見つけた（tque 1672）。Quadrastic の `delay(2000)` が、直す前は54ms、後は410ms で終わる。fast PWM の TOV を TOP に達した時に立てているので、TCNT0=255 の間に Timer0 の割り込みが走り、Arduino の `micros()` が逆戻りして `delay()` が早く終わる。datasheet Figure 13-8・13-9・14-12・14-13 では、TOV は TOP から BOTTOM に移る時に立つ。試しに TOV を0に戻る時に移すと、`delay(27)` の呼び出しは約30ms ごとに揃った。図では OCF・ICF も一致の次の tick で立つ（Figure 13-10・13-11・14-12）。
-- **利用者の決定（2026-12-07、tque 1672）：Timer0/1/3 の fast PWM の TOV を、TOP に達した時ではなく、TOP から0へ移る tick で立てる（datasheet Figure 13-8・13-9・14-12・14-13）。** 今までは Arduino の `micros()` が TCNT0=255 の間に逆戻りし、`delay()` が早く終わっていた。TOP を逃して MAX から0に戻る時は立てない。生成器→`timers.fs`、仕様 6.1、両方の oracle。古い時点を固定していた試験3つは図に合わせて直した。
-  - 効果：Quadrastic の `delay(2000)` は 2000.011ms、`delay(27)` は 27.004〜27.015ms、`delay(750)` は 750.010ms（直す前は `delay(2000)` が54ms や410ms）。
-  - 試験：`AB@TEST-FAST-OVF-EDGE`、`AB@TEST-MICROS`、AVR の命令で本当の Timer0 の割り込みを走らせる `AB@TEST-MICROS-IRQ`。passed 76069129 failed 0（既定・`--no-native-code`）。arduboy-long の中央値は 1.29秒で変わらない。割り込みの時刻が変わったので、BENCH-STATE の基準は `4729 583833198 189038 2130493700` になった。
-  - codex のレビュー（`review/tov-result.md`）：(1) 本当の割り込みの試験がない → 足した。(2) Timer1/3 で TCNT=TOP の間に ICR を書き換えると、次の tick で新しい TOP と比べ直す（以前からの動き）。OCF・ICF の時点と一緒に判断する。
-  - 影響の確認：全317本×3秒（`.work/arduboy/1487/tov-3s/`）で、止まるのは既知の2本だけ。待ち時間が変わったので、234本で3秒後の状態が、89本で画面が変わった。Arduminer は約1.15秒ではなく約2.34秒（cycle 37425643、番地 0x4FA3）で止まる。
-- **利用者の決定（2026-12-07、tque 1673）：Timer0/1/3 の OCF と、ICR を TOP に使う時の ICF を、一致した時ではなく次の timer clock で立てる（datasheet 13.4・14.6、Figure 13-10・13-11・14-10〜14-13）。** 今までは一致と同時だったので、分周8以上では TCNT が TOP のうちに割り込みが走り、その中で TOP を下げると 1671 の「最大値まで数える」動きに入った。一致を cell 15（Timer0/1/3 では空いていた）に残し、次の tick で立てる。`AB@TIMER-DELIVER`、`AB@TIMER-RELATCH`（生成器→`timers.fs`）、仕様 6.1。出力（OCnx）の時点と Timer4 は変えていない。
-  - 試験：両方の oracle を直し、最初の34 tick を1つずつ見る `AB@TEST-EDGES-*`（24 mode）と `AB@TEST-FLAG-TICK` を足した。一致と同時に flag が立つ前提や、OCR=0 のまま最初の flag を見ていた既存の試験は、datasheet に合わせて期待値か設定を直した。passed 76070902 failed 0（既定・`--no-native-code`）。arduboy-long の中央値は 1.29秒で変わらない。BENCH-STATE の基準は `4729 583833198 189038 1023269999` になった。
-  - codex のレビュー（`review/ocf-result.md`〜`ocf5-result.md`、5回）：TOP=0 で止まる時の flag の時点、mode の変更と TOP=0 から抜けた時の比べ直し、TCNT の書き込みが flag を2回ぶん止めていたこと、リセット直後の一致を直した。5回目は不具合なし。
-  - 残した指摘：Timer0 の fast PWM と、TOP で buffer を移す両方向 PWM は、TCNT が TOP に達した時に buffer を移す。図ではその次の timer clock なので、TOP にいる間に書いた OCR の反映が1周期遅れる（以前からの動き）。次の判断とする。
-  - 影響の確認：全317本×3秒（`.work/arduboy/1487/ocf5-3s/`）で、止まるのは既知の2本だけ。`tov-3s/` と比べて、3秒後の画面は317本とも同じ。結果の行（PC や cycle など）は27本で変わった。
-- **利用者の決定（2026-12-07、tque 1674）：Timer0/1/3 の PWM の OCR の buffer を、TOP（WGM 8・9 は BOTTOM）に達した時ではなく、そこを離れる tick で移す（datasheet Figure 14-12・14-13、1673 の codex のレビューの指摘）。** 今までは Timer0 の fast PWM と両方向 PWM で1 tick 早く、TOP にいる間に書いた値の反映が1周期遅れていた。Timer1/3 の fast PWM は以前から0に戻る tick で移していた。生成器→`timers.fs`（両方向 PWM は cell 16 で待つ）、仕様 6.1。Timer4 は変えていない。
-  - 試験：任意の tick で OCR を書く独立の模型 `AB@TEST-BUFFERED-*`（14 mode×400 tick、TCNT・TIFR・使用中の OCR を毎 tick 照合）、一括と1 cycle ずつの比較 `AB@TEST-CATCH-DUAL`。古い時点を前提にした試験4つは図に合わせて直した。passed 76098171 failed 0（既定・`--no-native-code`）。arduboy-long の中央値は 1.29〜1.30秒、BENCH-STATE は同じ。
-  - 模型で見つけた以前からの不具合：両方向 PWM で TOP が下がり、それより上から下る間、新しい TOP より大きい OCR との一致を見落としていた。`AB@TIMER-DIST` で直した（Timer0/1/3）。
-  - codex のレビュー（`review/buf-result.md`、`buf2-result.md`）：TOP・BOTTOM で TCNT に同じ値を書き戻すと転送が消えていたので直した。2回目は不具合なし。一括進行の試験を足した。
-  - 残り：両方向 PWM の TOV は、BOTTOM に達した時に立てている。Figure 14-12 の説明（TOV を BOTTOM で立てる mode も同じ読み替え）では、その次の timer clock。次の判断とする。
-  - 影響の確認：全317本×3秒（`.work/arduboy/1487/buf-3s/`）で、止まるのは既知の2本だけ。結果の行と画面は `ocf5-3s/` と全部同じ。
-- **利用者の決定（2026-12-07、tque 1675）：Timer0/1/3 の両方向 PWM の TOV を、BOTTOM に達した時ではなく、BOTTOM を離れる tick で立てる（datasheet Figure 14-12 の説明）。** cell 15 の bit 4 に残し、次の tick で `AB@TIMER-DELIVER` が立てる（生成器→`timers.fs`）、仕様 6.1。BOTTOM で TCNT に同じ 0 を書けば残り、違う値を書くか両方向 PWM でない mode に変えると消える（1674 の転送と同じ）。Timer4 は変えていない。
-  - 試験：両方の oracle と既存の1つを図に合わせ、`AB@TEST-DUAL-TOV` を足した。passed 76098264 failed 0（既定・`--no-native-code`）。arduboy-long の中央値は 1.29秒、BENCH-STATE は同じ（どちらも次の ICR の修正の前に測った）。
-  - codex のレビュー（`review/dtov-result.md`、`dtov2-result.md`）：ICR に 0 を書いて TOP=0 で止める時に、待っている flag が残っていたので直した。2回目は不具合なし。
-  - 影響の確認：全317本×3秒（`.work/arduboy/1487/dtov-3s/`）で、止まるのは既知の2本だけ。`buf-3s/` と比べて、結果の行は2本（MUGICGEN POCKET、Petitseq）、画面は1本（MUGICGEN POCKET）で変わった。
-  - MUGICGEN POCKET は起動のロゴから進まなくなった。16個の音を乱数で変え、1つも変わらなければやり直すループ（word 3335〜3394）で、16個全部が対象外の値だと抜けられない。乱数の種（`AB-SEED!` 6〜35）を変えると、直す前の版でも30のうち6、後の版で3が同じ所で止まる。ゲームの不具合で、時点の変更で既定の種がその並びに当たった。
-- **利用者の決定（2026-12-07、tque 1676・1677）：Timer4 の counter が OCR4C を超えた時の扱い（次の tick で0に戻す）と、Timer0/1/3 の出力 OCnx が一致と同時に変わることは、今のまま変えない。** 前者は datasheet に定めがない。後者はずれが1 timer clock だけで、ゲームへの影響はほとんどない見込み。
+The following items require specification decisions.
+- TOP=0 (`49a0cce`). In PWM with OCR as TOP (e.g. Timer1/3 WGM 15, Timer0 WGM 5/7 and Timer4 OCR4C), OCR writes enter a buffer and transfer at TOP/BOTTOM. The frozen counter never reaches TOP/BOTTOM and cannot resume.
+- Timer4 (`f2ac93b`). Toggling ENHC4 does not recalculate the active compare value. Enabling both OC3A and /OC4A on PC6 combines their outputs with OR. Check the datasheet for priority.
+- SPI mode 3 (`6cc5a95`). Changes to SPCR during transfer (mode or prescaler) go unchecked, a preexisting omission.
+- The Codex review of `632b461` (`review/fix1-result.md`) found no new significant issues.
+- **User decision (2026-12-06). Transfer OCR writes immediately while frozen at TOP=0, without waiting for a buffer update.** When TOP=0, the counter is always at both TOP and BOTTOM, so hardware should transfer on the next timer clock. This lets modes using OCR as TOP resume (e.g. Timer1/3 WGM 15, Timer0 WGM 5/7 and Timer4 OCR4C). Updated `AB@TIMER-THAW` (generator → `timers.fs`), section 6.1 and tests (Timer1 WGM15, Timer0 WGM7, Timer4 fast PWM OCR4C). Tests reported passed 75992847 failed 0 (defaults and `--no-native-code`). The new tests fail on the old timers.fs (TCNT1 stays at 0). Median arduboy-long time was 1.28 seconds before and after, with identical PC and hash.
+  - The Codex review (`review/thaw-result.md`) found that endpoint outputs (e.g. 100% duty at OCR=TOP) did not update immediately on resuming. AB@TIMER-THAW now calls AB@TIMER-ENDPOINTS after the buffer transfer. A new test checks for output latch 1 with COM1A=2, OCR1A=TOP and no clock. Results were passed 75992848 failed 0 (defaults and `--no-native-code`). The test fails before the fix.
+- The Codex review of `c29d488` (`review/thaw2-result.md`) found no significant issues.
+- **User decision (2026-12-06). Recompute active compare values immediately when Timer4 ENHC4 changes (Codex finding, datasheet 15.6.2).** For channels with no pending buffered value, recompute from the last write. For channels with pending values, shift the active value right by 1 bit when setting ENHC4 to 1. Clearing ENHC4 to 0 with such a channel stops with -4304 because the LSB of the active value is lost. Updated `AB@TIMER-REENHANCE` and AB@TIMER-CHECK (generator → `timers.fs`), section 6.1 and test `AB@TEST-T4-ENHC4-SWITCH`. Results were passed 75992858 failed 0 (defaults and `--no-native-code`). The previous timers.fs fails (compare value remains 9).
+  - Codex (`review/enhc4-result.md`) found no implementation defects but pointed out that the tests neither advanced the clock nor exercised an actual buffer transfer. Added cases for a compare value crossing the counter as the clock advances (OCF4A sets on the next pass), rewriting ENHC4=1 without a double shift, transfer at TOP (pending 16 enters as 8) and accepting ENHC4=0 when only OCR4C is pending. Results were passed 75992866 failed 0 (defaults and `--no-native-code`).
+  - The second Codex review (`review/enhc4b-result.md`) found no defects. Added tests for transfer timing at TOP (4 at tick 19, 8 at TOP on tick 20), a match at 8 on the next pass, ENHC4=0 changing 4→9 with a match at 9 on the same pass and immediate output change when the compare value becomes TOP (OCR4A=41→20, OC4A high). Results were passed 75992876 failed 0 (defaults and `--no-native-code`).
+  - The third Codex check (`review/enhc4c-result.md`) identified only a missing test for output when the compare value becomes 0. Added it (OCR4A=1→0, OC4A high since BOTTOM immediately goes low). Results were passed 75992879 failed 0 (defaults and `--no-native-code`).
+- The same commit addressed the Codex ENHC4 finding through `4142933` (`review/enhc4c-result.md`).
+- **User decision (2026-12-06). Stop with -4304 on writes enabling both Timer3 OC3A (COM3A≠0) and Timer4 /OC4A (PWM with COM4A=01) on PC6 (Codex finding).** Datasheet Table 10-7 (Atmel-7766J 04/2016) lists only OC3A for PC6 PVOV and omits /OC4A. It appears to come from another device because it retains SRE/XMM formulas for external memory absent from ATmega32U4. Section 10.3.2 also omits simultaneous operation. Unlike PB7 OC1C and OC0A (chapter 16 modulator), this case is unspecified. Updated AB@TIMER-CHECK (generator → `timers.fs`), section 6.1 and test `AB@TEST-PC6-SHARED` (stop in either write order, accept each alone and COM4A=10 with OC3A). Results were passed 75992883 failed 0 (defaults and `--no-native-code`).
+  - Only games using Timer4 complementary outputs can use /OC4A. The 3-second survey found 5 such games that had stopped before complementary output support. BiriBiriBeat, Evade 2, abSynth FM, Sensitive and Ardletics all completed 3 seconds (`.work/arduboy/1487/pc6-3s/`).
+  - Codex review (`review/pc6-result.md`). (1) Datasheet 15.12.3 marks TCCR4C bits 7..4 (COM4A1S/0S, COM4B1S/0S) as R/W shadow bits of COM4A/COM4B. The emulator silently discards them, a preexisting omission. Whether writes affect TCCR4A is unspecified and awaits a user decision. (2) Added tests for rejected writes leaving no changes, override restoration and independence from DDRC6. Results were passed 75992890 failed 0 (defaults and `--no-native-code`).
+- The Codex check of `a1533e7` (`review/pc6b-result.md`) found no significant issues.
+- **User decision (2026-12-06). Accept TCCR4C bits 7..4 (COM4A1S/0S and COM4B1S/0S) only if they match the current COM4A/COM4B in TCCR4A. Stop with -4304 otherwise. Reads return COM4A/COM4B from TCCR4A (Codex finding).** Datasheet 15.12.3 only labels these R/W shadow bits without specifying any effect on TCCR4A. Matching values yield the same result under either interpretation. Silently discarding them had allowed writes via TCCR4C to bypass the PC6 stop. Updated AB@TIMER-CHECK and AB@TIMER-READ (generator → `timers.fs`), section 6.1 and `AB@TEST-T4-SHADOW`. The existing FOC test wrote shadow 0 with COM4A=01, so we added 64 to the shadow. Results were passed 75992898 failed 0 (defaults and `--no-native-code`). All 5 Timer4 games completed 3 seconds (`.work/arduboy/1487/shadow-3s/`). Median arduboy-long time went from 1.27 to 1.28 seconds (within variation). PC and hash matched.
+  - Codex (`review/shadow-result.md`) found no defects. Added tests for COM4B (with TCCR4A=32, accept 32, stop on 0 and read 32) and restoring the override after a stop. Results were passed 75992903 failed 0 (defaults and `--no-native-code`).
+- After `9bed074`, the same commit addressed the Codex findings on shadow bits.
+- **User decision (2026-12-06). Stop with -4304 if an SPCR write during a transfer (before SPIF is set) changes bits other than SPIE (SPE/DORD/MSTR/CPOL/CPHA/SPR), as flagged by Codex.** The datasheet leaves this unspecified. Accept SPIE-only changes and same-value writes. Updated AB@SPI-CHECK (generator → `spi.fs`), section 6.2 and tests (stops on mode, prescaler, SPE, DORD and MSTR changes, SPIE acceptance and interrupt, boundaries immediately before and after completion). Results were passed 75992918 failed 0 (defaults and `--no-native-code`).
+  - Codex (`review/spcr-result.md`) found no defects. Added boundary and SPIE interrupt tests. Changing SPI2X in SPSR during transfer also affects speed. The decision covered only SPCR, leaving SPI2X for a separate decision.
+  - Ran 156 games comprising the core set and ROMs writing SPCR at 2 or more locations for 3 seconds (`.work/arduboy/1487/spcr-3s/`, 49 timeouts rerun individually in `spcr-3s-rerun/`). The new check stopped 0 games. Only Arduminer stopped (known out-of-range data access, -4303).
+- **User decision (2026-12-06). Also stop with -4304 if an SPSR write changes SPI2X during transfer.** Accept same-value writes and changes after SPIF. Updated AB@SPI-CHECK (generator → `spi.fs`), section 6.2 and tests (stops in both directions, same value, after SPIF and boundaries immediately before and after completion). Results were passed 75992925 failed 0 (defaults and `--no-native-code`).
+  - Codex (`review/spi2x-result.md`) found no defects. Added boundary tests. A new finding, delivery continuing when DDRB switches SCK/MOSI to input mid-transfer, remains in tque 1667.
+  - Ran 46 games writing SPSR at 2 or more locations for 3 seconds (`.work/arduboy/1487/spi2x-3s/`). The new check stopped 0 games. Only Arduminer stopped (known -4303). We skipped 270 games writing SPSR at a single location, typically just once at startup.
+- At the user's request, we set progress for tque 1487 to auto and created subtasks 1658–1670. Tasks 1658–1665 are complete.
+- **User decision (2026-12-06, tque 1667). Stop with -4304 if DDRB does not configure both SCK (PB1) and MOSI (PB2) as outputs at SPI transfer start (SPDR write with SPE=1 and PRSPI=0). Also stop if a DDRB write switches either to input during transfer (Codex finding, datasheet Table 17-1 lists master SCK/MOSI direction as User Defined).** DDRB writes outside transfers are unchanged. Updated AB@SPI-CHECK (generator → `spi.fs`), AB@GPIO-CHECK (handwritten `gpio.fs`), section 6.2 and `AB@TEST-SPI-DIRECTION`.
+  - Existing tests now set DDRB=6 before SPI. Peripheral-only tests (AB@IRQ-CONNECT reset) did not reset sound, so actual GPIO writes caused -4300 (clock moved backward). We switched to raw writes (AB@BUS-RAW!) and call AB@SOUND-RESET from AB@TEST-PERIPHERAL-RESET. `run.fs` now prints the test name on group errors.
+  - Codex (`review/ddrb-result.md`) found no defects. Added tests for MOSI alone as input, the boundaries immediately before and after completion and PRSPI. Results were passed 75992940 failed 0 (defaults and `--no-native-code`). Median arduboy-long time went from 1.27 to 1.28 seconds. PC and hash matched.
+  - All 317 games ran for a budget of 3 seconds (`.work/arduboy/1487/ddrb-3s/`). Of these, 315 finished. The new check stopped 0 games. Only Arduminer and Ardynia stopped (known out-of-range data accesses, -4303).
+- **User decision (2026-12-07, tque 1668). Keep stopping with -4303 on out-of-range data accesses (above 0x0AFF). Classify Ardynia and Arduminer as unsupported because the games access memory out of bounds.** We rejected discarding writes and returning 0 on reads outside the range because the datasheet does not establish equivalent hardware behavior and this could obscure other defects. No code changes.
+- **tque 1669. Cause and remedy for slow games (2026-12-07).** Bangi, Blocks and Galaxion were slow along with the Tiny games. Timer1 or Timer3 kept running in CTC with TOP=0, no prescaling, COM=0 and interrupts disabled. Every cycle scheduled a match and repeated synchronization just to set flags already set. We now skip scheduling while ticks change nothing (`AB@TIMER-QUIET?`, generator → `timers.fs`, section 6.1). Interrupt acceptance leaves disabled source flags intact and timer register writes always reschedule, covering all transitions.
+  - For 4,000,000 cycles, Tiny Depth went from 74.9 to 1.0 seconds, Tiny NS-Tower from 75.0 to 0.9 seconds and Galaxion from 44.8 to 1.4 seconds. All 19 games (14 affected, 5 unaffected) retained identical result lines and snapshot hashes (189038 bytes) before and after (`.work/arduboy/1487/quiet-before.txt`, `quiet-after.txt`).
+  - Test `AB@TEST-TIMER-QUIET`. Results were passed 75992991 failed 0 (defaults and `--no-native-code`). Median arduboy-long time was 1.28 seconds before and 1.28–1.29 seconds after. PC and hash matched.
+  - We regenerated `preflight.fs` with `tools/preflight.py` because it lacked the word names added in 1487.
+  - Codex (`review/quiet-result.md`) found no defects. Added tests for suppression for 1 tick after writing TCNT and actual CPU interrupt acceptance.
+  - In the full 317-game × 3-second survey (`.work/arduboy/1487/quiet-3s/`), all result lines and images matched the previous run (`ddrb-3s/`). The survey finished in 17 minutes and the longest run fell from 1827 to 103 seconds (12 parallel games).
+- **User decision (2026-12-07, tque 1671). In CTC and fast PWM on Timer0/1/3, if the counter exceeds TOP, count to the maximum before returning to 0 (a preexisting defect found in the Codex review of 1669).** Previously it returned to 0 on the next tick. See datasheet 13.6.2 and 14.8.2 (CTC, TOV on wrap from MAX), and 14.8.3 (fast PWM, TOV only on reaching TOP). Intermediate OCR values still match. Updated `AB@TIMER-LIMIT` (generator → `timers.fs`) and section 6.1. We left Timer4 and dual-slope PWM unchanged because the datasheet leaves them unspecified.
+  - Tests use an independent oracle counting 1 tick at a time (`AB@TEST-ABOVE-*`, 16 modes × 22 points) and `AB@TEST-TIMER-LOWER` to lower TOP. All 17 fail with the previous timers.fs.
+  - Codex (`review/above-result.md`) found that a match on another channel could trigger steady OCR=TOP output while above TOP. We made `AB@TIMER-ENDPOINTS` take no action above TOP. The second review (`review/above2-result.md`) found no defects. Added a test for output on Timer0 buffer transfer.
+  - Results were passed 75994072 failed 0 (defaults and `--no-native-code`). Median arduboy-long time was 1.29 seconds before and after. PC and hash matched.
+  - In the full 317-game × 3-second survey (`.work/arduboy/1487/above-3s/`), only the 2 known games stopped. Compared with `quiet-3s/`, 40 games had different states after 3 seconds, including 11 with different screens. All 40 passed through an above-TOP state, e.g. switching to CTC with TOP=0 while retaining TCNT from startup PWM (`above-trace.txt`). The 4 screens we compared (Fanboat, Quadrastic, Evade and Bangi) showed the same scenes at different stages.
+  - Investigating how an interrupt shift of only about 50µs could affect progress so much revealed another preexisting defect (tque 1672). Quadrastic's `delay(2000)` ended after 54ms before the change and 410ms after. Setting fast PWM TOV on reaching TOP let the Timer0 interrupt run while TCNT0=255, causing Arduino `micros()` to go backward and `delay()` to end early. Datasheet Figures 13-8, 13-9, 14-12 and 14-13 show TOV set on the transition from TOP to BOTTOM. Experimentally moving TOV to the return to 0 made `delay(27)` calls recur about every 30ms. Figures 13-10, 13-11 and 14-12 also show OCF and ICF set on the tick following a match.
+- **User decision (2026-12-07, tque 1672). Set fast PWM TOV on Timer0/1/3 on the tick that moves from TOP to 0, one tick after reaching TOP (datasheet Figures 13-8, 13-9, 14-12 and 14-13).** Arduino `micros()` previously went backward during TCNT0=255 and ended `delay()` early. A return to 0 from MAX after missing TOP does not set TOV. Updated the generator → `timers.fs`, section 6.1 and both oracles. We aligned 3 tests that enforced the old timing with the diagrams.
+  - Quadrastic now takes 2000.011ms for `delay(2000)`, 27.004–27.015ms for `delay(27)` and 750.010ms for `delay(750)` (previously 54ms or 410ms for `delay(2000)`).
+  - Tests include `AB@TEST-FAST-OVF-EDGE`, `AB@TEST-MICROS` and `AB@TEST-MICROS-IRQ`, which runs an actual Timer0 interrupt using AVR instructions. Results were passed 76069129 failed 0 (defaults and `--no-native-code`). Median arduboy-long time remained 1.29 seconds. The interrupt timing change shifted the BENCH-STATE baseline to `4729 583833198 189038 2130493700`.
+  - Codex review (`review/tov-result.md`). (1) Added the missing actual interrupt test. (2) Writing ICR while TCNT=TOP on Timer1/3 causes a new comparison against the updated TOP on the next tick (existing behavior). Consider this together with OCF and ICF timing.
+  - In the full 317-game × 3-second survey (`.work/arduboy/1487/tov-3s/`), only the 2 known games stopped. Changed delays affected states at 3 seconds in 234 games and screens in 89. Arduminer now stops at about 2.34 seconds (cycle 37425643, address 0x4FA3), up from about 1.15 seconds.
+- **User decision (2026-12-07, tque 1673). Set Timer0/1/3 OCF and, when ICR serves as TOP, ICF on the timer clock after a match (datasheet 13.4 and 14.6, Figures 13-10, 13-11 and 14-10–14-13).** Previously the flags rose on the match. With a prescaler of 8 or higher, interrupts ran while TCNT was at TOP. Lowering TOP in the handler triggered the count-to-maximum behavior from 1671. Store the match in cell 15 (unused on Timer0/1/3) and set the flags on the next tick. Updated `AB@TIMER-DELIVER`, `AB@TIMER-RELATCH` (generator → `timers.fs`) and section 6.1. Output timing (OCnx) and Timer4 are unchanged.
+  - Updated both oracles and added `AB@TEST-EDGES-*` (24 modes, checking the first 34 ticks individually) and `AB@TEST-FLAG-TICK`. We aligned expectations or settings with the datasheet for tests assuming immediate flags or observing the first flag with OCR still 0. Results were passed 76070902 failed 0 (defaults and `--no-native-code`). Median arduboy-long time remained 1.29 seconds. The BENCH-STATE baseline became `4729 583833198 189038 1023269999`.
+  - Across 5 Codex reviews (`review/ocf-result.md` through `ocf5-result.md`), we fixed flag timing when freezing at TOP=0, recomparison on mode changes and resuming from TOP=0, TCNT writes suppressing flags twice and matches immediately after reset. The fifth review found no defects.
+  - Open finding. Timer0 fast PWM and dual-slope PWM modes that transfer buffers at TOP do so on reaching TOP. The figures show transfer on the next timer clock. OCR writes while at TOP therefore take effect one period late (existing behavior). This needs a separate decision.
+  - In the full 317-game × 3-second survey (`.work/arduboy/1487/ocf5-3s/`), only the 2 known games stopped. All 317 screens at 3 seconds matched `tov-3s/`. Result lines (PC, cycles etc.) differed for 27 games.
+- **User decision (2026-12-07, tque 1674). Transfer the PWM OCR buffer on Timer0/1/3 on the tick leaving TOP (BOTTOM for WGM 8 and 9), one tick after arrival (datasheet Figures 14-12 and 14-13, Codex review of 1673).** Timer0 fast PWM and dual-slope PWM previously transferred 1 tick early, delaying values written while at TOP by 1 period. Timer1/3 fast PWM already transferred on the tick returning to 0. Updated the generator → `timers.fs` (dual-slope PWM waits in cell 16) and section 6.1. Timer4 is unchanged.
+  - Tests use an independent model `AB@TEST-BUFFERED-*` that writes OCR at arbitrary ticks (14 modes × 400 ticks, comparing TCNT, TIFR and active OCR every tick) and `AB@TEST-CATCH-DUAL` comparing bulk advancement with 1 cycle at a time. Updated 4 tests assuming old timing to match the figures. Results were passed 76098171 failed 0 (defaults and `--no-native-code`). Median arduboy-long time was 1.29–1.30 seconds. BENCH-STATE matched.
+  - The model revealed a preexisting issue. When TOP decreased in dual-slope PWM, a counter descending from above the new TOP missed matches with OCR values above that TOP. Fixed in `AB@TIMER-DIST` (Timer0/1/3).
+  - Codex reviews (`review/buf-result.md` and `buf2-result.md`). Fixed the loss of a transfer when writing the same TCNT value at TOP or BOTTOM. The second review found no defects. Added a bulk advancement test.
+  - Remaining issue. Dual-slope PWM TOV sets on reaching BOTTOM. The explanation of Figure 14-12 applies the same timing to modes setting TOV at BOTTOM, implying the next timer clock. This needs a separate decision.
+  - In the full 317-game × 3-second survey (`.work/arduboy/1487/buf-3s/`), only the 2 known games stopped. All result lines and screens matched `ocf5-3s/`.
+- **User decision (2026-12-07, tque 1675). Set dual-slope PWM TOV on Timer0/1/3 on the tick leaving BOTTOM, one tick after arrival (explanation of datasheet Figure 14-12).** Save the event in bit 4 of cell 15 and let `AB@TIMER-DELIVER` set the flag on the next tick (generator → `timers.fs`, section 6.1). Writing the same 0 to TCNT at BOTTOM preserves it. Writing a different value or leaving dual-slope PWM clears it, as for the transfer in 1674. Timer4 is unchanged.
+  - Aligned both oracles and 1 existing test with the figure and added `AB@TEST-DUAL-TOV`. Results were passed 76098264 failed 0 (defaults and `--no-native-code`). Median arduboy-long time was 1.29 seconds and BENCH-STATE matched (both measured before the next ICR fix).
+  - Codex reviews (`review/dtov-result.md` and `dtov2-result.md`). Fixed pending flags persisting when writing 0 to ICR froze the timer at TOP=0. The second review found no defects.
+  - In the full 317-game × 3-second survey (`.work/arduboy/1487/dtov-3s/`), only the 2 known games stopped. Compared with `buf-3s/`, 2 result lines (MUGICGEN POCKET and Petitseq) and 1 screen (MUGICGEN POCKET) changed.
+  - MUGICGEN POCKET stopped advancing past the startup logo. A loop (words 3335–3394) randomly changes 16 sounds and retries if none change. If all 16 values are ineligible, it cannot exit. Varying the random seed (`AB-SEED!` 6–35) produced the same hang for 6 of 30 seeds before and 3 after the fix. This is a game bug. The timing change made the default seed hit that sequence.
+- **User decision (2026-12-07, tque 1676 and 1677). Keep resetting the Timer4 counter to 0 on the next tick when it exceeds OCR4C, and keep changing Timer0/1/3 OCnx outputs at the instant of a match.** The datasheet leaves the first case unspecified. The second differs by only 1 timer clock and should have little effect on games.
 
-## 2026-12-07 FX collection と NoIntro の確認（tque 1670）
+## 2026-12-07 FX collection and NoIntro checks (tque 1670)
 
-- 対象：`arduboy-fx-collection` の .hex 233本と `NoIntroArduboy` の zip 532本。flash の中身で重複を除き（`.work/arduboy/1487/tools1670/collect.py`）、ArduboyCollection と同じ351本と、互いに同じ4本を省いた **410本**（FX collection 225、NoIntro 185）を3秒ずつ流した（`run_survey_1670.py`、`new-3s/`、実装は `264007a`）。FX のデータは使わない。
-- **FX collection の225本は、HEX の EOF record がない。** 今の loader は仕様（EOF は必ず1個）どおり -4301 で断る。確認では、手元の写しにだけ EOF record を足した。1678 で、注意を出して受け付けるようにした（下）。
-- 結果：406本が3秒を完走、4本が停止。
-  - Arduminer、Ardynia（FX collection）：既知の data 範囲外（-4303、1668 で対象外）。
-  - Launcher（FX collection）：SPMCSR への書き込み（-4304）。flash の自己書き換えは対象外。
-  - ArduGolf (FX Only)（NoIntro）：SPI の転送中に PORTD の OLED の端子を変える（-4304）。FX 専用なので対象外。
-- 完走したが画面が真っ黒の6本（10秒でも同じ）：
-  - Prince of Arabia (v1.0・v1.1・v1.2)、Shadows and Eternity（NoIntro）：FX 専用で、データがない。Shadows and Eternity は3秒より後の cycle 65316756 で -4303 になる。
-  - Chrome Dino (World)（NoIntro）：PD6 を RESET、PD7 を CS として使う。製品版（CS=PD6、RESET=PD7）と逆の配線用で、対象外（別配線）。ほかの Chrome Dino は動く。
-  - 1nvader (v1.0)（NoIntro）：PD6 を入力のまま、PD7（RESET）を low の出力にする。別の配線用で、対象外。(v1.0) (Alt) と (v1.1) は動く。
-- 完走した残りの400本の画面を一覧で目視し、崩れて見えるものはなかった（題名、起動のロゴ、遊んでいる画面）。入力ありでは動かしていない。
+- We examined 233 .hex files from `arduboy-fx-collection` and 532 zip files from `NoIntroArduboy`. Deduplication by flash contents (`.work/arduboy/1487/tools1670/collect.py`) removed 351 matches with ArduboyCollection and 4 duplicates within the new set. We ran the remaining **410 games** (225 FX collection, 185 NoIntro) for 3 seconds each (`run_survey_1670.py`, `new-3s/`, implementation `264007a`). We used no FX data.
+- **The 225 FX collection games lack a HEX EOF record.** The loader rejected them with -4301 as specified (exactly 1 EOF required). We appended an EOF record to local copies only for the check. Task 1678 later added acceptance with a warning (below).
+- Of these games, 406 completed 3 seconds and 4 stopped.
+  - Arduminer and Ardynia (FX collection) made known out-of-range data accesses (-4303, out of scope under 1668).
+  - Launcher (FX collection) wrote to SPMCSR (-4304). Flash self-programming is unsupported.
+  - ArduGolf (FX Only) (NoIntro) changed OLED pins on PORTD during SPI transfer (-4304). FX-only games are outside scope.
+- The following 6 games finished with a black screen, which persisted at 10 seconds.
+  - Prince of Arabia (v1.0, v1.1 and v1.2) and Shadows and Eternity (NoIntro) require FX data that was absent. Shadows and Eternity reported -4303 after 3 seconds at cycle 65316756.
+  - Chrome Dino (World) (NoIntro) uses PD6 as RESET and PD7 as CS. Its wiring reverses the production model (CS=PD6, RESET=PD7) and falls outside scope. Other Chrome Dino versions work.
+  - 1nvader (v1.0) (NoIntro) leaves PD6 as input and drives PD7 (RESET) low. This alternate wiring is outside scope. Versions (v1.0) (Alt) and (v1.1) work.
+- Visual review of a contact sheet for the remaining 400 completed games revealed no apparent corruption in titles, startup logos or gameplay screens. We did not run them with input.
 
-## 2026-12-07 EOF record のない HEX（tque 1678）
+## 2026-12-07 HEX files without an EOF record (tque 1678)
 
-- **利用者の決定（2026-12-07）：EOF record のない HEX も、ほかの検査をすべて通れば読み込み、注意を1行出す。** `loader.fs` の `AB@LOAD-WARN`、仕様 7.1。途中で切れた行、data のないファイル、EOF の後の行、2つの EOF は今までどおり -4301 で断る。行の切れ目で途切れたファイルは見分けられない（注意だけで読み込む）。
-- 試験：`no-eof.hex`（読める）、`bad-no-eof-cut.hex`・`bad-no-eof-empty.hex`（断る）、出力の `AB@TEST-HEX-WARNING`。passed 76098279 failed 0（既定・`--no-native-code`）。
-- FX collection の225本をそのまま読み込み、160,000 cycle の結果の行が、EOF を足した写しと全部同じ。注意は1本に1行。
-- codex のレビュー（`review/eof-result.md`）：実装の不具合なし。注意の出力を見る試験がないとの指摘で足した。
+- **User decision (2026-12-07). Load HEX files missing an EOF record if they pass all other checks and emit a 1-line warning.** See `AB@LOAD-WARN` in `loader.fs` and section 7.1. Truncated lines, files without data, lines following EOF and 2 EOF records still fail with -4301. Truncation at a line boundary is indistinguishable from a missing EOF, so the loader accepts it with a warning.
+- Tests cover `no-eof.hex` (accepted), `bad-no-eof-cut.hex` and `bad-no-eof-empty.hex` (rejected), and output via `AB@TEST-HEX-WARNING`. Results were passed 76098279 failed 0 (defaults and `--no-native-code`).
+- We loaded all 225 FX collection games unchanged. Every result line at 160,000 cycles matched the corresponding copy with EOF added. Each game generated 1 warning line.
+- Codex (`review/eof-result.md`) found no implementation defects. We added the missing test for warning output.
 
-## 2026-12-07 core set の最終確認（tque 1679）
+## 2026-12-07 Final core set check (tque 1679)
 
-- 条件は 2026-12-06 と同じ（20本、10秒、入力なしと、3秒A・5秒B・7秒Right）。実装は `2b0ea58`（1678 の loader の変更の前。20本とも EOF があり、影響しない）。runner は `.work/arduboy/1487/run_core_wt.py`、結果は `core-final/`。
-- 40回すべてが停止なしで10秒を完走。12本並べて約8分（2026-12-06 は約37分）。画面は40枚とも正しく見える。
-- 入力で最終画面が変わらなかったのは Nohzdyve と Ardu-Racer で、2026-12-06 と同じ。理由も確認済み（演出の途中、B でタイトルへ戻る）。
+- Conditions matched 2026-12-06 (20 games, 10 seconds, no input and A at 3 seconds, B at 5 seconds, Right at 7 seconds). Implementation `2b0ea58` predates the loader change in 1678, which has no effect because all 20 have EOF. We used `.work/arduboy/1487/run_core_wt.py` and stored results under `core-final/`.
+- All 40 runs completed 10 seconds without stopping. Running 12 in parallel took about 8 minutes (about 37 minutes on 2026-12-06). All 40 screens looked correct.
+- As on 2026-12-06, only Nohzdyve and Ardu-Racer had identical final screens with and without input. We established the reasons earlier (startup sequence in progress and B returning to the title).

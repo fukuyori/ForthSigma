@@ -5,13 +5,13 @@
 ## 依頼
 
 ```text
-Final read-only review of revised task997 design and pure Tracker milestone ONLY. Read docs/PHYSICAL_KEY_DESIGN.md, docs/reviews/997-review-response.md, src/core/physical_keys.zig and src/forth_test.zig import. Original reviews are docs/reviews/997-design-claude-review.md and 997-tracker-claude-review.md; don't re-audit all host code. Check revised overflow retains first256 until drained then sticky resync, stale ack cannot clear pending transport, snapshot replacing old history, exact nine tests. Verify accepted design defines window-close vs restore boundaries and explicitly allows OS/pipe pending messages arriving after reset; public five words; no invented worker implementation. Do not execute commands or edit files. Return concise Japanese blocking issues only (or none), separate implementation obligations for1084/1085. This is the final checkpoint for closing1079 design and1083 pure foundation; don't treat native/Forth integration as complete. If no blockers, explicitly say those two milestones may close. Be brief.
+Final read-only review of revised task997 design and pure Tracker milestone ONLY. Read docs/design/PHYSICAL_KEY_DESIGN.md, docs/reviews/997-review-response.md, src/core/physical_keys.zig and src/forth_test.zig import. Original reviews are docs/reviews/997-design-claude-review.md and 997-tracker-claude-review.md; don't re-audit all host code. Check revised overflow retains first256 until drained then sticky resync, stale ack cannot clear pending transport, snapshot replacing old history, exact nine tests. Verify accepted design defines window-close vs restore boundaries and explicitly allows OS/pipe pending messages arriving after reset; public five words; no invented worker implementation. Do not execute commands or edit files. Return concise Japanese blocking issues only (or none), separate implementation obligations for1084/1085. This is the final checkpoint for closing1079 design and1083 pure foundation; don't treat native/Forth integration as complete. If no blockers, explicitly say those two milestones may close. Be brief.
 
 ```
 
 ## 原文
 
-レモン、最終レビューの結果です。コマンドの実行とファイルの編集はしていません。読んだのは指定の4ファイル（`docs/PHYSICAL_KEY_DESIGN.md`、`docs/reviews/997-review-response.md`、`src/core/physical_keys.zig`、`src/forth_test.zig`）です。
+レモン、最終レビューの結果です。コマンドの実行とファイルの編集はしていません。読んだのは指定の4ファイル（`docs/design/PHYSICAL_KEY_DESIGN.md`、`docs/reviews/997-review-response.md`、`src/core/physical_keys.zig`、`src/forth_test.zig`）です。
 
 ## ブロッキングな問題
 **なし。** 1079（設計）と1083（pure Tracker）は閉じてよいと判断します。native接続とForth語の接続（1084/1085以降）は未完了で、今回の範囲に含めていません。テストは今回実行していないため、通るかどうかは確認前（後に確認済み）です。

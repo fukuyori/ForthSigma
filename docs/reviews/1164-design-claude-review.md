@@ -1,4 +1,4 @@
-クロです。task1164 の設計レビューです。読んだのは `docs/CHIP8_AUDIO_FORTH.md` の全文と、比較用に `examples/ym2149.fs` の 59–130 行（queue、TO、RENDER の書き方）だけです。`pcm-synth-play.fs` は読んでいません。編集・実行・ネットワークアクセスはしていません。外部資料（VIP manual、XO 仕様）の記述が合っているかは**確認前（後に確認済み）**です。
+クロです。task1164 の設計レビューです。読んだのは `docs/development/CHIP8_AUDIO_FORTH.md` の全文と、比較用に `examples/ym2149.fs` の 59–130 行（queue、TO、RENDER の書き方）だけです。`pcm-synth-play.fs` は読んでいません。編集・実行・ネットワークアクセスはしていません。外部資料（VIP manual、XO 仕様）の記述が合っているかは**確認前（後に確認済み）**です。
 
 ## High
 

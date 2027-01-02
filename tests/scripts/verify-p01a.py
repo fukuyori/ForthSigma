@@ -13,7 +13,7 @@ parser.add_argument("--report", type=pathlib.Path)
 args = parser.parse_args()
 names = ["0<=", "D0<=", "D0<>", "D0>", "D0>=", "D<=", "D<>", "D>", "D>=", "DU<=", "DU>", "DU>=", "U<=", "U>=", "UMAX", "UMIN"]
 cases = []
-with pathlib.Path("docs/gforth-p00-runtime-cases.tsv").open() as handle:
+with pathlib.Path("docs/spec/gforth-p00-runtime-cases.tsv").open() as handle:
     for row in csv.DictReader(handle, delimiter="\t"):
         if row["word"] in names:
             cases.append((row["case_id"], row["input"], row["expected"].split()))

@@ -149,8 +149,8 @@ def text_section(path):
 
 
 def acceptance_plan(explicit=None, platform_name=None):
-    return (explicit or ROOT / ('docs/TASK_CONTROL_ACCEPTANCE_PLAN_MACOS.md'
-            if (platform_name or sys.platform) == 'darwin' else 'docs/TASK_CONTROL_ACCEPTANCE_PLAN.md')).resolve()
+    return (explicit or ROOT / ('docs/plans/TASK_CONTROL_ACCEPTANCE_PLAN_MACOS.md'
+            if (platform_name or sys.platform) == 'darwin' else 'docs/plans/TASK_CONTROL_ACCEPTANCE_PLAN.md')).resolve()
 
 
 def memory_metrics(platform_name=None):
