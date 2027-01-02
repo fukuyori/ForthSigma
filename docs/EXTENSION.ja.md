@@ -304,6 +304,8 @@ Sigma は、短い定義を呼び出し元に写し、`0<>` `0>` `<=` `>=` `U<` 
 
 コード領域の残りが少ない時に使います。速さの要らない部分の前に `INLINE-OFF` を、内側の語の前に `INLINE-ON` を置きます。
 
+命令としてコンパイルした `MIN` と `MAX` は、データスタックに空きが2つ要ります。`U<`、`0>`、`ABS`、`?DUP` は1つ要ります。空きがないと STACK OVER FLOW になります。`INLINE-OFF` の後では、0以外の数に対する `?DUP` のほかは空きが要りません。
+
 ```forth
 REQUIRE-EXTENSION ALSO EXTENSION
 : CLAMP ( n -- n' ) 0 MAX 255 MIN ;
@@ -688,7 +690,7 @@ Windows でシェル構文を使うときは、シェルを明示します（例
 
 ### 網羅範囲と確認の根拠
 
-各章の一覧は EXTENSION の公開語の全115語を扱います。`src/core/words_extension.zig` の `definitions` 配列から94語、`src/extension/extension.fs` の CONSTANT 定義から12語、`src/extension/zip.fs` から ZIP の9語を抽出しました。zip.fs の内部補助語（括弧で囲んだ名前）は WORD_REFERENCE だけに載せています。全名を WORD_REFERENCE の EXTENSION 節と照合し、各語をいずれか一つの章末一覧に割り当てています。TASK-E-* はこの章、他のタスク定数は第7章です。読み込み、本体のパイプ、画像保存、音・描画の補助語は別に関連語としてリンクし、114語には含めません。
+各章の一覧は EXTENSION の公開語の全120語を扱います。`src/core/words_extension.zig` の `definitions` 配列から99語、`src/extension/extension.fs` の CONSTANT 定義から12語、`src/extension/zip.fs` から ZIP の9語を抽出しました。zip.fs の内部補助語（括弧で囲んだ名前）は WORD_REFERENCE だけに載せています。全名を WORD_REFERENCE の EXTENSION 節と照合し、各語をいずれか一つの章末一覧に割り当てています。TASK-E-* はこの章、他のタスク定数は第7章です。読み込み、本体のパイプ、画像保存、音・描画の補助語は別に関連語としてリンクし、120語には含めません。
 
 動作はソースの登録と [HELP](../src/core/help_text.zig)、[ワードリファレンス](WORD_REFERENCE.ja.md)、[利用者マニュアル](USER_MANUAL.ja.md)の該当節、[互換性の記録](COMPATIBILITY.ja.md)に従います。[本体拡張の詳細設計](CORE_EXTENSION_DETAILED_DESIGN.md)、[タスク計画](TASK_CONTROL_DETAILED_PLAN.md)、[利用条件](TASK_CONTROL_USAGE_CONDITIONS.md)、各章の最終設計で背景を確認しています。旧案だけに存在する API は利用可能な語として書いていません。特に TASK-WAIT-MANY の PCM 種別、中断タスクの継続再開、実行中の OS 資源の保存保証はありません。
 

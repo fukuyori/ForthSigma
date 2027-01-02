@@ -189,51 +189,51 @@ HFR版は1280×800の窓で開き、リサイズできます。目標値はモ�
 
 | オプション | 除くもの | 大きさ | （なし）からの減少 |
 |---|---|---|---|
-| （なし） | — | 2,828,800バイト | — |
-| `-Dfloat=false` | 浮動小数点の語、浮動小数点数のリテラル（`1e` など）、`F:` `F^` のローカル変数、`ENVIRONMENT?` の `FLOATING-STACK` `MAX-FLOAT`、CORE-MATH、グラフを描くグラフィックスの語（`PLOT` など） | 2,366,464バイト | 462,336バイト |
-| `-Dfiles=false` | `INCLUDE`、`REQUIRE`、`OPEN-FILE`、`STDIN`、`SLURP-FILE`、`$...SLURP` の語、EXTENSIONの `ZIP-...` の語など、ファイルを開く・読む・書く・取り込む語 | 2,723,840バイト | 104,960バイト |
-| `-Dhelp=false` | `HELP`、`LICENSE` とその文章（起動時の表示も `help` を案内しなくなります） | 2,523,648バイト | 305,152バイト |
-| `-Dtools=false` | `SEE`、`LOCATE`、`WHERE` | 2,777,600バイト | 51,200バイト |
-| `-Dimage=false` | `SAVE`、`LOAD-DICTIONARY`、`SAVESYS` | 2,825,216バイト | 3,584バイト |
-| `-Dgraphics=false` | `REQUIRE-GRAPHICS`、`GFX-` の語、グラフィックスのライブラリとそのフォント、Tcl/Tkの語 | 2,439,168バイト | 389,632バイト |
-| `-Daudio=false` | `REQUIRE-AUDIO`、`SND-` の語、音のライブラリ、音のスレッド | 2,492,928バイト | 335,872バイト |
-| `-Dymfm=false` | `SND-CHIP-` の語と、YM2203・YM2608を計算するymfmのライブラリ（`-Daudio=false` でも除かれます） | 2,636,800バイト | 192,000バイト |
-| `-Dextension=false` | `REQUIRE-EXTENSION`とEXTENSION語彙（`HOST-OS`を含む） | 2,556,928バイト | 271,872バイト |
-| `-Ddebug=false` | デバッグ機能（エラーの後のバックトレース、`--max-steps`、`--trace`、`--profile`、`--debug-log`、`--lint`、`--format`、`--coverage`、語 `WATCH` `UNWATCH` `.COVER-RAW` `COV%` `.COVERAGE` `DBG` `BREAK:` `BREAK"` `~~BT` `~~1BT` `ONCE` `~~VALUE` `~~VARIABLE` `+LTRACE` `-LTRACE`） | 2,695,680バイト | 133,120バイト |
-| `-Dfloat=false` から `-Daudio=false` までの7つ | その7つのすべて | 1,333,760バイト | 1,495,040バイト |
-| その7つと `-Ddebug=false` | その7つとデバッグ機能 | 1,238,528バイト | 1,590,272バイト |
-| 9つのオプションすべて | すべてのグループ | 1,013,760バイト | 1,815,040バイト |
-| FORTH 2012プロファイル：`-Dgraphics=false -Daudio=false -Dextension=false` | グラフィックス、サウンド、EXTENSION（リリースの2つ目のZIP） | 1,789,952バイト | 1,038,848バイト |
+| （なし） | — | 2,855,424バイト | — |
+| `-Dfloat=false` | 浮動小数点の語、浮動小数点数のリテラル（`1e` など）、`F:` `F^` のローカル変数、`ENVIRONMENT?` の `FLOATING-STACK` `MAX-FLOAT`、CORE-MATH、グラフを描くグラフィックスの語（`PLOT` など） | 2,393,600バイト | 461,824バイト |
+| `-Dfiles=false` | `INCLUDE`、`REQUIRE`、`OPEN-FILE`、`STDIN`、`SLURP-FILE`、`$...SLURP` の語、EXTENSIONの `ZIP-...` の語など、ファイルを開く・読む・書く・取り込む語 | 2,750,464バイト | 104,960バイト |
+| `-Dhelp=false` | `HELP`、`LICENSE` とその文章（起動時の表示も `help` を案内しなくなります） | 2,547,200バイト | 308,224バイト |
+| `-Dtools=false` | `SEE`、`LOCATE`、`WHERE` | 2,803,200バイト | 52,224バイト |
+| `-Dimage=false` | `SAVE`、`LOAD-DICTIONARY`、`SAVESYS` | 2,851,328バイト | 4,096バイト |
+| `-Dgraphics=false` | `REQUIRE-GRAPHICS`、`GFX-` の語、グラフィックスのライブラリとそのフォント、Tcl/Tkの語 | 2,451,456バイト | 403,968バイト |
+| `-Daudio=false` | `REQUIRE-AUDIO`、`SND-` の語、音のライブラリ、音のスレッド | 2,518,016バイト | 337,408バイト |
+| `-Dymfm=false` | `SND-CHIP-` の語と、YM2203・YM2608を計算するymfmのライブラリ（`-Daudio=false` でも除かれます） | 2,662,912バイト | 192,512バイト |
+| `-Dextension=false` | `REQUIRE-EXTENSION`とEXTENSION語彙（`HOST-OS`を含む） | 2,580,992バイト | 274,432バイト |
+| `-Ddebug=false` | デバッグ機能（エラーの後のバックトレース、`--max-steps`、`--trace`、`--profile`、`--debug-log`、`--lint`、`--format`、`--coverage`、語 `WATCH` `UNWATCH` `.COVER-RAW` `COV%` `.COVERAGE` `DBG` `BREAK:` `BREAK"` `~~BT` `~~1BT` `ONCE` `~~VALUE` `~~VARIABLE` `+LTRACE` `-LTRACE`） | 2,721,280バイト | 134,144バイト |
+| `-Dfloat=false` から `-Daudio=false` までの7つ | その7つのすべて | 1,343,488バイト | 1,511,936バイト |
+| その7つと `-Ddebug=false` | その7つとデバッグ機能 | 1,247,232バイト | 1,608,192バイト |
+| 9つのオプションすべて | すべてのグループ | 1,020,928バイト | 1,834,496バイト |
+| FORTH 2012プロファイル：`-Dgraphics=false -Daudio=false -Dextension=false` | グラフィックス、サウンド、EXTENSION（リリースの2つ目のZIP） | 1,797,120バイト | 1,058,304バイト |
 
-大きさは、版0.15.7をリリースと同じ `-Doptimize=fast -Dcpu=baseline -Dstrip=true` でWindows x86_64向けにビルドしたものです（2026-12-22に測定）。全部入りは0.15.0より260,608バイト大きく、そのうち192,000バイトが音源チップの分です。Linux（x86_64 musl）の全部入りは3,083,456バイトで、X11のウィンドウを除く `-Dx11=false` では2,868,416バイト、FORTH 2012プロファイルは1,784,776バイトです。macOS（arm64）の全部入りは2,723,944バイト、FORTH 2012プロファイルは1,629,112バイトです。オプションは組み合わせられます（例: `zig build -Doptimize=fast -Dfloat=false -Dhelp=false`）。ほかの組み合わせの大きさは[サイズ測定・速度比較](docs/SIZE_SPEED_MEASUREMENT.md)にあります。
+大きさは、版0.16.1をリリースと同じ `-Doptimize=fast -Dcpu=baseline -Dstrip=true` でWindows x86_64向けにビルドしたものです（2027-01-02に測定）。全部入りは0.15.7より26,624バイト大きくなりました。Linux（x86_64 musl）の全部入りは3,120,448バイトで、X11のウィンドウを除く `-Dx11=false` では2,888,944バイト、FORTH 2012プロファイルは1,792,952バイトです。macOS（arm64）の全部入りは2,773,192バイト、FORTH 2012プロファイルは1,629,112バイトです。オプションは組み合わせられます（例: `zig build -Doptimize=fast -Dfloat=false -Dhelp=false`）。ほかの組み合わせの大きさは[サイズ測定・速度比較](docs/SIZE_SPEED_MEASUREMENT.md)にあります。
 
 ### 速さ
 
-18の小さなカーネルのCPU時間（ミリ秒）です。それぞれ1億回（`scripts/benchmark-runtime.py`）、版0.15.7を7回測った中央値です（2026-12-22に測定）。WindowsとWSL2（Linux）のSigma、WSL2のGforth 1.0.2は同じRyzen 7 7700で、macOSのSigmaはApple M5で測りました。最後の列は、WSL2のSigmaの時間をWSL2のGforthの時間で割った値です。Gforthの方が速いです。
+18の小さなカーネルのCPU時間（ミリ秒）です。それぞれ1億回（`scripts/benchmark-runtime.py`）、版0.16.1を7回測った中央値です（2027-01-02に測定）。WindowsとWSL2（Linux）のSigma、WSL2のGforth 1.0.2は同じRyzen 7 7700で、macOSのSigmaはApple M5で測りました。最後の列は、WSL2のSigmaの時間をWSL2のGforthの時間で割った値です。Gforthの方が速いです。
 
 | カーネル | Windows（Ryzen 7 7700） | WSL2（Ryzen 7 7700） | macOS（M5） | Gforth（WSL2、Ryzen 7 7700） | Sigma(WSL2) / Gforth(WSL2) |
 |---|---:|---:|---:|---:|---:|
-| 整数演算 | 500 | 358 | 276 | 234 | 1.5 |
-| スタック操作 | 828 | 878 | 751 | 356 | 2.5 |
-| 入れ子呼出し | 1,375 | 1,321 | 871 | 765 | 1.7 |
-| 定数・変数 | 438 | 412 | 293 | 176 | 2.3 |
-| `LOOP` | 297 | 277 | 202 | 201 | 1.4 |
-| `+LOOP` | 219 | 176 | 123 | 128 | 1.4 |
-| シフト・ビット演算 | 500 | 434 | 326 | 349 | 1.2 |
-| 浮動小数点 | 531 | 464 | 275 | 463 | 1.0 |
-| 空のループ | 125 | 119 | 163 | 115 | 1.0 |
-| `EXECUTE` | 891 | 880 | 498 | 232 | 3.8 |
-| `VALUE`を読む | 250 | 226 | 178 | 183 | 1.2 |
-| `TO` | 375 | 355 | 277 | 177 | 2.0 |
-| `+TO` | 359 | 337 | 263 | 176 | 1.9 |
-| 局所変数 | 1,609 | 1,477 | 964 | 425 | 3.5 |
-| 局所変数（初期値なし） | 1,969 | 1,718 | 1,143 | 584 | 2.9 |
-| `@`と`!`の繰り返し | 656 | 637 | 479 | 350 | 1.8 |
-| `CONSTANT` | 375 | 350 | 253 | 134 | 2.6 |
-| エミュレーターに近い処理 | 6,328 | 5,437 | 3,659 | 3,374 | 1.6 |
+| 整数演算 | 484 | 350 | 268 | 232 | 1.5 |
+| スタック操作 | 859 | 879 | 763 | 356 | 2.5 |
+| 入れ子呼出し | 1,422 | 1,315 | 904 | 755 | 1.7 |
+| 定数・変数 | 453 | 412 | 312 | 176 | 2.3 |
+| `LOOP` | 297 | 275 | 214 | 199 | 1.4 |
+| `+LOOP` | 234 | 178 | 132 | 129 | 1.4 |
+| シフト・ビット演算 | 484 | 430 | 346 | 347 | 1.2 |
+| 浮動小数点 | 531 | 464 | 289 | 462 | 1.0 |
+| 空のループ | 125 | 119 | 165 | 116 | 1.0 |
+| `EXECUTE` | 922 | 885 | 539 | 231 | 3.8 |
+| `VALUE`を読む | 266 | 226 | 181 | 182 | 1.2 |
+| `TO` | 391 | 361 | 297 | 177 | 2.0 |
+| `+TO` | 359 | 338 | 278 | 175 | 1.9 |
+| 局所変数 | 1,609 | 1,465 | 1,051 | 422 | 3.5 |
+| 局所変数（初期値なし） | 1,906 | 1,716 | 1,248 | 578 | 3.0 |
+| `@`と`!`の繰り返し | 703 | 625 | 514 | 348 | 1.8 |
+| `CONSTANT` | 391 | 351 | 271 | 135 | 2.6 |
+| エミュレーターに近い処理 | 6,422 | 5,445 | 4,080 | 3,323 | 1.6 |
 | **幾何平均** | | | | | 1.8 |
 
-同じ日に測り直した0.15.0と比べると、時間の幾何平均はWindowsとWSL2で1.1%以内の差で、macOSでは0.15.7が5%短くなりました。浮動小数点は、macOSとCore i7-8700Kで4%長くなっています。0.14.0は0.13.0の2.1倍（Windows）、1.8倍（WSL2）の速さでした。別のパソコン（Core i7-8700K、Linux）では、時間はGforthの平均2.5倍でした。このパソコンでは、コードの置かれる場所だけで時間が2〜3割変わることがあります。どれも小さな診断用のカーネルで、プログラム全体の速さではありません。WindowsのCPU時間は約16ミリ秒刻みです。
+同じ日に測り直した0.15.7と比べると、時間の幾何平均はWindows、WSL2、macOS、Core i7-8700Kのどれでも1.0%以内の差です。浮動小数点は、Windowsで17%長くなり、ほかの3つでは1.3%以内の差です。18のカーネルは、0.16.1で高速ループの命令の並びにコンパイルするようにした10語（`0<>`、`MIN`、`?DUP`など）を使いません。この変更だけを入れた版では、ZX SpectrumとZ80のエミュレーターの時間が、パソコンによって1〜12%短くなりました。0.14.0は0.13.0の2.1倍（Windows）、1.8倍（WSL2）の速さでした。別のパソコン（Core i7-8700K、Linux）では、時間はGforthの平均2.5倍でした。このパソコンでは、コードの置かれる場所だけで時間が2〜3割変わることがあります。どれも小さな診断用のカーネルで、プログラム全体の速さではありません。WindowsのCPU時間は約16ミリ秒刻みです。
 
 
 EXTENSIONの語彙は既定で含まれます。`REQUIRE-EXTENSION ALSO EXTENSION HOST-OS TYPE PREVIOUS` で、Sigmaが動いているOSの系列（`windows`、WSLとAndroidを含む`linux`、`macos`、`unknown`）を表示します。この語彙には、端末のモードと大きさ（`TERM-MODE!`、`TERM-MODE@`、`COLS`、`ROWS`）、キー・マウス・貼り付けのイベントの待ち（`EKEY-WAIT`、`EKEY-MOUSE`）、計算タスク、ファイルとパスの道具、ZIPファイルと圧縮データの語もあります。すべての語は[拡張機能のマニュアル](docs/EXTENSION.ja.md)に、タスクの使用例は[タスクAPIの説明](docs/README.ja.md#計算タスク)にあります。`-Dextension=false` では `REQUIRE-EXTENSION` は未定義の語（-13）になります。音と描画が内部で使う時計と待ちは残ります。

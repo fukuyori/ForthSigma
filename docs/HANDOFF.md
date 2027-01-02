@@ -6,6 +6,8 @@
 
 - 低速の語の展開（tque 4736・4737）は**製品に入れると決まり、ソースに入れた**（tque 4739）。止める語 `INLINE-OFF` と `INLINE-ON` を EXTENSION に加えた（tque 4738）。変更は `CHANGELOG.md` の 0.16.1 にある。
 - 利用者の指示で、版番号を 0.16.1 に上げた（2027-01-02）。
+- 0.16.1（`b1ad21b`）の大きさと速さを3台で測り、`SIZE_SPEED_MEASUREMENT.md`、`measurements/2027-01-02-size-speed.json`、README の表を更新した（tque 4750、基準は v0.15.7）。通常版は Windows 2,855,424、Linux 3,120,448、macOS 2,773,192 バイト。18のカーネルの時間の幾何平均の比（0.15.7÷0.16.1）は Windows 0.998、WSL2 0.999、i7 1.010、macOS 1.002。**Windows の浮動小数点だけ 17% 長い**（ほかの3つは 1.3% 以内、原因は調べていない）。
+- 利用者の指示（2027-01-02）：この測定の途中で、速度の測定は大きさのビルドと並行して始めると決まった。i7 では、並行していた間の14項目が 5〜9% 長く出たので、速度だけ測り直した。ビルドは測定の CPU とその兄弟スレッドを避けていた（`taskset`）が、それでも長く出た。WSL2 の値は、今回も文書に使う（利用者の決定）。
 - macOS arm64 の全試験は失敗0：既定 1,833件合格、`-Dexpand-builtins=false` 1,830、`-Ddebug=false` 1,752、`-Dfast-loop=off` 1,833、FORTH 2012 版（`-Dgraphics=false -Daudio=false -Dextension=false`）1,502。`runHot` の機械語は 0.16.0 と同じ（2,713命令、差0）。命令数は試作と同じ（ZX 0.898、Z80 0.910、NES 0.945）。`check.fs` の出力は 0.16.0 と同じ。
 - Linux と Windows の全試験も失敗0（tque 4744、`32191ba`、Zig 0.17.1）：Linux（i7-8700K、DISPLAY なし）は既定 1,845件合格・117件スキップ、`-Dexpand-builtins=false` 1,842件合格・120件スキップ。Windows（Ryzen 7 7700、PowerShell）は既定 1,836件合格・99件スキップ、`-Dexpand-builtins=false` 1,833件合格・102件スキップ。
 - `CONSTANT` の数値化（tque 4734・4735）は**製品に入れないと決まった**。パッチは `experiments/constant-literal/` に残す。
@@ -85,7 +87,7 @@
 
 **2027-01-02：下の作業ツリー3つ（`.work/constlit`、`.work/constlit-base`、`.work/slowwords`）は消した。変更はパッチ2つと同じだった。実行ファイル（`.work/constlit-main`、`.work/constlit-on`、`.work/slow-on`）は残してある。**
 
-Linux（`.work/4737/base`・`slow`・`const`）と Windows（`.work/4737-win/base`・`slow`・`const`）の作業ツリーも、パッチと同じことを確かめて消した（2027-01-02）。記録と実行ファイルは各機械の `.work/4737`、`.work/4737-win`、`.work/4744`、`.work/4744-win` に残る。Linux の `.work/4737/time-plain.txt` は途中で止めた測定の残りで、結果として使えない。Windows 機には、ディレクトリがもうない古い作業ツリーの記録が28件（`D:/tmp/forthz-*`）残っている。`git worktree prune` で消すかどうかは利用者が決める。
+Linux（`.work/4737/base`・`slow`・`const`）と Windows（`.work/4737-win/base`・`slow`・`const`）の作業ツリーも、パッチと同じことを確かめて消した（2027-01-02）。記録と実行ファイルは各機械の `.work/4737`、`.work/4737-win`、`.work/4744`、`.work/4744-win` に残る。Linux の `.work/4737/time-plain.txt` は途中で止めた測定の残りで、結果として使えない。Windows 機の、ディレクトリがもうない古い作業ツリーの記録28件（`D:/tmp/forthz-*`）は、利用者の指示で `git worktree prune` で消した（2027-01-02）。Windows 機に残る作業ツリーは、`.work/1501-win/base`、`.work/1611-win/r2-src-base`、`.work/1611-win/r2-src-new` の3つ。
 
 - 実行ファイル：`.work/constlit-main`（0.16.0）、`.work/constlit-on`（数値化）、`.work/slow-on`（展開）。どれも `-Doptimize=fast -Dcpu=baseline -Dstrip=true`、中の `bin/sigma`。
 - 作業ツリー：`.work/constlit`、`.work/constlit-base`、`.work/slowwords`。採否が決まったら `git worktree remove` で消してよい。

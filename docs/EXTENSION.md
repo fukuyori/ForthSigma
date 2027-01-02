@@ -304,6 +304,8 @@ Sigma copies a short definition into its caller, and compiles `0<>` `0>` `<=` `>
 
 Use them when the code area is nearly full: put `INLINE-OFF` before the parts that do not need the speed, and `INLINE-ON` before the inner words.
 
+Compiled as operations, `MIN` and `MAX` need two free places on the data stack, and `U<`, `0>`, `ABS`, and `?DUP` need one; without them they give STACK OVER FLOW. After `INLINE-OFF` they need none, except `?DUP` of a number other than 0.
+
 ```forth
 REQUIRE-EXTENSION ALSO EXTENSION
 : CLAMP ( n -- n' ) 0 MAX 255 MIN ;
@@ -688,7 +690,7 @@ If a loop is unresponsive, check for a blocking read/flush, waiting for a child 
 
 ### Coverage and evidence
 
-The chapter inventories cover all 115 public EXTENSION words: 94 names extracted from the `definitions` array in `src/core/words_extension.zig`, 12 CONSTANT names from `src/extension/extension.fs` and nine ZIP words from `src/extension/zip.fs`. The private helpers of zip.fs, whose names are in parentheses, are only in WORD_REFERENCE. Every name is checked against the EXTENSION section of WORD_REFERENCE; each belongs to one chapter inventory. TASK-E-* constants are listed here; other task constants are in chapter 7. The loader, core pipe words, image words and audio/graphics helpers are separately linked as related words and are not counted in 114.
+The chapter inventories cover all 120 public EXTENSION words: 99 names extracted from the `definitions` array in `src/core/words_extension.zig`, 12 CONSTANT names from `src/extension/extension.fs` and nine ZIP words from `src/extension/zip.fs`. The private helpers of zip.fs, whose names are in parentheses, are only in WORD_REFERENCE. Every name is checked against the EXTENSION section of WORD_REFERENCE; each belongs to one chapter inventory. TASK-E-* constants are listed here; other task constants are in chapter 7. The loader, core pipe words, image words and audio/graphics helpers are separately linked as related words and are not counted in the 120.
 
 The behavior follows source registration and [HELP](../src/core/help_text.zig), the [word reference](WORD_REFERENCE.md), the relevant [user manual](USER_MANUAL.md) sections and [compatibility notes](COMPATIBILITY.md). The [core detailed design](CORE_EXTENSION_DETAILED_DESIGN.md), [task plan](TASK_CONTROL_DETAILED_PLAN.md), [usage conditions](TASK_CONTROL_USAGE_CONDITIONS.md) and the per-chapter final designs supply context. Older proposal-only APIs are not documented as available words. In particular, there is no PCM kind in TASK-WAIT-MANY, no suspended-task continuation and no saved live OS resource guarantee.
 

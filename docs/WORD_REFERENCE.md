@@ -5685,7 +5685,7 @@ Kind: builtin.
 
 ` REQUIRE-EXTENSION ALSO EXTENSION ` loads the vocabulary and makes it searchable.
 
-Related: [6. Execution budgets and interruption](EXTENSION.md#6-execution-budgets-and-interruption), [Calls compiled as the word's operations](EXTENSION.md#calls-compiled-as-the-words-operations).
+Related: [6. Execution budgets and interruption](EXTENSION.md#6-execution-budgets-and-interruption), [Calls compiled as the word's operations](EXTENSION.md#calls-compiled-as-the-words-operations), [Dictionary search and input parsing](USER_MANUAL.md#dictionary-search-and-input-parsing).
 
 Usage example (source excerpt; consult the link for setup and expectations)
 
@@ -13974,7 +13974,7 @@ worker: allowed; entry reachability and optimized operations must also pass vali
 
 Kind: builtin.
 
-Related: [Calls compiled as the word's operations](EXTENSION.md#calls-compiled-as-the-words-operations).
+Related: [Calls compiled as the word's operations](EXTENSION.md#calls-compiled-as-the-words-operations), [Dictionary search and input parsing](USER_MANUAL.md#dictionary-search-and-input-parsing).
 
 Usage example (source excerpt; consult the link for setup and expectations)
 
@@ -14736,7 +14736,7 @@ worker: allowed; entry reachability and optimized operations must also pass vali
 
 Kind: builtin.
 
-Related: [Calls compiled as the word's operations](EXTENSION.md#calls-compiled-as-the-words-operations).
+Related: [Calls compiled as the word's operations](EXTENSION.md#calls-compiled-as-the-words-operations), [Dictionary search and input parsing](USER_MANUAL.md#dictionary-search-and-input-parsing).
 
 Usage example (source excerpt; consult the link for setup and expectations)
 
@@ -14786,7 +14786,7 @@ worker: allowed; entry reachability and optimized operations must also pass vali
 
 Kind: builtin.
 
-Related: [Calls compiled as the word's operations](EXTENSION.md#calls-compiled-as-the-words-operations).
+Related: [Calls compiled as the word's operations](EXTENSION.md#calls-compiled-as-the-words-operations), [Dictionary search and input parsing](USER_MANUAL.md#dictionary-search-and-input-parsing).
 
 Usage example (source excerpt; consult the link for setup and expectations)
 
@@ -15650,7 +15650,7 @@ worker: allowed; entry reachability and optimized operations must also pass vali
 
 Kind: builtin.
 
-Related: [Calls compiled as the word's operations](EXTENSION.md#calls-compiled-as-the-words-operations).
+Related: [Calls compiled as the word's operations](EXTENSION.md#calls-compiled-as-the-words-operations), [Dictionary search and input parsing](USER_MANUAL.md#dictionary-search-and-input-parsing).
 
 Usage example
 
@@ -15798,7 +15798,7 @@ worker: allowed; entry reachability and optimized operations must also pass vali
 
 Kind: builtin.
 
-Related: [Calls compiled as the word's operations](EXTENSION.md#calls-compiled-as-the-words-operations).
+Related: [Calls compiled as the word's operations](EXTENSION.md#calls-compiled-as-the-words-operations), [Dictionary search and input parsing](USER_MANUAL.md#dictionary-search-and-input-parsing).
 
 Usage example
 
@@ -17153,7 +17153,7 @@ worker: allowed; entry reachability and optimized operations must also pass vali
 
 Kind: builtin.
 
-Related: [Calls compiled as the word's operations](EXTENSION.md#calls-compiled-as-the-words-operations).
+Related: [Calls compiled as the word's operations](EXTENSION.md#calls-compiled-as-the-words-operations), [Dictionary search and input parsing](USER_MANUAL.md#dictionary-search-and-input-parsing).
 
 Usage example
 
@@ -27943,7 +27943,7 @@ worker: allowed; entry reachability and optimized operations must also pass vali
 
 Kind: builtin.
 
-Related: [Calls compiled as the word's operations](EXTENSION.md#calls-compiled-as-the-words-operations).
+Related: [Calls compiled as the word's operations](EXTENSION.md#calls-compiled-as-the-words-operations), [Dictionary search and input parsing](USER_MANUAL.md#dictionary-search-and-input-parsing).
 
 Usage example
 
@@ -28117,7 +28117,7 @@ worker: allowed; entry reachability and optimized operations must also pass vali
 
 Kind: builtin.
 
-Related: [Calls compiled as the word's operations](EXTENSION.md#calls-compiled-as-the-words-operations).
+Related: [Calls compiled as the word's operations](EXTENSION.md#calls-compiled-as-the-words-operations), [Dictionary search and input parsing](USER_MANUAL.md#dictionary-search-and-input-parsing).
 
 Usage example
 
@@ -33211,7 +33211,7 @@ worker: allowed; entry reachability and optimized operations must also pass vali
 
 Kind: builtin.
 
-Related: [Calls compiled as the word's operations](EXTENSION.md#calls-compiled-as-the-words-operations), [Numbers](USER_MANUAL.md#numbers).
+Related: [Calls compiled as the word's operations](EXTENSION.md#calls-compiled-as-the-words-operations), [Numbers](USER_MANUAL.md#numbers), [Dictionary search and input parsing](USER_MANUAL.md#dictionary-search-and-input-parsing).
 
 Usage example (source excerpt; consult the link for setup and expectations)
 

@@ -883,6 +883,8 @@ SHOW ANSWER                        \ 42
 
 When exchanging saved images with versions from before short-call inlining, `SEE` can display the same executable definition differently. An older version reading a newer image may show extra `BRANCH` operations or an empty `ELSE`. The current version reading an older image may omit an empty `ELSE` or a forward branch to the next operation. These display differences do not by themselves indicate changed execution; `SEE` is not a source backup.
 
+In a definition, `0<>` `0>` `<=` `>=` `U<` `MIN` `MAX` `ABS` `?DUP` `-ROT` are compiled as several fast operations instead of a call. `SEE`, the debugger, and the backtrace show the word itself. Compiled this way, `MIN` and `MAX` need two free places on the data stack, and `U<`, `0>`, `ABS`, and `?DUP` need one; without them they give STACK OVER FLOW. A definition also uses more of the code area (0.2 to 3.2% in six programs). `INLINE-OFF` of EXTENSION compiles them as calls ([extension manual](EXTENSION.md)).
+
 | Word | Stack | Description |
 | --- | --- | --- |
 | `SEE name` | ( -- ) | Show the contents of a definition. A colon definition is rebuilt from its operation stream, so it does not match the source exactly. |
