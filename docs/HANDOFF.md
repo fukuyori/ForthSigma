@@ -10,6 +10,7 @@
 - 利用者の指示（2027-01-02）：この測定の途中で、速度の測定は大きさのビルドと並行して始めると決まった。i7 では、並行していた間の14項目が 5〜9% 長く出たので、速度だけ測り直した。ビルドは測定の CPU とその兄弟スレッドを避けていた（`taskset`）が、それでも長く出た。WSL2 の値は、今回も文書に使う（利用者の決定）。
 - macOS arm64 の全試験は失敗0：既定 1,833件合格、`-Dexpand-builtins=false` 1,830、`-Ddebug=false` 1,752、`-Dfast-loop=off` 1,833、FORTH 2012 版（`-Dgraphics=false -Daudio=false -Dextension=false`）1,502。`runHot` の機械語は 0.16.0 と同じ（2,713命令、差0）。命令数は試作と同じ（ZX 0.898、Z80 0.910、NES 0.945）。`check.fs` の出力は 0.16.0 と同じ。
 - Linux と Windows の全試験も失敗0（tque 4744、`32191ba`、Zig 0.17.1）：Linux（i7-8700K、DISPLAY なし）は既定 1,845件合格・117件スキップ、`-Dexpand-builtins=false` 1,842件合格・120件スキップ。Windows（Ryzen 7 7700、PowerShell）は既定 1,836件合格・99件スキップ、`-Dexpand-builtins=false` 1,833件合格・102件スキップ。
+- 0.16.1 の全試験は、3つの OS で失敗0（tque 4756、`c7904ab`、Zig 0.17.1、既定の構成）：macOS arm64 は 1,833件合格・120件スキップ（キャッシュなしで最初からビルド）、Linux（i7-8700K、DISPLAY なし）は 1,845件合格・117件スキップ、Windows（Ryzen 7 7700、PowerShell）は 1,836件合格・99件スキップ。`-Doptimize=fast` の実行ファイルは、3つとも `--version` が `0.16.1`。タグ `v0.16.1` は、この記録を入れたコミットに作った（利用者の指示）。配布物は利用者が `-Sign` 付きで作る。
 - `CONSTANT` の数値化（tque 4734・4735）は**製品に入れないと決まった**。パッチは `experiments/constant-literal/` に残す。
 - 決定と根拠は [DECISIONS.md](DECISIONS.md) の最後の節。時間の表は `experiments/slow-words/README.md` と `experiments/constant-literal/README.md`。
 
