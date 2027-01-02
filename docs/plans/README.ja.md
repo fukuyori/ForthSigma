@@ -27,6 +27,7 @@
 
 - [ファミコンを遊べるようにする計画](NES_PLAN.md)
 - [ZX Spectrum 128K のエミュレーターの計画](ZX_SPECTRUM_128K_PLAN.md)
+- [YM2413 と音源の状態の保存の計画（issue 19）](YM2413_SOUND_CHIP_PLAN.md)
 - [ZX Spectrum 48K のエミュレーターの計画（1793）](ZX_SPECTRUM_EMULATOR_PLAN.md)
 
 <a id="group-2"></a>

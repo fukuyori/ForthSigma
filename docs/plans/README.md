@@ -27,6 +27,7 @@ Check schedules, proposals and acceptance plans.
 
 - [NES PLAN](NES_PLAN.md) (Japanese)
 - [ZX SPECTRUM 128K PLAN](ZX_SPECTRUM_128K_PLAN.md) (Japanese)
+- [YM2413 SOUND CHIP PLAN](YM2413_SOUND_CHIP_PLAN.md) (Japanese)
 - [ZX SPECTRUM EMULATOR PLAN](ZX_SPECTRUM_EMULATOR_PLAN.md) (Japanese)
 
 <a id="group-2"></a>
