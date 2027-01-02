@@ -350,7 +350,9 @@ pub const State = struct {
     /// Short definitions are called instead of copied into their callers: the trace and
     /// the profile note a word when it is called and when it returns. The host sets it
     /// with --trace or --profile, also in the State that LOAD restores an image in.
-    plain_calls: bool = false,
+    /// `inline_off` is INLINE-OFF: the calls compiled from now on stay calls; it is not in
+    /// images. The two share a byte: one more field in State changes the code of `runHot`.
+    calls: packed struct(u8) { plain: bool = false, inline_off: bool = false, _: u6 = 0 } = .{},
     /// The single-step debugger (DBG, BREAK:): `armed` until the word DBG named starts,
     /// `on` while a definition is stepped through. The steps are those of the
     /// definition running at the nesting depth `step_depth`, which `n` makes deeper
@@ -2094,7 +2096,7 @@ pub const State = struct {
 
     /// Whether short definitions are called instead of copied into their callers.
     pub fn keepsCalls(self: *const State) bool {
-        return defs.debug_enabled and self.plain_calls;
+        return defs.debug_enabled and self.calls.plain;
     }
 
     fn addBacktrace(self: *State, pc: u16) void {

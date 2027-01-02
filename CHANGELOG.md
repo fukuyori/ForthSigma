@@ -1,5 +1,16 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- EXTENSION: `INLINE-OFF ( -- )` and `INLINE-ON ( -- )`. After `INLINE-OFF`, the calls in new definitions are compiled as calls, so the code area fills more slowly; `INLINE-ON` ends it. Save dictionary images again, as there are new words.
+
+### Changed
+
+- `0<>` `0>` `<=` `>=` `U<` `MIN` `MAX` `ABS` `?DUP` `-ROT` in a definition are compiled as several operations of the fast loop instead of a call of the built-in word. Loops with them take 40 to 60% of the time (`U<` about 90%); the ZX Spectrum emulator takes 2 to 10% less on three machines. `SEE`, the debugger and the backtrace show the word itself. Build with `-Dexpand-builtins=false` to leave it out.
+- With that, a definition uses more of the code area (0.2 to 3.2% in six programs). `MIN` and `MAX` need two free places on the data stack, `U<` `0>` `ABS` one, and `?DUP` of a number other than 0 one; without them they give STACK OVER FLOW. After STACK UNDER FLOW in one of these words, the stack shown with the error can have one item more.
+
 ## [0.16.0] - 2027-01-01
 
 ### Added

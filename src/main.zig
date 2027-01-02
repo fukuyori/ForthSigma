@@ -2931,7 +2931,7 @@ fn loadDictionary(context: ?*anyopaque, input_path: []const u8, machine: *forth.
     defer loaded_storage.free(std.heap.page_allocator);
     loaded.init(machine.writer, loaded_storage);
     // With the trace or the profile, the short definitions of the image stay calls too.
-    loaded.plain_calls = machine.plain_calls;
+    loaded.calls.plain = machine.calls.plain;
     try loaded.restoreFreshImage(bytes);
     try machine.appendImage(loaded);
 }
@@ -3955,7 +3955,7 @@ fn run(init: std.process.Init.Minimal) !u8 {
     machine.step_limit = start.max_steps;
     machine.tracing = start.trace;
     machine.trace_limit = start.trace_limit;
-    machine.plain_calls = start.trace or start.profile or start.coverage;
+    machine.calls.plain = start.trace or start.profile or start.coverage;
     machine.cover_blocks = start.coverage;
     if (if (start.format == .none) start.debug_log else null) |path| {
         var terminated_path: [4096:0]u8 = undefined;

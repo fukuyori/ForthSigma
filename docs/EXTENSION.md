@@ -298,9 +298,29 @@ It prints `-1 -1`: the work used CPU time, and the wait used almost none. The wa
 
 On Linux and macOS the value comes from `CLOCK_THREAD_CPUTIME_ID`. On Windows it moves on in steps of about 15.6 ms, so measure sections much longer than that. The word is not available in a task. A host without this clock throws -21.
 
+### Calls compiled as the word's operations
+
+Sigma copies a short definition into its caller, and compiles `0<>` `0>` `<=` `>=` `U<` `MIN` `MAX` `ABS` `?DUP` `-ROT` as several fast operations. Both make a definition faster and longer. `INLINE-OFF ( -- )` stops both for the definitions that follow: their calls are compiled as calls. `INLINE-ON ( -- )` ends it. Definitions already compiled do not change.
+
+Use them when the code area is nearly full: put `INLINE-OFF` before the parts that do not need the speed, and `INLINE-ON` before the inner words.
+
+```forth
+REQUIRE-EXTENSION ALSO EXTENSION
+: CLAMP ( n -- n' ) 0 MAX 255 MIN ;
+INLINE-OFF
+: SETUP ( n -- n' ) CLAMP 0<> ;
+INLINE-ON
+300 CLAMP . 5 SETUP .
+BYE
+```
+
+It prints `255 -1`. `SETUP` has the calls of `CLAMP` and `0<>`; `SEE SETUP` shows the same text either way.
+
+Sigma starts with it on. The setting stays after an error, `ABORT` and `QUIT`. It is not saved in an image: after `LOAD`, and when an application made by `SAVESYS` starts, it is on again; what was compiled as calls stays calls. The two words are not available in a task.
+
 ### Words in this chapter
 
-[`EXEC-LIMITED`](WORD_REFERENCE.md#w-455854454e53494f4e3a455845432d4c494d49544544), [`THREAD-CPU-NS`](WORD_REFERENCE.md#w-455854454e53494f4e3a5448524541442d4350552d4e53).
+[`EXEC-LIMITED`](WORD_REFERENCE.md#w-455854454e53494f4e3a455845432d4c494d49544544), [`THREAD-CPU-NS`](WORD_REFERENCE.md#w-455854454e53494f4e3a5448524541442d4350552d4e53), [`INLINE-OFF`](WORD_REFERENCE.md#w-455854454e53494f4e3a494e4c494e452d4f4646), [`INLINE-ON`](WORD_REFERENCE.md#w-455854454e53494f4e3a494e4c494e452d4f4e).
 
 ## 7. Tasks and combined waits
 

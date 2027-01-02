@@ -147,7 +147,7 @@ fn showBacktrace(self: *State, data_depth: usize, float_depth: usize) void {
         var guards: [16]u16 = undefined;
         var guard_count: usize = 0;
         for (self.code[word.code_start..pc], word.code_start..) |op, at| {
-            if (inline_calls.isInline(op) and pc - at < inline_calls.span(op.value) and guard_count < guards.len) {
+            if (inline_calls.isInline(op) and !inline_calls.isBuiltin(self, op) and pc - at < inline_calls.span(op.value) and guard_count < guards.len) {
                 guards[guard_count] = inline_calls.wordId(op.value);
                 guard_count += 1;
             }

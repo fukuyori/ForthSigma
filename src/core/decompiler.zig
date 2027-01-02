@@ -162,9 +162,12 @@ pub fn seeBody(self: *State, start: u16, end: u16) RuntimeError!void {
             if (at >= start and at <= stop) dones[@intCast(at)] += 1;
         }
     }
+    var copied_end: usize = start;
     for (start..stop) |pc| {
         const op = defs.canonicalLocal(self.code[pc]);
-        if (op.kind != .branch_zero) continue;
+        // The branch in the code of MIN is not an IF of the definition.
+        if (inline_calls.isInline(op)) copied_end = @max(copied_end, pc + inline_calls.span(op.value));
+        if (op.kind != .branch_zero or pc < copied_end) continue;
         const target: usize = @intCast(op.value);
         if (target < start or target > stop) continue;
         if (target <= pc) {

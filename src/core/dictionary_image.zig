@@ -198,8 +198,8 @@ pub fn appendImage(self: *State, source: *const State) RuntimeError!void {
         switch (op.kind) {
             .call_colon => if (inline_calls.isInline(op)) {
                 const id = inline_calls.wordId(op.value);
-                const relocated: u16 = if (id >= source.builtin_count) @intCast(word_base + id - source.builtin_count) else id;
-                op.value = inline_calls.operand(relocated, inline_calls.span(op.value), inline_calls.depth(op.value));
+                if (id >= source.builtin_count)
+                    op.value = inline_calls.operand(@intCast(word_base + id - source.builtin_count), inline_calls.span(op.value), inline_calls.depth(op.value));
             } else if (op.value >= source.builtin_count) {
                 op.value = @intCast(word_base + @as(usize, @intCast(op.value - source.builtin_count)));
             },

@@ -298,9 +298,29 @@ BYE
 
 Linux と macOS では `CLOCK_THREAD_CPUTIME_ID` の値です。Windows の値は約15.6 ms 刻みで進むので、それより十分に長い区間を測ってください。タスクの中では使えません。この時計のないホストでは -21 を投げます。
 
+### 呼び出しを語の中身に展開する
+
+Sigma は、短い定義を呼び出し元に写し、`0<>` `0>` `<=` `>=` `U<` `MIN` `MAX` `ABS` `?DUP` `-ROT` をいくつかの速い命令としてコンパイルします。どちらも、定義を速くし、長くします。`INLINE-OFF ( -- )` は、それ以降の定義でこの両方を止め、呼び出しを呼び出しのままコンパイルします。`INLINE-ON ( -- )` で元に戻ります。すでにコンパイルした定義は変わりません。
+
+コード領域の残りが少ない時に使います。速さの要らない部分の前に `INLINE-OFF` を、内側の語の前に `INLINE-ON` を置きます。
+
+```forth
+REQUIRE-EXTENSION ALSO EXTENSION
+: CLAMP ( n -- n' ) 0 MAX 255 MIN ;
+INLINE-OFF
+: SETUP ( n -- n' ) CLAMP 0<> ;
+INLINE-ON
+300 CLAMP . 5 SETUP .
+BYE
+```
+
+`255 -1` と表示します。`SETUP` の中には `CLAMP` と `0<>` の呼び出しが入ります。`SEE SETUP` の表示は、どちらでも同じです。
+
+起動時は展開する状態です。設定は、エラー、`ABORT`、`QUIT` の後も変わりません。イメージには保存しません。`LOAD` の後と、`SAVESYS` で作ったアプリの起動時は、展開する状態に戻ります。呼び出しとしてコンパイルした所は、呼び出しのまま残ります。この2語はタスクの中では使えません。
+
 ### この章の語
 
-[`EXEC-LIMITED`](WORD_REFERENCE.ja.md#w-455854454e53494f4e3a455845432d4c494d49544544)、[`THREAD-CPU-NS`](WORD_REFERENCE.ja.md#w-455854454e53494f4e3a5448524541442d4350552d4e53)。
+[`EXEC-LIMITED`](WORD_REFERENCE.ja.md#w-455854454e53494f4e3a455845432d4c494d49544544)、[`THREAD-CPU-NS`](WORD_REFERENCE.ja.md#w-455854454e53494f4e3a5448524541442d4350552d4e53)、[`INLINE-OFF`](WORD_REFERENCE.ja.md#w-455854454e53494f4e3a494e4c494e452d4f4646)、[`INLINE-ON`](WORD_REFERENCE.ja.md#w-455854454e53494f4e3a494e4c494e452d4f4e)。
 
 ## 7. タスク制御と複合待機
 

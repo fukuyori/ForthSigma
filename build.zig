@@ -29,6 +29,7 @@ pub fn build(b: *std.Build) void {
     options.addOption(usize, "native_code_limit_mib", b.option(usize, "native-code-limit-mib", "Prototype measurement only; the product limit is not decided (default: 0, disables generation)") orelse 0);
     options.addOption(bool, "native_code_proof", b.option(bool, "native-code-proof", "Enable native execution proof (default: off)") orelse false);
     options.addOption(bool, "fast_loop", fast_loop == .on);
+    options.addOption(bool, "expand_builtins", b.option(bool, "expand-builtins", "Compile 0<>, MIN, ?DUP and others as operations of the fast loop (default: on)") orelse true);
     options.addOption(bool, "task_acceptance", b.option(bool, "task-acceptance", "Enable acceptance clocks (default: off)") orelse false);
     options.addOption(bool, "task_reclaim_diagnostics", b.option(bool, "task-reclaim-diagnostics", "Measure retirement, handback, join and acceptance output (requires task-acceptance)") orelse false);
     options.addOption(bool, "task_main_diagnostics", b.option(bool, "task-main-diagnostics", "Record main host spans at exit (diagnostic only)") orelse false);

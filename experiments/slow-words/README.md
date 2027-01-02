@@ -1,5 +1,8 @@
 # Words without an operation of their own: prototype (4736)
 
+**Taken into the source of Sigma on 2027-01-02** (4739), with the words `INLINE-OFF` and `INLINE-ON` of EXTENSION, which stop it for the
+definitions that follow. The rest of this file is the record of the prototype.
+
 `slow-words.patch` is a prototype against `6143524` (the source of 0.16.0). It is not in the product. `0<>` `0>` `<=` `>=` `U<`
 `MIN` `MAX` `ABS` `?DUP` `-ROT` in a definition are compiled as several operations that the fast loop has (`0<>` as `0= 0=`),
 behind the mark that small definitions already have when they are expanded. Programs do not change and there are no new words.

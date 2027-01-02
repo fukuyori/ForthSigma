@@ -39,7 +39,7 @@ pub fn retain(self: *forth.State) void {
         var guards: [16]struct { word: u16, pc: u16 } = undefined;
         var count: usize = 0;
         for (self.code[word.code_start..pc], word.code_start..) |op, at| {
-            if (inline_calls.isInline(op) and pc - at < inline_calls.span(op.value) and count < guards.len) {
+            if (inline_calls.isInline(op) and !inline_calls.isBuiltin(self, op) and pc - at < inline_calls.span(op.value) and count < guards.len) {
                 guards[count] = .{ .word = inline_calls.wordId(op.value), .pc = @intCast(at) };
                 count += 1;
             }

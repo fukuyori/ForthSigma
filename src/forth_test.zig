@@ -90,6 +90,8 @@ comptime {
     _ = @import("tests/help_test.zig");
     _ = @import("tests/dictionary_test.zig");
     _ = @import("tests/inline_calls_test.zig");
+    _ = @import("tests/expand_builtins_test.zig");
+    _ = @import("tests/inline_switch_test.zig");
     _ = @import("tests/graphics_test.zig");
     _ = @import("tests/library_loading_test.zig");
     _ = @import("tests/extension_test.zig");

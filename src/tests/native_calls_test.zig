@@ -9,7 +9,7 @@ const Pair = @import("native_code_support.zig").Pair;
 
 fn define(p: Pair, source: []const u8) !void {
     for ([_]*forth.State{ p.a, p.b }) |m| {
-        m.plain_calls = true;
+        m.calls.plain = true;
         try m.interpretLine(source);
     }
 }
@@ -257,7 +257,7 @@ test "native D12 unresolved resolve forget redefine and static target sites" {
         try t.expect(native.lookup(p.a, p.a.lookup("RUN").?) == null);
         try forwardRun(p, &oa, &ob, "RUN");
         // Exceed the packed-inline body limit so STATIC retains a captured call
-        // even with debug=false, where plain_calls does not prevent packing.
+        // even with debug=false, where `calls.plain` does not prevent packing.
         try define(p, ": F 7 0 + 0 + ; : STATIC 0 DROP F ;");
         try t.expect(native.lookup(p.a, p.a.lookup("F").?) != null);
         try t.expect(native.lookup(p.a, p.a.lookup("STATIC").?) != null);

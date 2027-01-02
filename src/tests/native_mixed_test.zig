@@ -8,7 +8,7 @@ const Pair = @import("native_code_support.zig").Pair;
 
 fn define(p: Pair, source: []const u8) !void {
     for ([_]*forth.State{ p.a, p.b }) |m| {
-        m.plain_calls = true;
+        m.calls.plain = true;
         try m.interpretLine(source);
     }
 }

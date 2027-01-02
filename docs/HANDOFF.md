@@ -1,10 +1,12 @@
 # ForthSigma 作業引き継ぎ
 
-## 再開時の要点（2027-01-02、試作2件の時間を3台で測り、採否が決まった）
+## 再開時の要点（2027-01-02、試作2件の時間を3台で測り、低速の語の展開をソースに入れた）
 
 ### 状態
 
-- 低速の語の展開（tque 4736・4737）は**製品に入れると決まった**。まだ入れていない。`src/` と `build.zig` は v0.16.0 と同じ。
+- 低速の語の展開（tque 4736・4737）は**製品に入れると決まり、ソースに入れた**（tque 4739）。止める語 `INLINE-OFF` と `INLINE-ON` を EXTENSION に加えた（tque 4738）。変更は `CHANGELOG.md` の先頭にある。
+- macOS arm64 の全試験は失敗0：既定 1,833件合格、`-Dexpand-builtins=false` 1,830、`-Ddebug=false` 1,752、`-Dfast-loop=off` 1,833、FORTH 2012 版（`-Dgraphics=false -Daudio=false -Dextension=false`）1,502。`runHot` の機械語は 0.16.0 と同じ（2,713命令、差0）。命令数は試作と同じ（ZX 0.898、Z80 0.910、NES 0.945）。`check.fs` の出力は 0.16.0 と同じ。
+- **Linux と Windows の全試験はこれから**（tque 4744）。ソースを入れたコミットをプッシュした後に、ほかの機械へ頼む。
 - `CONSTANT` の数値化（tque 4734・4735）は**製品に入れないと決まった**。パッチは `experiments/constant-literal/` に残す。
 - 決定と根拠は [DECISIONS.md](DECISIONS.md) の最後の節。時間の表は `experiments/slow-words/README.md` と `experiments/constant-literal/README.md`。
 
@@ -25,6 +27,14 @@
 - **速度の測定は必要十分な量で行い、必要以上に長い測定を避ける**。始める前に時間を見積もり、ほかの機械に頼む時は期限を付ける。今回、最初の依頼（整列版と通常版、カーネル、perf、7回、全試験4構成）は約1時間かかり、途中で絞った。M5 の同じ負荷は13分だった。
 - tque の確認と報告は、この文書にあるタスクに限る。エミュレーターのタスクには触れない。
 
+### 実装で分かったこと
+
+- **`State` に欄を1つ足すと `runHot` が 2,713命令から 2,801命令に変わった**。`INLINE-OFF` の旗は、`--trace` などの旗と同じ1バイト（`calls: packed struct(u8)`、前の `plain_calls`）に入れた。これで差0になった。`Builtin` に語を足すだけなら変わらない。
+- 比べ方：`-Doptimize=fast -Dcpu=baseline -Dstrip=false` で2つ作り、`.work/4739-mac/hot.sh`（`objdump --disassemble-symbols=_core.fast_loop.runHot` から番地を除く）の出力を `diff` する。
+- 語を足したので、0.16.0 のイメージは読めない（`layoutSignature` が `Builtin` の名前を含む）。
+- 新しい語は、タスクの中では既定で拒否される（`task_permissions.zig` の `policy` の `else => .deny`）。
+- 試験ファイルのコメントだけを変えても、`docs/word-reference/translation-sources.json` の記録が合わなくなり、`check-docs.py` が findings: 1 になる。
+
 ### 測定のやり方（3台）
 
 - 3つの版を1つずつ、順番を入れ替えながら実行し、子プロセスの CPU 時間を比べる。スクリプトと記録は各機械の Git 管理外：M5 `.work/4737-mac/timing.py`、Linux `.work/4737/ab.py` と `align.sh`、Windows `.work/4737-win/measure.py`。
@@ -38,9 +48,8 @@
 
 | 対象 | 内容 |
 |---|---|
-| 展開を止める指定 | 形を利用者が決める（設計案を出した後）。Apple IIgs のコード領域の下限 2,000命令を守るため |
-| 展開を製品に入れる | 指定の形が決まってから。3つの OS の全試験と、`-Ddebug=false`・高速ループなし・FORTH 2012 版のビルドと試験 |
-| 作業ツリーの片付け | `.work/constlit`、`.work/constlit-base` は `git worktree remove` で消してよい。`.work/slowwords` は製品に入れるまで残す |
+| tque 4744 | Linux と Windows の全試験（既定と `-Dexpand-builtins=false`）。期限は30分 |
+| 作業ツリーの片付け | `.work/constlit`、`.work/constlit-base`、`.work/slowwords` は `git worktree remove` で消してよい |
 | 登録していない候補、参照先の文書の禁止語、開いている Issue（#1〜#5、#7） | 下の節のとおり。どれも利用者の指示を待つ |
 
 ## 再開時の要点（2027-01-01 夜2、エミュレーターの高速化の検討と2つの試作）

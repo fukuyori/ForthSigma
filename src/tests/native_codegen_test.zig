@@ -216,7 +216,7 @@ test "native publication map partition and static colon publication" {
     defer support.destroyMachine(m);
     m.native_limit = 0;
     m.native_limit = 1024 * 1024;
-    m.plain_calls = true;
+    m.calls.plain = true;
     try m.interpretLine(": NA 1 0 + 0 + ; : NB NA IF 2 ELSE 3 THEN ; : NR RECURSE ; : NL 0 3 0 DO I + LOOP ; : NJ 2 0 DO 3 0 DO I J + DROP LOOP LOOP ;");
     const a = m.lookup("NA").?;
     const b = m.lookup("NB").?;
@@ -259,7 +259,7 @@ test "native accepts captured FORWARD targets and rejects unresolved sites quota
     try m.interpretLine("FORWARD LATER : CALLER LATER ; : LATER 3 0 + 0 + ;");
     try t.expect(native.lookup(m, m.lookup("CALLER").?) == null);
     try t.expect(native.lookup(m, m.lookup("LATER").?) != null);
-    m.plain_calls = true;
+    m.calls.plain = true;
     try m.interpretLine(": CAPTURED 0 DROP LATER ;");
     try t.expect(native.lookup(m, m.lookup("CAPTURED").?) != null);
     try t.expect(!m.native_cache.?.stopped);

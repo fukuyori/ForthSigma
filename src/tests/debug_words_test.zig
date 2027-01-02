@@ -25,7 +25,7 @@ test "the trace shows each word with the stack as it starts and as it ends" {
 
     // With the trace on, SQUARE is called, not copied into SUMSQ.
     machine.tracing = true;
-    machine.plain_calls = true;
+    machine.calls.plain = true;
     try machine.interpretLine(": SQUARE DUP * ; : SUMSQ SQUARE SWAP SQUARE + ; 3 4 SUMSQ");
     try expectStack(machine, &.{25});
     try std.testing.expectEqualStrings(
@@ -57,7 +57,7 @@ test "deferred and synonym CATCH keep matching counted trace events" {
     const machine = try createMachine(&output);
     defer destroyMachine(machine);
     machine.tracing = true;
-    machine.plain_calls = true;
+    machine.calls.plain = true;
     try machine.interpretLine("DEFER CA ' CATCH IS CA SYNONYM SA CATCH : OK 42 ; : RUN ['] OK CA ['] OK SA ; RUN");
     try expectStack(machine, &.{ 42, 0, 42, 0 });
     try std.testing.expectEqualStrings(
@@ -79,7 +79,7 @@ test "compiled data words retain trace and profile operation counts" {
     var output = Output{};
     const machine = try createMachine(&output);
     defer destroyMachine(machine);
-    machine.plain_calls = true;
+    machine.calls.plain = true;
     try machine.interpretLine("7 CONSTANT K VARIABLE V CREATE RAW 2 ARRAY A : DATA K DROP V DROP RAW DROP A DROP ;");
     const caller = try machine.lookupOrFail("DATA");
     const word = machine.words[caller];
@@ -111,7 +111,7 @@ test "the trace ends after the lines of its limit, and the program goes on" {
     defer destroyMachine(machine);
 
     machine.tracing = true;
-    machine.plain_calls = true;
+    machine.calls.plain = true;
     machine.trace_limit = 3;
     try machine.interpretLine(": SQUARE DUP * ; : SUMSQ SQUARE SWAP SQUARE + ; 3 4 SUMSQ");
     try expectStack(machine, &.{25});
@@ -135,7 +135,7 @@ test "the trace works together with the step limit" {
     defer destroyMachine(machine);
 
     machine.tracing = true;
-    machine.plain_calls = true;
+    machine.calls.plain = true;
     machine.trace_limit = 2;
     machine.step_limit = 50;
     machine.resetSteps();
@@ -258,7 +258,7 @@ test "the profile counts the calls and the operations of each word" {
     defer std.testing.allocator.destroy(profile);
     profile.reset();
     machine.profile = profile;
-    machine.plain_calls = true;
+    machine.calls.plain = true;
 
     // SQUARE is 3 operations (DUP, *, the end), SUMSQ 5 of its own, RUN 54.
     try machine.interpretLine(": SQUARE DUP * ; : SUMSQ SQUARE SWAP SQUARE + ; : RUN 10 0 DO I I SUMSQ DROP LOOP ; RUN");
@@ -290,7 +290,7 @@ test "the profile counts a recursion once, and ends the words that an error ende
     defer std.testing.allocator.destroy(profile);
     profile.reset();
     machine.profile = profile;
-    machine.plain_calls = true;
+    machine.calls.plain = true;
 
     try machine.interpretLine(": DOWN DUP IF 1- RECURSE THEN ; 5 DOWN DROP");
     const down = machine.lookup("DOWN").?;
@@ -319,7 +319,7 @@ test "a word that takes the place of a removed one starts its profile at 0" {
     defer std.testing.allocator.destroy(profile);
     profile.reset();
     machine.profile = profile;
-    machine.plain_calls = true;
+    machine.calls.plain = true;
 
     try machine.interpretLine(": OLD 1 DROP ; OLD FORGET OLD : NEW 2 DROP ; NEW");
     const new = machine.lookup("NEW").?;
@@ -346,10 +346,10 @@ test "the short definitions of a loaded image stay calls for the trace" {
     const target = try createMachine(&output);
     defer destroyMachine(target);
     target.tracing = true;
-    target.plain_calls = true;
+    target.calls.plain = true;
     const loaded = try createMachine(&output);
     defer destroyMachine(loaded);
-    loaded.plain_calls = target.plain_calls;
+    loaded.calls.plain = target.calls.plain;
     try loaded.restoreImage(image[0..length]);
     try target.appendImage(loaded);
     try target.interpretLine("RUN");
@@ -374,7 +374,7 @@ test "the coverage words show the blocks of the code as gforth's do" {
     defer std.testing.allocator.destroy(profile);
     profile.reset();
     machine.profile = profile;
-    machine.plain_calls = true;
+    machine.calls.plain = true;
     machine.cover_blocks = true;
 
     try machine.interpretLine("INCLUDE a.txt .COVER-RAW");
@@ -434,7 +434,7 @@ test "a block starts after a word of a structure however the word is reached" {
     defer std.testing.allocator.destroy(profile);
     profile.reset();
     machine.profile = profile;
-    machine.plain_calls = true;
+    machine.calls.plain = true;
     machine.cover_blocks = true;
 
     // The blocks of TEST: after its name, after MYIF (not run), and after MYTHEN.
@@ -455,7 +455,7 @@ test ".COVERAGE shows every block of a line with many" {
     defer std.testing.allocator.destroy(profile);
     profile.reset();
     machine.profile = profile;
-    machine.plain_calls = true;
+    machine.calls.plain = true;
     machine.cover_blocks = true;
 
     // The block after the name and two for each IF THEN: 35.

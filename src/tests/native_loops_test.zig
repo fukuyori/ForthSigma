@@ -13,7 +13,7 @@ fn pair(oa: *support.Output, ob: *support.Output, product: bool, l0: bool, sourc
     p.a.native_product_bodies = product;
     p.a.native_force_l0 = l0;
     for ([_]*forth.State{ p.a, p.b }) |m| {
-        m.plain_calls = true;
+        m.calls.plain = true;
         try m.interpretLine(source);
     }
     return p;
@@ -260,7 +260,7 @@ test "native product reload after L0 calls mixed branch arrivals and exit PCs" {
         // Define the callee at L0, then generate its caller at product L1.
         const split = std.mem.indexOf(u8, source, ";").? + 1;
         for ([_]*forth.State{ p.a, p.b }) |m| {
-            m.plain_calls = true;
+            m.calls.plain = true;
             try m.interpretLine(source[0..split]);
         }
         p.a.native_force_l0 = false;
@@ -331,7 +331,7 @@ test "native product L1 checked loop fallback L1 reload and shared branch target
         p.a.native_product_bodies = true;
         p.a.native_force_l0 = true;
         for ([_]*forth.State{ p.a, p.b }) |m| {
-            m.plain_calls = true;
+            m.calls.plain = true;
             try m.interpretLine(": LEAF 3 DROP 0 0 + DROP ;");
         }
         p.a.native_force_l0 = false;
@@ -445,7 +445,7 @@ test "native product loop mode suffix fallback preserves prefix errors and conti
         p.a.native_product_bodies = true;
         p.a.native_force_l0 = true;
         for ([_]*forth.State{ p.a, p.b }) |m| {
-            m.plain_calls = true;
+            m.calls.plain = true;
             try m.interpretLine(": LEAF 3 DROP 0 0 + DROP ;");
         }
         p.a.native_force_l0 = false;

@@ -14,6 +14,8 @@ const build_options = @import("build_options");
 
 /// False in a build with -Dfloat=false, which leaves out the floating-point words.
 pub const float_enabled = build_options.float;
+/// Built-in words without an operation of their own are compiled as several (prototype, 4736).
+pub const expand_builtins = build_options.expand_builtins;
 /// False with -Dfiles=false, which leaves out the words that open, read, write, or include
 /// files (also the $...SLURP words, which read a file or a file id).
 pub const files_enabled = build_options.files;
@@ -1290,6 +1292,9 @@ pub const Builtin = enum {
     diagnostics_to_stderr,
     // CPU time of the calling thread alone (Issue #13, tque 4702).
     thread_cpu_ns,
+    // Whether calls of short definitions and of words such as MIN are compiled as their operations (tque 4738).
+    inline_off,
+    inline_on,
     snd_chip_ym2203,
     snd_chip_s16le,
     snd_chip_create,

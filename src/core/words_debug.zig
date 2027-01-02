@@ -446,7 +446,7 @@ pub fn step(self: *State, pc: u16, end_pc: u16) RuntimeError!void {
                 if (inline_calls.isInline(op)) {
                     // The copied operations follow in this definition. Deeper than the
                     // ends that are kept, it is one step.
-                    if (self.step_inline_count == self.step_inline_ends.len) {
+                    if (self.step_inline_count == self.step_inline_ends.len or inline_calls.isBuiltin(self, op)) {
                         self.step_skip_end = pc + inline_calls.span(op.value);
                         return;
                     }

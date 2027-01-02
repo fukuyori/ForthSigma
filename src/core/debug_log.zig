@@ -255,7 +255,7 @@ pub fn logError(self: *State, err: anyerror, message: []const u8, location: ?def
         var guards: [16]u16 = undefined;
         var guard_count: usize = 0;
         for (self.code[entry.code_start..pc], entry.code_start..) |op, at| {
-            if (inline_calls.isInline(op) and pc - at < inline_calls.span(op.value) and guard_count < guards.len) {
+            if (inline_calls.isInline(op) and !inline_calls.isBuiltin(self, op) and pc - at < inline_calls.span(op.value) and guard_count < guards.len) {
                 guards[guard_count] = inline_calls.wordId(op.value);
                 guard_count += 1;
             }

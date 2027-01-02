@@ -40,7 +40,7 @@ pub fn encode(state: *forth.State, output: []u8, workspace: *Workspace) RuntimeE
             const span = inline_calls.span(op.value);
             if (span > state.code_count - index) return error.InvalidImage;
             inline_end = index + span;
-            op = .{ .kind = .call, .value = inline_calls.wordId(op.value) };
+            op = .{ .kind = if (inline_calls.isBuiltin(state, op)) .call_builtin else .call, .value = inline_calls.wordId(op.value) };
         } else if (op.kind == .call_colon or defs.isDirectVariableOp(op.kind)) {
             op.kind = .call;
         } else if (defs.isPrimitiveOp(op.kind)) {

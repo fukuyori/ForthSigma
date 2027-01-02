@@ -430,10 +430,11 @@ fn Inspector(comptime trace: bool) type {
                 .call_colon => {
                     if (inlining.isInline(op)) {
                         const target = try self.id(inlining.wordId(op.value));
-                        if (self.vm.words[target].kind != .colon) return error.InvalidCode;
+                        const builtin_word = inlining.isBuiltin(self.vm, op) and self.vm.words[target].kind == .builtin;
+                        if (builtin_word) try self.builtin(self.vm.words[target].builtin) else if (self.vm.words[target].kind != .colon) return error.InvalidCode;
                         if (self.vm.words[target].has_does) return error.Denied;
                         const span = inlining.span(op.value);
-                        if (span == 0 or span > end - pc or inlining.depth(op.value) == 0) return error.InvalidCode;
+                        if (span == 0 or span > end - pc or (inlining.depth(op.value) == 0 and !builtin_word)) return error.InvalidCode;
                         // VM executes the copied body, not the current original definition.
                     } else {
                         const target = try self.id(op.value);

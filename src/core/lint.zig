@@ -241,7 +241,9 @@ pub const Lint = struct {
             // One path, until it ends or meets one that came by.
             while (true) {
                 const op = machine.code[pc];
-                var effect = self.operationEffect(machine, op);
+                // The code of MIN and the like is the one word it stands for.
+                const whole = inline_calls.isBuiltin(machine, op);
+                var effect = if (whole) self.wordEffect(machine, inline_calls.wordId(op.value)) else self.operationEffect(machine, op);
                 if (!effect.known) known = false;
                 // What a called definition leaves on the return stack is its own
                 // finding, also when its code was copied here.
@@ -255,6 +257,10 @@ pub const Lint = struct {
                 least.returns = @min(least.returns, now.returns);
                 var next: ?u16 = pc + 1;
                 var other: ?u16 = null;
+                if (whole) {
+                    next = pc + inline_calls.span(op.value);
+                    @memset(self.seen[pc + 1 .. next.?], true);
+                }
                 switch (op.kind) {
                     .exit => next = null,
                     .does => {

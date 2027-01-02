@@ -190,7 +190,7 @@ test "P07 review coverage includes entered skipped and conditional extended bloc
     defer std.testing.allocator.destroy(profile);
     profile.reset();
     m.profile = profile;
-    m.plain_calls = true;
+    m.calls.plain = true;
     m.cover_blocks = true;
     support.setFakeFile(&out, 0, ": RUN 0 FOR I DROP NEXT 0 0 +DO 99 DROP LOOP 0 ?DUP-IF 99 DROP THEN ;\nRUN\n");
     try m.interpretLine("INCLUDE a.txt .COVERAGE");

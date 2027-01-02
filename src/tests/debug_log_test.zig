@@ -96,7 +96,7 @@ test "with a log, the trace and the profile go to it instead of standard error" 
     defer std.testing.allocator.destroy(profile);
     profile.reset();
     machine.profile = profile;
-    machine.plain_calls = true;
+    machine.calls.plain = true;
     machine.tracing = true;
     machine.trace_limit = 3;
 

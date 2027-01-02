@@ -23,6 +23,52 @@ pub fn operand(id: u16, length: u16, nesting: u16) forth.Cell {
     return @as(forth.Cell, id) | (@as(forth.Cell, length) << 16) | (@as(forth.Cell, nesting) << 32);
 }
 
+/// The guard of a built-in word's expansion: no call, so no headroom. A bit above the
+/// depth marks it, as `isInline` needs the value to be 1 << 32 or more.
+fn builtinOperand(id: u16, length: u16) forth.Cell {
+    return operand(id, length, 0) | (@as(forth.Cell, 1) << 48);
+}
+/// Whether a guard is for a built-in word, which SEE, the debugger and the errors show
+/// as the one word it is.
+pub fn isBuiltin(self: anytype, op: defs.Op) bool {
+    return isInline(op) and op.value >> 48 == 1 and wordId(op.value) < self.builtin_count;
+}
+/// The guard in a copy of its definition, one call deeper.
+fn deeper(op: defs.Op) defs.Op {
+    return .{ .kind = op.kind, .value = op.value + (@as(forth.Cell, 1) << 32) };
+}
+
+/// The same work with operations of the fast loop. A `branch_zero` has the distance from
+/// the first operation. Some need one or two more places on the data stack than the word.
+fn builtinBody(builtin: defs.Builtin) ?[]const defs.Op {
+    const sign = defs.Op{ .kind = .literal, .value = @import("std").math.minInt(forth.Cell) };
+    return switch (builtin) {
+        .zero_not_equal => &.{ .{ .kind = .zero_equal }, .{ .kind = .zero_equal } },
+        .zero_greater => &.{ .{ .kind = .literal, .value = 0 }, .{ .kind = .greater } },
+        .less_equal => &.{ .{ .kind = .greater }, .{ .kind = .zero_equal } },
+        .greater_equal => &.{ .{ .kind = .less }, .{ .kind = .zero_equal } },
+        .minus_rot => &.{ .{ .kind = .rot }, .{ .kind = .rot } },
+        .question_dup => &.{ .{ .kind = .dup }, .{ .kind = .branch_zero, .value = 3 }, .{ .kind = .dup } },
+        .abs => &.{ .{ .kind = .dup }, .{ .kind = .zero_less }, .{ .kind = .branch_zero, .value = 4 }, .{ .kind = .negate } },
+        .min => &.{ .{ .kind = .two_dup }, .{ .kind = .greater }, .{ .kind = .branch_zero, .value = 4 }, .{ .kind = .swap }, .{ .kind = .drop } },
+        .max => &.{ .{ .kind = .two_dup }, .{ .kind = .less }, .{ .kind = .branch_zero, .value = 4 }, .{ .kind = .swap }, .{ .kind = .drop } },
+        .u_less => &.{ sign, .{ .kind = .bit_xor }, .{ .kind = .swap }, sign, .{ .kind = .bit_xor }, .{ .kind = .greater } },
+        else => null,
+    };
+}
+fn builtinOperation(self: *const forth.State, op: defs.Op, first: usize) defs.Op {
+    if (op.kind == .branch_zero) return .{ .kind = .branch_zero, .value = op.value + @as(forth.Cell, @intCast(first)) };
+    if (!defs.isPrimitiveOp(op.kind)) return op;
+    return switch (op.kind) {
+        inline else => |kind| if (comptime defs.isPrimitiveOp(kind)) .{ .kind = kind, .value = self.builtinWord(comptime defs.primitiveBuiltin(kind)) } else unreachable,
+    };
+}
+fn expandable(self: *const forth.State, id: u16) ?[]const defs.Op {
+    if (comptime !defs.expand_builtins) return null;
+    if (id >= self.builtin_count or self.words[id].kind != .builtin) return null;
+    return builtinBody(self.words[id].builtin);
+}
+
 fn body(self: *const forth.State, id: u16) ?[]const defs.Op {
     const word = self.words[id];
     if (word.kind != .colon or word.immediate or word.locals_size != 0) return null;
@@ -46,15 +92,22 @@ fn body(self: *const forth.State, id: u16) ?[]const defs.Op {
 
 pub fn compile(self: *forth.State, id: u16) forth.RuntimeError!bool {
     // The trace and the profile note a word when it is called and when it returns.
-    if (self.keepsCalls()) return false;
+    if (self.keepsCalls() or self.calls.inline_off) return false;
     if (self.defining and id == self.current_word) return false;
+    if (expandable(self, id)) |ops| {
+        if (@as(usize, self.code_count) + ops.len + 1 >= limits.max_code) return false;
+        const first = @as(usize, self.code_count) + 1;
+        _ = try self.emit(.{ .kind = .call_colon, .value = builtinOperand(id, @intCast(ops.len + 1)) });
+        for (ops) |op| _ = try self.emit(builtinOperation(self, op, first));
+        return true;
+    }
     const ops = body(self, id) orelse return false;
     // Fall back to an ordinary call if expansion would exhaust the code area.
     if (@as(usize, self.code_count) + ops.len + 1 >= limits.max_code) return false;
     _ = try self.emit(.{ .kind = .call_colon, .value = operand(id, @intCast(ops.len + 1), 1) });
     for (ops) |original| {
         var op = original;
-        if (isInline(op)) op.value = operand(wordId(op.value), span(op.value), depth(op.value) + 1);
+        if (isInline(op)) op = deeper(op);
         _ = try self.emit(op);
     }
     return true;
@@ -65,6 +118,15 @@ fn mark(targets: []u8, target: usize) void {
 }
 fn marked(targets: []const u8, target: usize) bool {
     return targets[target / 8] & (@as(u8, 1) << @as(u3, @intCast(target % 8))) != 0;
+}
+
+fn isPadding(self: *const forth.State, targets: []const u8, pc: usize, end: usize) bool {
+    if (end > self.code_count) return false;
+    for (pc + 1..end) |index| {
+        const padding = self.code[index];
+        if (marked(targets, index) or padding.kind != .branch or padding.value != end) return false;
+    }
+    return true;
 }
 
 /// Saved expansions are an ordinary call followed by branches over the reserved
@@ -92,21 +154,26 @@ pub fn restore(self: *forth.State) void {
     var pc: usize = 0;
     while (pc + 1 < self.code_count) : (pc += 1) {
         const call = self.code[pc];
+        if (call.kind == .call_builtin and call.value >= 0 and call.value < self.builtin_count) {
+            const id: u16 = @intCast(call.value);
+            const ops = expandable(self, id) orelse continue;
+            const end = pc + ops.len + 1;
+            if (!isPadding(self, &targets, pc, end)) continue;
+            self.code[pc] = .{ .kind = .call_colon, .value = builtinOperand(id, @intCast(ops.len + 1)) };
+            for (ops, pc + 1..) |op, index| self.code[index] = builtinOperation(self, op, pc + 1);
+            pc = end - 1;
+            continue;
+        }
         if (call.kind != .call_colon or isInline(call) or call.value < 0 or call.value >= self.word_count) continue;
         const id: u16 = @intCast(call.value);
         if (self.words[id].code_end > pc) continue;
         const ops = body(self, id) orelse continue;
         const end = pc + ops.len + 1;
-        if (end > self.code_count) continue;
-        const valid = for (pc + 1..end) |index| {
-            const padding = self.code[index];
-            if (marked(&targets, index) or padding.kind != .branch or padding.value != end) break false;
-        } else true;
-        if (!valid) continue;
+        if (!isPadding(self, &targets, pc, end)) continue;
         self.code[pc] = .{ .kind = .call_colon, .value = operand(id, @intCast(ops.len + 1), 1) };
         for (ops, pc + 1..) |original, index| {
             var op = original;
-            if (isInline(op)) op.value = operand(wordId(op.value), span(op.value), depth(op.value) + 1);
+            if (isInline(op)) op = deeper(op);
             self.code[index] = op;
         }
         pc = end - 1;
